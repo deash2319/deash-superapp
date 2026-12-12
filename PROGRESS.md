@@ -4,6 +4,21 @@
 - New `money` app from Deon's design (Mine, Us, Split); money rules in `domain/` with tests: amounts, splits, balances, receipt split with service and GST, pots, CSV statements, tips.
 - Schema `money` with private Mine rows (`owner_id`, ADR-0008 proposed) and pgTAP tests that the partner cannot see or change them. Not applied to production.
 
+## 2026-12-12 — Macros: screens and AI estimate
+- Today, Week and Settings screens on sample data, with a bottom tab bar and install icons.
+- Log a meal from a photo or a few words: Gemini estimates it on the server, the sheet shows a range and a Small, Regular or Large pick, and every number stays editable.
+- Tests for every screen, component, hook, the server action, the container and the sample data.
+
+## 2026-12-13 — Calendar: bottom bar
+- Agenda, Week and Month moved from the top into a bottom bar shaped like Aligner Tracker's; quick add sits just above it.
+
+## 2026-12-12 — Macros: schema and domain
+- New `macros` app built from Deon's design: domain rules and use cases with tests, including the AI meal estimate behind a port.
+- Schema `macros` for daily targets and food entries, with pgTAP tests. Not applied to production.
+
+## 2026-12-12 — AI helper
+- `src/integrations/ai`: server-only `generateObject` (zod-checked JSON) and `generateText` on Gemini's free tier, with a second model when the first is rate limited and a per-task guard. Needs `GEMINI_API_KEY` (set in Vercel).
+
 ## 2026-12-12 — Calendar: screens on sample data
 - Agenda, week and month views, quick add with preview and am/pm check, event sheet, badges, new-since-last-visit sheet; all on browser-held sample data.
 - Quick add moved to the bottom bar; deletes are soft with Undo. Not yet viewed on a phone.

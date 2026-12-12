@@ -2,4 +2,5 @@
 @import './sample/sample.theme.css';
 @import './aligner/aligner.theme.css';
 @import './calendar/calendar.theme.css';
+@import './macros/macros.theme.css';
 @import './money/money.theme.css';

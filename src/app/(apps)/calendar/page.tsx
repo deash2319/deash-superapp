@@ -1,5 +1,5 @@
-import { CalendarHomeScreen } from '@/apps/calendar'
+import { CalendarAgendaScreen } from '@/apps/calendar'
 
-const CalendarPage = () => <CalendarHomeScreen />
+const CalendarAgendaPage = () => <CalendarAgendaScreen />
 
-export default CalendarPage
+export default CalendarAgendaPage

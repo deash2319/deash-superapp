@@ -1,5 +1,8 @@
 # Progress
 
+## 2026-12-13 — Calendar: bottom bar
+- Agenda, Week and Month moved from the top into a bottom bar shaped like Aligner Tracker's; quick add sits just above it.
+
 ## 2026-12-12 — Macros: schema and domain
 - New `macros` app built from Deon's design: domain rules and use cases with tests, including the AI meal estimate behind a port.
 - Schema `macros` for daily targets and food entries, with pgTAP tests. Not applied to production.

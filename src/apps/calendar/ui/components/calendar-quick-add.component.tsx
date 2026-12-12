@@ -46,7 +46,7 @@ const describeCancel = (cancel: QuickCancel, now: Date) => {
 
 /**
  * The one-line way to add ("dinner fri 7pm for us") or remove ("cancel dinner fri").
- * Sits at the bottom of the screen, within reach of a thumb.
+ * Sits just above the bottom bar, within reach of a thumb.
  */
 export const CalendarQuickAdd = () => {
   const { data, dispatch, now } = useCalendarStore()
@@ -95,7 +95,7 @@ export const CalendarQuickAdd = () => {
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-lg border-t bg-background/95 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur">
+    <div className="px-5 pt-3 pb-3">
       {parsed && (
         <p
           aria-live="polite"

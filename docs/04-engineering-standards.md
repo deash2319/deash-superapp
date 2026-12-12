@@ -1,0 +1,170 @@
+# Engineering Standards
+
+Applies to every mini-app and the shell. When a port or new app is built, it must follow this doc. If a rule gets in the way, change the rule here (with an ADR), not in one app.
+
+Principle: **clean enough to add or delete features easily, not so layered that a two-person app drowns in boilerplate.** If a layer would only pass data through, skip it and note why.
+
+---
+
+## 1. Per-app folder structure
+
+Every app has the same shape. Routes stay thin; the app folder holds everything else.
+
+```
+src/apps/<slug>/
+  README.md                  # the app spec: purpose, top tasks, screens, data model, links to ADRs + wireframes
+  <slug>.manifest.ts         # slug, name, icons, theme, integrations, status
+  index.ts                   # the app's public surface — the ONLY file other code (shell, routes) may import
+  domain/                    # pure TypeScript. No React, no Supabase, no Next.
+    <slug>-<entity>.entity.ts  # types + zod schema + pure rules (fitness-workout-set.entity.ts)
+    <slug>.constants.ts      #   enums/option lists (verdicts, units, tags, workout kinds) in one place
+  application/               # use cases: what the app can DO
+    <slug>-<entity>.repository.ts  # repository interface for one entity
+    <slug>.ports.ts          #   other interfaces the use cases depend on (e.g. AI)
+    <slug>-<verb>-<noun>.use-case.ts  # one per file (fitness-log-set.use-case.ts)
+  infrastructure/            # talks to the outside world
+    <slug>-<entity>.supabase-repository.ts   # implements a repository
+    <slug>.mappers.ts        #   db row (snake_case) <-> domain (camelCase)
+  server/
+    <slug>.container.ts      #   composition root: builds repositories, injects them into use cases
+    <slug>.actions.ts        #   server actions: validate input -> call use case -> revalidate
+    <slug>.queries.ts        #   read functions for server components (via use cases or repositories)
+  ui/
+    screens/                 #   one per route (macros-today.screen.tsx), composes components, receives data as props
+    components/              #   presentational, small, one job each (macros-meal-row.component.tsx)
+    hooks/                   #   client-side state/interaction only; use-fitness-rest-timer.hook.ts
+  <slug>.theme.css           # [data-app="<slug>"] tokens
+  icons/                     # 192, 512, maskable, apple-touch-180
+  tests/                     # or colocated *.test.ts — pick colocated (see §8)
+
+src/app/(apps)/<slug>/       # Next routes: layout.tsx, page.tsx, [id]/page.tsx — thin, import from '@/apps/<slug>'
+supabase/migrations/         # <timestamp>_<slug>_<change>.sql
+supabase/tests/<slug>/       # RLS + constraint tests (pgTAP)
+scripts/import/<slug>.ts     # import from the old app / Telegram
+```
+
+**File names (ADR-0004):** every app file says which app it belongs to and what it is: `<slug>-<name>.<type>.ts(x)` with type `entity`, `use-case`, `repository`, `supabase-repository`, `screen` or `component`; hooks are `use-<slug>-<name>.hook.ts`; one-per-app files are `<slug>.actions.ts`, `.queries.ts`, `.container.ts`, `.ports.ts`, `.mappers.ts`, `.constants.ts`, `.manifest.ts`, `.theme.css`. Only `index.ts`, `README.md` and the Next.js route files keep plain names.
+
+**Dependency rule (Clean Architecture):** `ui → server → application → domain`, and `infrastructure → application/domain`. Domain imports nothing. Application imports only domain + its own ports. Nothing imports `ui` except routes. Enforce with an ESLint boundaries rule (`eslint-plugin-boundaries`).
+
+**Scaffold, don't copy-paste:** `pnpm new-app <slug>` generates this skeleton from `templates/app/` (manifest, theme, empty layers, README template, first migration with RLS and soft-delete columns, one passing test). Deleting an app = delete its folder, its route folder, its migrations' schema (via a drop migration), its registry line.
+
+---
+
+## 2. Naming conventions
+
+| Thing | Convention | Example |
+|---|---|---|
+| Files & folders | kebab-case; type after a dot | `macros-meal-row.component.tsx` |
+| App files | `<slug>-<name>.<type>` or `<slug>.<role>` (see §1) | `fitness-log-set.use-case.ts`, `macros.actions.ts` |
+| React components | PascalCase, file named in kebab-case | `macros-meal-row.component.tsx` → `MealRow` |
+| Hooks | `use` + PascalCase export; file `use-<slug>-<name>.hook.ts` in `ui/hooks/` | `use-fitness-rest-timer.hook.ts` → `useRestTimer` |
+| Use cases | verb + noun, camelCase | `logSet`, `markDishVerdict` |
+| Ports / repositories | `<Entity>Repository` interface; `Supabase<Entity>Repository` impl | `WorkoutRepository` |
+| Types | PascalCase, no `I` prefix | `WorkoutSet`, `Place` |
+| Zod schemas | camelCase + `Schema` | `workoutSetSchema` |
+| Booleans | `is` / `has` / `can` / `should` | `isArchived`, `hasVisits`, `isDeleted` |
+| Constants | `SCREAMING_SNAKE` only for true constants; option lists as `as const` arrays | `DISH_VERDICTS`, `WORKOUT_KINDS` |
+| DB schemas/tables/columns | snake_case, all lowercase, tables plural; schema name = app slug | `pins.visits.visited_on`, `fitness.workouts` |
+| Storage buckets | `<slug>-<kind>` | `fitness-photos`, `macros-photos` |
+| Migrations | `<timestamp>_<slug>_<change>.sql` | `20261001_pins_add_dishes.sql` |
+| Branches | `<slug>/<short-change>` or `shell/<change>` | `pins/dish-verdicts` |
+| Commits / PR titles | Conventional Commits with app scope | `feat(pins): add dish verdicts` |
+| Env vars | SCREAMING_SNAKE, prefixed by integration | `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN` |
+
+---
+
+## 3. Code style
+
+- **No `function` keyword. Ever.** Const arrow functions for everything. Next.js files that need a default export use `const Page = async () => { … }; export default Page`.
+- Named exports everywhere else. No barrel files except the app's `index.ts`.
+- TypeScript strict; `noUncheckedIndexedAccess` on. No `any`; if unavoidable, `// any: <reason>`.
+- Validate at every boundary with zod: server action input, route handler input, rows coming back from imports, AI output.
+- **Errors:** expected failures (validation, not found, duplicate) are returned as `Result<T, AppError>` from use cases; unexpected failures throw and hit the error boundary. UI never shows raw error messages.
+- Functions do one thing; if a name needs "and", split it. Aim for files under ~200 lines, components under ~100.
+- No magic strings/numbers: option lists live in `domain/<slug>.constants.ts`; UI copy for an app lives next to its screen.
+- Server-first: server components by default; `'use client'` only on leaf components that need interactivity.
+- No Supabase client calls outside `infrastructure/`. No `fetch` to AI/third parties outside `src/integrations/`.
+- Formatting by Prettier, linting by ESLint; CI fails on either. No debates about style in PRs.
+
+## 4. Comment style
+
+- Comments explain **why**, not what. If a comment explains what, rename things instead.
+- TSDoc (`/** … */`) on every exported use case, port, and shared `lib/` helper: one-line summary, `@param`/`@returns` only when not obvious, `@example` for non-trivial ones.
+- Markers (grep-able, one format):
+  - `// TODO(<slug>): <what> — #<issue>` (always link an issue)
+  - `// DECISION: <one line> — ADR-00NN`
+  - `// HACK: <why> — remove when <condition>`
+- No commented-out code; git remembers.
+- Each app's `README.md` is the high-level comment for the app; keep it current in the same PR as the change.
+
+## 5. Decision-making process
+
+Lightweight ADRs (Architecture Decision Records) in `docs/decisions/NNNN-<title>.md`.
+
+**Write an ADR when:** choosing between real alternatives that are costly to reverse — data model shape, splitting/merging apps, adding a dependency or integration, breaking a rule in this doc. Not for naming a variable.
+
+```
+# ADR-00NN: <title>
+Date · Status: proposed | accepted | superseded by ADR-00MM
+Context: what problem, what constraints (1–3 sentences)
+Options: A / B / (C) — one line of pros/cons each
+Decision: which, and the main reason
+Consequences: what gets easier, what gets harder, what we'll watch
+```
+
+Flow: Claude (or Deon) drafts as `proposed` in the PR → Deon accepts or edits → `accepted` merges with the code. The Project doc `00-overview-and-decisions.md` keeps the one-line index of big decisions.
+
+## 6. Flexible by design (easy to add, easy to delete)
+
+- **Registry-driven shell:** the directory, manifests, MCP tools and "today" widgets are built by iterating app manifests. Adding an app never edits shell code beyond one registry line.
+- **Open for extension:** new options (a new verdict, tag, workout kind, unit) are data or a constant-list entry, not new branches in `if/switch` spread across files. Prefer lookup maps and small strategy objects keyed by type.
+- **No cross-app imports.** Apps talk through ids + slugs and `core`; a deleted app leaves no broken imports.
+- **Shared code earns its place:** move something into `src/lib/` only when a second app needs it (rule of two), and give it a test when it moves.
+- **Feature flags:** `manifest.status` (`active` | `beta` | `archived`) and optional `manifest.features` for in-progress features; hide, don't delete, until a feature is proven.
+- **Schema changes are additive first:** add column → backfill → switch code → drop old column in a later migration.
+- **Deletes are soft (ADR-0003):** repositories set `is_deleted` (+ `deleted_at`, `deleted_by`), never `DELETE`; reads filter `is_deleted = false`; `DELETE` is revoked from `authenticated`; unique keys are partial indexes `where not is_deleted`.
+
+## 7. SOLID, applied here
+
+- **S** — one use case per file; components with one job; mappers separate from repositories.
+- **O** — option lists and strategy maps (§6) instead of editing conditionals.
+- **L** — any repository implementation (Supabase, in-memory fake) can replace another without use-case changes; tests prove it.
+- **I** — small ports per entity (`PlaceRepository`, `VisitRepository`), not one giant `PinsRepository`.
+- **D** — use cases depend on ports; `server/<slug>.container.ts` injects the real implementations. This is what makes use cases testable without a database.
+
+## 8. Testing
+
+Tests colocated as `<file>.test.ts(x)`. Tooling: **Vitest** (unit/integration), **Testing Library** (components), **pgTAP via `supabase test db`** (RLS and constraints), **Playwright** (smoke).
+
+| Layer | What to test | Required? |
+|---|---|---|
+| Domain | every rule and zod schema, edge cases | **Yes** — aim ≥ 90% |
+| Application | each use case with in-memory fake repositories: happy path + each expected error | **Yes** |
+| Database | RLS: a member can CRUD their household's rows; a non-member sees nothing; unique `(household_id, source, source_ref)` holds; authenticated `DELETE` is denied; a soft-deleted row is hidden from the default read; the partial unique index allows re-creating after a soft delete | **Yes**, per table |
+| Infrastructure | mappers round-trip; repository against local Supabase for tricky queries | When non-trivial |
+| UI components | interactive components (forms, timers, pickers): behaviour, not markup | When interactive |
+| E2E smoke | one Playwright flow per app: sign in → open app → do the top task → see result | **Yes**, one per app |
+| Import scripts | dry-run on a fixture file produces expected counts; re-run creates zero new rows (and does not resurrect soft-deleted rows) | **Yes** |
+
+CI on every PR: typecheck → lint → unit/integration → RLS tests (local Supabase in the Action) → build. Playwright smoke runs against the Vercel preview URL.
+
+Write the test first for domain rules and use cases (they're pure and quick to TDD); test UI after it settles.
+
+## 9. UI/UX standards
+
+- **Design system first:** shared tokens (spacing, radius, type scale, motion), shared primitives (button, input, sheet, list row, empty state, toast). Apps change the theme tokens and add personality (font, accent, illustrations), not the primitives' behaviour.
+- **Mobile-first, one-handed:** primary actions in the bottom third; tap targets ≥ 44px; the app's top task reachable in ≤ 2 taps from opening the icon.
+- **Every screen has all its states:** empty (with a helpful first action), loading (skeletons), error (plain words + retry), and success feedback.
+- **Fast entry:** sensible defaults, remember last used values (last weight, last shop), optimistic updates.
+- **Accessible basics:** semantic HTML, labels on inputs, colour contrast AA, respects reduced motion, works in dark mode.
+- **Copy:** short, friendly, consistent verbs across apps ("Add", "Save", "Done").
+
+## 10. Definition of Done (per feature / per port)
+
+- [ ] Follows §1 structure and passes the boundaries lint
+- [ ] Domain + use-case tests; RLS tests for new tables; smoke test updated
+- [ ] All UI states covered; checked on both phones, installed icon
+- [ ] App `README.md` updated; ADR written if a real decision was made
+- [ ] Migration reviewed; types regenerated
+- [ ] Vercel preview reviewed and approved by Deon

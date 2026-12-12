@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-12 — Money: screens on sample data
+- Mine, Us, Split and Settings screens with a bottom tab bar, running on sample data in the browser.
+- Sheets to add and fix charges, sort a charge into a category (and remember the merchant), shared bills with four ways to split, settle up, pots, and categories with budgets.
+- Tests for every component, hook, screen, use case, the container and the sample data.
+
 ## 2026-12-12 — Money: schema and domain
 - New `money` app from Deon's design (Mine, Us, Split); money rules in `domain/` with tests: amounts, splits, balances, receipt split with service and GST, pots, CSV statements, tips.
 - Schema `money` with private Mine rows (`owner_id`, ADR-0008 proposed) and pgTAP tests that the partner cannot see or change them. Not applied to production.

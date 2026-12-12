@@ -1,9 +1,12 @@
 # TODO — Phase 0
 
 ## Claude
+- [ ] Aligner Tracker: reuse the old app's icons for the phone install
+- [ ] Aligner Tracker: feed the screens from Supabase once they are approved (#13)
 - [ ] Settings and Integrations screens (after wireframe approval)
 
 ## Deon (in this order)
+- [ ] Review the Aligner Tracker schema PR, then the screens PR on its preview
 - [ ] Review and merge the Our Hub home screen PR
 - [ ] Install two apps on both phones and sign in on each (remove and re-add any older icons)
 - [ ] Delete the Supabase secret key that was pasted into chat, if still active

@@ -26,3 +26,28 @@ export const minutesBetween = (from: Date, to: Date) =>
 /** `125` → `2h 05m` */
 export const formatHoursMinutes = (minutes: number) =>
   `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
+
+const pad = (value: number) => String(value).padStart(2, '0')
+
+/** `YYYY-MM-DD` in the device's time zone, for date inputs and check-in days. */
+export const toDateKey = (date: Date) =>
+  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+
+/** `HH:mm` in the device's time zone, for time inputs. */
+export const toTimeKey = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`
+
+/** Reads a date input and a time input as one local time; null when either is empty. */
+export const fromDateAndTime = (dateKey: string, timeKey: string) => {
+  if (!dateKey || !timeKey) return null
+  const date = new Date(`${dateKey}T${timeKey}`)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+/** Times and dates as the phone shows them, in its own language and time zone. */
+export const formatTime = (date: Date) =>
+  date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
+export const formatDay = (date: Date) =>
+  date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })
+
+export const formatShortDay = (date: Date) => date.toLocaleDateString([], { weekday: 'narrow' })

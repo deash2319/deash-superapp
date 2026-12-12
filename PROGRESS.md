@@ -1,5 +1,8 @@
 # Progress
 
+## 2026-12-12 — Aligner Tracker: screens
+- Today, Photos, Compare, Progress, Settings and first-time Setup, in the old app's lilac and peach, running on sample data in the browser. Supabase wiring is #13.
+
 ## 2026-12-12 — Aligner Tracker: schema
 - `aligner` app scaffolded; domain rules ported from the old `logic.js` with tests; schema for treatments, out breaks and photo check-ins plus a private photo bucket, with pgTAP tests. Not applied to production.
 - Push reminders dropped for now: the sender was not in the old app's files.

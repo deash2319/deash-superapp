@@ -3,9 +3,12 @@ import {
   addDays,
   daysBetween,
   formatHoursMinutes,
+  fromDateAndTime,
   isSameDay,
   minutesBetween,
   startOfDay,
+  toDateKey,
+  toTimeKey,
 } from './aligner-day.entity'
 
 describe('day helpers', () => {
@@ -34,5 +37,14 @@ describe('day helpers', () => {
     expect(formatHoursMinutes(125)).toBe('2h 05m')
     expect(formatHoursMinutes(0)).toBe('0h 00m')
     expect(formatHoursMinutes(22 * 60)).toBe('22h 00m')
+  })
+
+  it('writes and reads the values of date and time inputs', () => {
+    const date = new Date(2026, 0, 5, 7, 3)
+
+    expect(toDateKey(date)).toBe('2026-01-05')
+    expect(toTimeKey(date)).toBe('07:03')
+    expect(fromDateAndTime('2026-01-05', '07:03')).toEqual(date)
+    expect(fromDateAndTime('', '07:03')).toBeNull()
   })
 })

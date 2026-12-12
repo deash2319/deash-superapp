@@ -49,6 +49,14 @@ Old to new columns:
 
 Checks the import must respect: the current tray cannot be past the total, a break must end after it starts, and a check-in needs at least one photo.
 
+## Screens (step 4)
+
+Routes: `/aligner` (Today), `/aligner/photos`, `/aligner/photos/compare`, `/aligner/progress`, `/aligner/settings`. First-time setup shows in place of any screen until a treatment exists.
+
+`AlignerShell` sits in the route layout and holds the data for every screen, so it stays put between tabs. For now that data is sample data made in the browser (`ui/aligner-mock.constants.ts`): nothing is read from or written to Supabase, and a reload starts the sample again. Settings has a "Test data" card to reload the sample or start empty. Picked photos show from the phone and are not uploaded. Replacing this with Supabase is #13.
+
+Everything renders in the browser only, because days and times follow the phone's time zone.
+
 ## Integrations
 
 None yet. Notifications later, for reminders.

@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-12 — Macros: schema and domain
+- New `macros` app built from Deon's design: domain rules and use cases with tests, including the AI meal estimate behind a port.
+- Schema `macros` for daily targets and food entries, with pgTAP tests. Not applied to production.
+
 ## 2026-12-12 — Calendar: screens on sample data
 - Agenda, week and month views, quick add with preview and am/pm check, event sheet, badges, new-since-last-visit sheet; all on browser-held sample data.
 - Quick add moved to the bottom bar; deletes are soft with Undo. Not yet viewed on a phone.

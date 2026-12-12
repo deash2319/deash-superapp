@@ -1,7 +1,6 @@
 # TODO — Phase 0
 
 ## Claude
-- [ ] Aligner Tracker: reuse the old app's icons for the phone install
 - [ ] Aligner Tracker: feed the screens from Supabase once they are approved (#13)
 - [ ] Settings and Integrations screens (after wireframe approval)
 

@@ -7,6 +7,7 @@ export const alignerManifest = {
   shortName: 'Aligners',
   description: 'Wear time, trays and weekly photos',
   icon: SmileIcon,
+  installIcons: 'files',
   theme: { accent: '#b79bea', background: '#f8f5fe' },
   integrations: [],
   status: 'beta',

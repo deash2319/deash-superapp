@@ -116,7 +116,7 @@ Flow: Claude (or Deon) drafts as `proposed` in the PR → Deon accepts or edits 
 
 ## 6. Flexible by design (easy to add, easy to delete)
 
-- **Registry-driven shell:** the directory, manifests, MCP tools and "today" widgets are built by iterating app manifests. Adding an app never edits shell code beyond one registry line.
+- **Registry-driven shell:** the directory, manifests, MCP tools and "today" widgets are built by iterating app manifests. Adding an app never edits shell code beyond its registry line and its theme line in `src/apps/themes.css` (`pnpm new-app` writes both).
 - **Open for extension:** new options (a new verdict, tag, workout kind, unit) are data or a constant-list entry, not new branches in `if/switch` spread across files. Prefer lookup maps and small strategy objects keyed by type.
 - **No cross-app imports.** Apps talk through ids + slugs and `core`; a deleted app leaves no broken imports.
 - **Shared code earns its place:** move something into `src/lib/` only when a second app needs it (rule of two), and give it a test when it moves.

@@ -12,6 +12,9 @@
   --border: #eadfe3;
   --input: #d9cbd4;
   --ring: #9a2f52;
+  /* Tiles sit under an app's own theme, so they use names no app overrides. */
+  --hub-ink: #2b2230;
+  --hub-card: #ffffff;
   --hub-muted: #54445c;
   --hub-accent: #9a2f52;
   --hub-hero: #3b2a4a;
@@ -37,10 +40,11 @@ body:has([data-app='shell']) {
 /* Each app supplies --app-tile: the tile's fill in light, its icon chip in dark. */
 .hub-tile {
   background: var(--app-tile);
+  color: var(--hub-ink);
 }
 
 .hub-chip {
-  color: var(--foreground);
+  color: var(--hub-ink);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -57,6 +61,8 @@ body:has([data-app='shell']) {
     --border: #3a3145;
     --input: #4a4057;
     --ring: #f28ba6;
+    --hub-ink: #f3eef6;
+    --hub-card: #26202e;
     --hub-muted: #b9aec4;
     --hub-accent: #f28ba6;
     --hub-hero: #2e2538;
@@ -69,7 +75,7 @@ body:has([data-app='shell']) {
   }
 
   .hub-tile {
-    background: var(--card);
+    background: var(--hub-card);
   }
 
   .hub-chip {

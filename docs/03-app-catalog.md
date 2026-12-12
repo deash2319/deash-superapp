@@ -7,7 +7,7 @@ Everything belongs to the household. Each app installs as its own home-screen ic
 | Slug | Name | Status | Usage | Old home | Notes |
 |---|---|---|---|---|---|
 | fitness | Gym (workouts: lift + cardio) | building | at the gym / on a run | LOCKD (Next.js + Supabase) | Strong-style lifting plus cardio as a second workout kind: routines, sets/reps/weight, duration/distance, history, PRs, body weight. AI coach: calories burnt, form tips, routines from 3-rep maxes around injuries (ADR-0005). |
-| macros | LOCKD Macros (calories) | to port | every meal | LOCKD (Next.js + Supabase) | Log food + calories/macros, daily target. **Phase 1 pilot A and first AI consumer:** food photo → calorie estimate (ADR-0002). |
+| macros | Macros (calories) | building | every meal | LOCKD (Next.js + Supabase); first version built new from Deon's design | Log food + calories/macros, daily target. **First AI consumer:** a photo or a few words → calorie and macro estimate (ADR-0002). |
 | calendar | Shared calendar (deashcal) | building | daily | Next.js + Supabase | Agenda, week and month; quick add in plain words; who it is for shown by colour badges. |
 | crochet | sleepyloops (yarn/crochet stash) | to port | rare | Next.js + Supabase | photos; has its own brand/logo |
 | travel | Travel planner | to port | rare | Next.js + Supabase | Phase 1 pilot B candidate. Absorbs per-trip Telegram topics. |

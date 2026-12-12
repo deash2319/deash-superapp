@@ -42,7 +42,7 @@ Vitest for domain (required) and use cases with in-memory fakes (required); pgTA
 - Tool config is committed (`.mcp.json`, `.claude/settings.json`); secrets in it use `${VAR}` expansion, never literal values.
 
 ## Decisions
-Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `proposed` in the PR; Deon accepts). If a standard gets in the way, propose changing the standard — don't quietly break it. Current ADRs: 0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0006 UI primitives (proposed); 0005 is reserved for fitness data.
+Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `proposed` in the PR; Deon accepts). If a standard gets in the way, propose changing the standard — don't quietly break it. Current ADRs: 0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0006 UI primitives; 0005 is reserved for fitness data.
 
 ## Task tracking
 - `TODO.md` — next actions for the **current phase only**, grouped by owner. ≤ ~30 lines. Done items are deleted (git remembers) and mentioned in PROGRESS.

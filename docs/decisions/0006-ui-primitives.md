@@ -1,5 +1,5 @@
 # ADR-0006: Radix primitives and Sonner for the shared UI
-Date: 2026-12-12 · Status: proposed
+Date: 2026-12-12 · Status: accepted
 
 Context: The design system needs an accessible sheet and toasts. shadcn/ui is the chosen component style.
 

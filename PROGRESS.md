@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-12 — Closing Phase 0
+- Settings and Integrations screens; preview smoke test moved to Vercel's `repository_dispatch` event (it had never run).
+- Deon confirmed: pasted key handled, two icons on both phones, backup restored, Telegram exported, wireframes approved, sign-ups off.
+- Still to see: first heartbeat run, first preview smoke run.
+
 ## 2026-12-12 — Our Hub home screen
 - Design A on phones, L from 1024 px, B colours in dark; Home and Settings bar; event cards are sample data.
 - Services set up and sign-in works; backups go to encrypted GitHub artifacts. Phone installs not yet confirmed.

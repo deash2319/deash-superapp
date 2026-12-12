@@ -1,14 +1,10 @@
-# TODO — Phase 0
+# TODO — Phase 0 (closing)
 
 ## Claude
-- [ ] Settings and Integrations screens (after wireframe approval)
+- [ ] Check the first scheduled heartbeat run (about 03:37 Singapore time)
+- [ ] After merge: confirm the preview smoke test runs, then mark Phase 0 done in the roadmap
 
-## Deon (in this order)
-- [ ] Review and merge the Our Hub home screen PR
-- [ ] Install two apps on both phones and sign in on each (remove and re-add any older icons)
-- [ ] Delete the Supabase secret key that was pasted into chat, if still active
-- [ ] Accept or reject ADR-0006
-- [ ] Approve the Settings and Integrations wireframes (then Claude builds them)
-- [ ] Restore one real backup into an empty database
-- [ ] Export the Telegram group (JSON + photos) and store the zip
-- [ ] Optional: allow `ui.shadcn.com` and `fonts.googleapis.com` for the Claude workspace
+## Deon
+- [ ] Review and merge the close-Phase-0 PR
+- [ ] After merge: refresh the roadmap and ADR-0006 in the claude.ai Project
+- [ ] Optional: allow `ui.shadcn.com`, `fonts.googleapis.com` and `cdn.playwright.dev` for the Claude workspace

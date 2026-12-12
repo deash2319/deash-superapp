@@ -5,6 +5,9 @@
 - Log a meal from a photo or a few words: Gemini estimates it on the server, the sheet shows a range and a Small, Regular or Large pick, and every number stays editable.
 - Tests for every screen, component, hook, the server action, the container and the sample data.
 
+## 2026-12-13 — Calendar: bottom bar
+- Agenda, Week and Month moved from the top into a bottom bar shaped like Aligner Tracker's; quick add sits just above it.
+
 ## 2026-12-12 — Macros: schema and domain
 - New `macros` app built from Deon's design: domain rules and use cases with tests, including the AI meal estimate behind a port.
 - Schema `macros` for daily targets and food entries, with pgTAP tests. Not applied to production.

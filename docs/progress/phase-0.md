@@ -1,0 +1,16 @@
+# Phase 0 progress (archived)
+
+Older entries from `PROGRESS.md`, oldest last.
+
+## 2026-12-12 — Database
+- `core` schema, household RLS, soft delete, pgTAP tests; migrate workflow. Not yet applied to production.
+
+## 2026-12-12 — Test tooling and CI
+- Vitest, Testing Library, Playwright, pgTAP, each with one passing test; CI workflow.
+- No Docker images in the cloud workspace: database tests run only in CI.
+
+## 2026-12-12 — Repo setup
+- Next.js 16 + TS strict + Tailwind 4 + shadcn (configured by hand; ui.shadcn.com was blocked).
+- ESLint: no `function`, layer and cross-app boundaries. Prettier. Docs copied into `docs/`.
+- Real `pnpm build` not yet run: Google Fonts is blocked in the cloud workspace (passed with fonts stubbed).
+- ADR-0003 accepted, ADR-0004 file names. Next: test tooling and CI.

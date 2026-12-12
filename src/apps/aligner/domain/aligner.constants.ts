@@ -13,3 +13,16 @@ export const NOTE_MAX_LENGTH = 200
 
 /** Past this, saving a break asks first: it is probably a typo in the date. */
 export const LONG_BREAK_MINUTES = 24 * 60
+
+/** The two kinds of stretch a day splits into. */
+export const WEAR_SEGMENT_KINDS = ['in', 'out'] as const
+
+/** Expected failures a use case returns instead of throwing; the screens turn them into words. */
+export const ALIGNER_ERRORS = [
+  'no-treatment',
+  'already-started',
+  'not-found',
+  'invalid-input',
+] as const
+
+export type AlignerError = (typeof ALIGNER_ERRORS)[number]

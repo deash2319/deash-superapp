@@ -53,21 +53,22 @@ export const treatmentProgress = ({ currentTray, totalTrays }: Treatment) => {
 export const weekOfTreatment = (treatment: Pick<Treatment, 'startedAt'>, date: Date) =>
   Math.max(1, Math.floor(daysBetween(treatment.startedAt, date) / 7) + 1)
 
-/** Moves to the next tray from now; the last tray stays the last. */
-export const startNextTray = (treatment: Treatment, now: Date): Treatment => ({
+/** The next tray, worn from now; the last tray stays the last. */
+export const advanceTray = (treatment: Treatment, now: Date): Treatment => ({
   ...treatment,
   currentTray: Math.min(treatment.totalTrays, treatment.currentTray + 1),
   trayStartedAt: now,
   extraDays: 0,
 })
 
-export const keepTrayLonger = (treatment: Treatment): Treatment => ({
+/** One more day on the tray in use. */
+export const extendTray = (treatment: Treatment): Treatment => ({
   ...treatment,
   extraDays: treatment.extraDays + 1,
 })
 
 /** Adds or removes trays, but never below the tray in use. */
-export const changeTotalTrays = (treatment: Treatment, by: number): Treatment => ({
+export const resizeTreatment = (treatment: Treatment, by: number): Treatment => ({
   ...treatment,
   totalTrays: Math.max(treatment.currentTray, treatment.totalTrays + by),
 })

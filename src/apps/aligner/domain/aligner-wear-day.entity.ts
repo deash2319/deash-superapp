@@ -1,9 +1,10 @@
+import { WEAR_SEGMENT_KINDS } from './aligner.constants'
 import { addDays, minutesBetween, startOfDay } from './aligner-day.entity'
 import type { OutBreak } from './aligner-out-break.entity'
 
 /** One stretch of a day: aligners in, or out during a break. */
 export type WearSegment = {
-  kind: 'in' | 'out'
+  kind: (typeof WEAR_SEGMENT_KINDS)[number]
   from: Date
   to: Date
   /** The break behind an `out` stretch, so it can be edited. */

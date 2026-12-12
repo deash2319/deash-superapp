@@ -1,0 +1,81 @@
+# App Catalog
+
+One section per mini-app, summarising its README. Each app's full spec lives in `src/apps/<slug>/README.md` (template below) once scaffolded; until then, draft it here. Link design artifacts here.
+Everything belongs to the household. Each app installs as its own home-screen icon. Every port follows `05-porting-playbook.md`.
+
+## Index
+| Slug | Name | Status | Usage | Old home | Notes |
+|---|---|---|---|---|---|
+| fitness | LOCKD Fitness (workouts: lift + cardio) | to port | at the gym / on a run | LOCKD (Next.js + Supabase) | Strong-style lifting plus cardio as a second workout kind: routines, sets/reps/weight, duration/distance, history, PRs, body weight. |
+| macros | LOCKD Macros (calories) | to port | every meal | LOCKD (Next.js + Supabase) | Log food + calories/macros, daily target. **Phase 1 pilot A and first AI consumer:** food photo → calorie estimate (ADR-0002). |
+| calendar | Shared calendar | to port | daily | Next.js + Supabase | Phase 2 |
+| crochet | sleepyloops (yarn/crochet stash) | to port | rare | Next.js + Supabase | photos; has its own brand/logo |
+| travel | Travel planner | to port | rare | Next.js + Supabase | Phase 1 pilot B candidate. Absorbs per-trip Telegram topics. |
+| pins | Place pins | to port | weekly | Next.js + Supabase | TikTok/IG saves **+ what we ate there** (absorbs food diary and "foodtotry"). |
+| inbox | Notes / quick capture | new | daily | Telegram supergroup | One tagged notes feed replaces the too-specific Telegram topics. |
+
+Display names for Fitness/Macros are placeholders — keep the LOCKD brand family (shared logo mark, different accent colour per app). Slugs, schema names and file prefixes are fixed by ADR-0001; file names by ADR-0004.
+
+## Why LOCKD is two apps
+Workouts and calories are logged at different moments (mid-set at the gym vs at a meal). A separate icon for each opens straight into the one action you need. They share a brand, not data:
+- Body weight lives in `fitness` (measurements, like Strong).
+- Calorie target lives in `macros`.
+- A combined "today" view is a shell feature later (Parking lot), not the apps importing each other.
+
+## Fitness: lift and cardio as workout kinds
+Cardio is not its own app: it is a second **kind** of workout inside `fitness`, so history and the "today" view stay in one place. The two kinds log different things, so they get separate tables rather than one table of nullable columns.
+
+Data sketch (to be settled in ADR-0005 at the port's model step): `fitness.workouts` (kind `lift` | `cardio`, started_at, ended_at, note) → `fitness.lift_sets` (workout_id, exercise_id, set_no, reps, weight) and `fitness.cardio_entries` (workout_id, activity, duration_s, distance_m, avg_hr?); `fitness.exercises` (catalogue with kind + category); `fitness.body_measurements`. Kinds live in `WORKOUT_KINDS` in the domain constants, so a new kind (mobility, sport) is one constant, one table and one lookup-map entry.
+
+## Macros: AI from day one
+The Macros port is designed around the `EstimateMealPort` (application layer) so the food-photo estimate is first-class from the start: `estimate_source` (`manual` | `ai`), optional `ai_confidence`, and every AI-filled value stays editable. Tests use a fake port; the Gemini adapter lives in `src/integrations/ai`.
+
+## Food diary → pins
+A pin is a place. A place can have **visits**: date, what we ordered, verdict per dish (`again` / `avoid` / `ok`), optional photo, short note. Pins with no visits = to try; pins with visits = been there.
+
+Data sketch: `pins.places` (name, address, lat/lng, source_url, tags) → `pins.visits` (place_id, visited_on, note) → `pins.dishes` (visit_id, name, verdict, price?, photo_path?).
+
+## Telegram topics → where they go
+The supergroup failed because each topic was too narrow. The superapp flips that: **capture first into one place, sort later (or let AI sort).**
+
+| Telegram topic | New home |
+|---|---|
+| sep seoul, kopi han jan juseyo, china, jb | `travel` — notes/lists attached to that trip |
+| foodtotry | `pins` — place tagged food, no visits yet |
+| events | `calendar` (event) or `inbox` with a date |
+| qrcodes | `inbox` item tagged `qr` (image + label), pinned |
+| home things, reno ideas | `inbox` with tags `home` / `reno` |
+| General | `inbox` |
+
+Inbox rules: a note = text and/or photo/link + optional tags + optional date + optional "belongs to" link (trip, event, place). Tags are free-form.
+
+**Telegram history import = later backfill (Phase 2).** Export now (Telegram Desktop → Export chat history → JSON, include photos); import later via `source` / `source_ref`.
+
+## App README template
+```
+# <Name> (`<slug>`)
+Purpose: one sentence.
+Status: to port | building | live | archived
+
+## Current state (playbook step 1)
+Old repo / Supabase project · row counts · screenshots
+Keep: … · Change: … · Drop: …
+User feedback: Deon — … · <her> — …
+
+## Top tasks (step 2)
+1. … (≤ 2 taps from opening the icon)
+2. …
+3. …
+Flows · Wireframes: <Design artifact link>
+Look & feel: accent, font, icon, brand family
+
+## Domain & data (step 3)
+Entities + rules · Tables + key columns (+ source/source_ref, soft-delete columns) · Old → new column mapping
+ADRs: ADR-00NN …
+
+## Integrations
+AI / Telegram / MCP tools / ComfyUI — what and when
+
+## Done when
+Definition of Done (standards §10) + app-specific criteria
+```

@@ -1,0 +1,57 @@
+@AGENTS.md
+
+# CLAUDE.md — Superapp repo guide
+
+Personal superapp for two users. One Next.js app on Vercel, one Supabase project, many mini-apps, each installable as its own home-screen icon.
+
+**Read before working:** `docs/04-engineering-standards.md` (structure, naming, style, tests — the rules below are its summary), `docs/05-porting-playbook.md` when porting an app, `docs/01-architecture.md` for shell/database/integrations.
+
+## Non-negotiables
+- **Never use the `function` keyword.** Const arrow functions only, including components and Next pages (`const Page = () => …; export default Page`).
+- Every app follows the standard folder shape: `domain/ → application/ → infrastructure/ → server/ → ui/`, with `index.ts` as its only public surface. Domain imports nothing; use cases depend on ports, not Supabase.
+- Never import from another app. Share via `src/lib/` (only once two apps need it) or `core`.
+- No Supabase calls outside `infrastructure/`; no third-party/AI calls outside `src/integrations/` (server-only).
+- Validate every boundary with zod. Expected errors return `Result`; unexpected ones throw.
+- Theme only through `[data-app="<slug>"]` tokens; no hard-coded colours.
+- Comments explain why. TSDoc on exported use cases/ports. Markers: `TODO(<slug>) — #issue`, `DECISION: … — ADR-00NN`, `HACK: … — remove when …`. No commented-out code.
+
+## Naming
+kebab-case files, type after a dot (ADR-0004): `<slug>-<name>.<type>` (`macros-meal-row.component.tsx`, `fitness-log-set.use-case.ts`), hooks `use-<slug>-<name>.hook.ts`, one-per-app files `<slug>.actions.ts` etc.; only `index.ts`, `README.md` and Next.js route files keep plain names · PascalCase components/types · verb-noun use cases (`logSet`) · `<Entity>Repository` ports, `Supabase<Entity>Repository` impls · snake_case, all-lowercase DB (schema = slug, buckets `<slug>-<kind>`) · `<timestamp>_<slug>_<change>.sql` migrations · `feat(<slug>): …` commits · `<slug>/<change>` branches.
+
+## Database
+- Every change is a migration. Every table: `household_id`, `created_by`, timestamps, RLS via `core.is_household_member(household_id)`. Everything is household-owned.
+- **Soft delete only:** every table except `core.heartbeat` has `is_deleted`, `deleted_at`, `deleted_by`; repositories set them and filter `is_deleted = false` on reads; never `DELETE` (revoked from `authenticated`).
+- Import-capable tables: `source` (default `'app'`) + `source_ref`, partial unique `(household_id, source, source_ref) where not is_deleted`.
+- pgTAP tests for RLS and soft delete on every new table. Regenerate types after migrations.
+- Import scripts in `scripts/import/`: idempotent, dry-run first, never in the browser, never resurrect soft-deleted rows. Manual `pg_dump` before any production import.
+
+## AI
+- `ai` helper lives in `src/integrations/ai` (server-only, provider-swappable, Gemini free tier first). Use cases reach it through a port in `application/<slug>.ports.ts`; test with a fake.
+- AI output is zod-validated; AI-filled values are always editable and marked (`estimate_source`).
+
+## Tests
+Vitest for domain (required) and use cases with in-memory fakes (required); pgTAP for RLS (required); Testing Library for interactive components; one Playwright smoke per app. CI must be green before review.
+
+## Claude tooling
+- Supabase MCP → local stack only (`.mcp.json`); never a hosted or production connection.
+- Check library docs with Context7 before adding or using a dependency; prefer an existing open-source library over building from scratch (new dependency = ADR).
+- Prefer the `gh` / `vercel` / `supabase` CLIs over MCP where both work.
+- Tool config is committed (`.mcp.json`, `.claude/settings.json`); secrets in it use `${VAR}` expansion, never literal values.
+
+## Decisions
+Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `proposed` in the PR; Deon accepts). If a standard gets in the way, propose changing the standard — don't quietly break it. Current ADRs: 0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names.
+
+## Task tracking
+- `TODO.md` — next actions for the **current phase only**, grouped by owner. ≤ ~30 lines. Done items are deleted (git remembers) and mentioned in PROGRESS.
+- `PROGRESS.md` — session log, newest entry on top, ≤ 6 lines per entry, last ~10 entries kept. Older entries move to `docs/progress/phase-N.md` at phase end.
+- `LESSONS.md` — one line each: trigger → rule → why. ≤ ~20 entries. Entries are promoted into `docs/04-engineering-standards.md`, this file, or `templates/app/`, then deleted.
+- No `BACKLOG.md`: new ideas go to the Parking lot in `docs/02-roadmap.md`, never TODO.
+- Start of session: read the top of `PROGRESS.md` and `TODO.md`. End of session: add a dated PROGRESS entry, update TODO, add to LESSONS only for real surprises.
+- If a file is over its budget, prune before adding.
+
+## Workflow
+- Branch → PR → Vercel preview → Deon approves → merge. Nothing auto-merges.
+- One app or one shell concern per PR. Destructive migrations called out in the PR description.
+- Update the app's `README.md` in the same PR as the change. Check the Definition of Done (standards §10).
+- Secrets only in env vars — never committed, never in tables, never sent to the client.
+- After merging a PR that changes `docs/`, refresh the matching doc in the claude.ai Project.

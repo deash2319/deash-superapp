@@ -4,6 +4,7 @@
 - [ ] Aligner Tracker: feed the screens from Supabase once they are approved (#13)
 - [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
+- [ ] Feedback: keep notes in `core.feedback` instead of the browser (#24)
 
 ## Deon (in this order)
 - [ ] Review the Aligner Tracker schema PR, then the screens PR on its preview

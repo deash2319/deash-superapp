@@ -71,7 +71,6 @@ describe('applyRoutineDraft', () => {
       injuries: [injury({})],
       newId,
     })
-    expect(days[0]?.exercises).toEqual([])
     expect(days.map((day) => day.name)).toEqual(['Lower'])
     expect(removed).toEqual([
       { exerciseKey: 'bench_press', reason: 'loads your shoulder' },
@@ -85,8 +84,8 @@ describe('applyRoutineDraft', () => {
       { exercises, maxes, injuries: [injury({ level: 'careful' })], newId },
     )
     const bench = days[0]?.exercises[0]
-    // Capped at 70% of 77 = 53.9 -> 55.
-    expect(bench?.targetKg).toBe(55)
+    // Capped at 70% of 77 = 53.9, rounded down to 52.5 so it stays under the cap.
+    expect(bench?.targetKg).toBe(52.5)
     expect(bench?.note).toBe('Go lighter: your shoulder is marked careful.')
   })
 

@@ -68,6 +68,9 @@ type DraftContext = {
   newId: () => string
 }
 
+const floorToStep = (weightKg: number, stepKg: number) =>
+  Math.round(Math.floor(weightKg / stepKg) * stepKg * 100) / 100
+
 const percentFor = (asked: number | null, isCareful: boolean) =>
   asked !== null && isCareful ? Math.min(asked, CAREFUL_MAX_PERCENT) : asked
 
@@ -96,10 +99,14 @@ export const applyRoutineDraft = (draft: RoutineDraft, context: DraftContext) =>
     }
     const max = context.maxes.get(exercise.id)
     const percent = percentFor(planned.percentOfMax, limit?.level === 'careful')
+    const rawKg = max && percent !== null ? (estimateOneRepMax(max) * percent) / 100 : null
+    // A careful lift rounds down, so the cap is never passed by rounding.
     const targetKg =
-      max && percent !== null
-        ? roundToStep((estimateOneRepMax(max) * percent) / 100, exercise.stepKg)
-        : null
+      rawKg === null
+        ? null
+        : limit
+          ? floorToStep(rawKg, exercise.stepKg)
+          : roundToStep(rawKg, exercise.stepKg)
     const carefulNote = limit ? `Go lighter: your ${areas} is marked careful.` : ''
     return {
       id: context.newId(),

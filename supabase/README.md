@@ -1,7 +1,8 @@
-# Supabase
+# Database
 
-This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
+Every change is a file in `migrations/`. Tests in `tests/` run in CI (`pnpm db:start && pnpm test:db`).
 
-Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
+`migrate.yml` applies migrations to production after a merge to `main`. It needs the GitHub secrets
+`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and `SUPABASE_PROJECT_REF`.
 
-[Supabase](https://supabase.com) is an open source Postgres development platform.
+Once, in the Supabase dashboard: add `core` to Data API → Exposed schemas, and turn off new sign-ups.

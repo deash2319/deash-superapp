@@ -1,14 +1,16 @@
 # TODO — Phase 0
 
 ## Claude
+
 - [ ] Aligner Tracker: feed the screens from Supabase once they are approved (#13)
 - [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
 - [ ] Feedback: keep notes in `core.feedback` instead of the browser (#24)
 - [ ] Macros: screens on sample data and the AI estimate (after the schema PR)
-- [ ] Money: Supabase wiring once the screens are approved; read receipt photos and PDF statements with the AI helper
+- [ ] Money: Supabase wiring once the screens are approved; read PDF statements with the AI helper
 
 ## Deon (in this order)
+
 - [ ] Review the Aligner Tracker schema PR, then the screens PR on its preview
 - [ ] Review the calendar schema PR; after merging, add `calendar` to the exposed schemas in Supabase Data API settings
 - [ ] Try the calendar screens on the Vercel preview, on both phones

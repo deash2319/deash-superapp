@@ -4,6 +4,7 @@ import { lastScreen } from '@/lib/feedback/feedback-screen'
 import { MoneyShell, moneyViewOf } from './money-shell.component'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/money/us' }))
+vi.mock('../../server/money.actions', () => ({ readReceiptAction: vi.fn() }))
 
 describe('MoneyShell', () => {
   it('has a bottom bar with Mine, Us, Split and Settings, and marks the one open', async () => {

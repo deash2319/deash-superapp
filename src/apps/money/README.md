@@ -30,32 +30,32 @@ Any server code that reads Mine (the Hub assistant, an export) uses the signed-i
 
 Rules live in `domain/`, all with tests next to them:
 
-| File | Holds |
-|---|---|
-| `money-amount.entity.ts` | reading typed amounts into cents, formatting `$2,318` and `$14.20` |
-| `money-month.entity.ts` | `YYYY-MM` and `YYYY-MM-DD` keys, month labels |
-| `money-transaction.entity.ts` | a Mine charge, refund or income; what it adds to spending |
-| `money-category.entity.ts` | Mine and Us categories, name clashes |
-| `money-merchant-rule.entity.ts` | merchant keys from statement text, rule matching |
+| File                             | Holds                                                              |
+| -------------------------------- | ------------------------------------------------------------------ |
+| `money-amount.entity.ts`         | reading typed amounts into cents, formatting `$2,318` and `$14.20` |
+| `money-month.entity.ts`          | `YYYY-MM` and `YYYY-MM-DD` keys, month labels                      |
+| `money-transaction.entity.ts`    | a Mine charge, refund or income; what it adds to spending          |
+| `money-category.entity.ts`       | Mine and Us categories, name clashes                               |
+| `money-merchant-rule.entity.ts`  | merchant keys from statement text, rule matching                   |
 | `money-shared-expense.entity.ts` | Us expenses, split modes, each person's share, the running balance |
-| `money-receipt.entity.ts` | item-by-item bill split with service and GST |
-| `money-pot.entity.ts` | pot progress and what is needed each month |
-| `money-statement.entity.ts` | reading bank and card CSV statements |
-| `money-summary.entity.ts` | a month in Mine and in Us |
-| `money-insight.entity.ts` | the "Worth a look" tips |
+| `money-receipt.entity.ts`        | item-by-item bill split with service and GST                       |
+| `money-pot.entity.ts`            | pot progress and what is needed each month                         |
+| `money-statement.entity.ts`      | reading bank and card CSV statements                               |
+| `money-summary.entity.ts`        | a month in Mine and in Us                                          |
+| `money-insight.entity.ts`        | the "Worth a look" tips                                            |
 
 Amounts are whole cents in SGD. Tables in schema `money` (all with soft delete, `source` and `source_ref` for imports):
 
-| Table | Holds | Who sees it |
-|---|---|---|
-| `categories` | name, monthly budget, order | owner only when `owner_id` is set, both when null |
-| `transactions` | your charges, refunds and income; `source = 'statement'` rows carry the statement line | owner only |
-| `merchant_rules` | lower-case words → category | owner only |
-| `shared_expenses` | an Us bill: who paid, what the other owes, service and GST when itemised | both |
-| `split_items` | a bill's items and who each is for | both |
-| `settlements` | money paid back from one of you to the other | both |
-| `pots` | a savings goal and its date | both |
-| `pot_contributions` | money put in or taken out of a pot | both |
+| Table               | Holds                                                                                  | Who sees it                                       |
+| ------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `categories`        | name, monthly budget, order                                                            | owner only when `owner_id` is set, both when null |
+| `transactions`      | your charges, refunds and income; `source = 'statement'` rows carry the statement line | owner only                                        |
+| `merchant_rules`    | lower-case words → category                                                            | owner only                                        |
+| `shared_expenses`   | an Us bill: who paid, what the other owes, service and GST when itemised               | both                                              |
+| `split_items`       | a bill's items and who each is for                                                     | both                                              |
+| `settlements`       | money paid back from one of you to the other                                           | both                                              |
+| `pots`              | a savings goal and its date                                                            | both                                              |
+| `pot_contributions` | money put in or taken out of a pot                                                     | both                                              |
 
 The database also stops a shared row pointing at a private category and the other way round, a private category turning shared, and payers or settlements naming someone outside the household.
 
@@ -65,18 +65,25 @@ The app assumes two people in the household: "the other person" on a bill is the
 
 A bottom tab bar like Aligner's: Mine, Us, Split, Settings. For now every screen runs on sample data held in the browser (ADR-0007); nothing is saved to the database yet, and a reload starts the sample again.
 
-| Route | Screen | Holds |
-|---|---|---|
-| `/money` | Mine | the month's total with your share of Us, spending by category against budgets, "Worth a look" tips, your charges (tap one with no category to sort it), add a charge, upload a CSV statement |
-| `/money/us` | Us | who owes whom across all months, who paid what this month, shared spending by category, pots, shared bills, settle up, what was paid back |
-| `/money/split` | Split | who paid, scan a receipt (sample reader for now), items tagged Both or for one of you, service and GST, what the other person owes, add to Us |
-| `/money/settings` | Settings | categories and budgets for Mine and Us, merchants you sorted, feedback notes for Our Hub, reload or clear the sample data |
+| Route             | Screen   | Holds                                                                                                                                                                                        |
+| ----------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/money`          | Mine     | the month's total with your share of Us, spending by category against budgets, "Worth a look" tips, your charges (tap one with no category to sort it), add a charge, upload a CSV statement |
+| `/money/us`       | Us       | who owes whom across all months, who paid what this month, shared spending by category, pots, shared bills, settle up, what was paid back                                                    |
+| `/money/split`    | Split    | who paid, scan a receipt (read by Gemini), items tagged Both or for one of you, service and GST, what the other person owes, add to Us                                                       |
+| `/money/settings` | Settings | categories and budgets for Mine and Us, merchants you sorted, feedback notes for Our Hub, reload or clear the sample data                                                                    |
 
 `ui/components/money-store.component.tsx` holds the data and runs the use cases through `server/money.container.ts`; screens read it with `useMoneyStore`. Every component, hook and screen has a test beside it.
 
 ## AI
 
-Planned through a port in `application/`, using the shared helper in `src/integrations/ai`: reading a receipt photo into items for Split, and reading PDF statements. AI-filled values stay editable and are marked. Until then, Split items are typed and statements are CSV.
+Receipt photos on Split are read by Gemini through the shared helper in `src/integrations/ai` (ADR-0002):
+
+- The phone shrinks the photo to a JPEG (`ui/hooks/use-money-receipt-photo.hook.ts`), since server actions take about 1 MB.
+- `server/money.actions.ts` checks the person is signed in, asks Gemini for the items, service and GST, and turns prices into cents. The key never reaches the browser.
+- Everything it fills in stays editable before the bill is added. If Gemini is busy, not set up or cannot read the photo, Split says so and the items can be typed.
+- Tests and the sample data use `mockReceiptReader`, which always reads the design's receipt.
+
+PDF statements are still planned; statements are CSV for now.
 
 ## Decisions
 

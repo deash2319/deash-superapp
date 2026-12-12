@@ -7,6 +7,7 @@ import { useSyncExternalStore, type ReactNode } from 'react'
 import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { LoadingState } from '@/lib/ui/states'
+import { readReceiptAction } from '../../server/money.actions'
 import { MoneyStore } from './money-store.component'
 
 export const MONEY_TABS = [
@@ -53,7 +54,8 @@ export const MoneyNav = () => {
 }
 
 /**
- * Holds Money's data for every screen and shows the tab bar. Dates depend on the phone's time
+ * Holds Money's data for every screen and shows the tab bar. Receipts are read by Gemini on
+ * the server, even while the rest runs on sample data. Dates depend on the phone's time
  * zone, so nothing below renders on the server.
  */
 export const MoneyShell = ({ children }: { children: ReactNode }) => {
@@ -61,7 +63,7 @@ export const MoneyShell = ({ children }: { children: ReactNode }) => {
   const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
   if (!isInBrowser) return <LoadingState />
   return (
-    <MoneyStore start="sample">
+    <MoneyStore start="sample" reader={readReceiptAction}>
       <FeedbackScreenTracker appSlug="money" />
       <div
         data-money-view={moneyViewOf(pathname)}

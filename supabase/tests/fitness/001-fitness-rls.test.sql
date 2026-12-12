@@ -1,5 +1,5 @@
 begin;
-select plan(42);
+select plan(46);
 
 -- Fixtures: the lifter and their partner share a household; the outsider does not.
 insert into auth.users (id, email) values
@@ -94,6 +94,26 @@ select lives_ok(
     values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'dddddddd-0000-0000-0000-000000000002',
       'run', 1210, 3000)$$,
   'a member can log a run');
+select lives_ok(
+  $$insert into fitness.workouts
+      (household_id, kind, started_at, ended_at, source, source_ref)
+    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'cardio', now() - interval '3 days',
+      now() - interval '3 days' + interval '20 minutes', 'lockd', 'old-run-1')$$,
+  'a member can import an old workout');
+select throws_ok(
+  $$insert into fitness.workouts
+      (household_id, kind, started_at, ended_at, source, source_ref)
+    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'cardio', now() - interval '3 days',
+      now() - interval '3 days' + interval '20 minutes', 'lockd', 'old-run-1')$$,
+  '23505', null, 'an imported workout is added only once');
+select lives_ok(
+  $$update fitness.workouts set is_deleted = true, deleted_at = now()
+    where id = 'dddddddd-0000-0000-0000-000000000001'$$,
+  'a member can soft delete a workout');
+select lives_ok(
+  $$insert into fitness.workouts (household_id, kind, started_at)
+    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'lift', now())$$,
+  'a soft-deleted open workout no longer counts as open');
 
 -- Maxes, injuries and body weight belong to one person.
 select lives_ok(

@@ -146,7 +146,7 @@ Tests colocated as `<file>.test.ts(x)`. Tooling: **Vitest** (unit/integration), 
 | E2E smoke | one Playwright flow per app: sign in → open app → do the top task → see result | **Yes**, one per app |
 | Import scripts | dry-run on a fixture file produces expected counts; re-run creates zero new rows (and does not resurrect soft-deleted rows) | **Yes** |
 
-CI on every PR: typecheck → lint → unit/integration → RLS tests (local Supabase in the Action) → build. Playwright smoke runs against the Vercel preview URL.
+CI on every PR: typecheck, lint, format, unit/integration, build; RLS tests and the seed script on a local Supabase; end-to-end sign-in against a stand-in server; a generated app (`pnpm new-app demo`) passing all checks; a backup restore. Playwright smoke also runs against the Vercel preview when the bypass secret is set.
 
 Write the test first for domain rules and use cases (they're pure and quick to TDD); test UI after it settles.
 

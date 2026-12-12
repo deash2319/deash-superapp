@@ -154,6 +154,8 @@ Write the test first for domain rules and use cases (they're pure and quick to T
 ## 9. UI/UX standards
 
 - **Design system first:** shared tokens (spacing, radius, type scale, motion), shared primitives (button, input, sheet, list row, empty state, toast). Apps change the theme tokens and add personality (font, accent, illustrations), not the primitives' behaviour.
+- **Where they live:** primitives in `src/lib/ui`, tokens in `src/app/globals.css`. Type roles are `type-title`, `type-heading`, `type-caption`; spacing is Tailwind's 4px scale; motion is `--motion-fast` / `--motion-normal` with `ease-standard`.
+- **Theming contract:** under `[data-app="<slug>"]` an app may override the colour tokens (`--background` … `--ring`, `--overlay`), `--radius` and the font. Primitives never contain literal colours (a test checks this). Override both light and dark values.
 - **Mobile-first, one-handed:** primary actions in the bottom third; tap targets ≥ 44px; the app's top task reachable in ≤ 2 taps from opening the icon.
 - **Every screen has all its states:** empty (with a helpful first action), loading (skeletons), error (plain words + retry), and success feedback.
 - **Fast entry:** sensible defaults, remember last used values (last weight, last shop), optimistic updates.

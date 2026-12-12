@@ -1,5 +1,8 @@
 # Progress
 
+## 2026-12-12 — Design system
+- Tokens, button, input, sheet, list row, states, toast (ADR-0006 proposed). Look is neutral until chosen.
+
 ## 2026-12-12 — Login
 - Email code sign-in, session guard in `src/proxy.ts`, household seed script. Needs custom SMTP and env vars.
 

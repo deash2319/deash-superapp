@@ -2,7 +2,6 @@
 
 ## Claude
 - [ ] Aligner Tracker: feed the screens from Supabase once they are approved (#13)
-- [ ] Calendar: a colocated unit test for every function, hook, component and screen (standards §8)
 - [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
 - [ ] Feedback: keep notes in `core.feedback` instead of the browser (#24)

@@ -1,3 +1,4 @@
 /* Every app's theme, so the hub can colour its tile. `pnpm new-app` adds a line. */
 @import './sample/sample.theme.css';
 @import './aligner/aligner.theme.css';
+@import './calendar/calendar.theme.css';

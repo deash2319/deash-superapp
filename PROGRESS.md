@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-12 — Calendar: schema and domain
+- Date rules, repeats and the quick-add parser ported from the old deashcal app to typed domain code with 43 tests.
+- Schema `calendar` for badges, events and seen marks, with pgTAP tests. People become household badges plus one shared badge. Not applied to production.
+
 ## 2026-12-12 — Aligner Tracker: install icon
 - Apps can ship their own install icons (`installIcons: 'files'`); Aligner Tracker uses the old app's lilac smile. Phone install untested.
 

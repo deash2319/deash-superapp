@@ -1,0 +1,66 @@
+# deashcal (`calendar`)
+
+Purpose: our shared calendar.
+Status: building. Domain rules and schema are written; screens come next, on sample data.
+
+## Current state (playbook step 1)
+
+Old app: Next.js 14 (JavaScript) with Tailwind and its own Supabase project. Its code is kept for reference on the unmerged branch `reference/deashcal`, folder `reference/deashcal/`.
+Screens: one page with Agenda, Week and Month tabs; a quick-add box with a live preview; an event sheet to view and edit; an am/pm check; a "new since you were last here" sheet; badges with colour pickers; light and dark.
+Row counts: not taken yet; Deon migrates the real data himself.
+The old `supabase/schema.sql` is older than the app: it lacks `location`, `notes`, `link`, `recurrence_until`, `skip_dates`, `period` and the `event_acks` table, so the old tables here are read from `app/page.js` and `components/CalendarApp.jsx`.
+
+- Keep: quick add in plain words ("beach holiday, aug 10 to aug 15", "dinner fri 7pm for ash", "cancel dinner fri"); the am/pm check when a time is a guess; Agenda from today, Week for the next 7 days, Month grid starting Monday; repeats (daily, weekly, monthly, yearly) with an end date and "delete this one"; location, notes and link; "kiv" titles in green italics; who an event is for, by colour; the new-since-last-visit list.
+- Change: people become badges tied to household members, plus one shared badge ("us"), instead of hard-coded `ash`, `deon` and `joint`; deletes are soft; sign-in moves to the shell's email code; all of it lives in the superapp's layers.
+- Drop: `app_settings.icon_color` (the superapp makes each app's icon); the old app's own sign-in page.
+
+User feedback: not asked yet.
+
+## Top tasks (step 2)
+
+1. Add an event in one line from the home screen.
+2. See what is on today and the next few days.
+3. Check a day or a month at a glance.
+
+## Domain and data (step 3)
+
+Rules live in `domain/`:
+
+- `calendar-day.entity.ts`: local days, date keys, the Monday-first month grid.
+- `calendar-event.entity.ts`: the event draft schema, which days an event covers, repeats and skipped days, order within a day, the agenda's days, and the next event (for the hub card, #11).
+- `calendar-quick-add.entity.ts`: the plain-words parser for adding and cancelling, ported from the old `lib/parser.js`.
+- `calendar-badge.entity.ts` and `calendar-seen.entity.ts`: badges, and which events are new to someone.
+
+Tables in schema `calendar` (all household-owned, soft delete, `source` and `source_ref` for the import):
+
+| Table | Holds |
+|---|---|
+| `badges` | who an event is for: one live badge per member, plus one shared badge per household (`member_id` null); name and colour |
+| `events` | title, badge, all day or timed, am/pm guess, start and end, repeat with an end date and skipped days, location, notes, link |
+| `event_seen` | which events each person has seen, for the new-since-last-visit list |
+
+Old to new columns:
+
+| Old | New |
+|---|---|
+| `people.id` `ash`, `deon` | `badges` with `member_id` = that person's user id; `source_ref` = old id |
+| `people.id` `joint` | the shared badge (`member_id` null) |
+| `people.name`, `color` | `badges.name`, `colour` |
+| `events.id` | `events.source_ref` |
+| `events.person_id` | `events.badge_id` |
+| `events.all_day`, `start_at`, `end_at` | `is_all_day`, `starts_at`, `ends_at` |
+| `events.period` | `day_period` |
+| `events.recurrence`, `recurrence_until`, `skip_dates` | `recurrence`, `recurs_until`, `skipped_dates` |
+| `events.title`, `location`, `notes`, `link`, `created_by`, `created_at` | same names |
+| `event_acks.event_id`, `user_id` | `event_seen.event_id`, `user_id` |
+| `app_settings.*` | dropped (see above) |
+
+Checks the import must respect: an all-day event has no am/pm; an event ends after it starts; only a repeating event has an end date; a link starts with `http://` or `https://`; a title is 1 to 200 characters. All-day and am/pm events sit at local midnight of their day (Singapore for us), as the old app stored them; copy those times as they are.
+
+## Integrations
+
+Telegram backfill (events) in Phase 2; MCP tools in Phase 3.
+
+## Done when
+
+Definition of Done (standards §10), and the hub's next-event card reads real events (#11).

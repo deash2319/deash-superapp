@@ -8,7 +8,7 @@ Everything belongs to the household. Each app installs as its own home-screen ic
 |---|---|---|---|---|---|
 | fitness | LOCKD Fitness (workouts: lift + cardio) | to port | at the gym / on a run | LOCKD (Next.js + Supabase) | Strong-style lifting plus cardio as a second workout kind: routines, sets/reps/weight, duration/distance, history, PRs, body weight. |
 | macros | LOCKD Macros (calories) | to port | every meal | LOCKD (Next.js + Supabase) | Log food + calories/macros, daily target. **Phase 1 pilot A and first AI consumer:** food photo → calorie estimate (ADR-0002). |
-| calendar | Shared calendar | to port | daily | Next.js + Supabase | Phase 2 |
+| calendar | Shared calendar (deashcal) | building | daily | Next.js + Supabase | Agenda, week and month; quick add in plain words; who it is for shown by colour badges. |
 | crochet | sleepyloops (yarn/crochet stash) | to port | rare | Next.js + Supabase | photos; has its own brand/logo |
 | travel | Travel planner | to port | rare | Next.js + Supabase | Phase 1 pilot B candidate. Absorbs per-trip Telegram topics. |
 | pins | Place pins | to port | weekly | Next.js + Supabase | TikTok/IG saves **+ what we ate there** (absorbs food diary and "foodtotry"). |

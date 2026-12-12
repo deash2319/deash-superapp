@@ -2,7 +2,7 @@
 // Ported from the old app's lib/parser.js; who an event is for now comes from the household's badges.
 import type { Badge } from './calendar-badge.entity'
 import { addDays, startOfDay } from './calendar-day.entity'
-import { coversDay, type CalendarEvent } from './calendar-event.entity'
+import { coversDay, type CalendarEvent, type EventDraft } from './calendar-event.entity'
 import { DEFAULT_START_HOUR, type DayPeriod, type Recurrence } from './calendar.constants'
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
@@ -386,3 +386,24 @@ export const parseQuickText = <E extends CalendarEvent>(
   options: ParseOptions & { events: readonly E[] },
 ): QuickAdd | QuickCancel<E> =>
   isCancelText(text) ? parseCancel(text, options) : parseQuickAdd(text, options)
+
+/**
+ * Turns a parsed line into what gets saved, or null while no date or time was found.
+ * A one-day all-day event ends on the day it starts, as in the old app.
+ */
+export const quickAddDraft = (add: QuickAdd): EventDraft | null => {
+  if (!add.startsAt) return null
+  return {
+    title: add.title,
+    badgeId: add.badgeId,
+    isAllDay: add.isAllDay,
+    dayPeriod: add.dayPeriod,
+    startsAt: add.startsAt,
+    endsAt: add.endsAt ?? (add.isAllDay ? add.startsAt : null),
+    recurrence: add.recurrence,
+    recursUntil: null,
+    location: null,
+    notes: null,
+    link: null,
+  }
+}

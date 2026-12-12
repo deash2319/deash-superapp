@@ -1,8 +1,11 @@
 # Progress
 
-## 2026-12-12 — Feedback notes
+## 2026-12-13 — Feedback notes
 - Shared Feedback section for every app's Settings (`src/lib/feedback`), filed against the screen seen last; hub Feedback tab with open/done, kind and app filters.
-- Notes are kept in the browser for now; `core.feedback` table and RLS tests in their own PR; wiring is #24.
+- Notes are kept in the browser for now; the `core.feedback` table and RLS tests are on main; wiring is #24.
+
+## 2026-12-13 — Calendar: bottom bar
+- Agenda, Week and Month moved from the top into a bottom bar shaped like Aligner Tracker's; quick add sits just above it.
 
 ## 2026-12-12 — Calendar: screens on sample data
 - Agenda, week and month views, quick add with preview and am/pm check, event sheet, badges, new-since-last-visit sheet; all on browser-held sample data.

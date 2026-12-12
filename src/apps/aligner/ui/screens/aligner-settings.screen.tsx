@@ -2,12 +2,20 @@
 
 import { ChevronLeftIcon } from 'lucide-react'
 import Link from 'next/link'
+import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
 import { Button } from '@/lib/ui/button'
 import { toast } from '@/lib/ui/toast'
 import { AlignerSettingsForm } from '../components/aligner-settings-form.component'
 import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 
-/** The treatment's numbers, and test data controls while the app runs on mock data. */
+// The bottom-bar screens a feedback note can be about.
+const FEEDBACK_SCREENS = [
+  { path: '/aligner', label: 'Today' },
+  { path: '/aligner/photos', label: 'Photos' },
+  { path: '/aligner/progress', label: 'Progress' },
+] as const
+
+/** The treatment's numbers, feedback, and test data controls while the app runs on mock data. */
 export const AlignerSettingsScreen = () => {
   const { treatment, run, restart } = useAlignerTreatment()
 
@@ -32,6 +40,8 @@ export const AlignerSettingsScreen = () => {
         submitLabel="Save settings"
         onSave={(settings) => run((app) => app.updateTreatment(settings), 'Saved')}
       />
+
+      <FeedbackEntry appSlug="aligner" screens={FEEDBACK_SCREENS} />
 
       <section className="flex flex-col gap-2 rounded-lg border border-dashed p-4">
         <h2 className="type-heading">Test data</h2>

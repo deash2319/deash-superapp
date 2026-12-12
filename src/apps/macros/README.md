@@ -34,8 +34,14 @@ Both of us can see both people's rows; `person_id` must be in the household. The
 
 Photos are sent to the AI for the estimate and not kept, so there is no bucket yet. A meal photo history would add a private `macros-photos` bucket.
 
+## Screens (step 4)
+
+Three tabs in a bottom bar, like Aligner Tracker: Today (day by day, with "Snap a meal"), Week (calories against the target, averages over the days logged) and Settings (daily targets, sample data, and Feedback once the shell's feedback piece lands).
+
+The screens run on sample data in the browser (`infrastructure/macros.mocks.ts`): two weeks of Singapore meals, with today matching the design. Nothing reaches the database yet; Supabase repositories replace the memory ones next. Every screen, component and hook has a test beside it.
+
 ## AI (ADR-0002)
 
-`estimateMeal` (application) asks an `EstimateMealPort` for an estimate of a regular portion; the sheet scales it to the portion picked. The real port calls Gemini on the server through `src/integrations/ai`; tests use a fake. AI-filled numbers stay editable and are saved with `estimate_source = 'ai'`.
+`estimateMeal` (application) asks an `EstimateMealPort` for an estimate of a regular portion; the sheet scales it to the portion picked. The real port is in `server/macros.actions.ts`: a server action that checks someone is signed in, then calls Gemini through `src/integrations/ai`, so the key never reaches the phone. Tests use a fake. AI-filled numbers stay editable and are saved with `estimate_source = 'ai'`.
 
 The free Gemini tier is small (a few requests a minute, and a daily cap), and Google may use what is sent on that tier to improve its products.

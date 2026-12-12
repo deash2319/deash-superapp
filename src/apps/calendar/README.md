@@ -18,7 +18,7 @@ User feedback: Deon — … · Ash — …
 
 Flows · Wireframes: _to add_
 
-Look and feel: rose accent, pink hub tile and calendar icon, taken from home design A. Placeholders until step 2.
+Look and feel: placeholders until step 2. The rose accent and cream background are borrowed from the hub; the pink tile colour and calendar icon are new.
 
 ## Domain and data (step 3)
 

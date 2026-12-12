@@ -1,0 +1,12 @@
+/* Override shared tokens here, for light and dark. See standards §9 for the list. */
+[data-app='__slug__'] {
+  --primary: #4338ca;
+  --primary-foreground: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-app='__slug__'] {
+    --primary: #a5b4fc;
+    --primary-foreground: #1e1b4b;
+  }
+}

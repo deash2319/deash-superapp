@@ -19,6 +19,8 @@ export const viewport: Viewport = { viewportFit: 'cover' }
 export const metadata: Metadata = {
   title: 'Deash Superapp',
   description: 'Our household apps in one place',
+  manifest: '/manifests/shell',
+  icons: { apple: '/icons/shell/180' },
 }
 
 const RootLayout = ({ children }: LayoutProps<'/'>) => (

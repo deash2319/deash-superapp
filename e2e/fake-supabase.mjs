@@ -1,0 +1,36 @@
+// A stand-in for Supabase Auth, so the sign-in flow can be tested without a real project.
+import { createServer } from 'node:http'
+
+const part = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
+
+createServer((request, response) => {
+  let body = ''
+  request.on('data', (chunk) => (body += chunk))
+  request.on('end', () => {
+    const send = (status, data) => {
+      response.writeHead(status, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify(data))
+    }
+    const now = Math.floor(Date.now() / 1000)
+    const user = { id: '11111111-1111-1111-1111-111111111111', aud: 'authenticated' }
+    const path = new URL(request.url, 'http://localhost').pathname
+
+    if (path === '/auth/v1/otp') return send(200, {})
+    if (path === '/auth/v1/verify') {
+      if (JSON.parse(body).token !== '123456') {
+        return send(403, { code: 'otp_expired', msg: 'Token has expired or is invalid' })
+      }
+      const claims = { sub: user.id, role: 'authenticated', exp: now + 3600 }
+      return send(200, {
+        access_token: `${part({ alg: 'HS256', typ: 'JWT' })}.${part(claims)}.c2ln`,
+        token_type: 'bearer',
+        expires_in: 3600,
+        expires_at: now + 3600,
+        refresh_token: 'refresh',
+        user,
+      })
+    }
+    if (path === '/auth/v1/user') return send(200, user)
+    send(404, {})
+  })
+}).listen(54999)

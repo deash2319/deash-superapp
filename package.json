@@ -2,6 +2,7 @@
   "name": "deash-superapp",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -15,6 +16,7 @@
     "test:e2e": "playwright test",
     "db:start": "supabase db start",
     "test:db": "supabase test db",
+    "new-app": "node --experimental-strip-types scripts/new-app.ts",
     "seed:household": "node --experimental-strip-types scripts/seed-household.ts"
   },
   "dependencies": {

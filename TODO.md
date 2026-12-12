@@ -3,6 +3,7 @@
 ## Claude
 
 ## Deon
+- [ ] Install two apps on both phones and sign in on each
 - [ ] Approve the shell wireframe (then Claude builds Settings and Integrations)
 - [ ] Choose a look (palette and font)
 - [ ] Allow `ui.shadcn.com` and `fonts.googleapis.com` for the Claude workspace

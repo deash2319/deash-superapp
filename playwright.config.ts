@@ -11,9 +11,18 @@ export default defineConfig({
   projects: [{ name: 'mobile', use: { ...devices['Pixel 7'] } }],
   webServer: previewUrl
     ? undefined
-    : {
-        command: 'pnpm start',
-        url: 'http://localhost:3000',
-        reuseExistingServer: !process.env.CI,
-      },
+    : [
+        { command: 'node e2e/fake-supabase.mjs', port: 54999, reuseExistingServer: false },
+        {
+          // Built here because the Supabase address is fixed into the bundle at build time.
+          command: 'pnpm build && pnpm start',
+          url: 'http://localhost:3000/manifests/shell',
+          timeout: 240_000,
+          reuseExistingServer: false,
+          env: {
+            NEXT_PUBLIC_SUPABASE_URL: 'http://localhost:54999',
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-key',
+          },
+        },
+      ],
 })

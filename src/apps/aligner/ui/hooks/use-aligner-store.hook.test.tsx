@@ -6,11 +6,12 @@ import { AlignerStoreContext, useAlignerStore, useAlignerTreatment } from './use
 
 const storeWith = (data: AlignerOverview) => ({ data, run: vi.fn(), restart: vi.fn() })
 
-const wrapperFor =
-  (store: ReturnType<typeof storeWith>) =>
-  ({ children }: { children: ReactNode }) => (
+const wrapperFor = (store: ReturnType<typeof storeWith>) => {
+  const Wrapper = ({ children }: { children: ReactNode }) => (
     <AlignerStoreContext.Provider value={store}>{children}</AlignerStoreContext.Provider>
   )
+  return Wrapper
+}
 
 const empty: AlignerOverview = { treatment: null, breaks: [], checkins: [], photoUrls: {} }
 

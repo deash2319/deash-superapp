@@ -1,0 +1,129 @@
+'use client'
+
+import { CameraIcon, SparklesIcon } from 'lucide-react'
+import Link from 'next/link'
+import { useState } from 'react'
+import { Button } from '@/lib/ui/button'
+import { ListRow } from '@/lib/ui/list-row'
+import { EmptyState } from '@/lib/ui/states'
+import { MEAL_LABELS, PORTION_LABELS } from '../../domain/macros.constants'
+import { addDaysToKey, formatDayTitle, type DateKey } from '../../domain/macros-day.entity'
+import type { FoodEntry } from '../../domain/macros-food-entry.entity'
+import { summarizeDay } from '../../domain/macros-summary.entity'
+import { MacrosDayNav } from '../components/macros-day-nav.component'
+import { MacrosEntrySheet } from '../components/macros-entry-sheet.component'
+import { MacrosLogSheet } from '../components/macros-log-sheet.component'
+import { MacrosMacroBars } from '../components/macros-macro-bars.component'
+import { DAYS_LOADED } from '../components/macros-store.component'
+import { useMacrosToday } from '../hooks/use-macros-now.hook'
+import { useMacrosStore } from '../hooks/use-macros-store.hook'
+
+const kcal = (value: number) => Math.round(value).toLocaleString('en-SG')
+
+const describeEntry = (entry: FoodEntry) => {
+  if (entry.note) return entry.note
+  if (entry.estimateSource !== 'ai') return undefined
+  return entry.portion ? `AI estimate · ${PORTION_LABELS[entry.portion]}` : 'AI estimate'
+}
+
+/** The day's calories and macros against the targets, and what was eaten, meal by meal. */
+export const MacrosTodayScreen = () => {
+  const today = useMacrosToday()
+  const { data } = useMacrosStore()
+  // Null follows today, so the screen moves on at midnight.
+  const [picked, setPicked] = useState<DateKey | null>(null)
+  const [isLogging, setIsLogging] = useState(false)
+  const [editing, setEditing] = useState<FoodEntry | null>(null)
+
+  const dateKey = picked ?? today
+  const oldest = addDaysToKey(today, -(DAYS_LOADED - 1))
+  const summary = summarizeDay(data.entries, dateKey, data.targets)
+  const title = formatDayTitle(dateKey, today)
+  const left = summary.caloriesLeft
+  const go = (days: number) => {
+    const next = addDaysToKey(dateKey, days)
+    setPicked(next === today ? null : next)
+  }
+
+  return (
+    <main className="flex flex-1 flex-col gap-5">
+      <MacrosDayNav
+        title={title}
+        previousLabel="Previous day"
+        nextLabel="Next day"
+        onPrevious={() => go(-1)}
+        onNext={() => go(1)}
+        canGoBack={dateKey > oldest}
+        canGoForward={dateKey < today}
+      />
+
+      <header className="flex flex-col gap-1">
+        <p className="text-sm font-bold text-(--macros-link)">
+          {left >= 0
+            ? `${title} · about ${kcal(left)} left of ${kcal(data.targets.calories)}`
+            : `${title} · ${kcal(-left)} over ${kcal(data.targets.calories)}`}
+        </p>
+        <h1 className="type-title tabular-nums">{kcal(summary.totals.calories)} kcal</h1>
+        {data.usesDefaultTargets && (
+          <p className="type-caption">
+            Using a starting target.{' '}
+            <Link href="/macros/settings" className="font-medium text-(--macros-link) underline">
+              Set your own
+            </Link>
+          </p>
+        )}
+      </header>
+
+      <MacrosMacroBars totals={summary.totals} targets={data.targets} />
+
+      {summary.meals.length === 0 ? (
+        <EmptyState
+          icon={<SparklesIcon aria-hidden className="size-6 text-muted-foreground" />}
+          title="Nothing logged yet"
+          message="Snap a meal or type what you ate, and the AI counts it."
+        />
+      ) : (
+        summary.meals.map(({ meal, entries, calories }) => (
+          <section key={meal} aria-label={MEAL_LABELS[meal]} className="flex flex-col gap-1">
+            <h2 className="flex justify-between px-1 text-sm font-semibold">
+              <span>{MEAL_LABELS[meal]}</span>
+              <span className="text-muted-foreground tabular-nums">{kcal(calories)} kcal</span>
+            </h2>
+            <ul className="overflow-hidden rounded-lg bg-card text-card-foreground">
+              {entries.map((entry) => (
+                <li key={entry.id} className="border-b last:border-b-0">
+                  <ListRow
+                    asChild
+                    title={entry.name}
+                    subtitle={describeEntry(entry)}
+                    trailing={
+                      <span className="tabular-nums">{kcal(entry.nutrition.calories)}</span>
+                    }
+                  >
+                    <button type="button" onClick={() => setEditing(entry)} />
+                  </ListRow>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
+
+      {/* Keeps the last meal clear of the button and the tab bar. */}
+      <div aria-hidden className="h-16" />
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 mx-auto max-w-lg px-6 pb-3">
+        <Button
+          size="block"
+          onClick={() => setIsLogging(true)}
+          className="bg-(--macros-snap) text-(--macros-on-snap) shadow-md"
+        >
+          <CameraIcon aria-hidden />
+          Snap a meal
+        </Button>
+      </div>
+
+      <MacrosLogSheet open={isLogging} onOpenChange={setIsLogging} dateKey={dateKey} />
+      <MacrosEntrySheet entry={editing} onClose={() => setEditing(null)} />
+    </main>
+  )
+}

@@ -5,12 +5,14 @@
 - [ ] Calendar: a colocated unit test for every function, hook, component and screen (standards §8)
 - [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
+- [ ] Macros: screens on sample data and the AI estimate (after the schema PR)
 
 ## Deon (in this order)
 - [ ] Add `aligner` to the exposed schemas in Supabase Data API settings
 - [ ] Try the Aligner Tracker screens on the Vercel production site, on both phones
 - [ ] Review the calendar schema PR; after merging, add `calendar` to the exposed schemas in Supabase Data API settings
 - [ ] Try the calendar screens on the Vercel preview, on both phones
+- [ ] Review the Macros schema PR; after merging, add `macros` to the exposed schemas in Supabase Data API settings
 - [ ] Review and merge the Our Hub home screen PR
 - [ ] Install two apps on both phones and sign in on each (remove and re-add any older icons)
 - [ ] Delete the Supabase secret key that was pasted into chat, if still active

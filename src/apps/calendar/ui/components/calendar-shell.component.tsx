@@ -1,7 +1,5 @@
 'use client'
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 import { useMemo, useReducer, useSyncExternalStore, type ReactNode } from 'react'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { LoadingState } from '@/lib/ui/states'
@@ -10,35 +8,9 @@ import { createCalendarMocks, createEmptyCalendar } from '../calendar-mock.const
 import { useCalendarNow } from '../hooks/use-calendar-now.hook'
 import { calendarReducer, CalendarStoreContext } from '../hooks/use-calendar-store.hook'
 import { CalendarBadges } from './calendar-badges.component'
+import { CalendarNav } from './calendar-nav.component'
 import { CalendarNewEventsSheet } from './calendar-new-events-sheet.component'
 import { CalendarQuickAdd } from './calendar-quick-add.component'
-
-const VIEWS = [
-  { href: '/calendar', label: 'Agenda' },
-  { href: '/calendar/week', label: 'Week' },
-  { href: '/calendar/month', label: 'Month' },
-] as const
-
-const CalendarViewTabs = () => {
-  const pathname = usePathname()
-  return (
-    <nav
-      aria-label="Calendar views"
-      className="mb-4 flex gap-1 rounded-(--radius) bg-secondary p-1"
-    >
-      {VIEWS.map(({ href, label }) => (
-        <Link
-          key={href}
-          href={href}
-          aria-current={pathname === href ? 'page' : undefined}
-          className="flex h-10 flex-1 items-center justify-center rounded-[calc(var(--radius)-0.25rem)] text-sm font-medium text-muted-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-sm"
-        >
-          {label}
-        </Link>
-      ))}
-    </nav>
-  )
-}
 
 const HELP =
   'For several days say "aug 10 to aug 15"; for one whole day say "all day tomorrow"; to repeat, add "every week", "daily", "every monday" or "monthly". "Cancel dinner fri" removes the whole event, every repeat included.'
@@ -49,14 +21,13 @@ const CalendarStore = ({ children }: { children: ReactNode }) => {
   const store = useMemo(() => ({ data, dispatch, now }), [data, now])
   return (
     <CalendarStoreContext.Provider value={store}>
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(10rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(15rem+env(safe-area-inset-bottom))]">
         <header className="mb-3 flex items-center justify-between gap-3">
           <h1 className={cn('calendar-display type-title font-bold tracking-tight')}>
             deash&apos;s cal!
           </h1>
           <CalendarBadges />
         </header>
-        <CalendarViewTabs />
         <main className="flex-1">{children}</main>
         <footer className="mt-8 flex flex-col gap-2 text-center type-caption">
           <p>{HELP}</p>
@@ -83,7 +54,10 @@ const CalendarStore = ({ children }: { children: ReactNode }) => {
           <AllAppsLink />
         </footer>
       </div>
-      <CalendarQuickAdd />
+      <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-lg border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+        <CalendarQuickAdd />
+        <CalendarNav />
+      </div>
       <CalendarNewEventsSheet />
     </CalendarStoreContext.Provider>
   )
@@ -94,7 +68,7 @@ const inBrowser = () => true
 const onServer = () => false
 
 /**
- * Holds the calendar for every view, with the quick-add bar and the new-events sheet.
+ * Holds the calendar for every view, with the quick-add bar above the bottom bar, and the new-events sheet.
  * Days depend on the phone's time zone, so nothing below renders on the server.
  */
 export const CalendarShell = ({ children }: { children: ReactNode }) => {

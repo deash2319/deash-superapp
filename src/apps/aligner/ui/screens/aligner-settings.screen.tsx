@@ -41,8 +41,8 @@ export const AlignerSettingsScreen = () => {
       <section className="flex flex-col gap-2 rounded-lg border border-dashed p-4">
         <h2 className="type-heading">Test data</h2>
         <p className="type-caption">
-          The app runs on sample data in this browser for now. Nothing is saved to the database,
-          and a reload starts the sample again.
+          The app runs on sample data in this browser for now. Nothing is saved to the database, and
+          a reload starts the sample again.
         </p>
         <Button
           variant="secondary"

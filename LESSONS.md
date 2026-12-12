@@ -1,5 +1,6 @@
 # Lessons
 
+- Supabase CLI 3 in a workflow → pass `--remote` to `db push` / `db dump` → it targets the local stack by default, and CI only runs local.
 - After `shadcn add` or any generator → run `pnpm lint` and convert `function` to const arrows → generators emit `function`.
 - CI needs the Supabase API or auth → `supabase stop` before `supabase start` → `db start` leaves only the database running.
 - Per-app head tags → no `app/manifest.ts` → the file overrides every app's manifest link.

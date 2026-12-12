@@ -4,7 +4,7 @@
 - [ ] Settings and Integrations screens (after wireframe approval)
 
 ## Deon (in this order)
-- [ ] Review and merge PRs #1 to #8, lowest number first; accept ADR-0006
+- [ ] Accept or reject ADR-0006
 - [ ] Restore the Supabase project; turn off public signups; expose the `core` schema
 - [ ] Set up custom SMTP and the code email template (`supabase/README.md`)
 - [ ] Add the Vercel and GitHub secrets (`supabase/README.md`), then run "Migrate database"

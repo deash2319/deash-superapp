@@ -5,7 +5,8 @@ Every change is a file in `migrations/`. Tests in `tests/` run in CI (`pnpm db:s
 `migrate.yml` applies migrations to production after a merge to `main`. It needs the GitHub secrets
 `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and `SUPABASE_PROJECT_REF`.
 
-Once, in the Supabase dashboard: add `core` to Data API → Exposed schemas, and turn off new sign-ups.
+Once, after the first migration has run: in the Supabase dashboard, add `core` to Data API →
+Exposed schemas (it is not listed before the schema exists).
 
 ## Sign-in setup (once)
 1. Set up custom SMTP (Authentication → Emails → SMTP). Free projects on the default sender cannot edit

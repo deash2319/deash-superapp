@@ -1,5 +1,8 @@
 # Progress
 
+## 2026-12-12 — Merge and first setup
+- PRs #1–#8 merged. Migrate workflow targeted the local database; fixed with `--remote`. Deon is setting up services.
+
 ## 2026-12-12 — Operations
 - Daily heartbeat cron, weekly encrypted backup, restore check in CI, preview smoke test. All need secrets.
 

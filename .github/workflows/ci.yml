@@ -94,6 +94,17 @@ jobs:
       - run: pnpm db:start
       - run: psql "$DB_URL" -v ON_ERROR_STOP=1 -c "insert into core.households (name) values ('Restore me')"
       - run: scripts/backup.sh --local "$RUNNER_TEMP/dump"
+      # Same commands as backup.yml, so the weekly artifact is known to be readable.
+      - name: Encrypt and decrypt the dump
+        env:
+          BACKUP_PASSPHRASE: ci-dummy-passphrase
+        run: |
+          cd "$RUNNER_TEMP"
+          tar -czf - dump | gpg --batch --symmetric --cipher-algo AES256 \
+            --passphrase-fd 3 -o backup.tar.gz.gpg 3<<<"$BACKUP_PASSPHRASE"
+          rm -rf dump
+          gpg --batch --pinentry-mode loopback --passphrase-fd 3 -d backup.tar.gz.gpg \
+            3<<<"$BACKUP_PASSPHRASE" | tar -xz
       - name: Empty the database
         run: |
           pnpm exec supabase stop --no-backup

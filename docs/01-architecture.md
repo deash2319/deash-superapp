@@ -39,7 +39,7 @@ flowchart LR
 src/
   app/
     (shell)/                   # home directory, settings, integrations, login
-    (apps)/<slug>/             # thin routes: layout.tsx (data-app, font, manifest, icons), page.tsx, [id]/page.tsx
+    (apps)/<slug>/             # thin routes: layout.tsx (app theme, install metadata), page.tsx, [id]/page.tsx
     api/
       cron/heartbeat/route.ts
       telegram/route.ts
@@ -50,7 +50,7 @@ src/
   proxy.ts                     # refreshes the session; shows sign-in to signed-out visitors
   apps/
     <slug>/                    # standard app shape — see 04-engineering-standards.md §1
-      README.md  <slug>.manifest.ts  index.ts  <slug>.theme.css  icons/
+      README.md  <slug>.manifest.ts  index.ts  <slug>.theme.css
       domain/  application/  infrastructure/  server/  ui/
     registry.ts                # imports every manifest → directory, manifests, MCP tools
   integrations/                # server-only (ai, gemini, telegram, comfy)
@@ -95,12 +95,9 @@ export const manifest = {
   slug: 'crochet',
   name: 'sleepyloops',
   shortName: 'sleepyloops',
-  icon: '/apps/crochet/icon-512.png',
-  schema: 'crochet',
-  theme: { accent: '#c9a0dc', background: '#fdf8f4', font: 'display' },
+  theme: { accent: '#c9a0dc', background: '#fdf8f4' }, // hex: used by the manifest and icons
   integrations: ['ai'],
   status: 'active', // 'active' | 'beta' | 'archived'
-  features: {},     // optional in-progress feature flags
 } as const satisfies AppManifest
 ```
 

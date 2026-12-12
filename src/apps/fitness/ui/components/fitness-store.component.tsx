@@ -20,7 +20,9 @@ const ERROR_COPY: Record<FitnessError, string> = {
   'workout-open': 'Finish the workout you have open first.',
   'no-body-weight': 'Add your body weight on Me first.',
   'no-routine': 'Set up a routine first.',
-  'coach-unavailable': 'The coach is not available right now. Try again in a minute.',
+  'coach-unavailable': 'The coach is not available here. It works in the live app once you are signed in.',
+  'coach-busy': 'The coach is busy. Try again in a minute.',
+  'coach-failed': 'The coach could not answer that. Try again.',
 }
 
 type FitnessStoreProps = { start: FitnessMockStart; children: ReactNode }

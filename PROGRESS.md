@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-12 — Test tooling and CI
+- Vitest, Testing Library, Playwright, pgTAP, each with one passing test; CI workflow.
+- No Docker images in the cloud workspace: database tests run only in CI.
+
 ## 2026-12-12 — Repo setup
 - Next.js 16 + TS strict + Tailwind 4 + shadcn (configured by hand; ui.shadcn.com was blocked).
 - ESLint: no `function`, layer and cross-app boundaries. Prettier. Docs copied into `docs/`.

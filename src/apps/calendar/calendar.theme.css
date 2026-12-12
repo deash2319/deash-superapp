@@ -1,0 +1,15 @@
+/* Override shared tokens here, for light and dark. See standards §9 for the list. */
+[data-app='calendar'] {
+  /* The hub tile: its fill in light mode, its icon chip in dark mode. */
+  --app-tile: #fbd9dd;
+  --primary: #9a2f52;
+  --primary-foreground: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-app='calendar'] {
+    --app-tile: #f28ba6;
+    --primary: #f28ba6;
+    --primary-foreground: #18141d;
+  }
+}

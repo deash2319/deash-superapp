@@ -3,6 +3,9 @@
 ## 2026-12-12 — AI helper
 - `src/integrations/ai`: server-only `generateObject` (zod-checked JSON) and `generateText` on Gemini's free tier, with a second model when the first is rate limited and a per-task guard. Needs `GEMINI_API_KEY` (set in Vercel).
 
+## 2026-12-13 — Calendar: bottom bar
+- Agenda, Week and Month moved from the top into a bottom bar shaped like Aligner Tracker's; quick add sits just above it.
+
 ## 2026-12-12 — Calendar: screens on sample data
 - Agenda, week and month views, quick add with preview and am/pm check, event sheet, badges, new-since-last-visit sheet; all on browser-held sample data.
 - Quick add moved to the bottom bar; deletes are soft with Undo. Not yet viewed on a phone.

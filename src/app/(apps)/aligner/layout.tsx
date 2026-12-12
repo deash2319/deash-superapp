@@ -1,15 +1,14 @@
 import '@/apps/aligner/aligner.theme.css'
-import { alignerManifest } from '@/apps/aligner'
+import { alignerManifest, AlignerShell } from '@/apps/aligner'
 import { appMetadata } from '@/lib/app-metadata'
-import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { AppTheme } from '@/lib/ui/app-theme'
 
 export const metadata = appMetadata(alignerManifest)
 
+/** The shell holds the app's data, so it lives here and stays put between screens. */
 const AlignerLayout = ({ children }: LayoutProps<'/aligner'>) => (
   <AppTheme slug="aligner">
-    {children}
-    <AllAppsLink />
+    <AlignerShell>{children}</AlignerShell>
   </AppTheme>
 )
 

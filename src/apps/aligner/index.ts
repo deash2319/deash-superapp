@@ -1,2 +1,7 @@
 export { alignerManifest } from './aligner.manifest'
-export { AlignerHomeScreen } from './ui/screens/aligner-home.screen'
+export { AlignerShell } from './ui/components/aligner-shell.component'
+export { AlignerCompareScreen } from './ui/screens/aligner-compare.screen'
+export { AlignerPhotosScreen } from './ui/screens/aligner-photos.screen'
+export { AlignerProgressScreen } from './ui/screens/aligner-progress.screen'
+export { AlignerSettingsScreen } from './ui/screens/aligner-settings.screen'
+export { AlignerTodayScreen } from './ui/screens/aligner-today.screen'

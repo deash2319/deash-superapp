@@ -1,5 +1,5 @@
-import { AlignerHomeScreen } from '@/apps/aligner'
+import { AlignerTodayScreen } from '@/apps/aligner'
 
-const AlignerPage = () => <AlignerHomeScreen />
+const AlignerTodayPage = () => <AlignerTodayScreen />
 
-export default AlignerPage
+export default AlignerTodayPage

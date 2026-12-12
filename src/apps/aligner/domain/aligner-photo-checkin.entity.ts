@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { NOTE_MAX_LENGTH, PHOTO_ANGLES } from './aligner.constants'
+import { toDateKey } from './aligner-day.entity'
 
 export type PhotoAngle = (typeof PHOTO_ANGLES)[number]
 
@@ -25,10 +26,7 @@ export const hasAnyPhoto = (photos: Record<PhotoAngle, string | null>) =>
   PHOTO_ANGLES.some((angle) => photos[angle] !== null)
 
 /** `YYYY-MM-DD` for the date in the device's time zone. */
-export const toTakenOn = (date: Date) =>
-  [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-    .map((part, index) => String(part).padStart(index === 0 ? 4 : 2, '0'))
-    .join('-')
+export const toTakenOn = toDateKey
 
 /** Local midnight of a `YYYY-MM-DD` day. */
 export const fromTakenOn = (takenOn: string) => new Date(`${takenOn}T00:00`)

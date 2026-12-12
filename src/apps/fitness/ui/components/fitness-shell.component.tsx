@@ -4,8 +4,10 @@ import { CalendarRangeIcon, DumbbellIcon, HistoryIcon, UserRoundIcon } from 'luc
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSyncExternalStore, type ReactNode } from 'react'
+import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { LoadingState } from '@/lib/ui/states'
+import { actionsCoach } from '../../server/fitness-coach.client'
 import { FitnessStore } from './fitness-store.component'
 
 const TABS = [
@@ -53,7 +55,8 @@ export const FitnessShell = ({ children }: { children: ReactNode }) => {
   const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
   if (!isInBrowser) return <LoadingState />
   return (
-    <FitnessStore start="sample">
+    <FitnessStore start="sample" coach={actionsCoach}>
+      <FeedbackScreenTracker appSlug="fitness" />
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <main className="flex flex-1 flex-col">{children}</main>
         <AllAppsLink />

@@ -13,7 +13,16 @@ export type CalorieResult = { workout: Workout; note: string }
  * the coach's. The person can still type over it.
  */
 export const estimateCalories =
-  ({ coach, workouts, liftSets, cardioEntries, exercises, bodyWeights, personId, now }: CoachDeps) =>
+  ({
+    coach,
+    workouts,
+    liftSets,
+    cardioEntries,
+    exercises,
+    bodyWeights,
+    personId,
+    now,
+  }: CoachDeps) =>
   async (workoutId: string): Promise<Result<CalorieResult, FitnessError>> => {
     const workout = await workouts.findById(workoutId)
     if (!workout || workout.personId !== personId) return { ok: false, error: 'not-found' }

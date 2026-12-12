@@ -70,7 +70,10 @@ describe('saveRoutine', () => {
     const day = unknown.days[0]!
     const exercise = day.exercises[0]!
     expect(
-      await run({ ...unknown, days: [{ ...day, exercises: [{ ...exercise, exerciseId: 'nope' }] }] }),
+      await run({
+        ...unknown,
+        days: [{ ...day, exercises: [{ ...exercise, exerciseId: 'nope' }] }],
+      }),
     ).toEqual({ ok: false, error: 'invalid-input' })
   })
 })

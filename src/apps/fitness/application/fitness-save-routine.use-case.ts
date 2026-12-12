@@ -15,8 +15,7 @@ export const saveRoutine =
     const isComplete =
       routine.days.length > 0 &&
       routine.days.every(
-        (day) =>
-          day.exercises.length > 0 && day.exercises.every((e) => known.has(e.exerciseId)),
+        (day) => day.exercises.length > 0 && day.exercises.every((e) => known.has(e.exerciseId)),
       )
     if (!isComplete) return { ok: false, error: 'invalid-input' }
 

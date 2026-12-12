@@ -211,8 +211,24 @@ describe('calorieAsk', () => {
     const ask = calorieAsk({
       workout: { ...run, kind: 'lift', endedAt: null },
       sets: [
-        { id: 's1', workoutId: 'w1', exerciseId: 'bench', setNo: 1, reps: 5, weightKg: 60, doneAt: run.startedAt },
-        { id: 's2', workoutId: 'w1', exerciseId: 'gone', setNo: 1, reps: 10, weightKg: 0, doneAt: run.startedAt },
+        {
+          id: 's1',
+          workoutId: 'w1',
+          exerciseId: 'bench',
+          setNo: 1,
+          reps: 5,
+          weightKg: 60,
+          doneAt: run.startedAt,
+        },
+        {
+          id: 's2',
+          workoutId: 'w1',
+          exerciseId: 'gone',
+          setNo: 1,
+          reps: 10,
+          weightKg: 0,
+          doneAt: run.startedAt,
+        },
       ],
       cardio: [],
       exercises,

@@ -13,9 +13,18 @@ export type FitnessRun = <T>(
   success?: string | ((value: T) => string),
 ) => Promise<boolean>
 
+/**
+ * Runs one use case whose answer the screen shows, such as a coach reply. Refreshes the data and
+ * tells the person if it failed; the answer, or null when it failed.
+ */
+export type FitnessAsk = <T>(
+  action: (app: FitnessContainer) => Promise<Result<T, FitnessError>>,
+) => Promise<T | null>
+
 export type FitnessStore = {
   data: FitnessOverview
   run: FitnessRun
+  ask: FitnessAsk
   /** Mock phase only: starts again from the sample data or from nothing. */
   restart: (start: FitnessMockStart) => void
 }

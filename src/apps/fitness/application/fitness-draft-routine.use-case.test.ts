@@ -7,7 +7,12 @@ import { createMemoryFitnessRepositories } from './fitness-rows.memory-repositor
 import type { FitnessCoach } from './fitness.ports'
 
 const NOW = new Date(2026, 11, 12, 18)
-const REQUEST: RoutineRequest = { goal: 'strength', daysPerWeek: 2, minutesPerSession: 60, note: '' }
+const REQUEST: RoutineRequest = {
+  goal: 'strength',
+  daysPerWeek: 2,
+  minutesPerSession: 60,
+  note: '',
+}
 
 const planned = (exerciseKey: string) => ({
   exerciseKey,
@@ -37,8 +42,22 @@ const setup = (reply: Awaited<ReturnType<FitnessCoach['draftRoutine']>>) => {
       { ...exerciseFromLibrary('dip', 'dip'), libraryKey: null, name: 'My dip' },
     ],
     repMaxes: [
-      { id: 'm1', personId: 'p1', exerciseId: 'bench', reps: 3, weightKg: 75, testedOn: '2026-12-01' },
-      { id: 'm2', personId: 'p2', exerciseId: 'squat', reps: 3, weightKg: 200, testedOn: '2026-12-01' },
+      {
+        id: 'm1',
+        personId: 'p1',
+        exerciseId: 'bench',
+        reps: 3,
+        weightKg: 75,
+        testedOn: '2026-12-01',
+      },
+      {
+        id: 'm2',
+        personId: 'p2',
+        exerciseId: 'squat',
+        reps: 3,
+        weightKg: 200,
+        testedOn: '2026-12-01',
+      },
     ],
     injuries: [
       {
@@ -132,7 +151,7 @@ describe('draftRoutine', () => {
     const repos = createMemoryFitnessRepositories({})
     const coach = { draftRoutine: vi.fn(), formTips: vi.fn(), estimateCalories: vi.fn() }
     const run = draftRoutine({ ...repos, coach, personId: 'p1', newId: () => 'x', now: () => NOW })
-    expect(await run(REQUEST)).toEqual({ ok: false, error: 'not-found' })
+    expect(await run(REQUEST)).toEqual({ ok: false, error: 'no-exercises' })
     expect(coach.draftRoutine).not.toHaveBeenCalled()
   })
 })

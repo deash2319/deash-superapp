@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-12 — Gym: AI coach and Feedback
+- Plan builds a routine with the coach from 3-rep maxes around injuries, as a preview to use or try again; exercise cards have form tips; workouts can get a calorie estimate from the coach.
+- Gemini is called only from server actions for signed-in members; only lift names, maxes, sets and injury area, side and level are sent, never notes.
+- Feedback on Me, about any of the four tabs. Tests for every new function, use case and component.
+
 ## 2026-12-12 — Gym: screens on sample data
 - Today, History, Plan and Me behind a bottom tab bar, with set logging, a rest timer, weight suggestions, injury warnings, cardio, maxes, injuries and body weight; all on browser-held sample data. Lime dumbbell install icon. Not yet viewed on a phone.
 

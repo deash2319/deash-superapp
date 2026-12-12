@@ -37,7 +37,7 @@ export const draftRoutine =
     const myMaxes = allMaxes.filter((max) => max.personId === personId)
     const myInjuries = allInjuries.filter((injury) => injury.personId === personId)
     const ask = routineAsk(parsed.data, allExercises, myMaxes, myInjuries)
-    if (ask.lifts.length === 0) return { ok: false, error: 'not-found' }
+    if (ask.lifts.length === 0) return { ok: false, error: 'no-exercises' }
 
     const reply = await coach.draftRoutine(ask)
     if (!reply.ok) return reply

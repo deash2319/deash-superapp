@@ -7,7 +7,7 @@ Status: building
 
 New build from Deon's design board ("Gym · lifts and cardio"); the catalog's old LOCKD app was not used. Rows have `source` and `source_ref`, so old LOCKD data can be imported later.
 
-Screens run on sample data held in the browser (`infrastructure/fitness.mocks.ts`): six weeks into push, pull, legs, part-way through today's push day, with a careful left shoulder. Me has buttons to reset the sample or start from nothing. Supabase repositories and the AI coach come next.
+Screens run on sample data held in the browser (`infrastructure/fitness.mocks.ts`): six weeks into push, pull, legs, part-way through today's push day, with a careful left shoulder. Me has buttons to reset the sample or start from nothing. The AI coach is live (it calls Gemini on the server); Supabase repositories come next.
 
 ## Top tasks
 
@@ -20,9 +20,10 @@ Screens run on sample data held in the browser (`infrastructure/fitness.mocks.ts
 Bottom tab bar like Aligner's: Today, History, Plan, Me.
 - Today: routine week, this week's workouts, sets and kcal, then either the workout in progress (a card per exercise with last time's sets, a suggested weight, an injury warning, set chips, weight and reps steppers, Log set starting the rest timer, Undo; Add exercise, Finish, Discard) or the next routine day to start. Log cardio is always there.
 - History: the top-set chart for any lift, and past workouts; a workout opens to its sets or cardio, editable calories and Delete.
-- Plan: the active routine day by day, with injury warnings. Build with AI (goal, days a week, minutes, note), which says what it left out and why, comes with the coach.
-- Me: body weight, 3-rep maxes and injuries (add, edit, delete), the not-medical-advice note, and the sample-data buttons.
-- Exercise sheet: form tips from the coach, aware of injuries.
+- Plan: the active routine day by day, with injury warnings. Build (or Rebuild) with the coach: goal, days a week, minutes and an optional note give a preview that says what it left out and why; Use this routine makes it the plan and keeps the old one switched off.
+- Me: body weight, 3-rep maxes and injuries (add, edit, delete), the not-medical-advice note, Feedback (notes about any tab, shown on Our Hub), and the sample-data buttons.
+- Form tips on each exercise card: the coach's cues, common mistakes and how to work the lift around your injuries.
+- Workout sheet: Estimate with the coach replaces the calorie figure with one from the sets or cardio actually done, marked as the coach's.
 
 The design's "Fuel today, from Macros" card is left out: apps never import each other, and a combined today view is a shell feature (catalog, Parking lot).
 
@@ -49,7 +50,13 @@ Schema `fitness` (ADR-0005). All tables have the household columns and soft dele
 
 ## AI coach
 
-Calls go through the shared Gemini helper (`src/integrations/ai`) from `server/` only. Only what a call needs is sent: exercise names, maxes, injury area, side and level (not notes), body weight and session length. The app says the coach is not medical advice, and that on the free Gemini plan Google may use what is sent.
+Calls go through the shared Gemini helper (`src/integrations/ai`) from `server/` only, as server actions (`server/fitness-coach.actions.ts`) that check the caller is signed in. The browser holds `actionsCoach`, which only calls those actions, so the key never leaves the server.
+
+- What is sent is built in `domain/fitness-coach.entity.ts` (`routineAsk`, `formTipsAsk`, `calorieAsk`) and checked again by zod on the server, which drops any field it does not list: lift names and the body areas they load, maxes, injury area, side and level (never the note), body weight, session length and a summary of sets or cardio.
+- Gemini's replies are tidied into range (`server/fitness-coach.gemini.ts`), then the domain decides: lifts not in the person's list and lifts that load an `avoid` area are removed, `careful` lifts are capped at 70%, and starting weights come from the person's own maxes.
+- Tasks for the per-task rate guard: `fitness-routine`, `fitness-form`, `fitness-calories`.
+- The app says the coach is not medical advice, and that on the free Gemini plan Google may keep what is sent.
+- In the mock phase the coach reads and writes the sample data in the browser; on a deployment without `GEMINI_API_KEY`, or when signed out, every coach button says it is unavailable.
 
 ## Decisions
 

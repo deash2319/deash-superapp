@@ -1,7 +1,7 @@
 # deashcal (`calendar`)
 
 Purpose: our shared calendar.
-Status: building. Domain rules and schema are written; screens come next, on sample data.
+Status: building. Domain rules, schema and screens are written; the screens run on sample data held in the browser until they read Supabase.
 
 ## Current state (playbook step 1)
 
@@ -22,6 +22,10 @@ User feedback: not asked yet.
 2. See what is on today and the next few days.
 3. Check a day or a month at a glance.
 
+Screens (`/calendar`, `/calendar/week`, `/calendar/month`): the header with badges (tap one to rename it or change its colour), view tabs, and the quick-add bar fixed at the bottom with "add to" badges, a live preview, and the am/pm check. Tapping an event opens a sheet to view, edit or delete it ("Delete this one" for a single repeat). Deleting shows Undo. The "new since you were last here" sheet opens when the other person added something. The theme keeps the old paper-and-ink look and Space Grotesk headings; system light and dark replace the old toggle.
+
+Sample data: `ui/calendar-mock.constants.ts`, built around today, kept only in the browser; the footer has Reset and Start empty.
+
 ## Domain and data (step 3)
 
 Rules live in `domain/`:
@@ -30,6 +34,7 @@ Rules live in `domain/`:
 - `calendar-event.entity.ts`: the event draft schema, which days an event covers, repeats and skipped days, order within a day, the agenda's days, and the next event (for the hub card, #11).
 - `calendar-quick-add.entity.ts`: the plain-words parser for adding and cancelling, ported from the old `lib/parser.js`.
 - `calendar-badge.entity.ts` and `calendar-seen.entity.ts`: badges, and which events are new to someone.
+- `calendar-label.entity.ts`: how times and days read ("9am–11am", "all day", "Tomorrow").
 
 Tables in schema `calendar` (all household-owned, soft delete, `source` and `source_ref` for the import):
 

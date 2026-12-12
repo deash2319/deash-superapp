@@ -2,12 +2,13 @@
 
 ## Claude
 - [ ] Aligner Tracker: feed the screens from Supabase once they are approved (#13)
-- [ ] Calendar screens on sample data (stacked on the calendar schema PR)
+- [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
 
 ## Deon (in this order)
 - [ ] Review the Aligner Tracker schema PR, then the screens PR on its preview
 - [ ] Review the calendar schema PR; after merging, add `calendar` to the exposed schemas in Supabase Data API settings
+- [ ] Try the calendar screens on the Vercel preview, on both phones
 - [ ] Review and merge the Our Hub home screen PR
 - [ ] Install two apps on both phones and sign in on each (remove and re-add any older icons)
 - [ ] Delete the Supabase secret key that was pasted into chat, if still active

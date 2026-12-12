@@ -1,15 +1,63 @@
-/* Override shared tokens here, for light and dark. See standards §9 for the list. */
+/*
+ * The old deashcal look: paper and ink, with Space Grotesk for headings and times.
+ * Muted text and the "kiv" green are a little darker than the old app so small text passes AA.
+ * `--calendar-*` tokens are this app's own.
+ */
 [data-app='calendar'] {
+  --radius: 0.875rem;
   /* The hub tile: its fill in light mode, its icon chip in dark mode. */
   --app-tile: #fbd9dd;
-  --primary: #9a2f52;
-  --primary-foreground: #ffffff;
+  --overlay: rgb(27 29 30 / 40%);
+  --background: #f5f6f4;
+  --foreground: #1b1d1e;
+  --card: #ffffff;
+  --card-foreground: #1b1d1e;
+  --popover: #ffffff;
+  --popover-foreground: #1b1d1e;
+  --primary: #1b1d1e;
+  --primary-foreground: #f5f6f4;
+  --secondary: #eaebe7;
+  --secondary-foreground: #1b1d1e;
+  --muted: #eaebe7;
+  --muted-foreground: #646961;
+  --accent: #eaebe7;
+  --accent-foreground: #1b1d1e;
+  --destructive: #c0432f;
+  --border: #dcdfda;
+  --input: #dcdfda;
+  --ring: #1b1d1e;
+  /* Titles with "kiv" (keep in view), shown in italics. */
+  --calendar-kiv: #3d7f57;
+  /* Text on a badge's own colour (badge colours are chosen by us, so they stay as they are). */
+  --calendar-on-badge: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
   [data-app='calendar'] {
     --app-tile: #f28ba6;
-    --primary: #f28ba6;
-    --primary-foreground: #18141d;
+    --overlay: rgb(0 0 0 / 55%);
+    --background: #17181a;
+    --foreground: #f2f3f1;
+    --card: #1f2123;
+    --card-foreground: #f2f3f1;
+    --popover: #1f2123;
+    --popover-foreground: #f2f3f1;
+    --primary: #f2f3f1;
+    --primary-foreground: #17181a;
+    --secondary: #212325;
+    --secondary-foreground: #f2f3f1;
+    --muted: #212325;
+    --muted-foreground: #9a9f98;
+    --accent: #2c2e2e;
+    --accent-foreground: #f2f3f1;
+    --destructive: #e8735e;
+    --border: #2c2e2e;
+    --input: #2c2e2e;
+    --ring: #f2f3f1;
+    --calendar-kiv: #7cc496;
   }
+}
+
+[data-app='calendar'] .calendar-display {
+  font-family: var(--font-calendar-display), var(--font-sans), sans-serif;
 }

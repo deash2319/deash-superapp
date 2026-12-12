@@ -53,7 +53,14 @@ Checks the import must respect: the current tray cannot be past the total, a bre
 
 Routes: `/aligner` (Today), `/aligner/photos`, `/aligner/photos/compare`, `/aligner/progress`, `/aligner/settings`. First-time setup shows in place of any screen until a treatment exists.
 
-`AlignerShell` sits in the route layout and holds the data for every screen, so it stays put between tabs. For now that data is sample data made in the browser (`ui/aligner-mock.constants.ts`): nothing is read from or written to Supabase, and a reload starts the sample again. Settings has a "Test data" card to reload the sample or start empty. Picked photos show from the phone and are not uploaded. Replacing this with Supabase is #13.
+`AlignerShell` sits in the route layout and holds the data for every screen, so it stays put between tabs. Screens never change data themselves: they call use cases through `run`, which shows a toast and refreshes the data.
+
+How a change flows (standards §1):
+- `ui/` calls a use case from `server/aligner.container.ts`.
+- `application/` holds one use case per file (`toggleAligners`, `saveOutBreak`, `saveCheckin` and the rest), each returning a `Result`, plus the repository ports.
+- For now the container wires those use cases to memory repositories (`application/*.memory-repository.ts`, ADR-0007), filled from the sample data in `infrastructure/aligner.mocks.ts`. Nothing reaches Supabase, deletes only mark rows deleted, and a reload starts the sample again.
+- Settings has a "Test data" card to reload the sample or start empty.
+- #13 adds the Supabase repositories and builds the container on the server instead; the use cases and screens stay as they are.
 
 Everything renders in the browser only, because days and times follow the phone's time zone.
 

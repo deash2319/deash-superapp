@@ -16,7 +16,7 @@ Personal superapp for two users. One Next.js app on Vercel, one Supabase project
 - Comments explain why. TSDoc on exported use cases/ports. Markers: `TODO(<slug>) — #issue`, `DECISION: … — ADR-00NN`, `HACK: … — remove when …`. No commented-out code.
 
 ## Naming
-kebab-case files, type after a dot (ADR-0004): `<slug>-<name>.<type>` (`macros-meal-row.component.tsx`, `fitness-log-set.use-case.ts`), hooks `use-<slug>-<name>.hook.ts`, one-per-app files `<slug>.actions.ts` etc.; only `index.ts`, `README.md` and Next.js route files keep plain names · PascalCase components/types · verb-noun use cases (`logSet`) · `<Entity>Repository` ports, `Supabase<Entity>Repository` impls · snake_case, all-lowercase DB (schema = slug, buckets `<slug>-<kind>`) · `<timestamp>_<slug>_<change>.sql` migrations · `feat(<slug>): …` commits · `<slug>/<change>` branches.
+kebab-case files, type after a dot (ADR-0004): `<slug>-<name>.<type>` (`macros-meal-row.component.tsx`, `fitness-log-set.use-case.ts`), hooks `use-<slug>-<name>.hook.ts`, one-per-app files `<slug>.actions.ts` etc.; in-memory repositories `<slug>-<entity>.memory-repository.ts` and sample data `<slug>.mocks.ts` (ADR-0007); only `index.ts`, `README.md` and Next.js route files keep plain names · PascalCase components/types · verb-noun use cases (`logSet`) · `<Entity>Repository` ports, `Supabase<Entity>Repository` impls · snake_case, all-lowercase DB (schema = slug, buckets `<slug>-<kind>`) · `<timestamp>_<slug>_<change>.sql` migrations · `feat(<slug>): …` commits · `<slug>/<change>` branches.
 
 ## Commands
 `pnpm new-app <slug>` (new app) · `pnpm test` · `pnpm test:e2e` · `pnpm test:db` (needs Docker) · `pnpm seed:household`
@@ -42,7 +42,7 @@ Vitest for domain (required) and use cases with in-memory fakes (required); pgTA
 - Tool config is committed (`.mcp.json`, `.claude/settings.json`); secrets in it use `${VAR}` expansion, never literal values.
 
 ## Decisions
-Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `proposed` in the PR; Deon accepts). If a standard gets in the way, propose changing the standard — don't quietly break it. Current ADRs: 0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0006 UI primitives (proposed); 0005 is reserved for fitness data.
+Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `proposed` in the PR; Deon accepts). If a standard gets in the way, propose changing the standard — don't quietly break it. Current ADRs: 0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0006 UI primitives (proposed), 0007 memory repositories (proposed); 0005 is reserved for fitness data.
 
 ## Task tracking
 - `TODO.md` — next actions for the **current phase only**, grouped by owner. ≤ ~30 lines. Done items are deleted (git remembers) and mentioned in PROGRESS.

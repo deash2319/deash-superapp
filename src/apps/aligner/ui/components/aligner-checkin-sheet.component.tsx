@@ -9,7 +9,7 @@ import {
 } from '../../domain/aligner-photo-checkin.entity'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
-import { toast } from '@/lib/ui/toast'
+import type { CheckinDraft } from '../../server/aligner.container'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
 import { AlignerPhoto } from './aligner-photo.component'
 import { angleLabel } from './aligner-photo-strip.component'
@@ -17,12 +17,15 @@ import { angleLabel } from './aligner-photo-strip.component'
 /** The check-in being edited, or a new one for the given day. */
 export type CheckinSheetTarget = { checkin: PhotoCheckin | null; takenOn: string; title: string }
 
+/** A photo picked on this phone, and the address its preview shows from. */
+type PickedPhoto = { file: File; preview: string }
+
 type AlignerCheckinSheetProps = { target: CheckinSheetTarget | null; onClose: () => void }
 
 /** Pick or retake the week's three photos and add a note. */
 export const AlignerCheckinSheet = ({ target, onClose }: AlignerCheckinSheetProps) => {
-  const { data, dispatch } = useAlignerStore()
-  const [picked, setPicked] = useState<Partial<Record<PhotoAngle, string>>>({})
+  const { data, run } = useAlignerStore()
+  const [picked, setPicked] = useState<Partial<Record<PhotoAngle, PickedPhoto>>>({})
   const [error, setError] = useState('')
 
   const close = () => {
@@ -33,42 +36,37 @@ export const AlignerCheckinSheet = ({ target, onClose }: AlignerCheckinSheetProp
 
   const shownPhoto = (angle: PhotoAngle) => {
     const path = target?.checkin?.photos[angle]
-    return picked[angle] ?? (path ? data.photoUrls[path] : undefined)
+    return picked[angle]?.preview ?? (path ? data.photoUrls[path] : undefined)
   }
 
   const pick = (angle: PhotoAngle, file: File | undefined) => {
     if (!file) return
-    // A preview address for now; uploading to the private bucket comes with the Supabase wiring.
-    setPicked((current) => ({ ...current, [angle]: URL.createObjectURL(file) }))
+    setPicked((current) => ({ ...current, [angle]: { file, preview: URL.createObjectURL(file) } }))
   }
 
-  const save = (event: FormEvent<HTMLFormElement>) => {
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!target) return
     if (!PHOTO_ANGLES.some((angle) => shownPhoto(angle))) {
       return setError('Add at least one photo.')
     }
-    const note = photoNoteSchema.safeParse(new FormData(event.currentTarget).get('note') ?? '')
-    if (!note.success) return setError(`Keep the note under ${NOTE_MAX_LENGTH} characters.`)
-    dispatch({
-      type: 'saveCheckin',
-      draft: {
-        id: target.checkin?.id ?? null,
-        takenOn: target.takenOn,
-        note: note.data,
-        newPhotos: picked,
-      },
+    const note = String(new FormData(event.currentTarget).get('note') ?? '')
+    if (!photoNoteSchema.safeParse(note).success) {
+      return setError(`Keep the note under ${NOTE_MAX_LENGTH} characters.`)
+    }
+    const newPhotos: CheckinDraft['newPhotos'] = {}
+    PHOTO_ANGLES.forEach((angle) => {
+      const photo = picked[angle]
+      if (photo) newPhotos[angle] = photo.file
     })
-    toast('Photos saved')
-    close()
+    const draft = { id: target.checkin?.id ?? null, takenOn: target.takenOn, note, newPhotos }
+    if (await run((app) => app.saveCheckin(draft), 'Photos saved')) close()
   }
 
-  const remove = () => {
+  const remove = async () => {
     const id = target?.checkin?.id
     if (!id || !window.confirm('Delete these photos?')) return
-    dispatch({ type: 'deleteCheckin', id })
-    toast('Deleted')
-    close()
+    if (await run((app) => app.deleteCheckin(id), 'Deleted')) close()
   }
 
   return (

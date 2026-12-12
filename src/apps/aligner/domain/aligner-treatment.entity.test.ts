@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  changeTotalTrays,
-  keepTrayLonger,
-  startNextTray,
+  resizeTreatment,
+  extendTray,
+  advanceTray,
   trayInfo,
   treatmentProgress,
   treatmentSettingsSchema,
@@ -54,23 +54,23 @@ describe('treatment progress', () => {
 describe('tray changes', () => {
   it('starts the next tray now and clears the extra days', () => {
     const now = new Date(2026, 11, 15, 21)
-    const next = startNextTray({ ...treatment, extraDays: 2 }, now)
+    const next = advanceTray({ ...treatment, extraDays: 2 }, now)
 
     expect(next).toMatchObject({ currentTray: 11, trayStartedAt: now, extraDays: 0 })
   })
 
   it('stays on the last tray', () => {
     const last = { ...treatment, currentTray: 23 }
-    expect(startNextTray(last, new Date()).currentTray).toBe(23)
+    expect(advanceTray(last, new Date()).currentTray).toBe(23)
   })
 
   it('keeps a tray one more day', () => {
-    expect(keepTrayLonger(treatment).extraDays).toBe(1)
+    expect(extendTray(treatment).extraDays).toBe(1)
   })
 
   it('never removes the tray in use', () => {
-    expect(changeTotalTrays(treatment, 1).totalTrays).toBe(24)
-    expect(changeTotalTrays({ ...treatment, totalTrays: 10 }, -1).totalTrays).toBe(10)
+    expect(resizeTreatment(treatment, 1).totalTrays).toBe(24)
+    expect(resizeTreatment({ ...treatment, totalTrays: 10 }, -1).totalTrays).toBe(10)
   })
 })
 

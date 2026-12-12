@@ -1,12 +1,16 @@
-// TODO(aligner) — #13: feed the screens from Supabase once they are approved.
+/**
+ * Sample data the app runs on in the browser while the screens are reviewed. It stands in for
+ * the database, so it lives with the other outside-world code.
+ */
 import { PHOTO_ANGLES, TREATMENT_DEFAULTS } from '../domain/aligner.constants'
 import { addDays, startOfDay, toDateKey } from '../domain/aligner-day.entity'
 import type { OutBreak } from '../domain/aligner-out-break.entity'
 import type { PhotoCheckin } from '../domain/aligner-photo-checkin.entity'
 import type { Treatment } from '../domain/aligner-treatment.entity'
-import type { AlignerData } from './hooks/use-aligner-store.hook'
+import type { AlignerOverview } from '../application/aligner-get-overview.use-case'
 
-const MOCK_WEARER = 'mock-wearer'
+/** The wearer the sample data belongs to, until sign-in gives the real one (#13). */
+export const MOCK_WEARER_ID = 'mock-wearer'
 const MOCK_TREATMENT = 'mock-treatment'
 
 /** Breakfast, lunch and dinner: 2 hours out, so a day with only meals just meets a 22h goal. */
@@ -74,11 +78,11 @@ const mockCheckins = (startedAt: Date) => {
 }
 
 /** Nine weeks into a 23-tray treatment, on day 4 of tray 10, with two weeks of breaks. */
-export const createAlignerMocks = (now: Date): AlignerData => {
+export const createAlignerMocks = (now: Date): AlignerOverview => {
   const startedAt = at(addDays(startOfDay(now), -60), 9, 0)
   const treatment: Treatment = {
     id: MOCK_TREATMENT,
-    wearerId: MOCK_WEARER,
+    wearerId: MOCK_WEARER_ID,
     startedAt,
     trayStartedAt: at(addDays(startOfDay(now), -3), 21, 0),
     totalTrays: TREATMENT_DEFAULTS.totalTrays,
@@ -89,13 +93,3 @@ export const createAlignerMocks = (now: Date): AlignerData => {
   }
   return { treatment, breaks: mockBreaks(now), ...mockCheckins(startedAt) }
 }
-
-/** No treatment yet: the app opens on the first-time setup. */
-export const EMPTY_ALIGNER_DATA: AlignerData = {
-  treatment: null,
-  breaks: [],
-  checkins: [],
-  photoUrls: {},
-}
-
-export const MOCK_WEARER_ID = MOCK_WEARER

@@ -4,18 +4,16 @@ import { ChevronLeftIcon } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/lib/ui/button'
 import { toast } from '@/lib/ui/toast'
-import { createAlignerMocks, EMPTY_ALIGNER_DATA } from '../aligner-mock.constants'
 import { AlignerSettingsForm } from '../components/aligner-settings-form.component'
-import { readNow } from '../hooks/use-aligner-now.hook'
 import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 
 /** The treatment's numbers, and test data controls while the app runs on mock data. */
 export const AlignerSettingsScreen = () => {
-  const { treatment, dispatch } = useAlignerTreatment()
+  const { treatment, run, restart } = useAlignerTreatment()
 
   const startEmpty = () => {
     if (!window.confirm('Clear the test data and start from setup?')) return
-    dispatch({ type: 'replaceAll', data: EMPTY_ALIGNER_DATA })
+    restart('empty')
   }
 
   return (
@@ -32,10 +30,7 @@ export const AlignerSettingsScreen = () => {
         key={`${treatment.currentTray}-${treatment.totalTrays}-${treatment.extraDays}`}
         initial={treatment}
         submitLabel="Save settings"
-        onSave={(settings) => {
-          dispatch({ type: 'saveSettings', settings })
-          toast('Saved')
-        }}
+        onSave={(settings) => run((app) => app.updateTreatment(settings), 'Saved')}
       />
 
       <section className="flex flex-col gap-2 rounded-lg border border-dashed p-4">
@@ -47,7 +42,7 @@ export const AlignerSettingsScreen = () => {
         <Button
           variant="secondary"
           onClick={() => {
-            dispatch({ type: 'replaceAll', data: createAlignerMocks(readNow()) })
+            restart('sample')
             toast('Sample data loaded')
           }}
         >

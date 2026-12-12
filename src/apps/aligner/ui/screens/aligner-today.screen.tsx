@@ -7,8 +7,6 @@ import {
   addDays,
   formatDay,
   formatHoursMinutes,
-  formatTime,
-  isSameDay,
   minutesBetween,
   startOfDay,
 } from '../../domain/aligner-day.entity'
@@ -17,11 +15,11 @@ import { fromTakenOn } from '../../domain/aligner-photo-checkin.entity'
 import { trayInfo, weekOfTreatment } from '../../domain/aligner-treatment.entity'
 import { wearDay, type WearSegment } from '../../domain/aligner-wear-day.entity'
 import { Button } from '@/lib/ui/button'
-import { ListRow } from '@/lib/ui/list-row'
 import {
   AlignerBreakSheet,
   type BreakSheetTarget,
 } from '../components/aligner-break-sheet.component'
+import { AlignerSessions } from '../components/aligner-sessions.component'
 import { AlignerTitle } from '../components/aligner-title.component'
 import { AlignerWearRing } from '../components/aligner-wear-ring.component'
 import { useAlignerNow } from '../hooks/use-aligner-now.hook'
@@ -38,7 +36,7 @@ const suggestedBreak = (day: Date, now: Date, isToday: boolean): BreakSheetTarge
 
 /** The wear for one day, the button to take aligners out or put them back, and the tray. */
 export const AlignerTodayScreen = () => {
-  const { treatment, breaks, checkins, dispatch } = useAlignerTreatment()
+  const { treatment, breaks, checkins, run } = useAlignerTreatment()
   const now = useAlignerNow()
   const [daysBack, setDaysBack] = useState(0)
   const [sheet, setSheet] = useState<BreakSheetTarget | null>(null)
@@ -94,7 +92,7 @@ export const AlignerTodayScreen = () => {
           <Button
             size="block"
             variant={openBreak ? 'primary' : 'secondary'}
-            onClick={() => dispatch({ type: 'toggleOut', now })}
+            onClick={() => run((app) => app.toggleAligners(now))}
           >
             {openBreak ? 'Put aligners back in' : 'Take aligners out'}
           </Button>
@@ -128,34 +126,7 @@ export const AlignerTodayScreen = () => {
         </p>
       </section>
 
-      <section aria-label="Sessions" className="flex flex-col">
-        <h2 className="type-heading">Sessions</h2>
-        {wear.segments.length === 0 && (
-          <p className="py-4 type-caption">Nothing tracked on this day.</p>
-        )}
-        <ul className="-mx-4 divide-y">
-          {wear.segments.toReversed().map((segment) => {
-            const title = segment.kind === 'in' ? 'Worn' : 'Out'
-            const subtitle = `${formatTime(segment.from)} – ${
-              segment.isLive && isSameDay(segment.to, now) ? 'now' : formatTime(segment.to)
-            }`
-            const duration = formatHoursMinutes(minutesBetween(segment.from, segment.to))
-            const trailing = <span className="type-caption">{duration}</span>
-            const canEdit = segment.kind === 'out' && !segment.isLive
-            return (
-              <li key={`${segment.kind}-${segment.from.getTime()}`}>
-                {canEdit ? (
-                  <ListRow asChild title={title} subtitle={subtitle} trailing={trailing}>
-                    <button type="button" onClick={() => editSegment(segment)} />
-                  </ListRow>
-                ) : (
-                  <ListRow title={title} subtitle={subtitle} trailing={trailing} />
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+      <AlignerSessions segments={wear.segments} now={now} onEdit={editSegment} />
 
       <AlignerBreakSheet target={sheet} onClose={() => setSheet(null)} />
     </div>

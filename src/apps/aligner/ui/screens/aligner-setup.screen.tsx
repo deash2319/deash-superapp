@@ -2,14 +2,13 @@
 
 import { TREATMENT_DEFAULTS } from '../../domain/aligner.constants'
 import { Button } from '@/lib/ui/button'
-import { createAlignerMocks } from '../aligner-mock.constants'
 import { AlignerSettingsForm } from '../components/aligner-settings-form.component'
-import { readNow, useAlignerNow } from '../hooks/use-aligner-now.hook'
+import { useAlignerNow } from '../hooks/use-aligner-now.hook'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
 
 /** First open: the treatment's starting numbers, or sample data to look around with. */
 export const AlignerSetupScreen = () => {
-  const { dispatch } = useAlignerStore()
+  const { run, restart } = useAlignerStore()
   const now = useAlignerNow()
 
   return (
@@ -21,12 +20,9 @@ export const AlignerSetupScreen = () => {
       <AlignerSettingsForm
         initial={{ ...TREATMENT_DEFAULTS, startedAt: now, trayStartedAt: now, currentTray: 1 }}
         submitLabel="Start tracking"
-        onSave={(settings) => dispatch({ type: 'startTreatment', settings })}
+        onSave={(settings) => run((app) => app.startTreatment(settings))}
       />
-      <Button
-        variant="ghost"
-        onClick={() => dispatch({ type: 'replaceAll', data: createAlignerMocks(readNow()) })}
-      >
+      <Button variant="ghost" onClick={() => restart('sample')}>
         Load sample data instead
       </Button>
     </section>

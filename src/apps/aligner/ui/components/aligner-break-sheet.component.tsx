@@ -12,7 +12,6 @@ import { outBreakTimesSchema } from '../../domain/aligner-out-break.entity'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
-import { toast } from '@/lib/ui/toast'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
 
 /** The break being edited, or a new one with suggested times. */
@@ -27,7 +26,7 @@ const field = 'flex min-w-0 flex-1 flex-col gap-1.5 type-caption'
 
 /** Add or correct a time the aligners were out. Everything else in the day counts as worn. */
 export const AlignerBreakSheet = ({ target, onClose }: AlignerBreakSheetProps) => {
-  const { dispatch } = useAlignerStore()
+  const { run } = useAlignerStore()
   const [error, setError] = useState('')
 
   const close = () => {
@@ -35,7 +34,7 @@ export const AlignerBreakSheet = ({ target, onClose }: AlignerBreakSheetProps) =
     onClose()
   }
 
-  const save = (event: FormEvent<HTMLFormElement>) => {
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!target) return
     const form = new FormData(event.currentTarget)
@@ -49,16 +48,17 @@ export const AlignerBreakSheet = ({ target, onClose }: AlignerBreakSheetProps) =
     const isLong = minutesBetween(startedAt, endedAt) > LONG_BREAK_MINUTES
     if (isLong && !window.confirm('This entry is longer than 24 hours. Save it?')) return
 
-    dispatch({ type: 'saveBreak', id: target.id, times: parsed.data })
-    toast('Saved')
-    close()
+    const isSaved = await run(
+      (app) => app.saveOutBreak({ id: target.id, times: parsed.data }),
+      'Saved',
+    )
+    if (isSaved) close()
   }
 
-  const remove = () => {
+  const remove = async () => {
     if (!target?.id || !window.confirm('Delete this entry?')) return
-    dispatch({ type: 'deleteBreak', id: target.id })
-    toast('Deleted')
-    close()
+    const id = target.id
+    if (await run((app) => app.deleteOutBreak(id), 'Deleted')) close()
   }
 
   return (

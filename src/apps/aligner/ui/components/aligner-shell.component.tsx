@@ -3,13 +3,12 @@
 import { CameraIcon, ChartColumnIcon, SunIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useMemo, useReducer, useSyncExternalStore, type ReactNode } from 'react'
+import { useSyncExternalStore, type ReactNode } from 'react'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { LoadingState } from '@/lib/ui/states'
-import { createAlignerMocks } from '../aligner-mock.constants'
-import { readNow } from '../hooks/use-aligner-now.hook'
-import { alignerReducer, AlignerStoreContext } from '../hooks/use-aligner-store.hook'
+import { useAlignerStore } from '../hooks/use-aligner-store.hook'
 import { AlignerSetupScreen } from '../screens/aligner-setup.screen'
+import { AlignerStore } from './aligner-store.component'
 
 const TABS = [
   { href: '/aligner', label: 'Today', Icon: SunIcon },
@@ -46,17 +45,16 @@ const AlignerNav = () => {
   )
 }
 
-const AlignerStore = ({ children }: { children: ReactNode }) => {
-  const [data, dispatch] = useReducer(alignerReducer, readNow(), createAlignerMocks)
-  const store = useMemo(() => ({ data, dispatch }), [data])
+const AlignerFrame = ({ children }: { children: ReactNode }) => {
+  const { data } = useAlignerStore()
   return (
-    <AlignerStoreContext.Provider value={store}>
+    <>
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
         {data.treatment ? children : <AlignerSetupScreen />}
         <AllAppsLink />
       </div>
       {data.treatment && <AlignerNav />}
-    </AlignerStoreContext.Provider>
+    </>
   )
 }
 
@@ -66,5 +64,10 @@ const AlignerStore = ({ children }: { children: ReactNode }) => {
  */
 export const AlignerShell = ({ children }: { children: ReactNode }) => {
   const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
-  return isInBrowser ? <AlignerStore>{children}</AlignerStore> : <LoadingState />
+  if (!isInBrowser) return <LoadingState />
+  return (
+    <AlignerStore start="sample">
+      <AlignerFrame>{children}</AlignerFrame>
+    </AlignerStore>
+  )
 }

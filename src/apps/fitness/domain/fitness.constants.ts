@@ -1,0 +1,98 @@
+/** The kinds of workout. A new kind (mobility, sport) is one entry here plus its own table. */
+export const WORKOUT_KINDS = ['lift', 'cardio'] as const
+export type WorkoutKind = (typeof WORKOUT_KINDS)[number]
+
+/** Joints and regions an exercise loads and an injury can affect, in head-to-toe order. */
+export const BODY_AREAS = [
+  'neck',
+  'shoulder',
+  'upper_back',
+  'lower_back',
+  'elbow',
+  'wrist',
+  'hip',
+  'knee',
+  'ankle',
+] as const
+export type BodyArea = (typeof BODY_AREAS)[number]
+
+export const BODY_AREA_LABELS: Record<BodyArea, string> = {
+  neck: 'Neck',
+  shoulder: 'Shoulder',
+  upper_back: 'Upper back',
+  lower_back: 'Lower back',
+  elbow: 'Elbow',
+  wrist: 'Wrist',
+  hip: 'Hip',
+  knee: 'Knee',
+  ankle: 'Ankle',
+}
+
+export const INJURY_SIDES = ['left', 'right', 'both'] as const
+export type InjurySide = (typeof INJURY_SIDES)[number]
+
+/**
+ * How an injury limits training: `avoid` keeps exercises that load the area out of a routine,
+ * `careful` keeps them but lighter.
+ */
+export const INJURY_LEVELS = ['avoid', 'careful'] as const
+export type InjuryLevel = (typeof INJURY_LEVELS)[number]
+
+/** Heaviest share of a one-rep max a routine may set for an exercise that loads a `careful` area. */
+export const CAREFUL_MAX_PERCENT = 70
+
+export const EXERCISE_CATEGORIES = ['push', 'pull', 'legs', 'core'] as const
+export type ExerciseCategory = (typeof EXERCISE_CATEGORIES)[number]
+
+/**
+ * Cardio activities with their MET value (energy use as a multiple of rest) from the Compendium
+ * of Physical Activities. Running uses its speed instead, so its value is only the fallback.
+ */
+export const CARDIO_ACTIVITIES = {
+  run: { label: 'Run', met: 9.8 },
+  walk: { label: 'Walk', met: 3.5 },
+  cycle: { label: 'Cycle', met: 7.5 },
+  row: { label: 'Row', met: 7 },
+  swim: { label: 'Swim', met: 7 },
+  elliptical: { label: 'Elliptical', met: 5 },
+  hiit: { label: 'HIIT', met: 8 },
+  other: { label: 'Other', met: 6 },
+} as const
+export type CardioActivity = keyof typeof CARDIO_ACTIVITIES
+export const CARDIO_ACTIVITY_KEYS = Object.keys(CARDIO_ACTIVITIES) as CardioActivity[]
+
+/** MET for resistance training across a whole session, rests included (Compendium 02054). */
+export const LIFTING_MET = 5
+
+/** Where a calorie figure came from. Every figure stays editable. */
+export const CALORIE_SOURCES = ['manual', 'formula', 'ai'] as const
+export type CalorieSource = (typeof CALORIE_SOURCES)[number]
+
+export const ROUTINE_GOALS = {
+  strength: 'Get stronger',
+  muscle: 'Build muscle',
+  general: 'General fitness',
+} as const
+export type RoutineGoal = keyof typeof ROUTINE_GOALS
+export const ROUTINE_GOAL_KEYS = Object.keys(ROUTINE_GOALS) as RoutineGoal[]
+
+/** Who wrote a routine: by hand, or drafted by the AI coach. */
+export const ROUTINE_AUTHORS = ['manual', 'ai'] as const
+export type RoutineAuthor = (typeof ROUTINE_AUTHORS)[number]
+
+export const DEFAULT_REST_SECONDS = 90
+export const DEFAULT_STEP_KG = 2.5
+export const MAX_REPS_FOR_MAX = 10
+export const NOTE_MAX_LENGTH = 200
+
+/** Expected failures a use case returns instead of throwing; the screens turn them into words. */
+export const FITNESS_ERRORS = [
+  'not-found',
+  'invalid-input',
+  'no-open-workout',
+  'workout-open',
+  'no-body-weight',
+  'no-routine',
+  'coach-unavailable',
+] as const
+export type FitnessError = (typeof FITNESS_ERRORS)[number]

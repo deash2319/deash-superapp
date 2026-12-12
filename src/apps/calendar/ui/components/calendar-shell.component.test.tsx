@@ -1,19 +1,63 @@
 import { render, screen } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { CalendarShell } from './calendar-shell.component'
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/calendar/week' }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/calendar' }))
+vi.mock('@/lib/ui/toast', () => ({ toast: vi.fn() }))
 
-it('leads to Settings from the header', async () => {
-  render(<CalendarShell>view</CalendarShell>)
-  expect(await screen.findByRole('link', { name: 'Settings', hidden: true })).toHaveAttribute(
-    'href',
-    '/calendar/settings',
+const EventCount = () => {
+  const { data } = useCalendarStore()
+  return <output aria-label="events">{data.events.length}</output>
+}
+
+const renderShell = () =>
+  render(
+    <CalendarShell>
+      <EventCount />
+    </CalendarShell>,
   )
-})
 
-it('remembers the view seen last, for feedback written from Settings', async () => {
-  render(<CalendarShell>view</CalendarShell>)
-  await screen.findByRole('link', { name: 'Settings', hidden: true })
-  expect(sessionStorage.getItem('feedback-last-screen:calendar')).toBe('/calendar/week')
+describe('CalendarShell', () => {
+  it('frames every view with the title, badges, quick add and the bottom bar', async () => {
+    const user = userEvent.setup()
+    renderShell()
+    // The sample data opens the new-events sheet, which hides the page behind it.
+    await user.click(screen.getByRole('button', { name: 'Acknowledge all' }))
+    expect(screen.getByRole('heading', { name: "deash's cal!" })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit badge deon' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Add or cancel an event')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Calendar views' })).toBeInTheDocument()
+  })
+
+  it('starts on the sample data and can start empty or reset', async () => {
+    const user = userEvent.setup()
+    renderShell()
+    await user.click(screen.getByRole('button', { name: 'Acknowledge all' }))
+    expect(Number(screen.getByLabelText('events').textContent)).toBeGreaterThan(0)
+
+    await user.click(screen.getByRole('button', { name: 'Start empty' }))
+    expect(screen.getByLabelText('events')).toHaveTextContent('0')
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(Number(screen.getByLabelText('events').textContent)).toBeGreaterThan(0)
+  })
+
+  it('leads to Settings from the header', async () => {
+    const user = userEvent.setup()
+    renderShell()
+    await user.click(screen.getByRole('button', { name: 'Acknowledge all' }))
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      '/calendar/settings',
+    )
+  })
+
+  it('remembers the view seen last, for feedback written from Settings', async () => {
+    sessionStorage.clear()
+    renderShell()
+    await screen.findByRole('button', { name: 'Acknowledge all' })
+    expect(sessionStorage.getItem('feedback-last-screen:calendar')).toBe('/calendar')
+  })
 })

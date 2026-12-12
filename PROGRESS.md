@@ -1,5 +1,8 @@
 # Progress
 
+## 2026-12-12 — Login
+- Email code sign-in, session guard in `src/proxy.ts`, household seed script. Needs custom SMTP and env vars.
+
 ## 2026-12-12 — Database
 - `core` schema, household RLS, soft delete, pgTAP tests; migrate workflow. Not yet applied to production.
 

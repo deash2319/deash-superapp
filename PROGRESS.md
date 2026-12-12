@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-12 — Aligner Tracker: unit tests
+- Every Aligner function, hook, component and screen now has a colocated test: memory repositories, sample data, container, both hooks, all 12 components and all 6 screens.
+- Standards §8 and CLAUDE.md now say every function and component gets a test next to it in `src/apps/<slug>/`.
+
 ## 2026-12-12 — Calendar: screens on sample data
 - Agenda, week and month views, quick add with preview and am/pm check, event sheet, badges, new-since-last-visit sheet; all on browser-held sample data.
 - Quick add moved to the bottom bar; deletes are soft with Undo. Not yet viewed on a phone.
@@ -31,12 +35,3 @@
 
 ## 2026-12-12 — App template and icons
 - `pnpm new-app <slug>`, per-app manifest and generated icon, sign-in without leaving the app address. Phone install untested.
-
-## 2026-12-12 — Shell screens
-- Directory from `src/apps/registry.ts`, `sample` app with its own theme. Wireframe awaits approval: https://claude.ai/artifact/6zfvVPwHrKZZuxpeaDxYxT
-
-## 2026-12-12 — Design system
-- Tokens, button, input, sheet, list row, states, toast (ADR-0006 proposed). Look is neutral until chosen.
-
-## 2026-12-12 — Login
-- Email code sign-in, session guard in `src/proxy.ts`, household seed script. Needs custom SMTP and env vars.

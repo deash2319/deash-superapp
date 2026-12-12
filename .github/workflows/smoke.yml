@@ -1,0 +1,35 @@
+name: Smoke test the preview
+
+on: deployment_status
+
+jobs:
+  smoke:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production'
+    runs-on: ubuntu-latest
+    env:
+      PLAYWRIGHT_BASE_URL: ${{ github.event.deployment_status.environment_url }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      # Previews are behind Vercel's sign-in; without the bypass secret there is nothing to test.
+      - name: Check for the bypass secret
+        id: secret
+        run: |
+          if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::VERCEL_AUTOMATION_BYPASS_SECRET is not set; preview not tested"; fi
+      - uses: actions/checkout@v4
+        if: steps.secret.outputs.present
+        with:
+          ref: ${{ github.event.deployment.sha }}
+      - uses: pnpm/action-setup@v4
+        if: steps.secret.outputs.present
+      - uses: actions/setup-node@v4
+        if: steps.secret.outputs.present
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: steps.secret.outputs.present
+      - run: pnpm exec playwright install --with-deps chromium
+        if: steps.secret.outputs.present
+      - run: pnpm test:e2e
+        if: steps.secret.outputs.present

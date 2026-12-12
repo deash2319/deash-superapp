@@ -7,7 +7,14 @@ export default defineConfig({
   testDir: './e2e',
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  use: { baseURL: previewUrl ?? 'http://localhost:3000', trace: 'on-first-retry' },
+  use: {
+    baseURL: previewUrl ?? 'http://localhost:3000',
+    trace: 'on-first-retry',
+    // Gets automated visitors past Vercel's sign-in on preview deployments.
+    extraHTTPHeaders: process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+      ? { 'x-vercel-protection-bypass': process.env.VERCEL_AUTOMATION_BYPASS_SECRET }
+      : {},
+  },
   projects: [{ name: 'mobile', use: { ...devices['Pixel 7'] } }],
   webServer: previewUrl
     ? undefined

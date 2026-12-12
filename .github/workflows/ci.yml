@@ -77,3 +77,27 @@ jobs:
       - run: pnpm build
       - run: pnpm db:start
       - run: pnpm test:db
+
+  # Proves that a dump made by the backup script can be loaded into an empty database.
+  restore:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:start
+      - run: psql "$DB_URL" -v ON_ERROR_STOP=1 -c "insert into core.households (name) values ('Restore me')"
+      - run: scripts/backup.sh --local "$RUNNER_TEMP/dump"
+      - name: Empty the database
+        run: |
+          pnpm exec supabase stop --no-backup
+          mv supabase/migrations "$RUNNER_TEMP/migrations"
+          pnpm db:start
+      - run: scripts/restore.sh "$RUNNER_TEMP/dump" "$DB_URL"
+      - run: test "$(psql "$DB_URL" -tAc "select count(*) from core.households where name = 'Restore me'")" = 1

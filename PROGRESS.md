@@ -1,5 +1,8 @@
 # Progress
 
+## 2026-12-12 — Operations
+- Daily heartbeat cron, weekly encrypted backup, restore check in CI, preview smoke test. All need secrets.
+
 ## 2026-12-12 — App template and icons
 - `pnpm new-app <slug>`, per-app manifest and generated icon, sign-in without leaving the app address. Phone install untested.
 

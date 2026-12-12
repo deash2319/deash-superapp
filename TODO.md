@@ -6,6 +6,7 @@
 - [ ] Gym screens on sample data with a bottom tab bar (stacked on the Gym schema PR)
 - [ ] Gym AI coach on the shared Gemini helper (#20)
 - [ ] Settings and Integrations screens (after wireframe approval)
+- [ ] Feedback: keep notes in `core.feedback` instead of the browser (#24)
 - [ ] Macros: screens on sample data and the AI estimate (after the schema PR)
 
 ## Deon (in this order)

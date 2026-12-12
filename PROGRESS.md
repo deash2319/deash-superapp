@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-13 — Feedback notes
+- Shared Feedback section for every app's Settings (`src/lib/feedback`), filed against the screen seen last; hub Feedback tab with open/done, kind and app filters.
+- Notes are kept in the browser for now; the `core.feedback` table and RLS tests are on main; wiring is #24.
+
 ## 2026-12-12 — Macros: screens and AI estimate
 - Today, Week and Settings screens on sample data, with a bottom tab bar and install icons.
 - Log a meal from a photo or a few words: Gemini estimates it on the server, the sheet shows a range and a Small, Regular or Large pick, and every number stays editable.

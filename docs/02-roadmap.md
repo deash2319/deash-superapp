@@ -41,7 +41,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - ⬜ ComfyUI job queue + local worker
 
 ## Phase 4 — Agents & second brain
-- ⬜ Feedback button → GitHub issue
+- ⬜ Feedback note → GitHub issue (notes are written in each app's Settings and listed in the hub's Feedback tab today)
 - ⬜ Agent issue → PR flow with human approval (agents follow `CLAUDE.md` + standards; CI + DoD gate every PR)
 - ⬜ Decide: second-brain/wiki on top of inbox + MCP?
 

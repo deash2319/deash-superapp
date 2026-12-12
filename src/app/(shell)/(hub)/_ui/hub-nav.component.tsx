@@ -1,12 +1,13 @@
 'use client'
 
-import { HouseIcon, SettingsIcon } from 'lucide-react'
+import { HouseIcon, MessageSquareTextIcon, SettingsIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 type HubNavProps = { apps: readonly { slug: string; name: string }[] }
 
 const home = { href: '/', label: 'Home', Icon: HouseIcon }
+const feedback = { href: '/feedback', label: 'Feedback', Icon: MessageSquareTextIcon }
 const settings = { href: '/settings', label: 'Settings', Icon: SettingsIcon }
 
 /** A bottom bar on phones and a sidebar from 1024 px; CSS shows one of the two. */
@@ -34,10 +35,13 @@ export const HubNav = ({ apps }: HubNavProps) => {
           </Link>
         ))}
         <Link
-          href={settings.href}
-          aria-current={current(settings.href)}
+          href={feedback.href}
+          aria-current={current(feedback.href)}
           className={`${sideLink} mt-auto`}
         >
+          {feedback.label}
+        </Link>
+        <Link href={settings.href} aria-current={current(settings.href)} className={sideLink}>
           {settings.label}
         </Link>
       </nav>
@@ -46,7 +50,7 @@ export const HubNav = ({ apps }: HubNavProps) => {
         aria-label="Bar"
         className="fixed inset-x-0 bottom-0 z-10 flex border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        {[home, settings].map(({ href, label, Icon }) => (
+        {[home, feedback, settings].map(({ href, label, Icon }) => (
           <Link
             key={href}
             href={href}

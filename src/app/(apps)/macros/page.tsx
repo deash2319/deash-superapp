@@ -1,5 +1,5 @@
-import { MacrosHomeScreen } from '@/apps/macros'
+import { MacrosTodayScreen } from '@/apps/macros'
 
-const MacrosPage = () => <MacrosHomeScreen />
+const MacrosPage = () => <MacrosTodayScreen />
 
 export default MacrosPage

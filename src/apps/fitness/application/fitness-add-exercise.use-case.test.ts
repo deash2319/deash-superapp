@@ -12,7 +12,7 @@ describe('addExercise', () => {
   it('adds a library lift once', async () => {
     const run = setup()
     const first = await run({ libraryKey: 'squat' })
-    expect(first.ok && first.value).toMatchObject({ name: 'Squat', libraryKey: 'squat' })
+    expect(first.ok && first.value).toMatchObject({ name: 'Back squat', libraryKey: 'squat' })
     expect(await run({ libraryKey: 'squat' })).toEqual({ ok: false, error: 'already-exists' })
   })
 

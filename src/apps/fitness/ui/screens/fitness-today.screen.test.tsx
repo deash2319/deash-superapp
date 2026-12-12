@@ -24,7 +24,7 @@ describe('FitnessTodayScreen', () => {
     renderToday()
     const bench = await screen.findByRole('region', { name: 'Bench press' })
     fireEvent.click(within(bench).getByRole('button', { name: /^Log set 3/ }))
-    expect(await within(bench).findAllByText('62.5 × 8')).toHaveLength(3)
+    await vi.waitFor(() => expect(within(bench).getAllByText('62.5 × 8')).toHaveLength(3))
     expect(screen.getByRole('timer', { name: 'Rest' })).toBeInTheDocument()
   })
 
@@ -32,7 +32,7 @@ describe('FitnessTodayScreen', () => {
     renderToday()
     const bench = await screen.findByRole('region', { name: 'Bench press' })
     fireEvent.click(within(bench).getByRole('button', { name: 'Undo last set' }))
-    expect(await within(bench).findAllByText('62.5 × 8')).toHaveLength(1)
+    await vi.waitFor(() => expect(within(bench).getAllByText('62.5 × 8')).toHaveLength(1))
   })
 
   it('finishes the workout and offers the next routine day', async () => {

@@ -4,6 +4,7 @@
 - [ ] Aligner Tracker: feed the screens from Supabase once they are approved (#13)
 - [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
+- [ ] Feedback: keep notes in `core.feedback` instead of the browser (#24)
 - [ ] Macros: screens on sample data and the AI estimate (after the schema PR)
 - [ ] Money: Supabase wiring once the screens are approved; read receipt photos and PDF statements with the AI helper
 

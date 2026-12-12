@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-13 — Feedback notes
+- Shared Feedback section for every app's Settings (`src/lib/feedback`), filed against the screen seen last; hub Feedback tab with open/done, kind and app filters.
+- Notes are kept in the browser for now; the `core.feedback` table and RLS tests are on main; wiring is #24.
+
 ## 2026-12-12 — Money: screens on sample data
 - Mine, Us, Split and Settings screens with a bottom tab bar, running on sample data in the browser.
 - Sheets to add and fix charges, sort a charge into a category (and remember the merchant), shared bills with four ways to split, settle up, pots, and categories with budgets.

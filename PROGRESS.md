@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-12 — Aligner Tracker: schema
+- `aligner` app scaffolded; domain rules ported from the old `logic.js` with tests; schema for treatments, out breaks and photo check-ins plus a private photo bucket, with pgTAP tests. Not applied to production.
+- Push reminders dropped for now: the sender was not in the old app's files.
+
 ## 2026-12-12 — Our Hub home screen
 - Design A on phones, L from 1024 px, B colours in dark; Home and Settings bar; event cards are sample data.
 - Services set up and sign-in works; backups go to encrypted GitHub artifacts. Phone installs not yet confirmed.

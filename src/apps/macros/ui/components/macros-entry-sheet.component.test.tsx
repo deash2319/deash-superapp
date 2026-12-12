@@ -62,7 +62,7 @@ it('deletes with an Undo that puts the food back', async () => {
   await vi.waitFor(() => expect(screen.queryByText('Chicken rice · 610')).not.toBeInTheDocument())
   const [message, options] = vi.mocked(toast).mock.calls[0] ?? []
   expect(message).toBe('Deleted Chicken rice')
-  const action = (options as { action: { label: string; onClick: () => void } }).action
+  const action = options?.action as { label: string; onClick: () => void }
   expect(action.label).toBe('Undo')
   action.onClick()
   expect(await screen.findByText('Chicken rice · 610')).toBeInTheDocument()

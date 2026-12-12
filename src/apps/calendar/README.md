@@ -26,6 +26,8 @@ Screens (`/calendar`, `/calendar/week`, `/calendar/month`): the header with badg
 
 Sample data: `ui/calendar-mock.constants.ts`, built around today, kept only in the browser; the footer has Reset and Start empty.
 
+Settings (`/calendar/settings`, the gear in the header) holds Feedback: notes go to the Feedback tab on Our Hub, filed against the last view seen (`src/lib/feedback`).
+
 ## Domain and data (step 3)
 
 Rules live in `domain/`:

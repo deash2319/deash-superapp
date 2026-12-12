@@ -1,9 +1,12 @@
 'use client'
 
+import { SettingsIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useMemo, useReducer, useSyncExternalStore, type ReactNode } from 'react'
+import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
+import { Button } from '@/lib/ui/button'
 import { LoadingState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
 import { createCalendarMocks, createEmptyCalendar } from '../calendar-mock.constants'
@@ -54,7 +57,15 @@ const CalendarStore = ({ children }: { children: ReactNode }) => {
           <h1 className={cn('calendar-display type-title font-bold tracking-tight')}>
             deash&apos;s cal!
           </h1>
-          <CalendarBadges />
+          <div className="flex items-center gap-1">
+            <CalendarBadges />
+            <Button asChild variant="ghost" size="icon">
+              <Link href="/calendar/settings" aria-label="Settings">
+                <SettingsIcon />
+              </Link>
+            </Button>
+          </div>
+          <FeedbackScreenTracker appSlug="calendar" />
         </header>
         <CalendarViewTabs />
         <main className="flex-1">{children}</main>

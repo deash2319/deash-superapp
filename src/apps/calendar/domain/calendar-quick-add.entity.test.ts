@@ -6,6 +6,7 @@ import {
   parseCancel,
   parseQuickAdd,
   parseQuickText,
+  quickAddDraft,
   type QuickAdd,
 } from './calendar-quick-add.entity'
 
@@ -158,5 +159,25 @@ describe('cancel', () => {
     expect(
       parseQuickText('dinner date 8pm', { now, events, badges, selectedBadgeId: 'us' }).kind,
     ).toBe('add')
+  })
+})
+
+describe('quickAddDraft', () => {
+  it('waits until a date or time is found', () => {
+    expect(quickAddDraft(add('beach holiday'))).toBeNull()
+  })
+
+  it('ends a one-day all-day event on its own day', () => {
+    const draft = quickAddDraft(add('mum visiting all day tomorrow'))
+    expect(draft).toMatchObject({ title: 'mum visiting', isAllDay: true, badgeId: 'deon' })
+    expect(draft?.endsAt).toEqual(draft?.startsAt)
+  })
+
+  it('keeps a timed event open-ended', () => {
+    expect(quickAddDraft(add('dinner friday 7pm for us'))).toMatchObject({
+      badgeId: 'us',
+      endsAt: null,
+      location: null,
+    })
   })
 })

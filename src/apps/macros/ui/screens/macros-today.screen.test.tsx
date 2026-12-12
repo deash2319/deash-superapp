@@ -6,6 +6,9 @@ import { estimateMealAction } from '../../server/macros.actions'
 import { MacrosStore } from '../components/macros-store.component'
 import { MacrosTodayScreen } from './macros-today.screen'
 
+/** The Undo button sonner would show, from the options a toast was called with. */
+const undoAction = (options: unknown) => (options as { action: { onClick: () => void } }).action
+
 vi.mock('../../server/macros.actions', () => ({ estimateMealAction: vi.fn() }))
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
@@ -131,8 +134,7 @@ it('edits a food, deletes it and brings it back with Undo', async () => {
   await vi.waitFor(() => expect(screen.queryByText('Bubble tea')).not.toBeInTheDocument())
 
   const undo = vi.mocked(toast).mock.calls.find(([message]) => message === 'Deleted Bubble tea')
-  const action = undo?.[1]?.action as { onClick: () => void }
-  action.onClick()
+  undoAction(undo?.[1]).onClick()
   expect(await screen.findByText('Bubble tea')).toBeInTheDocument()
 })
 

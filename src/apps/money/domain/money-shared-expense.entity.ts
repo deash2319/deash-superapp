@@ -1,0 +1,92 @@
+import type { SplitFor, SplitMode } from './money.constants'
+
+/** One line of an itemised bill; a negative amount is a discount. */
+export type SplitItem = {
+  id: string
+  name: string
+  amountCents: number
+  forWhom: SplitFor
+  position: number
+}
+
+/**
+ * Something one of you paid for both of you, in Us. `otherOwesCents` is what the one who
+ * didn't pay owes the one who did; the rest is the payer's own share.
+ */
+export type SharedExpense = {
+  id: string
+  /** `YYYY-MM-DD`. */
+  spentOn: string
+  description: string
+  amountCents: number
+  categoryId: string | null
+  paidBy: string
+  otherOwesCents: number
+  /** Set when the bill was split item by item. */
+  servicePercent: number | null
+  gstPercent: number | null
+  items: readonly SplitItem[]
+  note: string | null
+  createdBy: string
+  createdAt: Date
+}
+
+/** Money paid back from one of you to the other. It moves no money; it records that it moved. */
+export type Settlement = {
+  id: string
+  fromId: string
+  toId: string
+  amountCents: number
+  /** `YYYY-MM-DD`. */
+  settledOn: string
+  note: string | null
+  createdAt: Date
+}
+
+/**
+ * What the other person owes for a bill split without items.
+ * `half` gives the odd cent to the payer, so it never asks for more than half.
+ */
+export const otherOwesFor = (amountCents: number, mode: SplitMode, customCents = 0) => {
+  if (mode === 'half') return Math.floor(amountCents / 2)
+  if (mode === 'all-theirs') return amountCents
+  if (mode === 'all-mine') return 0
+  return Math.min(amountCents, Math.max(0, customCents))
+}
+
+/** The split mode that gives this split, for showing it again in the form. */
+export const splitModeOf = (expense: Pick<SharedExpense, 'amountCents' | 'otherOwesCents'>) => {
+  if (expense.otherOwesCents === otherOwesFor(expense.amountCents, 'half')) return 'half'
+  if (expense.otherOwesCents === expense.amountCents) return 'all-theirs'
+  if (expense.otherOwesCents === 0) return 'all-mine'
+  return 'custom'
+}
+
+/** Each person's own share of a shared expense. */
+export const shareOf = (expense: SharedExpense, personId: string) =>
+  expense.paidBy === personId
+    ? expense.amountCents - expense.otherOwesCents
+    : expense.otherOwesCents
+
+/**
+ * Where the two of you stand, from one person's side. Positive: the other person owes `me`.
+ * Negative: `me` owes them. Every expense and every settlement counts, whatever the month.
+ */
+export const balanceFor = (
+  me: string,
+  expenses: readonly SharedExpense[],
+  settlements: readonly Settlement[],
+) => {
+  const fromExpenses = expenses.reduce(
+    (total, expense) =>
+      total + (expense.paidBy === me ? expense.otherOwesCents : -expense.otherOwesCents),
+    0,
+  )
+  return settlements.reduce(
+    (total, settlement) =>
+      total +
+      (settlement.fromId === me ? settlement.amountCents : 0) -
+      (settlement.toId === me ? settlement.amountCents : 0),
+    fromExpenses,
+  )
+}

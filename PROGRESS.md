@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-12 — Money: schema and domain
+- New `money` app from Deon's design (Mine, Us, Split); money rules in `domain/` with tests: amounts, splits, balances, receipt split with service and GST, pots, CSV statements, tips.
+- Schema `money` with private Mine rows (`owner_id`, ADR-0008 proposed) and pgTAP tests that the partner cannot see or change them. Not applied to production.
+
 ## 2026-12-12 — Calendar: screens on sample data
 - Agenda, week and month views, quick add with preview and am/pm check, event sheet, badges, new-since-last-visit sheet; all on browser-held sample data.
 - Quick add moved to the bottom bar; deletes are soft with Undo. Not yet viewed on a phone.

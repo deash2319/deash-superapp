@@ -4,6 +4,7 @@
 - [ ] Aligner Tracker: feed the screens from Supabase once they are approved (#13)
 - [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
+- [ ] Money: screens on sample data, then Supabase wiring; receipt photo and PDF statement reading once the AI helper lands
 
 ## Deon (in this order)
 - [ ] Review the Aligner Tracker schema PR, then the screens PR on its preview
@@ -14,6 +15,8 @@
 - [ ] Delete the Supabase secret key that was pasted into chat, if still active
 - [ ] Accept or reject ADR-0006
 - [ ] Accept or reject ADR-0007 (memory repositories for tests and mock data)
+- [ ] Accept or reject ADR-0008 (private rows, for Money's Mine)
+- [ ] After the Money schema merges, add `money` to the exposed schemas in Supabase Data API settings
 - [ ] Approve the Settings and Integrations wireframes (then Claude builds them)
 - [ ] Restore one real backup into an empty database
 - [ ] Export the Telegram group (JSON + photos) and store the zip

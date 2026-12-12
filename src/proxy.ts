@@ -3,20 +3,22 @@ import { refreshSession } from '@/lib/supabase/session'
 
 export const proxy = async (request: NextRequest) => {
   const { response, isSignedIn } = await refreshSession(request)
-  const { pathname, search } = request.nextUrl
-  if (isSignedIn || pathname === '/login') return response
+  if (isSignedIn || request.nextUrl.pathname === '/login') return response
 
-  const login = new URL('/login', request.url)
-  // Remembered so an installed app icon lands back in its own app after sign-in.
-  if (pathname !== '/') login.searchParams.set('next', `${pathname}${search}`)
-  const redirect = NextResponse.redirect(login)
-  response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
-  return redirect
+  // A rewrite, not a redirect: the address stays inside the installed app's scope, so phones keep
+  // showing it as that app while the sign-in form is up.
+  const headers = new Headers(response.headers)
+  const rewrite = NextResponse.rewrite(new URL('/login', request.url), { request })
+  headers.forEach((value, key) => {
+    if (key === 'cache-control' || key === 'expires' || key === 'pragma') {
+      rewrite.headers.set(key, value)
+    }
+  })
+  response.cookies.getAll().forEach((cookie) => rewrite.cookies.set(cookie))
+  return rewrite
 }
 
 export const config = {
   // Public: build assets, install files (manifests, icons) and cron routes, which check their own secret.
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|manifests/|manifest.webmanifest|icons/|api/cron/).*)',
-  ],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|manifests/|icons/|api/cron/).*)'],
 }

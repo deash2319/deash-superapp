@@ -1,6 +1,6 @@
 'use client'
 
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useActionState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
@@ -12,7 +12,10 @@ const submit = async (state: LoginState, formData: FormData) =>
     : requestCode(formData)
 
 export const LoginForm = () => {
-  const next = useSearchParams().get('next') ?? '/'
+  // Signed-out visitors see this form at the address they asked for, so that is where to return.
+  const pathname = usePathname()
+  const query = useSearchParams().get('next')
+  const next = query ?? (pathname === '/login' ? '/' : pathname)
   const [state, action, isPending] = useActionState(submit, { step: 'email' } as LoginState)
 
   return (

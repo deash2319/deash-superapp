@@ -34,7 +34,6 @@ src/apps/<slug>/
     components/              #   presentational, small, one job each (macros-meal-row.component.tsx)
     hooks/                   #   client-side state/interaction only; use-fitness-rest-timer.hook.ts
   <slug>.theme.css           # [data-app="<slug>"] tokens
-  icons/                     # 192, 512, maskable, apple-touch-180
   tests/                     # or colocated *.test.ts — pick colocated (see §8)
 
 src/app/(apps)/<slug>/       # Next routes: layout.tsx, page.tsx, [id]/page.tsx — thin, import from '@/apps/<slug>'
@@ -47,7 +46,7 @@ scripts/import/<slug>.ts     # import from the old app / Telegram
 
 **Dependency rule (Clean Architecture):** `ui → server → application → domain`, and `infrastructure → application/domain`. Domain imports nothing. Application imports only domain + its own ports. Nothing imports `ui` except routes. Enforce with an ESLint boundaries rule (`eslint-plugin-boundaries`).
 
-**Scaffold, don't copy-paste:** `pnpm new-app <slug>` generates this skeleton from `templates/app/` (manifest, theme, empty layers, README template, first migration with RLS and soft-delete columns, one passing test). Deleting an app = delete its folder, its route folder, its migrations' schema (via a drop migration), its registry line.
+**Scaffold, don't copy-paste:** `pnpm new-app <slug>` generates this skeleton from `templates/app/` (manifest, theme, empty layers, routes, README, first migration with RLS and soft delete plus its pgTAP test, one passing test) and adds the registry line. Slugs are lower-case letters and digits only. Deleting an app = delete its folder, its route folder, its migrations' schema (via a drop migration), its registry line.
 
 ---
 

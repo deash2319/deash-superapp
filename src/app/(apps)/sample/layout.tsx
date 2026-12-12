@@ -1,9 +1,10 @@
 import '@/apps/sample/sample.theme.css'
-import type { Metadata } from 'next'
 import Link from 'next/link'
+import { sampleManifest } from '@/apps/sample'
+import { appMetadata } from '@/lib/app-metadata'
 import { AppTheme } from '@/lib/ui/app-theme'
 
-export const metadata: Metadata = { title: 'Sample' }
+export const metadata = appMetadata(sampleManifest)
 
 const SampleLayout = ({ children }: LayoutProps<'/sample'>) => (
   <AppTheme slug="sample">

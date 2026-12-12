@@ -15,6 +15,7 @@
     "test:e2e": "playwright test",
     "db:start": "supabase db start",
     "test:db": "supabase test db",
+    "new-app": "node --experimental-strip-types scripts/new-app.ts",
     "seed:household": "node --experimental-strip-types scripts/seed-household.ts"
   },
   "dependencies": {

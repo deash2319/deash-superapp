@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { LoginForm } from './login-form'
 
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/login',
+  useSearchParams: () => new URLSearchParams(),
+}))
 vi.mock('./actions', () => ({
   requestCode: async () => ({ step: 'code', email: 'a@test.local' }),
   verifyCode: async () => ({

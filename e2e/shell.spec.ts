@@ -1,7 +1,31 @@
 import { expect, test } from '@playwright/test'
 
-test('a signed-out visitor is asked to sign in and keeps their destination', async ({ page }) => {
-  await page.goto('/macros')
+test('a signed-out visitor signs in without leaving the address they opened', async ({ page }) => {
+  await page.goto('/sample')
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
-  await expect(page).toHaveURL(/\/login\?next=%2Fmacros$/)
+  await expect(page).toHaveURL(/\/sample$/)
+
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  await page.getByLabel('Email').fill('one@test.local')
+  await page.getByRole('button', { name: 'Send code' }).click()
+  await page.getByLabel(/Code sent to/).fill('000000')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'did not work' })).toBeVisible()
+  await page.getByLabel(/Code sent to/).fill('123456')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { name: 'Sample' })).toBeVisible()
+  await expect(page).toHaveURL(/\/sample$/)
+
+  await page.getByRole('link', { name: 'All apps' }).click()
+  await expect(page.getByRole('heading', { name: 'Deash Superapp' })).toBeVisible()
+})
+
+test('each app installs under its own manifest and icon', async ({ page, request }) => {
+  await page.goto('/sample')
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(1)
+  const manifest = await (await request.get('/manifests/sample')).json()
+  expect(manifest).toMatchObject({ id: '/sample', start_url: '/sample', scope: '/sample' })
+  const icon = await request.get('/icons/sample/180')
+  expect(icon.headers()['content-type']).toBe('image/png')
+  expect((await request.get('/manifests/nothing')).status()).toBe(404)
 })

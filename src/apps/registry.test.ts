@@ -13,6 +13,13 @@ describe('appRegistry', () => {
     for (const slug of slugs) expect(slug).toMatch(/^[a-z][a-z0-9-]*$/)
   })
 
+  it('has no slug that starts another, because install scope is a prefix match', () => {
+    const slugs = appRegistry.map((app) => app.slug)
+    for (const slug of slugs) {
+      expect(slugs.filter((other) => other.startsWith(slug))).toEqual([slug])
+    }
+  })
+
   it.each(appRegistry.map((app) => app.slug))('%s has a route and its own theme', (slug) => {
     expect(existsSync(file('app', '(apps)', slug, 'page.tsx'))).toBe(true)
     const theme = readFileSync(file('apps', slug, `${slug}.theme.css`), 'utf8')

@@ -168,5 +168,5 @@ All under `src/integrations/`, imported only from server code (`import 'server-o
 
 ## Agents (Phase 4)
 1. Claude Code on the repo, guided by `CLAUDE.md` + `docs/04-engineering-standards.md`.
-2. In-app "feedback" button → GitHub issue with app slug + screenshot.
+2. In-app feedback: each app's Settings has a Feedback section (`src/lib/feedback`) whose notes (app slug + screen) are listed in the hub's Feedback tab; later, a note → GitHub issue.
 3. Agent picks up labelled issues → opens PR → CI + Vercel preview → Deon approves/merges. Nothing auto-merges.

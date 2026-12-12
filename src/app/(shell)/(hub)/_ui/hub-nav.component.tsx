@@ -1,6 +1,6 @@
 'use client'
 
-import { HouseIcon, MessageCircleIcon, SettingsIcon } from 'lucide-react'
+import { HouseIcon, MessageCircleIcon, MessageSquareTextIcon, SettingsIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -8,6 +8,7 @@ type HubNavProps = { apps: readonly { slug: string; name: string }[] }
 
 const home = { href: '/', label: 'Home', Icon: HouseIcon }
 const ask = { href: '/ask', label: 'Ask', Icon: MessageCircleIcon }
+const feedback = { href: '/feedback', label: 'Feedback', Icon: MessageSquareTextIcon }
 const settings = { href: '/settings', label: 'Settings', Icon: SettingsIcon }
 
 /** A bottom bar on phones and a sidebar from 1024 px; CSS shows one of the two. */
@@ -37,10 +38,13 @@ export const HubNav = ({ apps }: HubNavProps) => {
           ),
         )}
         <Link
-          href={settings.href}
-          aria-current={current(settings.href)}
+          href={feedback.href}
+          aria-current={current(feedback.href)}
           className={`${sideLink} mt-auto`}
         >
+          {feedback.label}
+        </Link>
+        <Link href={settings.href} aria-current={current(settings.href)} className={sideLink}>
           {settings.label}
         </Link>
       </nav>
@@ -49,7 +53,7 @@ export const HubNav = ({ apps }: HubNavProps) => {
         aria-label="Bar"
         className="fixed inset-x-0 bottom-0 z-10 flex border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        {[home, ask, settings].map(({ href, label, Icon }) => (
+        {[home, ask, feedback, settings].map(({ href, label, Icon }) => (
           <Link
             key={href}
             href={href}

@@ -56,7 +56,8 @@ src/
     hooks/                     # shared client hooks
     supabase/{server,client}.ts
     ui/                        # design-system primitives + tokens
-    result.ts                  # Result<T, AppError>
+    auth/                      # shell sign-in: actions, form (the one Supabase use outside infrastructure/)
+    result.ts                  # Result<T, E>
 templates/app/                 # scaffold used by `pnpm new-app <slug>`
 scripts/
   new-app.ts

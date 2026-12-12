@@ -10,7 +10,7 @@ Personal superapp for two users. One Next.js app on Vercel, one Supabase project
 - **Never use the `function` keyword.** Const arrow functions only, including components and Next pages (`const Page = () => …; export default Page`).
 - Every app follows the standard folder shape: `domain/ → application/ → infrastructure/ → server/ → ui/`, with `index.ts` as its only public surface. Domain imports nothing; use cases depend on ports, not Supabase.
 - Never import from another app. Share via `src/lib/` (only once two apps need it) or `core`.
-- No Supabase calls outside `infrastructure/`; no third-party/AI calls outside `src/integrations/` (server-only).
+- No Supabase calls outside `infrastructure/` (shell sign-in in `src/lib/auth` and `src/lib/supabase` excepted); no third-party/AI calls outside `src/integrations/` (server-only).
 - Validate every boundary with zod. Expected errors return `Result`; unexpected ones throw.
 - Theme only through `[data-app="<slug>"]` tokens; no hard-coded colours.
 - Comments explain why. TSDoc on exported use cases/ports. Markers: `TODO(<slug>) — #issue`, `DECISION: … — ADR-00NN`, `HACK: … — remove when …`. No commented-out code.

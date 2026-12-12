@@ -22,9 +22,11 @@ src/apps/<slug>/
     <slug>-<entity>.repository.ts  # repository interface for one entity
     <slug>.ports.ts          #   other interfaces the use cases depend on (e.g. AI)
     <slug>-<verb>-<noun>.use-case.ts  # one per file (fitness-log-set.use-case.ts)
+    <slug>-<entity>.memory-repository.ts  # in-memory version: test fake and mock-data store (ADR-0007)
   infrastructure/            # talks to the outside world
     <slug>-<entity>.supabase-repository.ts   # implements a repository
     <slug>.mappers.ts        #   db row (snake_case) <-> domain (camelCase)
+    <slug>.mocks.ts          #   sample data the app runs on before Supabase is wired (ADR-0007)
   server/
     <slug>.container.ts      #   composition root: builds repositories, injects them into use cases
     <slug>.actions.ts        #   server actions: validate input -> call use case -> revalidate
@@ -42,7 +44,7 @@ supabase/tests/<slug>/       # RLS + constraint tests (pgTAP)
 scripts/import/<slug>.ts     # import from the old app / Telegram
 ```
 
-**File names (ADR-0004):** every app file says which app it belongs to and what it is: `<slug>-<name>.<type>.ts(x)` with type `entity`, `use-case`, `repository`, `supabase-repository`, `screen` or `component`; hooks are `use-<slug>-<name>.hook.ts`; one-per-app files are `<slug>.actions.ts`, `.queries.ts`, `.container.ts`, `.ports.ts`, `.mappers.ts`, `.constants.ts`, `.manifest.ts`, `.theme.css`. Only `index.ts`, `README.md` and the Next.js route files keep plain names.
+**File names (ADR-0004):** every app file says which app it belongs to and what it is: `<slug>-<name>.<type>.ts(x)` with type `entity`, `use-case`, `repository`, `memory-repository`, `supabase-repository`, `screen` or `component`; hooks are `use-<slug>-<name>.hook.ts`; one-per-app files are `<slug>.actions.ts`, `.queries.ts`, `.container.ts`, `.ports.ts`, `.mappers.ts`, `.mocks.ts`, `.constants.ts`, `.manifest.ts`, `.theme.css`. Only `index.ts`, `README.md` and the Next.js route files keep plain names.
 
 **Dependency rule (Clean Architecture):** `ui → server → application → domain`, and `infrastructure → application/domain`. Domain imports nothing. Application imports only domain + its own ports. Nothing imports `ui` except routes. Enforce with an ESLint boundaries rule (`eslint-plugin-boundaries`).
 

@@ -8,6 +8,17 @@
 - Date rules, repeats and the quick-add parser ported from the old deashcal app to typed domain code with 43 tests.
 - Schema `calendar` for badges, events and seen marks, with pgTAP tests. People become household badges plus one shared badge. Not applied to production.
 
+## 2026-12-12 — Aligner Tracker: install icon
+- Apps can ship their own install icons (`installIcons: 'files'`); Aligner Tracker uses the old app's lilac smile. Phone install untested.
+
+## 2026-12-12 — Aligner Tracker: screens
+- Today, Photos, Compare, Progress, Settings and first-time Setup, in the old app's lilac and peach, running on sample data in the browser. Supabase wiring is #13.
+- Screens call use cases (one per file, tested with memory repositories) through `aligner.container.ts`; deletes mark rows deleted. Sample data in `aligner.mocks.ts` (ADR-0007 proposed).
+
+## 2026-12-12 — Aligner Tracker: schema
+- `aligner` app scaffolded; domain rules ported from the old `logic.js` with tests; schema for treatments, out breaks and photo check-ins plus a private photo bucket, with pgTAP tests. Not applied to production.
+- Push reminders dropped for now: the sender was not in the old app's files.
+
 ## 2026-12-12 — Our Hub home screen
 - Design A on phones, L from 1024 px, B colours in dark; Home and Settings bar; event cards are sample data.
 - Services set up and sign-in works; backups go to encrypted GitHub artifacts. Phone installs not yet confirmed.
@@ -29,16 +40,3 @@
 
 ## 2026-12-12 — Login
 - Email code sign-in, session guard in `src/proxy.ts`, household seed script. Needs custom SMTP and env vars.
-
-## 2026-12-12 — Database
-- `core` schema, household RLS, soft delete, pgTAP tests; migrate workflow. Not yet applied to production.
-
-## 2026-12-12 — Test tooling and CI
-- Vitest, Testing Library, Playwright, pgTAP, each with one passing test; CI workflow.
-- No Docker images in the cloud workspace: database tests run only in CI.
-
-## 2026-12-12 — Repo setup
-- Next.js 16 + TS strict + Tailwind 4 + shadcn (configured by hand; ui.shadcn.com was blocked).
-- ESLint: no `function`, layer and cross-app boundaries. Prettier. Docs copied into `docs/`.
-- Real `pnpm build` not yet run: Google Fonts is blocked in the cloud workspace (passed with fonts stubbed).
-- ADR-0003 accepted, ADR-0004 file names. Next: test tooling and CI.

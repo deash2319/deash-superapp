@@ -24,7 +24,7 @@ jobs:
         run: test -n "$BACKUP_PASSPHRASE"
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_REF"
-      - run: scripts/backup.sh --linked dump
+      - run: scripts/backup.sh --remote dump
       - name: Encrypt
         run: |
           tar -czf - dump | gpg --batch --symmetric --cipher-algo AES256 \

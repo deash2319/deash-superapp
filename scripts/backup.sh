@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dumps the database. Usage: scripts/backup.sh --linked|--local <output-folder>
+# Dumps the database. Usage: scripts/backup.sh --remote|--local <output-folder>
 # Storage files (photos) are not included.
 set -euo pipefail
 target=$1

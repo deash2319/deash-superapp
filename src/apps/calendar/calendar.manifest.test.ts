@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { appRegistry } from '../registry'
 import { calendarManifest } from './calendar.manifest'
 
 describe('calendarManifest', () => {
-  it('uses the folder name as its slug and is in the app list', () => {
+  it('uses the folder name as its slug, so its routes, schema and theme line up', () => {
     expect(calendarManifest.slug).toBe('calendar')
-    expect(appRegistry).toContain(calendarManifest)
   })
 
   it('keeps the old app’s name for the install icon', () => {

@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #f5f6f4;
+  color: #1b1d1e;
+  font-family: 'Inter', sans-serif;
+}
+
+html.dark body {
+  background: #17181a;
+  color: #f2f3f1;
+}
+
+.font-display {
+  font-family: 'Space Grotesk', sans-serif;
+}

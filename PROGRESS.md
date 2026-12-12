@@ -12,6 +12,10 @@
 - `fitness` app (Gym) scaffolded from Deon's design; domain rules for sets, weight suggestions, calories, 3-rep maxes, injuries and AI routine checks, with tests.
 - Schema `fitness` for exercises, routines, workouts, lift sets, cardio, maxes, injuries and body weight, with pgTAP tests (ADR-0005 proposed). Not applied to production.
 
+## 2026-12-13 — Calendar: tests for every file
+- Unit tests for the sample data, hooks, every component and the week screen, next to each file; a Playwright smoke test that signs in, adds an event and finds it on the agenda and the week.
+- Found while testing: quick add only understands full day names ("wednesday", not "wed"), as in the old app.
+
 ## 2026-12-13 — Feedback notes
 - Shared Feedback section for every app's Settings (`src/lib/feedback`), filed against the screen seen last; hub Feedback tab with open/done, kind and app filters.
 - Notes are kept in the browser for now; the `core.feedback` table and RLS tests are on main; wiring is #24.

@@ -1,13 +1,16 @@
 name: Smoke test the preview
 
-on: deployment_status
+# Vercel announces finished deployments with this event. It only starts workflows that are on main.
+on:
+  repository_dispatch:
+    types: [vercel.deployment.success]
 
 jobs:
   smoke:
-    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production'
+    if: github.event.client_payload.environment == 'preview'
     runs-on: ubuntu-latest
     env:
-      PLAYWRIGHT_BASE_URL: ${{ github.event.deployment_status.environment_url }}
+      PLAYWRIGHT_BASE_URL: ${{ github.event.client_payload.url }}
       VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
     steps:
       # Previews are behind Vercel's sign-in; without the bypass secret there is nothing to test.
@@ -19,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.secret.outputs.present
         with:
-          ref: ${{ github.event.deployment.sha }}
+          ref: ${{ github.event.client_payload.git.sha }}
       - uses: pnpm/action-setup@v4
         if: steps.secret.outputs.present
       - uses: actions/setup-node@v4

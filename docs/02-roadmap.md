@@ -3,20 +3,20 @@
 Status keys: ⬜ not started · 🟨 in progress · ✅ done
 
 ## Phase 0 — Foundations (the shell)
-- 🟨 Create repo, Next.js + TS + Tailwind + shadcn, Prettier/ESLint (incl. boundaries rule), `CLAUDE.md`, `docs/` with 00–05 and ADR-0001…0003, Claude tooling (`.mcp.json` with local Supabase + Playwright; `.claude/settings.json` with plugins + allowed commands)
-- 🟨 Test tooling: Vitest, Testing Library, Playwright, `supabase test db` (pgTAP); CI runs all of them
-- 🟨 New Supabase project (project created, paused; migration written, not yet applied); `core` schema + household RLS helper + RLS tests; soft-delete columns on every table, `DELETE` revoked from `authenticated`, pgTAP checks (ADR-0003); disable public signups
-- 🟨 Auth with email OTP for our two accounts; household seeded
-- 🟨 **Design system foundations:** tokens (spacing, radius, type, motion), primitives (button, input, sheet, list row, empty/error/loading states, toast), dark mode — as a Design System artifact + code
-- 🟨 Shell wireframe (Design artifact): directory, app frame/nav, settings, integrations page
-- 🟨 Directory page from `registry.ts`; per-app `data-app` theming working with a dummy app
-- 🟨 **App scaffold:** `templates/app/` + `pnpm new-app <slug>` (folders, slug-prefixed file names, manifest, theme, README template, first migration with RLS + soft-delete columns, one passing test)
-- 🟨 Per-app manifests + icons; test installing two separate icons on both phones (iOS + Android) and signing in on each
-- 🟨 Heartbeat cron + `CRON_SECRET`
-- 🟨 Weekly backup GitHub Action + one test restore (restore proven in CI; not yet on real data)
-- 🟨 GitHub Action applies migrations to the Supabase project after merge
-- 🟨 Vercel preview deploys on PRs; Playwright smoke against previews
-- ⬜ Export the Telegram group (JSON + photos) and store the zip safely
+- ✅ Create repo, Next.js + TS + Tailwind + shadcn, Prettier/ESLint (incl. boundaries rule), `CLAUDE.md`, `docs/` with 00–05 and ADR-0001…0003, Claude tooling (`.mcp.json` with local Supabase + Playwright; `.claude/settings.json` with plugins + allowed commands)
+- ✅ Test tooling: Vitest, Testing Library, Playwright, `supabase test db` (pgTAP); CI runs all of them
+- ✅ New Supabase project (applied); `core` schema + household RLS helper + RLS tests; soft-delete columns on every table, `DELETE` revoked from `authenticated`, pgTAP checks (ADR-0003); disable public signups
+- ✅ Auth with email OTP for our two accounts; household seeded
+- ✅ **Design system foundations:** tokens (spacing, radius, type, motion), primitives (button, input, sheet, list row, empty/error/loading states, toast), dark mode — as a Design System artifact + code
+- ✅ Shell wireframe (Design artifact): directory, app frame/nav, settings, integrations page
+- ✅ Directory page from `registry.ts`; per-app `data-app` theming working with a dummy app
+- ✅ **App scaffold:** `templates/app/` + `pnpm new-app <slug>` (folders, slug-prefixed file names, manifest, theme, README template, first migration with RLS + soft-delete columns, one passing test)
+- ✅ Per-app manifests + icons; test installing two separate icons on both phones (iOS + Android) and signing in on each
+- 🟨 Heartbeat cron + `CRON_SECRET` (first scheduled run not yet checked)
+- ✅ Weekly backup GitHub Action + one test restore (restored from a real backup)
+- ✅ GitHub Action applies migrations to the Supabase project after merge
+- 🟨 Vercel preview deploys on PRs; Playwright smoke against previews (trigger fixed; first run not yet seen)
+- ✅ Export the Telegram group (JSON + photos) and store the zip safely
 
 **Exit test:** `pnpm new-app demo` produces an app that passes CI, installs as its own icon on both phones, and opens straight into it after sign-in.
 

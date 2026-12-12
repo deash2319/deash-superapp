@@ -1,10 +1,14 @@
-import { EmptyState } from '@/lib/ui/states'
+import { Suspense } from 'react'
+import { getHubProfile } from '@/lib/auth/hub-profile'
+import { HubSettings } from '../_ui/hub-settings.component'
 
+const NamedSettings = async () => <HubSettings name={(await getHubProfile()).name} />
+
+/** The screen is sent straight away; the name follows once the profile has been read. */
 const SettingsPage = () => (
-  <div className="flex flex-col px-5 pt-8 lg:px-14 lg:pt-12">
-    <h1 className="hub-serif text-3xl font-semibold">Settings</h1>
-    <EmptyState title="Coming soon" message="Account and connection settings will live here." />
-  </div>
+  <Suspense fallback={<HubSettings name={null} />}>
+    <NamedSettings />
+  </Suspense>
 )
 
 export default SettingsPage

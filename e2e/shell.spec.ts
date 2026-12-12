@@ -20,7 +20,9 @@ test('a signed-out visitor signs in without leaving the address they opened', as
   await expect(page.getByRole('heading', { name: 'Our mini apps' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Hi, Deon' })).toBeVisible()
   await page.getByRole('link', { name: 'Settings' }).click()
-  await expect(page.getByRole('heading', { name: 'Coming soon' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  await page.getByRole('link', { name: /^Integrations/ }).click()
+  await expect(page.getByRole('heading', { name: 'Integrations' })).toBeVisible()
 })
 
 test('each app installs under its own manifest and icon', async ({ page, request }) => {

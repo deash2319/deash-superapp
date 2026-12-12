@@ -12,7 +12,9 @@ const settings = { href: '/settings', label: 'Settings', Icon: SettingsIcon }
 /** A bottom bar on phones and a sidebar from 1024 px; CSS shows one of the two. */
 export const HubNav = ({ apps }: HubNavProps) => {
   const pathname = usePathname()
-  const current = (href: string) => (pathname === href ? 'page' : undefined)
+  // Screens under a section, such as Settings → Integrations, keep that section highlighted.
+  const current = (href: string) =>
+    pathname === href || (href !== '/' && pathname.startsWith(`${href}/`)) ? 'page' : undefined
   const sideLink =
     'flex h-12 items-center rounded-[14px] px-3.5 text-[15px] font-medium aria-[current=page]:bg-(--hub-sidebar-active) aria-[current=page]:font-bold'
 

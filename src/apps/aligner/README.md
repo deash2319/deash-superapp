@@ -60,6 +60,7 @@ How a change flows (standards §1):
 - `application/` holds one use case per file (`toggleAligners`, `saveOutBreak`, `saveCheckin` and the rest), each returning a `Result`, plus the repository ports.
 - For now the container wires those use cases to memory repositories (`application/*.memory-repository.ts`, ADR-0007), filled from the sample data in `infrastructure/aligner.mocks.ts`. Nothing reaches Supabase, deletes only mark rows deleted, and a reload starts the sample again.
 - Settings has a "Test data" card to reload the sample or start empty.
+- Settings has a Feedback section (`src/lib/feedback`): notes go to the Feedback tab on Our Hub, filed against the last screen seen before Settings.
 - #13 adds the Supabase repositories and builds the container on the server instead; the use cases and screens stay as they are.
 
 Everything renders in the browser only, because days and times follow the phone's time zone.

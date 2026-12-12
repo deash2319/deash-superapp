@@ -1,8 +1,6 @@
 # TODO — Phase 0
 
 ## Claude
-- [ ] `core` schema, household RLS helper and tests, soft-delete columns (ADR-0003)
-- [ ] GitHub Action: apply migrations after merge
 
 ## Deon
 - [ ] Allow `ui.shadcn.com` and `fonts.googleapis.com` for the Claude workspace

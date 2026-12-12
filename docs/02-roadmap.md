@@ -5,7 +5,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 ## Phase 0 — Foundations (the shell)
 - 🟨 Create repo, Next.js + TS + Tailwind + shadcn, Prettier/ESLint (incl. boundaries rule), `CLAUDE.md`, `docs/` with 00–05 and ADR-0001…0003, Claude tooling (`.mcp.json` with local Supabase + Playwright; `.claude/settings.json` with plugins + allowed commands)
 - 🟨 Test tooling: Vitest, Testing Library, Playwright, `supabase test db` (pgTAP); CI runs all of them
-- 🟨 New Supabase project (project created, paused; schema not started); `core` schema + household RLS helper + RLS tests; soft-delete columns on every table, `DELETE` revoked from `authenticated`, pgTAP checks (ADR-0003); disable public signups
+- 🟨 New Supabase project (project created, paused; migration written, not yet applied); `core` schema + household RLS helper + RLS tests; soft-delete columns on every table, `DELETE` revoked from `authenticated`, pgTAP checks (ADR-0003); disable public signups
 - ⬜ Auth with email OTP for our two accounts; household seeded
 - ⬜ **Design system foundations:** tokens (spacing, radius, type, motion), primitives (button, input, sheet, list row, empty/error/loading states, toast), dark mode — as a Design System artifact + code
 - ⬜ Shell wireframe (Design artifact): directory, app frame/nav, settings, integrations page
@@ -14,7 +14,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - ⬜ Per-app manifests + icons; test installing two separate icons on both phones (iOS + Android) and signing in on each
 - ⬜ Heartbeat cron + `CRON_SECRET`
 - ⬜ Weekly backup GitHub Action + one test restore
-- ⬜ GitHub Action applies migrations to the Supabase project after merge
+- 🟨 GitHub Action applies migrations to the Supabase project after merge
 - ⬜ Vercel preview deploys on PRs; Playwright smoke against previews
 - ⬜ Export the Telegram group (JSON + photos) and store the zip safely
 

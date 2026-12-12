@@ -123,7 +123,7 @@ Each mini-app installs as its own icon that opens straight into that app.
 | `activity_log` | lightweight audit + "recent" feed on the home screen |
 | `heartbeat` | one insert per day from cron (keeps project awake) |
 
-The soft-delete columns below apply to `core` tables too, except `heartbeat` (ADR-0003).
+The soft-delete columns below apply to `core` tables too, except `heartbeat` (ADR-0003). `households`, `household_members` and `profiles` are the identity tables: they have no `household_id` of their own where it would be circular or per person, and households and memberships are written only by an admin.
 
 ### Per-app schemas
 - Schema name = app slug, lowercase (`fitness`, `macros`, …). Postgres folds unquoted names to lowercase, so no mixed-case names (ADR-0001).

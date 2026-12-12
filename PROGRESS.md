@@ -1,5 +1,8 @@
 # Progress
 
+## 2026-12-12 — Database
+- `core` schema, household RLS, soft delete, pgTAP tests; migrate workflow. Not yet applied to production.
+
 ## 2026-12-12 — Test tooling and CI
 - Vitest, Testing Library, Playwright, pgTAP, each with one passing test; CI workflow.
 - No Docker images in the cloud workspace: database tests run only in CI.

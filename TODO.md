@@ -3,6 +3,8 @@
 ## Claude
 
 ## Deon
+- [ ] Approve the shell wireframe (then Claude builds Settings and Integrations)
+- [ ] Choose a look (palette and font)
 - [ ] Allow `ui.shadcn.com` and `fonts.googleapis.com` for the Claude workspace
 - [ ] Give Vercel access to `deash2319/deash-superapp`
 - [ ] Restore the Supabase project; turn off public signups; expose the `core` schema

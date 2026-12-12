@@ -1,5 +1,8 @@
 # Progress
 
+## 2026-12-12 — Shell screens
+- Directory from `src/apps/registry.ts`, `sample` app with its own theme. Wireframe awaits approval: https://claude.ai/artifact/6zfvVPwHrKZZuxpeaDxYxT
+
 ## 2026-12-12 — Design system
 - Tokens, button, input, sheet, list row, states, toast (ADR-0006 proposed). Look is neutral until chosen.
 

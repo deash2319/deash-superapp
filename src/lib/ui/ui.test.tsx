@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { AppTheme } from './app-theme'
 import { Button } from './button'
 import { ListRow } from './list-row'
 import { Sheet } from './sheet'
@@ -20,6 +21,19 @@ describe('design system', () => {
     expect(screen.getByRole('dialog', { name: 'Add item' })).toHaveTextContent('Body')
     await user.click(screen.getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('keeps a sheet inside the app theme', async () => {
+    render(
+      <AppTheme slug="sample">
+        <Sheet trigger={<Button>Add</Button>} title="Add item">
+          Body
+        </Sheet>
+      </AppTheme>,
+    )
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Add' }))
+    expect(screen.getByRole('dialog').closest('[data-app]')).toHaveAttribute('data-app', 'sample')
   })
 
   it('makes a whole list row the link when used as a child', () => {

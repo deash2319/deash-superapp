@@ -8,8 +8,8 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - 🟨 New Supabase project (project created, paused; migration written, not yet applied); `core` schema + household RLS helper + RLS tests; soft-delete columns on every table, `DELETE` revoked from `authenticated`, pgTAP checks (ADR-0003); disable public signups
 - 🟨 Auth with email OTP for our two accounts; household seeded
 - 🟨 **Design system foundations:** tokens (spacing, radius, type, motion), primitives (button, input, sheet, list row, empty/error/loading states, toast), dark mode — as a Design System artifact + code
-- ⬜ Shell wireframe (Design artifact): directory, app frame/nav, settings, integrations page
-- ⬜ Directory page from `registry.ts`; per-app `data-app` theming working with a dummy app
+- 🟨 Shell wireframe (Design artifact): directory, app frame/nav, settings, integrations page
+- 🟨 Directory page from `registry.ts`; per-app `data-app` theming working with a dummy app
 - ⬜ **App scaffold:** `templates/app/` + `pnpm new-app <slug>` (folders, slug-prefixed file names, manifest, theme, README template, first migration with RLS + soft-delete columns, one passing test)
 - ⬜ Per-app manifests + icons; test installing two separate icons on both phones (iOS + Android) and signing in on each
 - ⬜ Heartbeat cron + `CRON_SECRET`

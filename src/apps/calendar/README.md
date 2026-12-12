@@ -22,7 +22,7 @@ User feedback: not asked yet.
 2. See what is on today and the next few days.
 3. Check a day or a month at a glance.
 
-Screens (`/calendar`, `/calendar/week`, `/calendar/month`): the header with badges (tap one to rename it or change its colour), view tabs, and the quick-add bar fixed at the bottom with "add to" badges, a live preview, and the am/pm check. Tapping an event opens a sheet to view, edit or delete it ("Delete this one" for a single repeat). Deleting shows Undo. The "new since you were last here" sheet opens when the other person added something. The theme keeps the old paper-and-ink look and Space Grotesk headings; system light and dark replace the old toggle.
+Screens (`/calendar`, `/calendar/week`, `/calendar/month`): the header with badges (tap one to rename it or change its colour), a bottom bar with Agenda, Week and Month like the other apps, and the quick-add bar just above it with "add to" badges, a live preview, and the am/pm check. Tapping an event opens a sheet to view, edit or delete it ("Delete this one" for a single repeat). Deleting shows Undo. The "new since you were last here" sheet opens when the other person added something. The theme keeps the old paper-and-ink look and Space Grotesk headings; system light and dark replace the old toggle.
 
 Sample data: `ui/calendar-mock.constants.ts`, built around today, kept only in the browser; the footer has Reset and Start empty.
 

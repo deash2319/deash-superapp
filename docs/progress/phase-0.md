@@ -2,6 +2,12 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-12 — Operations
+- Daily heartbeat cron, weekly encrypted backup, restore check in CI, preview smoke test. All need secrets.
+
+## 2026-12-12 — App template and icons
+- `pnpm new-app <slug>`, per-app manifest and generated icon, sign-in without leaving the app address. Phone install untested.
+
 ## 2026-12-12 — Shell screens
 - Directory from `src/apps/registry.ts`, `sample` app with its own theme. Wireframe awaits approval: https://claude.ai/artifact/6zfvVPwHrKZZuxpeaDxYxT
 

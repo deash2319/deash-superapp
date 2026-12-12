@@ -4,6 +4,12 @@
 - Every Aligner function, hook, component and screen now has a colocated test: memory repositories, sample data, container, both hooks, all 12 components and all 6 screens.
 - Standards §8 and CLAUDE.md now say every function and component gets a test next to it in `src/apps/<slug>/`.
 
+## 2026-12-12 — AI helper
+- `src/integrations/ai`: server-only `generateObject` (zod-checked JSON) and `generateText` on Gemini's free tier, with a second model when the first is rate limited and a per-task guard. Needs `GEMINI_API_KEY` (set in Vercel).
+
+## 2026-12-13 — Calendar: bottom bar
+- Agenda, Week and Month moved from the top into a bottom bar shaped like Aligner Tracker's; quick add sits just above it.
+
 ## 2026-12-12 — Calendar: screens on sample data
 - Agenda, week and month views, quick add with preview and am/pm check, event sheet, badges, new-since-last-visit sheet; all on browser-held sample data.
 - Quick add moved to the bottom bar; deletes are soft with Undo. Not yet viewed on a phone.
@@ -29,9 +35,3 @@
 
 ## 2026-12-12 — Merge and first setup
 - PRs #1–#8 merged. Migrate workflow targeted the local database; fixed with `--remote`. Deon is setting up services.
-
-## 2026-12-12 — Operations
-- Daily heartbeat cron, weekly encrypted backup, restore check in CI, preview smoke test. All need secrets.
-
-## 2026-12-12 — App template and icons
-- `pnpm new-app <slug>`, per-app manifest and generated icon, sign-in without leaving the app address. Phone install untested.

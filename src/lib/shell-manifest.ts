@@ -1,5 +1,5 @@
 export const shellManifest = {
-  name: 'Deash Superapp',
-  shortName: 'Deash',
-  theme: { accent: '#171717', background: '#ffffff' },
+  name: 'Our Hub',
+  shortName: 'Our Hub',
+  theme: { accent: '#3b2a4a', background: '#fbf6f1' },
 }

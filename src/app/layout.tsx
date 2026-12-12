@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 export const viewport: Viewport = { viewportFit: 'cover' }
 
 export const metadata: Metadata = {
-  title: 'Deash Superapp',
+  title: 'Our Hub',
   description: 'Our household apps in one place',
   manifest: '/manifests/shell',
   icons: { apple: '/icons/shell/180' },

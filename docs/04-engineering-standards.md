@@ -13,7 +13,7 @@ Every app has the same shape. Routes stay thin; the app folder holds everything 
 ```
 src/apps/<slug>/
   README.md                  # the app spec: purpose, top tasks, screens, data model, links to ADRs + wireframes
-  <slug>.manifest.ts         # slug, name, theme, integrations, status
+  <slug>.manifest.ts         # slug, name, description, icon, theme, integrations, status
   index.ts                   # the app's public surface — the ONLY file other code (shell, routes) may import
   domain/                    # pure TypeScript. No React, no Supabase, no Next.
     <slug>-<entity>.entity.ts  # types + zod schema + pure rules (fitness-workout-set.entity.ts)
@@ -46,7 +46,7 @@ scripts/import/<slug>.ts     # import from the old app / Telegram
 
 **Dependency rule (Clean Architecture):** `ui → server → application → domain`, and `infrastructure → application/domain`. Domain imports nothing. Application imports only domain + its own ports. Nothing imports `ui` except routes. Enforce with an ESLint boundaries rule (`eslint-plugin-boundaries`).
 
-**Scaffold, don't copy-paste:** `pnpm new-app <slug>` generates this skeleton from `templates/app/` (manifest, theme, empty layers, routes, README, first migration with RLS and soft delete plus its pgTAP test, one passing test) and adds the registry line. Slugs are lower-case letters and digits only. Deleting an app = delete its folder, its route folder, its migrations' schema (via a drop migration), its registry line.
+**Scaffold, don't copy-paste:** `pnpm new-app <slug>` generates this skeleton from `templates/app/` (manifest, theme, empty layers, routes, README, first migration with RLS and soft delete plus its pgTAP test, one passing test) and adds the registry line and the theme line in `src/apps/themes.css`. Slugs are lower-case letters and digits only. Deleting an app = delete its folder, its route folder, its migrations' schema (via a drop migration), its registry line, its line in `themes.css`.
 
 ---
 
@@ -116,7 +116,7 @@ Flow: Claude (or Deon) drafts as `proposed` in the PR → Deon accepts or edits 
 
 ## 6. Flexible by design (easy to add, easy to delete)
 
-- **Registry-driven shell:** the directory, manifests, MCP tools and "today" widgets are built by iterating app manifests. Adding an app never edits shell code beyond one registry line.
+- **Registry-driven shell:** the directory, manifests, MCP tools and "today" widgets are built by iterating app manifests. Adding an app never edits shell code beyond its registry line and its theme line in `src/apps/themes.css` (`pnpm new-app` writes both).
 - **Open for extension:** new options (a new verdict, tag, workout kind, unit) are data or a constant-list entry, not new branches in `if/switch` spread across files. Prefer lookup maps and small strategy objects keyed by type.
 - **No cross-app imports.** Apps talk through ids + slugs and `core`; a deleted app leaves no broken imports.
 - **Shared code earns its place:** move something into `src/lib/` only when a second app needs it (rule of two), and give it a test when it moves.
@@ -154,7 +154,7 @@ Write the test first for domain rules and use cases (they're pure and quick to T
 
 - **Design system first:** shared tokens (spacing, radius, type scale, motion), shared primitives (button, input, sheet, list row, empty state, toast). Apps change the theme tokens and add personality (font, accent, illustrations), not the primitives' behaviour.
 - **Where they live:** primitives in `src/lib/ui`, tokens in `src/app/globals.css`. Type roles are `type-title`, `type-heading`, `type-caption`; spacing is Tailwind's 4px scale; motion is `--motion-fast` / `--motion-normal` with `ease-standard`.
-- **Theming contract:** under `[data-app="<slug>"]` an app may override the colour tokens (`--background` … `--ring`, `--overlay`), `--radius` and the font. Primitives never contain literal colours (a test checks this). Override both light and dark values. The route layout wraps the app in `<AppTheme slug>`, which also keeps sheets themed; toasts use the shell theme.
+- **Theming contract:** under `[data-app="<slug>"]` an app may override the colour tokens (`--background` … `--ring`, `--overlay`), `--radius` and the font. Primitives never contain literal colours (a test checks this). Override both light and dark values, including `--app-tile` (the hub tile's fill in light, its icon chip in dark). The route layout wraps the app in `<AppTheme slug>`, which also keeps sheets themed; toasts use the shell theme.
 - **Mobile-first, one-handed:** primary actions in the bottom third; tap targets ≥ 44px; the app's top task reachable in ≤ 2 taps from opening the icon.
 - **Every screen has all its states:** empty (with a helpful first action), loading (skeletons), error (plain words + retry), and success feedback.
 - **Fast entry:** sensible defaults, remember last used values (last weight, last shop), optimistic updates.

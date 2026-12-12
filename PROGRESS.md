@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-12 — Our Hub home screen
+- Design A on phones, L from 1024 px, B colours in dark; Home and Settings bar; event cards are sample data.
+- Services set up and sign-in works; backups go to encrypted GitHub artifacts. Phone installs not yet confirmed.
+
 ## 2026-12-12 — Merge and first setup
 - PRs #1–#8 merged. Migrate workflow targeted the local database; fixed with `--remote`. Deon is setting up services.
 

@@ -12,7 +12,12 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'new-app-'))
   // Only the sample app's folder, so the test still passes once real apps exist.
   mkdirSync(join(root, 'src/apps/sample'), { recursive: true })
-  for (const path of ['templates', 'src/apps/registry.ts', 'supabase/config.jsonc']) {
+  for (const path of [
+    'templates',
+    'src/apps/registry.ts',
+    'src/apps/themes.css',
+    'supabase/config.jsonc',
+  ]) {
     cpSync(join(process.cwd(), path), join(root, path), { recursive: true })
   }
 })
@@ -28,6 +33,7 @@ describe('createApp', () => {
       'create schema demo;',
     )
     expect(read('src/apps/registry.ts')).toContain('demoManifest')
+    expect(read('src/apps/themes.css')).toContain("@import './demo/demo.theme.css';")
     expect(read('supabase/config.jsonc')).toContain('"demo"')
     const written = readdirSync(join(root, 'src'), { recursive: true, encoding: 'utf8' })
     expect(written.filter((path) => path.includes('__') || path.endsWith('.tmpl'))).toEqual([])

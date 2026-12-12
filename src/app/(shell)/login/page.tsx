@@ -4,7 +4,7 @@ import { supabaseEnv } from '@/lib/supabase/env'
 
 const LoginPage = () => (
   <main className="flex flex-1 flex-col items-center justify-center gap-6 p-6">
-    <h1 className="text-2xl font-semibold">Sign in</h1>
+    <h1 className="hub-serif text-3xl font-semibold">Sign in</h1>
     {supabaseEnv() ? (
       <Suspense>
         <LoginForm />

@@ -52,4 +52,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - `/port-app` skill built from `05-porting-playbook.md` (after the Phase 1 retro)
 - Sentry (error tracking) once both of us use the apps daily
 - Retention job: hard-delete rows soft-deleted for more than N days, and their storage files
+- Wedding app (budget, to-dos, guests), from the home screen designs
+- Korea hauls app (Olive Young and Daiso), from the home screen designs
+- Aligner wear-hours tracker as a mini-app, from the home screen designs
 - n8n as a workflow layer: only as a client of our own API, local host only; needs an ADR and a concrete decision it would make

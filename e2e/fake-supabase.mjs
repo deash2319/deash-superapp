@@ -1,4 +1,4 @@
-// A stand-in for Supabase Auth, so the sign-in flow can be tested without a real project.
+// A stand-in for Supabase Auth and the profiles table, so the sign-in flow can be tested without a real project.
 import { createServer } from 'node:http'
 
 const part = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
@@ -31,6 +31,12 @@ createServer((request, response) => {
       })
     }
     if (path === '/auth/v1/user') return send(200, user)
+    if (path === '/rest/v1/profiles') {
+      return send(200, [
+        { id: user.id, display_name: 'Deon' },
+        { id: '22222222-2222-2222-2222-222222222222', display_name: 'Ash' },
+      ])
+    }
     send(404, {})
   })
 }).listen(54999)

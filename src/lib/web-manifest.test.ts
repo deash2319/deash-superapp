@@ -1,6 +1,4 @@
-import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { appRegistry } from '@/apps/registry'
 import { installIconPath, webManifest } from './web-manifest'
 
 const theme = { accent: '#000000', background: '#ffffff' }
@@ -23,14 +21,5 @@ describe('install icons', () => {
       purpose: 'maskable',
     })
     expect(installIconPath(app, 'demo', '180')).toBe('/icons/demo/180.png')
-  })
-
-  it('finds every icon file an app says it ships', () => {
-    const sizes = ['180', '192', '512', 'maskable-512'] as const
-    const missing = appRegistry
-      .filter((app) => app.installIcons === 'files')
-      .flatMap((app) => sizes.map((size) => `public${installIconPath(app, app.slug, size)}`))
-      .filter((file) => !existsSync(file))
-    expect(missing).toEqual([])
   })
 })

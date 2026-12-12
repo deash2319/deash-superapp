@@ -89,6 +89,7 @@ export const NOTE_MAX_LENGTH = 200
 export const FITNESS_ERRORS = [
   'not-found',
   'invalid-input',
+  'already-exists',
   'no-open-workout',
   'workout-open',
   'no-body-weight',

@@ -7,6 +7,8 @@ Status: building
 
 New build from Deon's design board ("Gym · lifts and cardio"); the catalog's old LOCKD app was not used. Rows have `source` and `source_ref`, so old LOCKD data can be imported later.
 
+Screens run on sample data held in the browser (`infrastructure/fitness.mocks.ts`): six weeks into push, pull, legs, part-way through today's push day, with a careful left shoulder. Me has buttons to reset the sample or start from nothing. Supabase repositories and the AI coach come next.
+
 ## Top tasks
 
 1. Log the next set, with last time's sets and a suggested weight in view, then rest.
@@ -16,10 +18,10 @@ New build from Deon's design board ("Gym · lifts and cardio"); the catalog's ol
 ## Screens
 
 Bottom tab bar like Aligner's: Today, History, Plan, Me.
-- Today: week of the routine and sessions done, the day's exercises with planned and logged sets, Log set with a rest timer, the top-set chart, cardio this week, Add exercise, Finish workout with calories.
-- History: past workouts.
-- Plan: the active routine, and Build with AI (goal, days a week, minutes, note), which says what it left out and why.
-- Me: 3-rep maxes, injuries and body weight.
+- Today: routine week, this week's workouts, sets and kcal, then either the workout in progress (a card per exercise with last time's sets, a suggested weight, an injury warning, set chips, weight and reps steppers, Log set starting the rest timer, Undo; Add exercise, Finish, Discard) or the next routine day to start. Log cardio is always there.
+- History: the top-set chart for any lift, and past workouts; a workout opens to its sets or cardio, editable calories and Delete.
+- Plan: the active routine day by day, with injury warnings. Build with AI (goal, days a week, minutes, note), which says what it left out and why, comes with the coach.
+- Me: body weight, 3-rep maxes and injuries (add, edit, delete), the not-medical-advice note, and the sample-data buttons.
 - Exercise sheet: form tips from the coach, aware of injuries.
 
 The design's "Fuel today, from Macros" card is left out: apps never import each other, and a combined today view is a shell feature (catalog, Parking lot).

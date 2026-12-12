@@ -7,6 +7,7 @@ export const fitnessManifest = {
   shortName: 'Gym',
   description: 'Lifts, cardio and an AI coach',
   icon: DumbbellIcon,
+  installIcons: 'files',
   theme: { accent: '#c8f250', background: '#101312' },
   integrations: [],
   status: 'beta',

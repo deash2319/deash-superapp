@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -10,7 +10,9 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8')
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'new-app-'))
-  for (const path of ['templates', 'src/apps', 'supabase/config.jsonc']) {
+  // Only the sample app's folder, so the test still passes once real apps exist.
+  mkdirSync(join(root, 'src/apps/sample'), { recursive: true })
+  for (const path of ['templates', 'src/apps/registry.ts', 'supabase/config.jsonc']) {
     cpSync(join(process.cwd(), path), join(root, path), { recursive: true })
   }
 })

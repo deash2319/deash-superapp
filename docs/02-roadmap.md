@@ -4,7 +4,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 
 ## Phase 0 — Foundations (the shell)
 - 🟨 Create repo, Next.js + TS + Tailwind + shadcn, Prettier/ESLint (incl. boundaries rule), `CLAUDE.md`, `docs/` with 00–05 and ADR-0001…0003, Claude tooling (`.mcp.json` with local Supabase + Playwright; `.claude/settings.json` with plugins + allowed commands)
-- ⬜ Test tooling: Vitest, Testing Library, Playwright, `supabase test db` (pgTAP); CI runs all of them
+- 🟨 Test tooling: Vitest, Testing Library, Playwright, `supabase test db` (pgTAP); CI runs all of them
 - 🟨 New Supabase project (project created, paused; schema not started); `core` schema + household RLS helper + RLS tests; soft-delete columns on every table, `DELETE` revoked from `authenticated`, pgTAP checks (ADR-0003); disable public signups
 - ⬜ Auth with email OTP for our two accounts; household seeded
 - ⬜ **Design system foundations:** tokens (spacing, radius, type, motion), primitives (button, input, sheet, list row, empty/error/loading states, toast), dark mode — as a Design System artifact + code

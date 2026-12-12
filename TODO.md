@@ -1,7 +1,6 @@
 # TODO — Phase 0
 
 ## Claude
-- [ ] Test tooling: Vitest, Testing Library, Playwright, pgTAP; CI runs all of them
 - [ ] `core` schema, household RLS helper and tests, soft-delete columns (ADR-0003)
 - [ ] GitHub Action: apply migrations after merge
 

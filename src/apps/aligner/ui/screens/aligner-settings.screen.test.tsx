@@ -69,3 +69,15 @@ it('links back to Today', async () => {
   renderSettings()
   expect(await screen.findByRole('link', { name: 'Today' })).toHaveAttribute('href', '/aligner')
 })
+
+it('offers feedback about each Aligner screen from Settings', async () => {
+  renderSettings()
+  fireEvent.click(await screen.findByRole('button', { name: 'Write a note' }))
+  const about = screen.getByRole('combobox', { name: 'About' })
+  expect([...about.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
+    'Whole app',
+    'Today',
+    'Photos',
+    'Progress',
+  ])
+})

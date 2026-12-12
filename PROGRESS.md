@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-13 — Calendar: tests for every file
+- Unit tests for the sample data, hooks, every component and the week screen, next to each file; a Playwright smoke test that signs in, adds an event and finds it on the agenda and the week.
+- Found while testing: quick add only understands full day names ("wednesday", not "wed"), as in the old app.
+
 ## 2026-12-13 — Calendar: bottom bar
 - Agenda, Week and Month moved from the top into a bottom bar shaped like Aligner Tracker's; quick add sits just above it.
 

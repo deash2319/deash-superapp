@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-13 — Feedback notes
+- Shared Feedback section for every app's Settings (`src/lib/feedback`), filed against the screen seen last; hub Feedback tab with open/done, kind and app filters.
+- Notes are kept in the browser for now; the `core.feedback` table and RLS tests are on main; wiring is #24.
+
 ## 2026-12-12 — Money: schema and domain
 - New `money` app from Deon's design (Mine, Us, Split); money rules in `domain/` with tests: amounts, splits, balances, receipt split with service and GST, pots, CSV statements, tips.
 - Schema `money` with private Mine rows (`owner_id`, ADR-0008 proposed) and pgTAP tests that the partner cannot see or change them. Not applied to production.

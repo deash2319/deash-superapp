@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-12 — Calendar: schema and domain
+- Date rules, repeats and the quick-add parser ported from the old deashcal app to typed domain code with 43 tests.
+- Schema `calendar` for badges, events and seen marks, with pgTAP tests. People become household badges plus one shared badge. Not applied to production.
+
 ## 2026-12-12 — Our Hub home screen
 - Design A on phones, L from 1024 px, B colours in dark; Home and Settings bar; event cards are sample data.
 - Services set up and sign-in works; backups go to encrypted GitHub artifacts. Phone installs not yet confirmed.

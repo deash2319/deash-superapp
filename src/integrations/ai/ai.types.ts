@@ -22,10 +22,6 @@ export type AiRequest = {
  * - `failed`: anything else (network, timeout, an error status from Google).
  */
 export type AiErrorKind =
-  | 'not-configured'
-  | 'rate-limited'
-  | 'blocked'
-  | 'invalid-output'
-  | 'failed'
+  'not-configured' | 'rate-limited' | 'blocked' | 'invalid-output' | 'failed'
 
 export type AiError = { kind: AiErrorKind; retryAfterSeconds?: number; detail?: string }

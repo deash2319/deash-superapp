@@ -70,13 +70,11 @@ export const mineInsights = (input: {
     }))
     .filter(({ over }) => over > 0)
     .sort((a, b) => b.over - a.over)
-    .map(
-      ({ category, over }): MoneyInsight => ({
-        kind: 'over-budget',
-        text: `${category.name} is ${formatMoney(over)} over its ${formatMoney(category.monthlyBudgetCents ?? 0)} budget.`,
-        categoryId: category.id,
-      }),
-    )
+    .map(({ category, over }): MoneyInsight => {
+      const budget = formatMoney(category.monthlyBudgetCents ?? 0)
+      const text = `${category.name} is ${formatMoney(over)} over its ${budget} budget.`
+      return { kind: 'over-budget', text, categoryId: category.id }
+    })
 
   const rises = categories
     .map((category) => ({
@@ -89,40 +87,27 @@ export const mineInsights = (input: {
     )
     .sort((a, b) => b.rise - a.rise)
     .slice(0, 1)
-    .map(
-      ({ category, rise }): MoneyInsight => ({
-        kind: 'rise',
-        text: `${category.name} is up ${formatMoney(rise)} on ${monthLabel(lastMonthKey, input.today)}.`,
-        categoryId: category.id,
-      }),
-    )
+    .map(({ category, rise }): MoneyInsight => {
+      const since = monthLabel(lastMonthKey, input.today)
+      const text = `${category.name} is up ${formatMoney(rise)} on ${since}.`
+      return { kind: 'rise', text, categoryId: category.id }
+    })
 
+  const tips: MoneyInsight[] = [...overBudget, ...rises]
   const loose = thisMonth.filter(needsCategory).length
-  const toSort: MoneyInsight[] =
-    loose === 0
-      ? []
-      : [
-          {
-            kind: 'needs-category',
-            text: `${plural(loose, 'charge needs', 'charges need')} a category.`,
-            categoryId: null,
-          },
-        ]
+  if (loose > 0) {
+    const text = `${plural(loose, 'charge needs', 'charges need')} a category.`
+    tips.push({ kind: 'needs-category', text, categoryId: null })
+  }
 
   const repeats = repeatCharges(own, input.month)
-  const repeating: MoneyInsight[] =
-    repeats.length === 0
-      ? []
-      : [
-          {
-            kind: 'repeat',
-            text: `${plural(repeats.length, 'charge repeats', 'charges repeat')} every month (${repeats
-              .map((row) => row.description)
-              .slice(0, 3)
-              .join(', ')}). Still using ${repeats.length === 1 ? 'it' : 'them'}?`,
-            categoryId: null,
-          },
-        ]
+  if (repeats.length > 0) {
+    const count = plural(repeats.length, 'charge repeats', 'charges repeat')
+    const names = repeats.slice(0, 3).map(({ description }) => description)
+    const pronoun = repeats.length === 1 ? 'it' : 'them'
+    const text = `${count} every month (${names.join(', ')}). Still using ${pronoun}?`
+    tips.push({ kind: 'repeat', text, categoryId: null })
+  }
 
-  return [...overBudget, ...rises, ...toSort, ...repeating].slice(0, MAX_INSIGHTS)
+  return tips.slice(0, MAX_INSIGHTS)
 }

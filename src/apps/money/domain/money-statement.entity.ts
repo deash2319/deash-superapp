@@ -26,8 +26,7 @@ export type StatementReadError = 'empty-statement' | 'unreadable-statement'
 
 /** Same shape as `Result` in @/lib/result, which domain code may not import. */
 export type StatementReadResult =
-  | { ok: true; value: StatementRead }
-  | { ok: false; error: StatementReadError }
+  { ok: true; value: StatementRead } | { ok: false; error: StatementReadError }
 
 /** Splits CSV text into rows, with quoted fields that can hold commas, quotes and newlines. */
 export const parseCsv = (text: string): string[][] => {
@@ -99,6 +98,9 @@ type Columns = {
   credit: number | null
 }
 
+const DESCRIPTION = /desc|detail|merchant|particular|narrat|payee|memo/
+const REFERENCE = /reference|transaction/
+
 const findColumn = (headers: readonly string[], pattern: RegExp, except: number[] = []) => {
   const index = headers.findIndex((header, at) => !except.includes(at) && pattern.test(header))
   return index === -1 ? null : index
@@ -108,9 +110,8 @@ const readColumns = (headers: readonly string[]): Columns | null => {
   const lower = headers.map((header) => header.toLowerCase())
   const date = findColumn(lower, /date/)
   if (date === null) return null
-  const description =
-    findColumn(lower, /desc|detail|merchant|particular|narrat|payee|memo/, [date]) ??
-    findColumn(lower, /reference|transaction/, [date])
+  const described = findColumn(lower, DESCRIPTION, [date])
+  const description = described ?? findColumn(lower, REFERENCE, [date])
   if (description === null) return null
   const debit = findColumn(lower, /debit|withdraw|money out|spent/)
   const credit = findColumn(lower, /credit|deposit|money in|received/)
@@ -119,9 +120,10 @@ const readColumns = (headers: readonly string[]): Columns | null => {
   return { date, description, amount: debit === null ? amount : null, debit, credit }
 }
 
+const cellCents = (row: readonly string[], at: number) => toCents(row[at] ?? '') ?? 0
+
 /** Card bill payments and transfers between your own accounts are not spending. */
-const PAYMENT =
-  /payment.*thank|thank you.*payment|bill payment|card payment|giro payment|fast payment/i
+const PAYMENT = /payment.*thank|thank you.*payment|(bill|card|giro|fast) payment/i
 const REFUND = /refund|reversal|return|cashback|rebate/i
 
 /**
@@ -147,8 +149,8 @@ export const readStatementCsv = (text: string): StatementReadResult => {
     if (columns.amount !== null) {
       outCents = toCents(row[columns.amount] ?? '')
     } else {
-      const debit = toCents(row[columns.debit as number] ?? '') ?? 0
-      const credit = columns.credit === null ? 0 : (toCents(row[columns.credit] ?? '') ?? 0)
+      const debit = cellCents(row, columns.debit as number)
+      const credit = columns.credit === null ? 0 : cellCents(row, columns.credit)
       outCents = Math.abs(debit) - Math.abs(credit)
     }
     if (outCents === null || outCents === 0) continue
@@ -170,8 +172,8 @@ export const readStatementCsv = (text: string): StatementReadResult => {
       continue
     }
     const amountCents = Math.abs(out)
-    const kind: TransactionKind =
-      out > 0 ? 'spend' : REFUND.test(raw.description) ? 'refund' : 'income'
+    let kind: TransactionKind = 'spend'
+    if (out < 0) kind = REFUND.test(raw.description) ? 'refund' : 'income'
     const base = `${raw.spentOn}|${out}|${normaliseDescription(raw.description)}`
     const count = seen.get(base) ?? 0
     seen.set(base, count + 1)

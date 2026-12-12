@@ -6,6 +6,7 @@
 - [ ] Gym AI coach on the shared Gemini helper (#20)
 - [ ] Gym: read and write Supabase once the screens are approved
 - [ ] Settings and Integrations screens (after wireframe approval)
+- [ ] Macros: screens on sample data and the AI estimate (after the schema PR)
 
 ## Deon (in this order)
 - [ ] Review the Aligner Tracker schema PR, then the screens PR on its preview
@@ -14,6 +15,7 @@
 - [ ] Review the Gym schema PR; after merging, add `fitness` to the exposed schemas in Supabase Data API settings
 - [ ] Accept or reject ADR-0005 (Gym data model)
 - [ ] Try the Gym screens on the Vercel preview, on your phone
+- [ ] Review the Macros schema PR; after merging, add `macros` to the exposed schemas in Supabase Data API settings
 - [ ] Review and merge the Our Hub home screen PR
 - [ ] Install two apps on both phones and sign in on each (remove and re-add any older icons)
 - [ ] Delete the Supabase secret key that was pasted into chat, if still active

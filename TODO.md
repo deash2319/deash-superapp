@@ -5,6 +5,7 @@
 - [ ] Calendar: a colocated unit test for every function, hook, component and screen (standards §8)
 - [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
+- [ ] Feedback: keep notes in `core.feedback` instead of the browser (#24)
 - [ ] Macros: screens on sample data and the AI estimate (after the schema PR)
 
 ## Deon (in this order)

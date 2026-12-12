@@ -4,6 +4,10 @@
 - Every Aligner function, hook, component and screen now has a colocated test: memory repositories, sample data, container, both hooks, all 12 components and all 6 screens.
 - Standards §8 and CLAUDE.md now say every function and component gets a test next to it in `src/apps/<slug>/`.
 
+## 2026-12-13 — Feedback notes
+- Shared Feedback section for every app's Settings (`src/lib/feedback`), filed against the screen seen last; hub Feedback tab with open/done, kind and app filters.
+- Notes are kept in the browser for now; the `core.feedback` table and RLS tests are on main; wiring is #24.
+
 ## 2026-12-12 — Macros: screens and AI estimate
 - Today, Week and Settings screens on sample data, with a bottom tab bar and install icons.
 - Log a meal from a photo or a few words: Gemini estimates it on the server, the sheet shows a range and a Small, Regular or Large pick, and every number stays editable.
@@ -33,7 +37,3 @@
 ## 2026-12-12 — Aligner Tracker: screens
 - Today, Photos, Compare, Progress, Settings and first-time Setup, in the old app's lilac and peach, running on sample data in the browser. Supabase wiring is #13.
 - Screens call use cases (one per file, tested with memory repositories) through `aligner.container.ts`; deletes mark rows deleted. Sample data in `aligner.mocks.ts` (ADR-0007 proposed).
-
-## 2026-12-12 — Aligner Tracker: schema
-- `aligner` app scaffolded; domain rules ported from the old `logic.js` with tests; schema for treatments, out breaks and photo check-ins plus a private photo bucket, with pgTAP tests. Not applied to production.
-- Push reminders dropped for now: the sender was not in the old app's files.

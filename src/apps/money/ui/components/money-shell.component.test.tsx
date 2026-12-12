@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { lastScreen } from '@/lib/feedback/feedback-screen'
 import { MoneyShell, moneyViewOf } from './money-shell.component'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/money/us' }))
@@ -26,6 +27,17 @@ describe('MoneyShell', () => {
     )
     const screenText = await screen.findByText('Screen')
     expect(screenText.closest('[data-money-view]')).toHaveAttribute('data-money-view', 'us')
+  })
+
+  it('remembers the screen for feedback notes', async () => {
+    sessionStorage.clear()
+    render(
+      <MoneyShell>
+        <p>Screen</p>
+      </MoneyShell>,
+    )
+    await screen.findByText('Screen')
+    expect(lastScreen('money')).toBe('/money/us')
   })
 })
 

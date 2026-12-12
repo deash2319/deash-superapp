@@ -4,6 +4,7 @@ import { ReceiptIcon, SettingsIcon, UserIcon, UsersIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSyncExternalStore, type ReactNode } from 'react'
+import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { LoadingState } from '@/lib/ui/states'
 import { MoneyStore } from './money-store.component'
@@ -61,6 +62,7 @@ export const MoneyShell = ({ children }: { children: ReactNode }) => {
   if (!isInBrowser) return <LoadingState />
   return (
     <MoneyStore start="sample">
+      <FeedbackScreenTracker appSlug="money" />
       <div
         data-money-view={moneyViewOf(pathname)}
         className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]"

@@ -2,6 +2,8 @@
 
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
+import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
+import type { FeedbackScreen } from '@/lib/feedback/feedback-screen'
 import { Button } from '@/lib/ui/button'
 import { ListRow } from '@/lib/ui/list-row'
 import { toast } from '@/lib/ui/toast'
@@ -12,6 +14,13 @@ import {
   type CategorySheetTarget,
 } from '../components/money-category-sheet.component'
 import { useMoneyStore } from '../hooks/use-money-store.hook'
+
+/** Money's screens, so a feedback note can say which one it is about. */
+export const MONEY_FEEDBACK_SCREENS: readonly FeedbackScreen[] = [
+  { path: '/money', label: 'Mine' },
+  { path: '/money/us', label: 'Us' },
+  { path: '/money/split', label: 'Split' },
+]
 
 type CategoryGroupProps = {
   title: string
@@ -121,6 +130,8 @@ export const MoneySettingsScreen = () => {
           Start empty
         </Button>
       </section>
+
+      <FeedbackEntry appSlug="money" screens={MONEY_FEEDBACK_SCREENS} />
 
       <MoneyCategorySheet target={target} onClose={() => setTarget(null)} />
     </div>

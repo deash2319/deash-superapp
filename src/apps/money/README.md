@@ -70,7 +70,7 @@ A bottom tab bar like Aligner's: Mine, Us, Split, Settings. For now every screen
 | `/money` | Mine | the month's total with your share of Us, spending by category against budgets, "Worth a look" tips, your charges (tap one with no category to sort it), add a charge, upload a CSV statement |
 | `/money/us` | Us | who owes whom across all months, who paid what this month, shared spending by category, pots, shared bills, settle up, what was paid back |
 | `/money/split` | Split | who paid, scan a receipt (sample reader for now), items tagged Both or for one of you, service and GST, what the other person owes, add to Us |
-| `/money/settings` | Settings | categories and budgets for Mine and Us, merchants you sorted, reload or clear the sample data |
+| `/money/settings` | Settings | categories and budgets for Mine and Us, merchants you sorted, feedback notes for Our Hub, reload or clear the sample data |
 
 `ui/components/money-store.component.tsx` holds the data and runs the use cases through `server/money.container.ts`; screens read it with `useMoneyStore`. Every component, hook and screen has a test beside it.
 

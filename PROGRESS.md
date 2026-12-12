@@ -4,6 +4,18 @@
 - Ask screen (`/ask`, in the hub bar and a home card): a chat that answers from the apps' data through Gemini, on the shared AI helper (#20). Two calls per question: pick the reads, then answer from only those.
 - Aligner Tracker is the first source (today, last 7 days) on sample data; other apps join with one source file and one line in `src/apps/assistant-sources.ts`.
 
+## 2026-12-12 — Macros: screens and AI estimate
+- Today, Week and Settings screens on sample data, with a bottom tab bar and install icons.
+- Log a meal from a photo or a few words: Gemini estimates it on the server, the sheet shows a range and a Small, Regular or Large pick, and every number stays editable.
+- Tests for every screen, component, hook, the server action, the container and the sample data.
+
+## 2026-12-13 — Calendar: bottom bar
+- Agenda, Week and Month moved from the top into a bottom bar shaped like Aligner Tracker's; quick add sits just above it.
+
+## 2026-12-12 — Macros: schema and domain
+- New `macros` app built from Deon's design: domain rules and use cases with tests, including the AI meal estimate behind a port.
+- Schema `macros` for daily targets and food entries, with pgTAP tests. Not applied to production.
+
 ## 2026-12-12 — AI helper
 - `src/integrations/ai`: server-only `generateObject` (zod-checked JSON) and `generateText` on Gemini's free tier, with a second model when the first is rate limited and a per-task guard. Needs `GEMINI_API_KEY` (set in Vercel).
 
@@ -25,16 +37,3 @@
 ## 2026-12-12 — Aligner Tracker: schema
 - `aligner` app scaffolded; domain rules ported from the old `logic.js` with tests; schema for treatments, out breaks and photo check-ins plus a private photo bucket, with pgTAP tests. Not applied to production.
 - Push reminders dropped for now: the sender was not in the old app's files.
-
-## 2026-12-12 — Our Hub home screen
-- Design A on phones, L from 1024 px, B colours in dark; Home and Settings bar; event cards are sample data.
-- Services set up and sign-in works; backups go to encrypted GitHub artifacts. Phone installs not yet confirmed.
-
-## 2026-12-12 — Merge and first setup
-- PRs #1–#8 merged. Migrate workflow targeted the local database; fixed with `--remote`. Deon is setting up services.
-
-## 2026-12-12 — Operations
-- Daily heartbeat cron, weekly encrypted backup, restore check in CI, preview smoke test. All need secrets.
-
-## 2026-12-12 — App template and icons
-- `pnpm new-app <slug>`, per-app manifest and generated icon, sign-in without leaving the app address. Phone install untested.

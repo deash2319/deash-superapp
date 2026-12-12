@@ -2,6 +2,19 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-12 — Our Hub home screen
+- Design A on phones, L from 1024 px, B colours in dark; Home and Settings bar; event cards are sample data.
+- Services set up and sign-in works; backups go to encrypted GitHub artifacts. Phone installs not yet confirmed.
+
+## 2026-12-12 — Merge and first setup
+- PRs #1–#8 merged. Migrate workflow targeted the local database; fixed with `--remote`. Deon is setting up services.
+
+## 2026-12-12 — Operations
+- Daily heartbeat cron, weekly encrypted backup, restore check in CI, preview smoke test. All need secrets.
+
+## 2026-12-12 — App template and icons
+- `pnpm new-app <slug>`, per-app manifest and generated icon, sign-in without leaving the app address. Phone install untested.
+
 ## 2026-12-12 — Shell screens
 - Directory from `src/apps/registry.ts`, `sample` app with its own theme. Wireframe awaits approval: https://claude.ai/artifact/6zfvVPwHrKZZuxpeaDxYxT
 

@@ -1,0 +1,74 @@
+/* Greens and amber from Deon's design. `--macros-*` tokens are this app's own. */
+[data-app='macros'] {
+  --radius: 1rem;
+  /* The hub tile: its fill in light mode, its icon chip in dark mode. */
+  --app-tile: #e3ecd6;
+  --overlay: rgb(29 51 32 / 45%);
+  --background: #f4f7e9;
+  --foreground: #1d3320;
+  --card: #ffffff;
+  --card-foreground: #1d3320;
+  --popover: #ffffff;
+  --popover-foreground: #1d3320;
+  --primary: #2f6b38;
+  --primary-foreground: #ffffff;
+  --secondary: #e3ecd6;
+  --secondary-foreground: #1d3320;
+  --muted: #e3ecd6;
+  --muted-foreground: #4f6652;
+  --accent: #e3ecd6;
+  --accent-foreground: #1d3320;
+  --destructive: #a32b2b;
+  --border: #dbe4cc;
+  --input: #cfdabe;
+  --ring: #2f6b38;
+  /* The big "Snap a meal" button. */
+  --macros-snap: #f2a93b;
+  --macros-on-snap: #1d3320;
+  /* Calories left, and the selected tab. */
+  --macros-link: #2f6b38;
+  /* Each macro's bar: the filled part and the empty track. */
+  --macros-protein: #2f6b38;
+  --macros-protein-track: #e3ecd6;
+  --macros-carbs: #b86e00;
+  --macros-carbs-track: #f6e7cc;
+  --macros-fat: #7a5c99;
+  --macros-fat-track: #ebe3f2;
+  /* A day or a total over its target. */
+  --macros-over: #a32b2b;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-app='macros'] {
+    --app-tile: #8fbf8a;
+    --overlay: rgb(0 0 0 / 55%);
+    --background: #141f16;
+    --foreground: #eef4e6;
+    --card: #1d3320;
+    --card-foreground: #eef4e6;
+    --popover: #1d3320;
+    --popover-foreground: #eef4e6;
+    --primary: #8fbf8a;
+    --primary-foreground: #102013;
+    --secondary: #2a4430;
+    --secondary-foreground: #eef4e6;
+    --muted: #2a4430;
+    --muted-foreground: #b3c4ad;
+    --accent: #2a4430;
+    --accent-foreground: #eef4e6;
+    --destructive: #f08a8a;
+    --border: #2a4430;
+    --input: #3a5a40;
+    --ring: #8fbf8a;
+    --macros-snap: #f2a93b;
+    --macros-on-snap: #1d3320;
+    --macros-link: #a8d4a2;
+    --macros-protein: #8fbf8a;
+    --macros-protein-track: #2a4430;
+    --macros-carbs: #f0b45c;
+    --macros-carbs-track: #4a3a1c;
+    --macros-fat: #c4a8e0;
+    --macros-fat-track: #3b3049;
+    --macros-over: #f08a8a;
+  }
+}

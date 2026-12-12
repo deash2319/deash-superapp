@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import DirectoryPage from './page'
 
-it('shows the app name', () => {
+it('links to every app in the registry', () => {
   render(<DirectoryPage />)
-  expect(screen.getByRole('heading', { name: 'Deash Superapp' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Sample/ })).toHaveAttribute('href', '/sample')
 })

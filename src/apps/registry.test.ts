@@ -1,0 +1,21 @@
+// @vitest-environment node
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { appRegistry } from './registry'
+
+const file = (...parts: string[]) => join(process.cwd(), 'src', ...parts)
+
+describe('appRegistry', () => {
+  it('has unique, lower-case slugs', () => {
+    const slugs = appRegistry.map((app) => app.slug)
+    expect(new Set(slugs).size).toBe(slugs.length)
+    for (const slug of slugs) expect(slug).toMatch(/^[a-z][a-z0-9-]*$/)
+  })
+
+  it.each(appRegistry.map((app) => app.slug))('%s has a route and its own theme', (slug) => {
+    expect(existsSync(file('app', '(apps)', slug, 'page.tsx'))).toBe(true)
+    const theme = readFileSync(file('apps', slug, `${slug}.theme.css`), 'utf8')
+    expect(theme).toContain(`[data-app='${slug}']`)
+  })
+})

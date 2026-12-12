@@ -36,6 +36,7 @@ One project fixes the first; the shared standards fix the second; folding narrow
 | Decision records | ADRs in `docs/decisions/` for costly-to-reverse choices; big ones indexed in this table. |
 | Own styling per app? | Yes, on top of a shared design system: shared tokens + primitives, per-app theme tokens scoped by `data-app="<slug>"`, optional per-app font. |
 | Own home-screen icon per app? | **Yes.** Each mini-app ships its own web app manifest (own name, icon, `start_url`, `scope`) so it installs as a separate icon that opens straight into that app. The shell is also installable. |
+| Home screen look? | **Design A (Soft tiles) on phones, L (Desktop) from 1024 px**; dark mode borrows B's colours. The hub is called "Our Hub". All 12 options are kept in `docs/design/our-hub/`. |
 | Ownership / privacy? | **Everything belongs to the household.** No private rows, no `visibility` column. |
 | Database separation? | **One Postgres schema per app** + a `core` schema for shared things. |
 | Login method? | **Email OTP code** (6 digits) — magic links open in the browser, not the installed app. Needs custom SMTP: the built-in sender only reaches Supabase team members and cannot send a code on new free projects. |

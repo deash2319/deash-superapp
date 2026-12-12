@@ -4,15 +4,11 @@
 - [ ] Settings and Integrations screens (after wireframe approval)
 
 ## Deon (in this order)
+- [ ] Review and merge the Our Hub home screen PR
+- [ ] Install two apps on both phones and sign in on each (remove and re-add any older icons)
+- [ ] Delete the Supabase secret key that was pasted into chat, if still active
 - [ ] Accept or reject ADR-0006
-- [ ] Restore the Supabase project; turn off public signups; expose the `core` schema
-- [ ] Set up custom SMTP and the code email template (`supabase/README.md`)
-- [ ] Add the Vercel and GitHub secrets (`supabase/README.md`), then run "Migrate database"
-- [ ] Run `pnpm seed:household` for the two accounts
-- [ ] Install two apps on both phones and sign in on each
-- [ ] Approve the shell wireframe (then Claude builds Settings and Integrations)
-- [ ] Choose a look (palette and font)
-- [ ] Decide where backups live (default: encrypted GitHub artifacts, 90 days)
+- [ ] Approve the Settings and Integrations wireframes (then Claude builds them)
 - [ ] Restore one real backup into an empty database
 - [ ] Export the Telegram group (JSON + photos) and store the zip
 - [ ] Optional: allow `ui.shadcn.com` and `fonts.googleapis.com` for the Claude workspace

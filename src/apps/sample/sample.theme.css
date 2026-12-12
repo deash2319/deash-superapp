@@ -1,5 +1,6 @@
 [data-app='sample'] {
   --radius: 1rem;
+  --app-tile: #d6ede6;
   --background: #f0fdfa;
   --foreground: #042f2e;
   --popover: #ffffff;
@@ -14,6 +15,7 @@
 
 @media (prefers-color-scheme: dark) {
   [data-app='sample'] {
+    --app-tile: #7ed6ba;
     --background: #042f2e;
     --foreground: #f0fdfa;
     --popover: #0b3f3d;

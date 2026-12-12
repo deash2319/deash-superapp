@@ -7,3 +7,4 @@
 - Overlays in an app → render them inside `<AppTheme>` → portals on `body` lose the app's colours.
 - Stopping a local `next start` → stop `next-server` too → it keeps serving the old build.
 - Data dump → exclude `storage.buckets_vectors` and `storage.vector_indexes` → `postgres` cannot restore them.
+- Server code creates a Supabase client while rendering → `await connection()` first → it reads the clock and Cache Components rejects that in a prerender.

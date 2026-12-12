@@ -24,5 +24,8 @@ describe('appRegistry', () => {
     expect(existsSync(file('app', '(apps)', slug, 'page.tsx'))).toBe(true)
     const theme = readFileSync(file('apps', slug, `${slug}.theme.css`), 'utf8')
     expect(theme).toContain(`[data-app='${slug}']`)
+    expect(theme).toContain('--app-tile:')
+    const themes = readFileSync(file('apps', 'themes.css'), 'utf8')
+    expect(themes).toContain(`./${slug}/${slug}.theme.css`)
   })
 })

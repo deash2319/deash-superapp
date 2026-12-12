@@ -17,7 +17,10 @@ test('a signed-out visitor signs in without leaving the address they opened', as
   await expect(page).toHaveURL(/\/sample$/)
 
   await page.getByRole('link', { name: 'All apps' }).click()
-  await expect(page.getByRole('heading', { name: 'Deash Superapp' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Our mini apps' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hi, Deon' })).toBeVisible()
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Coming soon' })).toBeVisible()
 })
 
 test('each app installs under its own manifest and icon', async ({ page, request }) => {
@@ -28,4 +31,28 @@ test('each app installs under its own manifest and icon', async ({ page, request
   const icon = await request.get('/icons/sample/180')
   expect(icon.headers()['content-type']).toBe('image/png')
   expect((await request.get('/manifests/nothing')).status()).toBe(404)
+})
+
+test('an app opened from its own icon hides the way back to the hub', async ({ page }) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  // Stands in for an installed icon, which a test browser cannot create.
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window)
+    window.matchMedia = (query) =>
+      query.includes('standalone') ? ({ matches: true } as MediaQueryList) : real(query)
+  })
+  await page.goto('/sample')
+  await page.getByLabel('Email').fill('one@test.local')
+  await page.getByRole('button', { name: 'Send code' }).click()
+  await page.getByLabel(/Code sent to/).fill('123456')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { name: 'Sample' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'All apps' })).toHaveCount(0)
+
+  await page.goto('/')
+  await page
+    .getByRole('link', { name: /^Sample/ })
+    .first()
+    .click()
+  await expect(page.getByRole('link', { name: 'All apps' })).toBeVisible()
 })

@@ -95,6 +95,8 @@ export const manifest = {
   slug: 'crochet',
   name: 'sleepyloops',
   shortName: 'sleepyloops',
+  description: 'Yarn stash', // one line on the hub tile
+  icon: SpoolIcon, // lucide icon on the hub tile
   theme: { accent: '#c9a0dc', background: '#fdf8f4' }, // hex: used by the manifest and icons
   integrations: ['ai'],
   status: 'active', // 'active' | 'beta' | 'archived'

@@ -1,7 +1,7 @@
 import '@/apps/__slug__/__slug__.theme.css'
-import Link from 'next/link'
 import { __camel__Manifest } from '@/apps/__slug__'
 import { appMetadata } from '@/lib/app-metadata'
+import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { AppTheme } from '@/lib/ui/app-theme'
 
 export const metadata = appMetadata(__camel__Manifest)
@@ -9,9 +9,7 @@ export const metadata = appMetadata(__camel__Manifest)
 const __Pascal__Layout = ({ children }: LayoutProps<'/__slug__'>) => (
   <AppTheme slug="__slug__">
     {children}
-    <Link href="/" className="flex min-h-11 items-center justify-center type-caption">
-      All apps
-    </Link>
+    <AllAppsLink />
   </AppTheme>
 )
 

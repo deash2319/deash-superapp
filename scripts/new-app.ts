@@ -88,6 +88,8 @@ export const createApp = (root: string, slug: string, name?: string, now = new D
   edit(registry, /appRegistry: readonly AppManifest\[\] = \[[^\]]*/, (list) => {
     return `${list.replace(/,?\s*$/, '')}, ${slug}Manifest`
   })
+  const themes = join(root, 'src/apps/themes.css')
+  write(themes, `${read(themes)}@import './${slug}/${slug}.theme.css';\n`)
   // Lets the API reach the new schema.
   const config = join(root, 'supabase/config.jsonc')
   if (existsSync(config)) edit(config, /"schemas":\s*\[[^\]]*/, (list) => `${list}, "${slug}"`)

@@ -1,0 +1,36 @@
+import { render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AllAppsLink, HubVisitMarker } from './all-apps-link'
+
+const installed = (isInstalled: boolean) =>
+  vi.stubGlobal('matchMedia', () => ({ matches: isInstalled }))
+const link = () => screen.queryByRole('link', { name: 'All apps' })
+
+describe('AllAppsLink', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    sessionStorage.clear()
+  })
+
+  it('shows in an ordinary browser tab', () => {
+    installed(false)
+    render(<AllAppsLink />)
+
+    expect(link()).toHaveAttribute('href', '/')
+  })
+
+  it('is hidden in an app opened from its own icon', () => {
+    installed(true)
+    render(<AllAppsLink />)
+
+    expect(link()).not.toBeInTheDocument()
+  })
+
+  it('shows in an installed window that came from the hub', () => {
+    installed(true)
+    render(<HubVisitMarker />)
+    render(<AllAppsLink />)
+
+    expect(link()).toBeInTheDocument()
+  })
+})

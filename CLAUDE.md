@@ -18,6 +18,9 @@ Personal superapp for two users. One Next.js app on Vercel, one Supabase project
 ## Naming
 kebab-case files, type after a dot (ADR-0004): `<slug>-<name>.<type>` (`macros-meal-row.component.tsx`, `fitness-log-set.use-case.ts`), hooks `use-<slug>-<name>.hook.ts`, one-per-app files `<slug>.actions.ts` etc.; only `index.ts`, `README.md` and Next.js route files keep plain names · PascalCase components/types · verb-noun use cases (`logSet`) · `<Entity>Repository` ports, `Supabase<Entity>Repository` impls · snake_case, all-lowercase DB (schema = slug, buckets `<slug>-<kind>`) · `<timestamp>_<slug>_<change>.sql` migrations · `feat(<slug>): …` commits · `<slug>/<change>` branches.
 
+## Commands
+`pnpm new-app <slug>` (new app) · `pnpm test` · `pnpm test:e2e` · `pnpm test:db` (needs Docker) · `pnpm seed:household`
+
 ## Database
 - Every change is a migration. Every table: `household_id`, `created_by`, timestamps, RLS via `core.is_household_member(household_id)`. Everything is household-owned.
 - **Soft delete only:** every table except `core.heartbeat` has `is_deleted`, `deleted_at`, `deleted_by`; repositories set them and filter `is_deleted = false` on reads; never `DELETE` (revoked from `authenticated`).
@@ -39,7 +42,7 @@ Vitest for domain (required) and use cases with in-memory fakes (required); pgTA
 - Tool config is committed (`.mcp.json`, `.claude/settings.json`); secrets in it use `${VAR}` expansion, never literal values.
 
 ## Decisions
-Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `proposed` in the PR; Deon accepts). If a standard gets in the way, propose changing the standard — don't quietly break it. Current ADRs: 0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names.
+Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `proposed` in the PR; Deon accepts). If a standard gets in the way, propose changing the standard — don't quietly break it. Current ADRs: 0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0006 UI primitives (proposed); 0005 is reserved for fitness data.
 
 ## Task tracking
 - `TODO.md` — next actions for the **current phase only**, grouped by owner. ≤ ~30 lines. Done items are deleted (git remembers) and mentioned in PROGRESS.

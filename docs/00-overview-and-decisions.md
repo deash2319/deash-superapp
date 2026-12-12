@@ -10,7 +10,7 @@ Mini-apps (see `03-app-catalog.md`): LOCKD Fitness (workouts: lift + cardio), LO
 - `04` engineering standards — structure, naming, code/comment style, ADRs, SOLID/Clean, testing, UI/UX, Definition of Done
 - `05` porting playbook — the step-by-step for rebuilding each existing app (audit → UX relook → model → build → import → retire)
 - `CLAUDE.md` — the repo-level summary for Claude Code
-- `decisions/` — ADRs (0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names)
+- `decisions/` — ADRs (0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0006 UI primitives, proposed)
 
 ## The problem it solves
 - Supabase free tier pauses a project after ~7 days with no database activity, and allows only 2 active free projects. Apps we use rarely (travel planner, crochet stash) go dark and need manual restores.
@@ -21,7 +21,7 @@ One project fixes the first; the shared standards fix the second; folding narrow
 
 ## Trade-offs we accept
 - **Shared limits.** All apps share one free-tier quota: 500 MB Postgres, 1 GB file storage, 5 GB egress. Photos (crochet, inbox, pins, macros) are the main risk → compress on upload; move images to Cloudflare R2 (10 GB free) if storage gets tight. Soft-deleted rows and their files still count until a retention job exists.
-- **No automatic backups on free tier.** We run our own weekly `pg_dump` (GitHub Action) from day one.
+- **No automatic backups on free tier.** We run our own weekly encrypted database dump (GitHub Action) from day one.
 - **Coupled deploys.** A broken build breaks every app. Mitigated by CI + Vercel preview deploys before merging to `main`.
 - **Slower ports.** Every app is rebuilt to the standards with a UX relook, not copied. Slower per app, but every app ends up the same shape and easier to change.
 
@@ -38,7 +38,7 @@ One project fixes the first; the shared standards fix the second; folding narrow
 | Own home-screen icon per app? | **Yes.** Each mini-app ships its own web app manifest (own name, icon, `start_url`, `scope`) so it installs as a separate icon that opens straight into that app. The shell is also installable. |
 | Ownership / privacy? | **Everything belongs to the household.** No private rows, no `visibility` column. |
 | Database separation? | **One Postgres schema per app** + a `core` schema for shared things. |
-| Login method? | **Email OTP code** (6 digits) — magic links open in the browser, not the installed app. |
+| Login method? | **Email OTP code** (6 digits) — magic links open in the browser, not the installed app. Needs custom SMTP: the built-in sender only reaches Supabase team members and cannot send a code on new free projects. |
 | LOCKD: one app or two? | **Two:** `fitness` (workouts) and `macros` (calories). Shared LOCKD brand family, separate data. |
 | Naming: slugs, files, DB objects? | **App-prefixed (ADR-0001, accepted); typed file names (ADR-0004, accepted).** Slugs `fitness` / `macros`; schema `fitness`; buckets `fitness-photos`; files `<slug>-<name>.<type>.ts(x)` and `<slug>.<role>.ts`. All lowercase (Postgres folds unquoted names). Apps stay in `src/apps/<slug>/`, not a `LOCKD/` group folder. |
 | Cardio? | **A workout kind inside `fitness`** (`lift` \| `cardio`), not its own app. Data model written up as ADR-0005 at port time. |

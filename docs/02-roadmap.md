@@ -12,10 +12,10 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - 🟨 Directory page from `registry.ts`; per-app `data-app` theming working with a dummy app
 - 🟨 **App scaffold:** `templates/app/` + `pnpm new-app <slug>` (folders, slug-prefixed file names, manifest, theme, README template, first migration with RLS + soft-delete columns, one passing test)
 - 🟨 Per-app manifests + icons; test installing two separate icons on both phones (iOS + Android) and signing in on each
-- ⬜ Heartbeat cron + `CRON_SECRET`
-- ⬜ Weekly backup GitHub Action + one test restore
+- 🟨 Heartbeat cron + `CRON_SECRET`
+- 🟨 Weekly backup GitHub Action + one test restore (restore proven in CI; not yet on real data)
 - 🟨 GitHub Action applies migrations to the Supabase project after merge
-- ⬜ Vercel preview deploys on PRs; Playwright smoke against previews
+- 🟨 Vercel preview deploys on PRs; Playwright smoke against previews
 - ⬜ Export the Telegram group (JSON + photos) and store the zip safely
 
 **Exit test:** `pnpm new-app demo` produces an app that passes CI, installs as its own icon on both phones, and opens straight into it after sign-in.

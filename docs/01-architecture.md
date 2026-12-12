@@ -39,22 +39,24 @@ flowchart LR
 src/
   app/
     (shell)/                   # home directory, settings, integrations, login
-    (apps)/<slug>/             # thin routes: layout.tsx (data-app, font, manifest, icons), page.tsx, [id]/page.tsx
+    (apps)/<slug>/             # thin routes: layout.tsx (app theme, install metadata), page.tsx, [id]/page.tsx
     api/
       cron/heartbeat/route.ts
       telegram/route.ts
       mcp/route.ts
       ai/[task]/route.ts
     manifests/[slug]/route.ts  # generates each app's web manifest from its <slug>.manifest.ts
+    icons/[slug]/[size]/route.tsx  # placeholder app icons
+  proxy.ts                     # refreshes the session; shows sign-in to signed-out visitors
   apps/
     <slug>/                    # standard app shape — see 04-engineering-standards.md §1
-      README.md  <slug>.manifest.ts  index.ts  <slug>.theme.css  icons/
+      README.md  <slug>.manifest.ts  index.ts  <slug>.theme.css
       domain/  application/  infrastructure/  server/  ui/
     registry.ts                # imports every manifest → directory, manifests, MCP tools
   integrations/                # server-only (ai, gemini, telegram, comfy)
   lib/
     hooks/                     # shared client hooks
-    supabase/{server,client}.ts
+    supabase/                  # server, session (proxy) and admin (scheduled jobs) clients
     ui/                        # design-system primitives + tokens
     auth/                      # shell sign-in: actions, form (the one Supabase use outside infrastructure/)
     result.ts                  # Result<T, E>
@@ -70,10 +72,10 @@ docs/
   decisions/NNNN-<title>.md    # ADRs
   progress/phase-N.md          # archived PROGRESS.md entries per phase
 .github/workflows/
-  ci.yml                       # typecheck, lint, unit, RLS tests, build
+  ci.yml                       # typecheck, lint, unit, build, RLS, end-to-end, generated-app and restore checks
   smoke.yml                    # Playwright against Vercel preview
   migrate.yml                  # apply migrations after merge
-  backup.yml                   # weekly pg_dump
+  backup.yml                   # weekly encrypted database dump
 CLAUDE.md
 TODO.md                        # current-phase next actions only (≤ ~30 lines)
 PROGRESS.md                    # session log, newest first (last ~10 entries; older → docs/progress/)
@@ -93,12 +95,9 @@ export const manifest = {
   slug: 'crochet',
   name: 'sleepyloops',
   shortName: 'sleepyloops',
-  icon: '/apps/crochet/icon-512.png',
-  schema: 'crochet',
-  theme: { accent: '#c9a0dc', background: '#fdf8f4', font: 'display' },
+  theme: { accent: '#c9a0dc', background: '#fdf8f4' }, // hex: used by the manifest and icons
   integrations: ['ai'],
   status: 'active', // 'active' | 'beta' | 'archived'
-  features: {},     // optional in-progress feature flags
 } as const satisfies AppManifest
 ```
 
@@ -149,9 +148,9 @@ One bucket per app, named `<slug>-<kind>` (`crochet-photos`, `macros-photos`, `i
 
 ## Keep-alive & safety
 - **Heartbeat:** Vercel cron (Hobby = at most once/day) → `/api/cron/heartbeat` → inserts into `core.heartbeat`. Protect with `CRON_SECRET`.
-- **Backup:** GitHub Action weekly `pg_dump` → private storage. Test a restore once. Manual dump before every import.
+- **Backup:** weekly GitHub Action runs `scripts/backup.sh` (`supabase db dump`), encrypts it and keeps it 90 days as a workflow artifact. Storage files are not included. CI restores a dump into an empty database; restore real data once by hand. Manual dump before every import.
 - **Migrations:** a GitHub Action applies them to production after a PR is merged.
-- **Auth:** Supabase Auth, email OTP, signups disabled; only our two emails.
+- **Auth:** Supabase Auth, email OTP through custom SMTP, signups disabled; only our two emails.
 
 ## Integrations layer
 All under `src/integrations/`, imported only from server code (`import 'server-only'`). Keys in Vercel env vars. Apps reach integrations through ports in their `application/` layer, so a provider swap never touches app code.

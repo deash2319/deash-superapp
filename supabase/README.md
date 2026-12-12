@@ -15,3 +15,14 @@ Once, in the Supabase dashboard: add `core` to Data API → Exposed schemas, and
 4. In Vercel, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 5. After the migration has run, create the two accounts from your computer:
    `SEED_MEMBERS="Name:email,Name:email" NEXT_PUBLIC_SUPABASE_URL=… SUPABASE_SECRET_KEY=… pnpm seed:household --apply`
+
+## Keep-alive and backups
+- Vercel (Production): add `SUPABASE_SECRET_KEY` and `CRON_SECRET` (any long random string). Vercel then
+  calls `/api/cron/heartbeat` daily.
+- GitHub secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`,
+  `BACKUP_PASSPHRASE` (keep a copy in your password manager; without it backups cannot be read) and
+  `VERCEL_AUTOMATION_BYPASS_SECRET` (Vercel → Settings → Deployment Protection).
+- "Backup database" runs weekly and keeps each encrypted dump for 90 days under the run's artifacts.
+  Photos in Storage are not included. GitHub pauses schedules after 60 days without repository activity.
+- Restore into an empty database:
+  `gpg -d backup.tar.gz.gpg | tar -xz && scripts/restore.sh dump "<connection string>"`

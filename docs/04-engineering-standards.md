@@ -13,7 +13,7 @@ Every app has the same shape. Routes stay thin; the app folder holds everything 
 ```
 src/apps/<slug>/
   README.md                  # the app spec: purpose, top tasks, screens, data model, links to ADRs + wireframes
-  <slug>.manifest.ts         # slug, name, icons, theme, integrations, status
+  <slug>.manifest.ts         # slug, name, theme, integrations, status
   index.ts                   # the app's public surface — the ONLY file other code (shell, routes) may import
   domain/                    # pure TypeScript. No React, no Supabase, no Next.
     <slug>-<entity>.entity.ts  # types + zod schema + pure rules (fitness-workout-set.entity.ts)
@@ -120,7 +120,7 @@ Flow: Claude (or Deon) drafts as `proposed` in the PR → Deon accepts or edits 
 - **Open for extension:** new options (a new verdict, tag, workout kind, unit) are data or a constant-list entry, not new branches in `if/switch` spread across files. Prefer lookup maps and small strategy objects keyed by type.
 - **No cross-app imports.** Apps talk through ids + slugs and `core`; a deleted app leaves no broken imports.
 - **Shared code earns its place:** move something into `src/lib/` only when a second app needs it (rule of two), and give it a test when it moves.
-- **Feature flags:** `manifest.status` (`active` | `beta` | `archived`) and optional `manifest.features` for in-progress features; hide, don't delete, until a feature is proven.
+- **Feature flags:** `manifest.status` (`active` | `beta` | `archived`) hide, don't delete, until a feature is proven. A per-feature flag field gets added to `AppManifest` when the first app needs one.
 - **Schema changes are additive first:** add column → backfill → switch code → drop old column in a later migration.
 - **Deletes are soft (ADR-0003):** repositories set `is_deleted` (+ `deleted_at`, `deleted_by`), never `DELETE`; reads filter `is_deleted = false`; `DELETE` is revoked from `authenticated`; unique keys are partial indexes `where not is_deleted`.
 
@@ -146,7 +146,7 @@ Tests colocated as `<file>.test.ts(x)`. Tooling: **Vitest** (unit/integration), 
 | E2E smoke | one Playwright flow per app: sign in → open app → do the top task → see result | **Yes**, one per app |
 | Import scripts | dry-run on a fixture file produces expected counts; re-run creates zero new rows (and does not resurrect soft-deleted rows) | **Yes** |
 
-CI on every PR: typecheck → lint → unit/integration → RLS tests (local Supabase in the Action) → build. Playwright smoke runs against the Vercel preview URL.
+CI on every PR: typecheck, lint, format, unit/integration, build; RLS tests and the seed script on a local Supabase; end-to-end sign-in against a stand-in server; a generated app (`pnpm new-app demo`) passing all checks; a backup restore. Playwright smoke also runs against the Vercel preview when the bypass secret is set.
 
 Write the test first for domain rules and use cases (they're pure and quick to TDD); test UI after it settles.
 

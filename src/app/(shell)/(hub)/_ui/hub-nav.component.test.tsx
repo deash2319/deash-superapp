@@ -7,12 +7,12 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/settings' }))
 const apps = [{ slug: 'sample', name: 'Sample' }]
 
 describe('HubNav', () => {
-  it('gives phones a bar with only Home and Settings', () => {
+  it('gives phones a bar with Home, Ask and Settings', () => {
     render(<HubNav apps={apps} />)
 
     const links = within(screen.getByRole('navigation', { name: 'Bar' })).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual(['Home', 'Settings'])
-    expect(links[1]).toHaveAttribute('aria-current', 'page')
+    expect(links.map((link) => link.textContent)).toEqual(['Home', 'Ask', 'Settings'])
+    expect(links[2]).toHaveAttribute('aria-current', 'page')
     expect(links[0]).not.toHaveAttribute('aria-current')
   })
 
@@ -20,6 +20,6 @@ describe('HubNav', () => {
     render(<HubNav apps={apps} />)
 
     const links = within(screen.getByRole('navigation', { name: 'Sidebar' })).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual(['Home', 'Sample', 'Settings'])
+    expect(links.map((link) => link.textContent)).toEqual(['Home', 'Ask', 'Sample', 'Settings'])
   })
 })

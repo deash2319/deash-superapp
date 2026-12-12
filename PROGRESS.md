@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-12 — Our Hub assistant
+- Ask screen (`/ask`, in the hub bar and a home card): a chat that answers from the apps' data through Gemini, on the shared AI helper (#20). Two calls per question: pick the reads, then answer from only those.
+- Aligner Tracker is the first source (today, last 7 days) on sample data; other apps join with one source file and one line in `src/apps/assistant-sources.ts`.
+
 ## 2026-12-12 — AI helper
 - `src/integrations/ai`: server-only `generateObject` (zod-checked JSON) and `generateText` on Gemini's free tier, with a second model when the first is rate limited and a per-task guard. Needs `GEMINI_API_KEY` (set in Vercel).
 
@@ -30,12 +34,3 @@
 
 ## 2026-12-12 — App template and icons
 - `pnpm new-app <slug>`, per-app manifest and generated icon, sign-in without leaving the app address. Phone install untested.
-
-## 2026-12-12 — Shell screens
-- Directory from `src/apps/registry.ts`, `sample` app with its own theme. Wireframe awaits approval: https://claude.ai/artifact/6zfvVPwHrKZZuxpeaDxYxT
-
-## 2026-12-12 — Design system
-- Tokens, button, input, sheet, list row, states, toast (ADR-0006 proposed). Look is neutral until chosen.
-
-## 2026-12-12 — Login
-- Email code sign-in, session guard in `src/proxy.ts`, household seed script. Needs custom SMTP and env vars.

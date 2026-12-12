@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 const RESERVED = [
   'api',
+  'ask',
   'auth',
   'core',
   'extensions',

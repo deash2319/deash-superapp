@@ -1,6 +1,7 @@
 # TODO — Phase 0
 
 ## Claude
+- [ ] Our Hub assistant: add Calendar, Money, Macros and Gym as sources once their screens merge
 - [ ] Aligner Tracker: feed the screens from Supabase once they are approved (#13)
 - [ ] Calendar screens on sample data (stacked on the calendar schema PR)
 - [ ] Settings and Integrations screens (after wireframe approval)

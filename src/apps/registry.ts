@@ -2,10 +2,12 @@ import type { AppManifest } from '@/lib/app-manifest'
 import { sampleManifest } from './sample/sample.manifest'
 import { alignerManifest } from './aligner/aligner.manifest'
 import { calendarManifest } from './calendar/calendar.manifest'
+import { macrosManifest } from './macros/macros.manifest'
 
 /** Every app in the superapp. The directory and install manifests are built from this list. */
 export const appRegistry: readonly AppManifest[] = [
   sampleManifest,
   alignerManifest,
   calendarManifest,
+  macrosManifest,
 ]

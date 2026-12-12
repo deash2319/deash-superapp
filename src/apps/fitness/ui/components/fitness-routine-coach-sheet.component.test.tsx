@@ -56,7 +56,10 @@ const renderSheet = (coach?: FitnessCoach, onOpenChange = vi.fn()) => {
 
 describe('RoutineCoachSheet', () => {
   it('asks the coach with the form, previews the routine and uses it', async () => {
-    const draftRoutine = vi.fn(async () => ({ ok: true as const, value: DRAFT }))
+    const draftRoutine = vi.fn<FitnessCoach['draftRoutine']>(async () => ({
+      ok: true,
+      value: DRAFT,
+    }))
     const onOpenChange = renderSheet(coachWith(draftRoutine))
     const form = await screen.findByRole('form', { name: 'Routine request' })
     expect(within(form).getByText(/Google may keep what is sent/)).toBeInTheDocument()

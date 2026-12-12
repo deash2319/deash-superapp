@@ -1,15 +1,14 @@
 import '@/apps/macros/macros.theme.css'
-import { macrosManifest } from '@/apps/macros'
+import { macrosManifest, MacrosShell } from '@/apps/macros'
 import { appMetadata } from '@/lib/app-metadata'
-import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { AppTheme } from '@/lib/ui/app-theme'
 
 export const metadata = appMetadata(macrosManifest)
 
+/** The shell holds the app's data, so it lives here and stays put between screens. */
 const MacrosLayout = ({ children }: LayoutProps<'/macros'>) => (
   <AppTheme slug="macros">
-    {children}
-    <AllAppsLink />
+    <MacrosShell>{children}</MacrosShell>
   </AppTheme>
 )
 

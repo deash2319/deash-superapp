@@ -30,6 +30,9 @@ test('each app installs under its own manifest and icon', async ({ page, request
   expect(manifest).toMatchObject({ id: '/sample', start_url: '/sample', scope: '/sample' })
   const icon = await request.get('/icons/sample/180')
   expect(icon.headers()['content-type']).toBe('image/png')
+  // An app that ships its own icons serves them as plain files, without sign-in.
+  const ownIcon = await request.get('/icons/aligner/180.png')
+  expect(ownIcon.headers()['content-type']).toBe('image/png')
   expect((await request.get('/manifests/nothing')).status()).toBe(404)
 })
 

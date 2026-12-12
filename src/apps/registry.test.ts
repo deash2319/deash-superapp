@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { installIconPath } from '@/lib/web-manifest'
 import { appRegistry } from './registry'
 
 const file = (...parts: string[]) => join(process.cwd(), 'src', ...parts)
@@ -27,5 +28,14 @@ describe('appRegistry', () => {
     expect(theme).toContain('--app-tile:')
     const themes = readFileSync(file('apps', 'themes.css'), 'utf8')
     expect(themes).toContain(`./${slug}/${slug}.theme.css`)
+  })
+
+  it('ships every install icon file an app says it has', () => {
+    const sizes = ['180', '192', '512', 'maskable-512'] as const
+    const missing = appRegistry
+      .filter((app) => app.installIcons === 'files')
+      .flatMap((app) => sizes.map((size) => join('public', installIconPath(app, app.slug, size))))
+      .filter((path) => !existsSync(join(process.cwd(), path)))
+    expect(missing).toEqual([])
   })
 })

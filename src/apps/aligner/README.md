@@ -1,0 +1,73 @@
+# Aligner Tracker (`aligner`)
+
+Purpose: track how long clear aligners are worn each day, which tray is in, and weekly progress photos.
+Status: building
+
+## Current state (playbook step 1)
+
+Old app: plain HTML and JavaScript on Vercel with its own Supabase project (repo `aaaaaash-198/aligner-tracker`).
+Screens: Today, Photos (add or edit a week, Compare), Progress, Settings, first-time Setup, sign-in.
+Row counts: not taken yet; Deon migrates the real data himself.
+The old `supabase.sql` is older than the app: it lacks `photo_checkins`, `push_subscriptions` and the `is_deleted` columns, so the old tables here are read from `app.js`.
+
+- Keep: aligners count as worn unless a break is logged; one tap to take them out or put them back in; past entries by hand; tray day and next change; keep tray longer and next tray; weekly left, front and right photos with a note; compare two weeks; the lilac and peach look and the app icon.
+- Change: data belongs to the household, so both of us can see it, with one treatment per wearer; sign-in moves to the shell's email code; photo paths start with the household.
+- Drop for now: push reminders when aligners are out for 30 minutes and 1 hour. The old app saved device subscriptions, but the sender is not in the repo files, and a subscription only works for the site that made it, so old ones cannot move. They come back when the superapp has notifications.
+
+User feedback: not asked yet.
+
+## Top tasks (step 2)
+
+1. Take the aligners out, and put them back in (one tap on the home screen).
+2. See today's wear time against the goal.
+3. Add this week's photos.
+
+## Domain and data (step 3)
+
+Rules live in `domain/`: a day's worn and out stretches (`aligner-wear-day.entity.ts`), tray day and next change, tray changes, and week numbers (`aligner-treatment.entity.ts`).
+
+Tables in schema `aligner` (all household-owned, soft delete, `source` and `source_ref` for the import):
+
+| Table | Holds |
+|---|---|
+| `treatments` | one live row per wearer: start, current tray and its start, totals, extra days, daily goal |
+| `out_breaks` | times the aligners were out; `ended_at` is null while they are out, and only one can be open |
+| `photo_checkins` | a week's left, front and right photo paths and a note; at least one photo |
+
+Storage: private bucket `aligner-photos`, paths `<household_id>/<treatment_id>/<file>.jpg`.
+
+Old to new columns:
+
+| Old | New |
+|---|---|
+| `settings.user_id` | `treatments.wearer_id`; `source_ref` = old user id |
+| `settings.started_at`, `tray_started_at`, `total_trays`, `current_tray`, `days_per_tray`, `extra_days`, `goal_hours` | same names on `treatments` |
+| `out_breaks.id`, `started_at`, `ended_at`, `is_deleted` | `out_breaks.source_ref`, `started_at`, `ended_at`, `is_deleted` |
+| `out_breaks.user_id` | `out_breaks.treatment_id` (that user's treatment) |
+| `photo_checkins.id`, `taken_on`, `note`, `left_path`, `front_path`, `right_path` | same, with `source_ref` = old id; photos copied to the new bucket path |
+| `push_subscriptions.*` | dropped (see above) |
+
+Checks the import must respect: the current tray cannot be past the total, a break must end after it starts, and a check-in needs at least one photo.
+
+## Screens (step 4)
+
+Routes: `/aligner` (Today), `/aligner/photos`, `/aligner/photos/compare`, `/aligner/progress`, `/aligner/settings`. First-time setup shows in place of any screen until a treatment exists.
+
+`AlignerShell` sits in the route layout and holds the data for every screen, so it stays put between tabs. Screens never change data themselves: they call use cases through `run`, which shows a toast and refreshes the data.
+
+How a change flows (standards §1):
+- `ui/` calls a use case from `server/aligner.container.ts`.
+- `application/` holds one use case per file (`toggleAligners`, `saveOutBreak`, `saveCheckin` and the rest), each returning a `Result`, plus the repository ports.
+- For now the container wires those use cases to memory repositories (`application/*.memory-repository.ts`, ADR-0007), filled from the sample data in `infrastructure/aligner.mocks.ts`. Nothing reaches Supabase, deletes only mark rows deleted, and a reload starts the sample again.
+- Settings has a "Test data" card to reload the sample or start empty.
+- #13 adds the Supabase repositories and builds the container on the server instead; the use cases and screens stay as they are.
+
+Everything renders in the browser only, because days and times follow the phone's time zone.
+
+## Integrations
+
+None yet. Notifications later, for reminders.
+
+## Done when
+
+Definition of Done (standards §10), plus: wear time on the Today screen matches the old app for the same breaks.

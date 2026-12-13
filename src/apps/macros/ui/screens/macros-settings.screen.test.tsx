@@ -48,3 +48,15 @@ it('can start empty, for trying the app from nothing', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Start empty' }))
   expect(await screen.findByText('Nothing logged yet')).toBeInTheDocument()
 })
+
+it('offers feedback about each Macros screen from Settings', async () => {
+  renderSettings()
+  fireEvent.click(await screen.findByRole('button', { name: 'Write a note' }))
+  const about = screen.getByRole('combobox', { name: 'About' })
+  expect([...about.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
+    'Whole app',
+    'Today',
+    'Week',
+    'Settings',
+  ])
+})

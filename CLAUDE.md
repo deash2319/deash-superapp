@@ -33,7 +33,7 @@ kebab-case files, type after a dot (ADR-0004): `<slug>-<name>.<type>` (`macros-m
 - AI output is zod-validated; AI-filled values are always editable and marked (`estimate_source`).
 
 ## Tests
-Vitest for domain (required) and use cases with in-memory fakes (required); pgTAP for RLS (required); Testing Library for interactive components; one Playwright smoke per app. CI must be green before review.
+Every function, hook, component and screen gets a colocated `<file>.test.ts(x)` next to it in `src/apps/<slug>/` (standards §8): Vitest for domain, use cases with in-memory fakes, memory repositories, mocks and the container; Testing Library for hooks, components and screens; pgTAP for RLS; one Playwright smoke per app. Only type-only files, `index.ts` and the theme are exempt. CI must be green before review.
 
 ## Claude tooling
 - Supabase MCP → local stack only (`.mcp.json`); never a hosted or production connection.

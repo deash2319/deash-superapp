@@ -11,7 +11,8 @@
 - [ ] Macros: screens on sample data and the AI estimate (after the schema PR)
 
 ## Deon (in this order)
-- [ ] Review the Aligner Tracker schema PR, then the screens PR on its preview
+- [ ] Add `aligner` to the exposed schemas in Supabase Data API settings
+- [ ] Try the Aligner Tracker screens on the Vercel production site, on both phones
 - [ ] Review the calendar schema PR; after merging, add `calendar` to the exposed schemas in Supabase Data API settings
 - [ ] Try the calendar screens on the Vercel preview, on both phones
 - [ ] Review the Gym schema PR; after merging, add `fitness` to the exposed schemas in Supabase Data API settings

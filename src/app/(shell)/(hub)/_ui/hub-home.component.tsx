@@ -1,3 +1,4 @@
+import { MessageCircleIcon } from 'lucide-react'
 import Link from 'next/link'
 import type { AppManifest } from '@/lib/app-manifest'
 import { EmptyState } from '@/lib/ui/states'
@@ -65,6 +66,19 @@ export const HubHome = ({ name, partner, apps }: HubHomeProps) => (
         <p className="mt-1 text-sm text-(--hub-muted)">to {countdownSample.until}</p>
       </section>
     </div>
+
+    <Link
+      href="/ask"
+      className="flex items-center gap-3 rounded-[20px] bg-card px-5 py-4 text-card-foreground lg:rounded-3xl lg:px-6"
+    >
+      <MessageCircleIcon aria-hidden className="size-6 shrink-0 text-(--hub-accent)" />
+      <span>
+        <span className="block font-bold">Ask about our data</span>
+        <span className="block text-[13px] text-(--hub-muted)">
+          Get answers from our mini apps in plain words.
+        </span>
+      </span>
+    </Link>
 
     <section aria-labelledby="hub-apps" className="flex flex-col gap-3 lg:gap-5">
       <h2 id="hub-apps" className="text-lg font-bold lg:text-xl">

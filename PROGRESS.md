@@ -4,6 +4,10 @@
 - Every Aligner function, hook, component and screen now has a colocated test: memory repositories, sample data, container, both hooks, all 12 components and all 6 screens.
 - Standards §8 and CLAUDE.md now say every function and component gets a test next to it in `src/apps/<slug>/`.
 
+## 2026-12-12 — Our Hub assistant
+- Ask screen (`/ask`, in the hub bar and a home card): a chat that answers from the apps' data through Gemini, on the shared AI helper (#20). Two calls per question: pick the reads, then answer from only those.
+- Aligner Tracker is the first source (today, last 7 days) on sample data; other apps join with one source file and one line in `src/apps/assistant-sources.ts`.
+
 ## 2026-12-12 — Gym: schema and domain
 - `fitness` app (Gym) scaffolded from Deon's design; domain rules for sets, weight suggestions, calories, 3-rep maxes, injuries and AI routine checks, with tests.
 - Schema `fitness` for exercises, routines, workouts, lift sets, cardio, maxes, injuries and body weight, with pgTAP tests (ADR-0005 proposed). Not applied to production.
@@ -34,7 +38,3 @@
 ## 2026-12-12 — Calendar: screens on sample data
 - Agenda, week and month views, quick add with preview and am/pm check, event sheet, badges, new-since-last-visit sheet; all on browser-held sample data.
 - Quick add moved to the bottom bar; deletes are soft with Undo. Not yet viewed on a phone.
-
-## 2026-12-12 — Calendar: schema and domain
-- Date rules, repeats and the quick-add parser ported from the old deashcal app to typed domain code with 43 tests.
-- Schema `calendar` for badges, events and seen marks, with pgTAP tests. People become household badges plus one shared badge. Not applied to production.

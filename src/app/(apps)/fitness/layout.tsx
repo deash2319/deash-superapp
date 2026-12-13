@@ -1,15 +1,14 @@
 import '@/apps/fitness/fitness.theme.css'
-import { fitnessManifest } from '@/apps/fitness'
+import { fitnessManifest, FitnessShell } from '@/apps/fitness'
 import { appMetadata } from '@/lib/app-metadata'
-import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { AppTheme } from '@/lib/ui/app-theme'
 
 export const metadata = appMetadata(fitnessManifest)
 
+/** The shell holds the app's data, so it lives here and stays put between screens. */
 const FitnessLayout = ({ children }: LayoutProps<'/fitness'>) => (
   <AppTheme slug="fitness">
-    {children}
-    <AllAppsLink />
+    <FitnessShell>{children}</FitnessShell>
   </AppTheme>
 )
 

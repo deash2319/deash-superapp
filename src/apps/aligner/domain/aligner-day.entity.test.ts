@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   addDays,
   daysBetween,
+  formatDay,
   formatHoursMinutes,
+  formatShortDay,
+  formatTime,
   fromDateAndTime,
   isSameDay,
   minutesBetween,
@@ -46,5 +49,17 @@ describe('day helpers', () => {
     expect(toTimeKey(date)).toBe('07:03')
     expect(fromDateAndTime('2026-01-05', '07:03')).toEqual(date)
     expect(fromDateAndTime('', '07:03')).toBeNull()
+  })
+
+  it('shows a time with its hour and minutes', () => {
+    expect(formatTime(new Date(2026, 11, 12, 9, 5))).toMatch(/9.05/)
+  })
+
+  it('shows a day with its date', () => {
+    expect(formatDay(new Date(2026, 11, 12))).toMatch(/12/)
+  })
+
+  it('shows a weekday as one short label', () => {
+    expect(formatShortDay(new Date(2026, 11, 12)).length).toBeLessThanOrEqual(2)
   })
 })

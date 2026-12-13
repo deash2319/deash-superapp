@@ -87,6 +87,6 @@ PDF statements are still planned; statements are CSV for now.
 
 ## Decisions
 
-- ADR-0008 (proposed): private rows with `owner_id`, for Mine.
+- ADR-0008 (accepted): private rows with `owner_id`, for Mine.
 - Service charge is added before GST, and both are shared in proportion to what each person had. Rounding happens once, at the end.
 - A half split gives the odd cent to the payer.

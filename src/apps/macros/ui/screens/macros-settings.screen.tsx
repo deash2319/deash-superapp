@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState, type FormEvent } from 'react'
+import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { caloriesFromMacros } from '../../domain/macros-nutrition.entity'
@@ -16,7 +17,14 @@ const FIELDS = [
 
 type Key = (typeof FIELDS)[number]['key']
 
-/** Daily targets, and in the mock phase a way to start again from sample data. */
+// The bottom-bar screens a feedback note can be about.
+const FEEDBACK_SCREENS = [
+  { path: '/macros', label: 'Today' },
+  { path: '/macros/week', label: 'Week' },
+  { path: '/macros/settings', label: 'Settings' },
+] as const
+
+/** Daily targets, feedback, and in the mock phase a way to start again from sample data. */
 export const MacrosSettingsScreen = () => {
   const id = useId()
   const { data, run, restart } = useMacrosStore()
@@ -82,6 +90,8 @@ export const MacrosSettingsScreen = () => {
           Save targets
         </Button>
       </form>
+
+      <FeedbackEntry appSlug="macros" screens={FEEDBACK_SCREENS} />
 
       <section className="flex flex-col gap-3">
         <h2 className="type-heading">Sample data</h2>

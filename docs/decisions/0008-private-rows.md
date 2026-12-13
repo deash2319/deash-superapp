@@ -1,5 +1,5 @@
 # ADR-0008: Private rows inside the household
-Date: 2026-12-12 · Status: proposed
+Date: 2026-12-12 · Status: accepted (Deon, 2026-12-13)
 
 Context: Every table so far is household-owned: both members see every row (architecture "Per-app schemas"). Money has a Mine view that must stay private to one person even though the two of you share a household, and an Us view you both see. Hiding Mine only in the screens is not enough, because anything with the user's session (the Hub assistant, a later export) could still read it.
 

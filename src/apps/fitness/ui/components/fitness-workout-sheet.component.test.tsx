@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Workout } from '../../domain/fitness-workout.entity'
+import type { FitnessCoach } from '../../server/fitness.container'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 import { FitnessStore } from './fitness-store.component'
 import { WorkoutSheet } from './fitness-workout-sheet.component'
@@ -21,9 +22,9 @@ const Harness = ({ workoutId }: { workoutId: string }) => {
   )
 }
 
-const renderSheet = (workoutId: string) =>
+const renderSheet = (workoutId: string, coach?: FitnessCoach) =>
   render(
-    <FitnessStore start="sample">
+    <FitnessStore start="sample" coach={coach}>
       <Harness workoutId={workoutId} />
     </FitnessStore>,
   )
@@ -62,5 +63,26 @@ describe('WorkoutSheet', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Run' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete workout' }))
     expect(await screen.findByText('closed')).toBeInTheDocument()
+  })
+
+  it('asks the coach for calories and marks the figure as the coach’s', async () => {
+    const coach: FitnessCoach = {
+      draftRoutine: vi.fn(),
+      formTips: vi.fn(),
+      estimateCalories: vi.fn(async () => ({
+        ok: true as const,
+        value: { kcal: 240, note: 'A steady 3 km.' },
+      })),
+    }
+    renderSheet('run-1', coach)
+    const dialog = await screen.findByRole('dialog', { name: 'Run' })
+    expect(within(dialog).getByText(/Google may keep what is sent/)).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Estimate with the coach' }))
+    expect(await within(dialog).findByText('Coach: A steady 3 km.')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Calories (estimated by the coach)')).toHaveValue('240')
+    expect(vi.mocked(coach.estimateCalories).mock.calls[0]?.[0]).toMatchObject({
+      kind: 'cardio',
+      cardio: [{ activity: 'run', distanceMeters: 3000 }],
+    })
   })
 })

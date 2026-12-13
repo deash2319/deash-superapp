@@ -6,11 +6,16 @@ import { toast } from '@/lib/ui/toast'
 import type { FitnessError } from '../../domain/fitness.constants'
 import {
   createMockFitnessContainer,
+  type FitnessCoach,
   type FitnessMockStart,
   type FitnessOverview,
 } from '../../server/fitness.container'
 import { readNow } from '../hooks/use-fitness-now.hook'
-import { FitnessStoreContext, type FitnessRun } from '../hooks/use-fitness-store.hook'
+import {
+  FitnessStoreContext,
+  type FitnessAsk,
+  type FitnessRun,
+} from '../hooks/use-fitness-store.hook'
 
 const ERROR_COPY: Record<FitnessError, string> = {
   'not-found': 'That entry is gone. Try again.',
@@ -20,14 +25,23 @@ const ERROR_COPY: Record<FitnessError, string> = {
   'workout-open': 'Finish the workout you have open first.',
   'no-body-weight': 'Add your body weight on Me first.',
   'no-routine': 'Set up a routine first.',
-  'coach-unavailable': 'The coach is not available right now. Try again in a minute.',
+  'no-exercises': 'Add a few exercises first: start a workout and use Add exercise.',
+  'coach-unavailable':
+    'The coach is not available here. It works in the live app once you are signed in.',
+  'coach-busy': 'The coach is busy. Try again in a minute.',
+  'coach-failed': 'The coach could not answer that. Try again.',
 }
 
-type FitnessStoreProps = { start: FitnessMockStart; children: ReactNode }
+type FitnessStoreProps = {
+  start: FitnessMockStart
+  /** The AI coach; without one every coach button says it is unavailable. */
+  coach?: FitnessCoach
+  children: ReactNode
+}
 
 /** Holds the app's data for every screen and runs the use cases that change it. */
-export const FitnessStore = ({ start, children }: FitnessStoreProps) => {
-  const [app, setApp] = useState(() => createMockFitnessContainer(start, readNow()))
+export const FitnessStore = ({ start, coach, children }: FitnessStoreProps) => {
+  const [app, setApp] = useState(() => createMockFitnessContainer(start, readNow(), coach))
   const [data, setData] = useState<FitnessOverview | null>(null)
 
   useEffect(() => {
@@ -42,6 +56,15 @@ export const FitnessStore = ({ start, children }: FitnessStoreProps) => {
 
   const store = useMemo(() => {
     if (!data) return null
+    const ask: FitnessAsk = async (action) => {
+      const result = await action(app)
+      if (!result.ok) {
+        toast.error(ERROR_COPY[result.error])
+        return null
+      }
+      setData(await app.getOverview())
+      return result.value
+    }
     const run: FitnessRun = async (action, success) => {
       const result = await action(app)
       if (!result.ok) {
@@ -53,9 +76,10 @@ export const FitnessStore = ({ start, children }: FitnessStoreProps) => {
       if (message) toast(message)
       return true
     }
-    const restart = (next: FitnessMockStart) => setApp(createMockFitnessContainer(next, readNow()))
-    return { data, run, restart }
-  }, [app, data])
+    const restart = (next: FitnessMockStart) =>
+      setApp(createMockFitnessContainer(next, readNow(), coach))
+    return { data, run, ask, restart }
+  }, [app, data, coach])
 
   if (!store) return <LoadingState />
   return <FitnessStoreContext.Provider value={store}>{children}</FitnessStoreContext.Provider>

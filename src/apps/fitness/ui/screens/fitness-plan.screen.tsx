@@ -1,36 +1,37 @@
 'use client'
 
-import { CalendarRangeIcon } from 'lucide-react'
+import { CalendarRangeIcon, SparklesIcon } from 'lucide-react'
+import { useState } from 'react'
+import { Button } from '@/lib/ui/button'
 import { EmptyState } from '@/lib/ui/states'
-import { routineWeek, type RoutineExercise } from '../../domain/fitness-routine.entity'
+import { routineWeek } from '../../domain/fitness-routine.entity'
 import { ROUTINE_GOALS } from '../../domain/fitness.constants'
-import { InjuryChip } from '../components/fitness-injury-chip.component'
 import { NotMedicalAdvice } from '../components/fitness-not-medical.component'
+import { RoutineCoachSheet } from '../components/fitness-routine-coach-sheet.component'
+import { RoutineDays } from '../components/fitness-routine-days.component'
 import { useNow } from '../hooks/use-fitness-now.hook'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 
-/** "3 × 6–8 · 57.5 kg · 2 min rest" for one planned exercise. */
-export const planLine = (planned: RoutineExercise) => {
-  const reps =
-    planned.repsLow === planned.repsHigh
-      ? `${planned.repsHigh}`
-      : `${planned.repsLow}–${planned.repsHigh}`
-  const rest =
-    planned.restSeconds % 60 === 0 ? `${planned.restSeconds / 60} min` : `${planned.restSeconds} s`
-  return [
-    `${planned.sets} × ${reps}`,
-    planned.targetKg === null ? null : `${planned.targetKg} kg`,
-    `${rest} rest`,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-}
-
-/** The active routine, day by day, with any exercise an injury touches marked. */
+/** The active routine day by day, and the coach to build a new one. */
 export const FitnessPlanScreen = () => {
   const { data } = useFitnessStore()
   const now = useNow()
+  const [isCoachOpen, setIsCoachOpen] = useState(false)
   const routine = data.routine
+
+  const coach = (
+    <>
+      <Button
+        variant={routine ? 'secondary' : 'primary'}
+        size="block"
+        onClick={() => setIsCoachOpen(true)}
+      >
+        <SparklesIcon aria-hidden />
+        {routine ? 'Rebuild with the coach' : 'Build with the coach'}
+      </Button>
+      <RoutineCoachSheet open={isCoachOpen} onOpenChange={setIsCoachOpen} />
+    </>
+  )
 
   if (!routine) {
     return (
@@ -39,8 +40,9 @@ export const FitnessPlanScreen = () => {
         <EmptyState
           icon={<CalendarRangeIcon aria-hidden className="size-8 text-muted-foreground" />}
           title="No routine yet"
-          message="The AI coach will build one from your 3-rep maxes and injuries."
+          message="The AI coach builds one from your 3-rep maxes, working around your injuries."
         />
+        {coach}
         <NotMedicalAdvice />
       </div>
     )
@@ -57,28 +59,8 @@ export const FitnessPlanScreen = () => {
         </p>
       </header>
       {routine.summary && <p>{routine.summary}</p>}
-      {routine.days.map((day) => (
-        <section
-          key={day.id}
-          aria-label={day.name}
-          className="flex flex-col gap-3 rounded-xl bg-card p-4"
-        >
-          <h2 className="type-heading">{day.name}</h2>
-          <ul className="flex flex-col gap-3">
-            {day.exercises.map((planned) => {
-              const exercise = data.exercises.find((e) => e.id === planned.exerciseId)
-              return (
-                <li key={planned.id} className="flex flex-col gap-1">
-                  <span className="font-medium">{exercise?.name ?? 'Exercise'}</span>
-                  <span className="type-caption">{planLine(planned)}</span>
-                  {exercise && <InjuryChip exercise={exercise} injuries={data.injuries} />}
-                  {planned.note && <span className="type-caption">{planned.note}</span>}
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      ))}
+      <RoutineDays days={routine.days} exercises={data.exercises} injuries={data.injuries} />
+      {coach}
       <NotMedicalAdvice />
     </div>
   )

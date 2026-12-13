@@ -1,32 +1,7 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { RoutineExercise } from '../../domain/fitness-routine.entity'
 import { FitnessStore } from '../components/fitness-store.component'
-import { FitnessPlanScreen, planLine } from './fitness-plan.screen'
-
-const planned = (overrides: Partial<RoutineExercise> = {}): RoutineExercise => ({
-  id: 'p1',
-  exerciseId: 'e1',
-  sets: 3,
-  repsLow: 6,
-  repsHigh: 8,
-  targetKg: 57.5,
-  restSeconds: 120,
-  note: '',
-  ...overrides,
-})
-
-describe('planLine', () => {
-  it('describes sets, weight and rest', () => {
-    expect(planLine(planned())).toBe('3 × 6–8 · 57.5 kg · 2 min rest')
-  })
-
-  it('handles a single rep count, no weight and odd rests', () => {
-    expect(planLine(planned({ repsLow: 5, repsHigh: 5, targetKg: null, restSeconds: 75 }))).toBe(
-      '3 × 5 · 75 s rest',
-    )
-  })
-})
+import { FitnessPlanScreen } from './fitness-plan.screen'
 
 const renderPlan = (start: 'sample' | 'empty' = 'sample') =>
   render(
@@ -51,8 +26,15 @@ describe('FitnessPlanScreen', () => {
     expect(await screen.findByText(/not medical advice/)).toBeInTheDocument()
   })
 
-  it('explains what happens with no routine', async () => {
+  it('explains what happens with no routine and offers the coach', async () => {
     renderPlan('empty')
     expect(await screen.findByText('No routine yet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Build with the coach' })).toBeInTheDocument()
+  })
+
+  it('opens the coach to rebuild the routine', async () => {
+    renderPlan()
+    fireEvent.click(await screen.findByRole('button', { name: 'Rebuild with the coach' }))
+    expect(await screen.findByRole('dialog', { name: 'Build with the coach' })).toBeInTheDocument()
   })
 })

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
@@ -55,4 +56,52 @@ it('reports an entry that is gone', async () => {
   renderProbe()
   fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
   await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('That entry is gone. Try again.'))
+})
+
+const TIPS = { cues: ['Tuck the elbows'], mistakes: [], injuryNotes: [] }
+
+const AskProbe = () => {
+  const { ask } = useFitnessStore()
+  const [answer, setAnswer] = useState('none yet')
+  return (
+    <>
+      <p>{answer}</p>
+      <button
+        onClick={async () => {
+          const tips = await ask((app) => app.getFormTips('ex-bench_press'))
+          setAnswer(tips ? (tips.cues[0] ?? '') : 'no answer')
+        }}
+      >
+        Ask
+      </button>
+    </>
+  )
+}
+
+it('hands back what the coach said', async () => {
+  const coach = {
+    draftRoutine: vi.fn(),
+    formTips: vi.fn(async () => ({ ok: true as const, value: TIPS })),
+    estimateCalories: vi.fn(),
+  }
+  render(
+    <FitnessStore start="sample" coach={coach}>
+      <AskProbe />
+    </FitnessStore>,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Ask' }))
+  expect(await screen.findByText('Tuck the elbows')).toBeInTheDocument()
+})
+
+it('says the coach is unavailable when there is none, and hands back nothing', async () => {
+  render(
+    <FitnessStore start="sample">
+      <AskProbe />
+    </FitnessStore>,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Ask' }))
+  expect(await screen.findByText('no answer')).toBeInTheDocument()
+  expect(toast.error).toHaveBeenCalledWith(
+    'The coach is not available here. It works in the live app once you are signed in.',
+  )
 })

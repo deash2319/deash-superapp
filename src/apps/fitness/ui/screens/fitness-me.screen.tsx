@@ -2,6 +2,8 @@
 
 import { PlusIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
+import type { FeedbackScreen } from '@/lib/feedback/feedback-screen'
 import { Button } from '@/lib/ui/button'
 import { ListRow } from '@/lib/ui/list-row'
 import { latestBodyWeight } from '../../domain/fitness-body-weight.entity'
@@ -20,6 +22,14 @@ import { NotMedicalAdvice } from '../components/fitness-not-medical.component'
 import { RepMaxSheet, type RepMaxTarget } from '../components/fitness-rep-max-sheet.component'
 import { useNow } from '../hooks/use-fitness-now.hook'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
+
+/** The four tabs a feedback note can be about. */
+const FEEDBACK_SCREENS: FeedbackScreen[] = [
+  { path: '/fitness', label: 'Today' },
+  { path: '/fitness/history', label: 'History' },
+  { path: '/fitness/plan', label: 'Plan' },
+  { path: '/fitness/me', label: 'Me' },
+]
 
 /** "Left shoulder", or "Lower back (both sides)". */
 export const injuryName = (injury: Pick<Injury, 'area' | 'side'>) => {
@@ -192,6 +202,8 @@ export const FitnessMeScreen = () => {
       </Section>
 
       <NotMedicalAdvice />
+
+      <FeedbackEntry appSlug="fitness" screens={FEEDBACK_SCREENS} />
 
       <Section title="Sample data" action={null}>
         <p className="type-caption">

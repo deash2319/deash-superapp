@@ -3,8 +3,17 @@
 ## 2026-12-13 — Docs caught up; deploys on Deon's green light
 - Repo made public by Deon, so GitHub checks run free again; recorded in the overview and standards §8.
 - ADR-0009 (accepted): Vercel's automatic builds are off; PRs merge when CI passes, and production deploys only when Deon says so, all merged work in one go. Recorded in CLAUDE.md, overview, architecture, standards and playbook.
-- Roadmap and app catalog now show the AI helper done, and Macros, Gym, Money, Aligner Tracker and the Hub assistant on sample data; Deon's TODO lists the schemas to expose and the deploy.
+- Roadmap and app catalog now show the AI helper done, and Macros, Gym (with its AI coach), Money, Aligner Tracker, Calendar (with smart add) and the Hub assistant on sample data; Deon's TODO lists the schemas to expose and the deploy.
 - Standards and playbook: every mini-app has a bottom tab bar and Feedback in Settings, and is built on browser-held sample data first.
+
+## 2026-12-13 — Calendar: smart add
+- Quick add asks Gemini when the rules can't read a line: moving or renaming an event, removing one day of a repeat, vague dates ("the day after tomorrow", "next weekend"), and questions ("what's on saturday?"). Every change shows a card first and has Undo.
+- Only titles, who and times for the next 60 days are sent; lines the rules can read stay in the browser. Short day names ("wed", "thurs") now work.
+
+## 2026-12-12 — Gym: AI coach and Feedback
+- Plan builds a routine with the coach from 3-rep maxes around injuries, as a preview to use or try again; exercise cards have form tips; workouts can get a calorie estimate from the coach.
+- Gemini is called only from server actions for signed-in members; only lift names, maxes, sets and injury area, side and level are sent, never notes.
+- Feedback on Me, about any of the four tabs. Tests for every new function, use case and component.
 
 ## 2026-12-13 — Cheaper CI
 - History scanned for secrets before going public: nothing found.
@@ -33,12 +42,3 @@
 ## 2026-12-13 — Feedback notes
 - Shared Feedback section for every app's Settings (`src/lib/feedback`), filed against the screen seen last; hub Feedback tab with open/done, kind and app filters.
 - Notes are kept in the browser for now; the `core.feedback` table and RLS tests are on main; wiring is #24.
-
-## 2026-12-12 — Money: screens on sample data
-- Mine, Us, Split and Settings screens with a bottom tab bar, running on sample data in the browser.
-- Sheets to add and fix charges, sort a charge into a category (and remember the merchant), shared bills with four ways to split, settle up, pots, and categories with budgets.
-- Tests for every component, hook, screen, use case, the container and the sample data.
-
-## 2026-12-12 — Money: schema and domain
-- New `money` app from Deon's design (Mine, Us, Split); money rules in `domain/` with tests: amounts, splits, balances, receipt split with service and GST, pots, CSV statements, tips.
-- Schema `money` with private Mine rows (`owner_id`, ADR-0008, accepted 2026-12-13) and pgTAP tests that the partner cannot see or change them. Applied to production when this merges.

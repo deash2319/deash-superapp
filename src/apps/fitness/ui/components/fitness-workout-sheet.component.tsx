@@ -15,6 +15,7 @@ import {
 import { CARDIO_ACTIVITIES } from '../../domain/fitness.constants'
 import { useNow } from '../hooks/use-fitness-now.hook'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
+import { CoachPrivacy } from './fitness-coach-privacy.component'
 import { FIELD, readNumber } from './fitness-form'
 
 const SOURCE_LABELS = {
@@ -27,13 +28,25 @@ type WorkoutSheetProps = { workout: Workout | null; onClose: () => void }
 
 /** Everything done in one workout, with its calories to correct and a way to delete it. */
 export const WorkoutSheet = ({ workout, onClose }: WorkoutSheetProps) => {
-  const { data, run } = useFitnessStore()
+  const { data, run, ask } = useFitnessStore()
   const now = useNow()
   const [error, setError] = useState('')
+  const [coachNote, setCoachNote] = useState('')
+  const [isEstimating, setIsEstimating] = useState(false)
 
   const close = () => {
     setError('')
+    setCoachNote('')
     onClose()
+  }
+
+  const estimate = async () => {
+    if (!workout) return
+    const id = workout.id
+    setIsEstimating(true)
+    const answer = await ask((app) => app.estimateCalories(id))
+    setIsEstimating(false)
+    setCoachNote(answer?.note ?? '')
   }
 
   const sets = workout ? data.liftSets.filter((set) => set.workoutId === workout.id) : []
@@ -138,6 +151,11 @@ export const WorkoutSheet = ({ workout, onClose }: WorkoutSheetProps) => {
               {error}
             </p>
           )}
+          <Button variant="secondary" size="block" onClick={estimate} disabled={isEstimating}>
+            {isEstimating ? 'Asking the coach…' : 'Estimate with the coach'}
+          </Button>
+          {coachNote && <p className="type-caption">Coach: {coachNote}</p>}
+          <CoachPrivacy />
           <Button variant="destructive" size="block" onClick={remove}>
             Delete workout
           </Button>

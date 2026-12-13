@@ -1,6 +1,6 @@
 'use client'
 
-import { Undo2Icon } from 'lucide-react'
+import { GraduationCapIcon, Undo2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import type { Exercise } from '../../domain/fitness-exercise.entity'
@@ -12,6 +12,7 @@ import {
 } from '../../domain/fitness-session.entity'
 import type { WeightSuggestion } from '../../domain/fitness-progression.entity'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
+import { FormTipsSheet, type TipsState } from './fitness-form-tips-sheet.component'
 import { InjuryChip } from './fitness-injury-chip.component'
 import { SetChips } from './fitness-set-chips.component'
 import { Stepper } from './fitness-stepper.component'
@@ -48,7 +49,8 @@ export const ExerciseCard = ({
   injuries,
   onLogged,
 }: ExerciseCardProps) => {
-  const { run } = useFitnessStore()
+  const { run, ask } = useFitnessStore()
+  const [tips, setTips] = useState<TipsState>(null)
   const suggestion = suggestionFor(entry, exercise.stepKg)
   const lastDone = entry.done.at(-1)
   const [weightKg, setWeightKg] = useState(
@@ -69,6 +71,12 @@ export const ExerciseCard = ({
       `${exercise.name}: ${weightKg} kg × ${reps}`,
     )
     if (isLogged) onLogged(rest)
+  }
+
+  const showTips = async () => {
+    setTips('loading')
+    const answer = await ask((app) => app.getFormTips(exercise.id))
+    setTips((current) => (current === null ? null : (answer ?? 'failed')))
   }
 
   const undo = () => {
@@ -92,6 +100,10 @@ export const ExerciseCard = ({
         </div>
         <InjuryChip exercise={exercise} injuries={injuries} />
         {guide && <p className="type-caption">{guide}</p>}
+        <Button variant="ghost" className="self-start" onClick={showTips}>
+          <GraduationCapIcon aria-hidden />
+          Form tips
+        </Button>
       </header>
       <SetChips done={entry.done} planned={plan?.sets ?? 0} />
       <div className="flex gap-3">
@@ -115,6 +127,7 @@ export const ExerciseCard = ({
           </Button>
         )}
       </div>
+      <FormTipsSheet exerciseName={exercise.name} tips={tips} onClose={() => setTips(null)} />
     </section>
   )
 }

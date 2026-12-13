@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { FitnessNav, FitnessShell } from './fitness-shell.component'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/fitness/plan' }))
+vi.mock('../../server/fitness-coach.client', () => ({
+  actionsCoach: { draftRoutine: vi.fn(), formTips: vi.fn(), estimateCalories: vi.fn() },
+}))
 
 describe('FitnessNav', () => {
   it('lists the four tabs and marks the one on screen', () => {
@@ -24,5 +27,16 @@ describe('FitnessShell', () => {
     expect(await screen.findByText('Screen')).toBeInTheDocument()
     expect(screen.getByRole('main')).toHaveTextContent('Screen')
     expect(screen.getByRole('navigation', { name: 'Gym' })).toBeInTheDocument()
+  })
+
+  it('remembers the screen on show, so a feedback note can be about it', async () => {
+    sessionStorage.clear()
+    render(
+      <FitnessShell>
+        <p>Screen</p>
+      </FitnessShell>,
+    )
+    await screen.findByText('Screen')
+    expect(sessionStorage.getItem('feedback-last-screen:fitness')).toBe('/fitness/plan')
   })
 })

@@ -4,7 +4,6 @@
 - [ ] Our Hub assistant: add Calendar, Money, Macros and Gym as sources once their screens merge
 - [ ] Aligner Tracker: feed the screens from Supabase once they are approved (#13)
 - [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
-- [ ] Gym AI coach on the shared Gemini helper (#20)
 - [ ] Gym: read and write Supabase once the screens are approved
 - [ ] Settings and Integrations screens (after wireframe approval)
 - [ ] Feedback: keep notes in `core.feedback` instead of the browser (#24)
@@ -13,7 +12,7 @@
 ## Deon (in this order)
 - [ ] Give the green light to deploy production when you want the merged apps live; everything merged ships in one deploy (ADR-0009)
 - [ ] Add `aligner`, `calendar`, `fitness`, `macros` and `money` to the exposed schemas in Supabase Data API settings
-- [ ] After that deploy, try Aligner Tracker, Calendar, Gym, Macros and Money on both phones
+- [ ] After that deploy, try Aligner Tracker, Calendar (with smart add), Gym (with the AI coach), Macros and Money on both phones
 - [ ] Accept or reject ADR-0005 (Gym data model)
 - [ ] Install two apps on both phones and sign in on each (remove and re-add any older icons)
 - [ ] Delete the Supabase secret key that was pasted into chat, if still active

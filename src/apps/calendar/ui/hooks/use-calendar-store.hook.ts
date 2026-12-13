@@ -1,5 +1,6 @@
 import { createContext, useContext, type Dispatch } from 'react'
 import type { Badge, BadgeChange } from '../../domain/calendar-badge.entity'
+import { dateKey } from '../../domain/calendar-day.entity'
 import {
   skipOccurrence,
   type CalendarEvent,
@@ -23,6 +24,7 @@ export type CalendarAction =
   | { type: 'deleteEvents'; ids: readonly string[] }
   | { type: 'restoreEvents'; events: readonly CalendarEvent[] }
   | { type: 'skipDay'; id: string; day: Date }
+  | { type: 'unskipDay'; id: string; day: Date }
   | { type: 'saveBadge'; id: string; change: BadgeChange }
   | { type: 'markSeen'; ids: readonly string[] }
 
@@ -66,6 +68,18 @@ export const calendarReducer = (data: CalendarData, action: CalendarAction): Cal
         events: data.events.map((item) =>
           item.id === action.id
             ? { ...item, skippedDates: skipOccurrence(item, action.day) }
+            : item,
+        ),
+      }
+    case 'unskipDay':
+      return {
+        ...data,
+        events: data.events.map((item) =>
+          item.id === action.id
+            ? {
+                ...item,
+                skippedDates: item.skippedDates.filter((key) => key !== dateKey(action.day)),
+              }
             : item,
         ),
       }

@@ -4,6 +4,7 @@ import { CameraIcon, ChartColumnIcon, SunIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSyncExternalStore, type ReactNode } from 'react'
+import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { LoadingState } from '@/lib/ui/states'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
@@ -54,6 +55,7 @@ const AlignerFrame = ({ children }: { children: ReactNode }) => {
         <AllAppsLink />
       </div>
       {data.treatment && <AlignerNav />}
+      <FeedbackScreenTracker appSlug="aligner" />
     </>
   )
 }

@@ -3,6 +3,10 @@
 ## 2026-12-12 — Gym: screens on sample data
 - Today, History, Plan and Me behind a bottom tab bar, with set logging, a rest timer, weight suggestions, injury warnings, cardio, maxes, injuries and body weight; all on browser-held sample data. Lime dumbbell install icon. Not yet viewed on a phone.
 
+## 2026-12-12 — Aligner Tracker: unit tests
+- Every Aligner function, hook, component and screen now has a colocated test: memory repositories, sample data, container, both hooks, all 12 components and all 6 screens.
+- Standards §8 and CLAUDE.md now say every function and component gets a test next to it in `src/apps/<slug>/`.
+
 ## 2026-12-12 — Our Hub assistant
 - Ask screen (`/ask`, in the hub bar and a home card): a chat that answers from the apps' data through Gemini, on the shared AI helper (#20). Two calls per question: pick the reads, then answer from only those.
 - Aligner Tracker is the first source (today, last 7 days) on sample data; other apps join with one source file and one line in `src/apps/assistant-sources.ts`.
@@ -18,6 +22,10 @@
 ## 2026-12-13 — Feedback notes
 - Shared Feedback section for every app's Settings (`src/lib/feedback`), filed against the screen seen last; hub Feedback tab with open/done, kind and app filters.
 - Notes are kept in the browser for now; the `core.feedback` table and RLS tests are on main; wiring is #24.
+
+## 2026-12-12 — Money: schema and domain
+- New `money` app from Deon's design (Mine, Us, Split); money rules in `domain/` with tests: amounts, splits, balances, receipt split with service and GST, pots, CSV statements, tips.
+- Schema `money` with private Mine rows (`owner_id`, ADR-0008, accepted 2026-12-13) and pgTAP tests that the partner cannot see or change them. Applied to production when this merges.
 
 ## 2026-12-12 — Macros: screens and AI estimate
 - Today, Week and Settings screens on sample data, with a bottom tab bar and install icons.
@@ -37,7 +45,3 @@
 ## 2026-12-12 — Calendar: screens on sample data
 - Agenda, week and month views, quick add with preview and am/pm check, event sheet, badges, new-since-last-visit sheet; all on browser-held sample data.
 - Quick add moved to the bottom bar; deletes are soft with Undo. Not yet viewed on a phone.
-
-## 2026-12-12 — Calendar: schema and domain
-- Date rules, repeats and the quick-add parser ported from the old deashcal app to typed domain code with 43 tests.
-- Schema `calendar` for badges, events and seen marks, with pgTAP tests. People become household badges plus one shared badge. Not applied to production.

@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-12 — Gym: schema and domain
+- `fitness` app (Gym) scaffolded from Deon's design; domain rules for sets, weight suggestions, calories, 3-rep maxes, injuries and AI routine checks, with tests.
+- Schema `fitness` for exercises, routines, workouts, lift sets, cardio, maxes, injuries and body weight, with pgTAP tests (ADR-0005 proposed). Not applied to production.
+
 ## 2026-12-13 — Calendar: tests for every file
 - Unit tests for the sample data, hooks, every component and the week screen, next to each file; a Playwright smoke test that signs in, adds an event and finds it on the agenda and the week.
 - Found while testing: quick add only understands full day names ("wednesday", not "wed"), as in the old app.

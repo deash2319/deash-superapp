@@ -6,7 +6,7 @@ Everything belongs to the household. Each app installs as its own home-screen ic
 ## Index
 | Slug | Name | Status | Usage | Old home | Notes |
 |---|---|---|---|---|---|
-| fitness | LOCKD Fitness (workouts: lift + cardio) | to port | at the gym / on a run | LOCKD (Next.js + Supabase) | Strong-style lifting plus cardio as a second workout kind: routines, sets/reps/weight, duration/distance, history, PRs, body weight. |
+| fitness | Gym (workouts: lift + cardio) | building | at the gym / on a run | LOCKD (Next.js + Supabase) | Strong-style lifting plus cardio as a second workout kind: routines, sets/reps/weight, duration/distance, history, PRs, body weight. AI coach: calories burnt, form tips, routines from 3-rep maxes around injuries (ADR-0005). |
 | macros | Macros (calories) | building | every meal | LOCKD (Next.js + Supabase); first version built new from Deon's design | Log food + calories/macros, daily target. **First AI consumer:** a photo or a few words → calorie and macro estimate (ADR-0002). |
 | calendar | Shared calendar (deashcal) | building | daily | Next.js + Supabase | Agenda, week and month; quick add in plain words; who it is for shown by colour badges. |
 | crochet | sleepyloops (yarn/crochet stash) | to port | rare | Next.js + Supabase | photos; has its own brand/logo |
@@ -26,7 +26,7 @@ Workouts and calories are logged at different moments (mid-set at the gym vs at 
 ## Fitness: lift and cardio as workout kinds
 Cardio is not its own app: it is a second **kind** of workout inside `fitness`, so history and the "today" view stay in one place. The two kinds log different things, so they get separate tables rather than one table of nullable columns.
 
-Data sketch (to be settled in ADR-0005 at the port's model step): `fitness.workouts` (kind `lift` | `cardio`, started_at, ended_at, note) → `fitness.lift_sets` (workout_id, exercise_id, set_no, reps, weight) and `fitness.cardio_entries` (workout_id, activity, duration_s, distance_m, avg_hr?); `fitness.exercises` (catalogue with kind + category); `fitness.body_measurements`. Kinds live in `WORKOUT_KINDS` in the domain constants, so a new kind (mobility, sport) is one constant, one table and one lookup-map entry.
+Settled in ADR-0005 (`src/apps/fitness/README.md` has the tables). Original sketch: `fitness.workouts` (kind `lift` | `cardio`, started_at, ended_at, note) → `fitness.lift_sets` (workout_id, exercise_id, set_no, reps, weight) and `fitness.cardio_entries` (workout_id, activity, duration_s, distance_m, avg_hr?); `fitness.exercises` (catalogue with kind + category); `fitness.body_measurements`. Kinds live in `WORKOUT_KINDS` in the domain constants, so a new kind (mobility, sport) is one constant, one table and one lookup-map entry.
 
 ## Macros: AI from day one
 The Macros port is designed around the `EstimateMealPort` (application layer) so the food-photo estimate is first-class from the start: `estimate_source` (`manual` | `ai`), optional `ai_confidence`, and every AI-filled value stays editable. Tests use a fake port; the Gemini adapter lives in `src/integrations/ai`.

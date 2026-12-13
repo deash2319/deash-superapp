@@ -2,6 +2,9 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-12 — Aligner Tracker: install icon
+- Apps can ship their own install icons (`installIcons: 'files'`); Aligner Tracker uses the old app's lilac smile. Phone install untested.
+
 ## 2026-12-12 — Aligner Tracker: screens
 - Today, Photos, Compare, Progress, Settings and first-time Setup, in the old app's lilac and peach, running on sample data in the browser. Supabase wiring is #13.
 - Screens call use cases (one per file, tested with memory repositories) through `aligner.container.ts`; deletes mark rows deleted. Sample data in `aligner.mocks.ts` (ADR-0007 proposed).

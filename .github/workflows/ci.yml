@@ -5,7 +5,33 @@ on:
   push:
     branches: [main]
 
+# A newer push to the same pull request cancels its older run. Runs on main are never
+# cancelled, so every merge keeps a result (migrations run separately in migrate.yml).
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Decides whether the two slow checks below are needed. A skipped job still reports as passed.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      scaffold: ${{ steps.pick.outputs.scaffold }}
+      restore: ${{ steps.pick.outputs.restore }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: pick
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          ON_MAIN: ${{ github.event_name == 'push' && '--main' || '' }}
+        run: node --experimental-strip-types scripts/ci-changes.ts "$BASE" "$HEAD" $ON_MAIN >> "$GITHUB_OUTPUT"
+
   check:
     runs-on: ubuntu-latest
     steps:
@@ -60,6 +86,8 @@ jobs:
 
   # The Phase 0 exit test: a freshly generated app passes every check.
   scaffold:
+    needs: changes
+    if: needs.changes.outputs.scaffold == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -80,6 +108,8 @@ jobs:
 
   # Proves that a dump made by the backup script can be loaded into an empty database.
   restore:
+    needs: changes
+    if: needs.changes.outputs.restore == 'true'
     runs-on: ubuntu-latest
     env:
       DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres

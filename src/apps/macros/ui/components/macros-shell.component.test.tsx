@@ -7,6 +7,7 @@ vi.mock('next/navigation', () => ({ usePathname: () => navigation.pathname }))
 
 beforeEach(() => {
   navigation.pathname = '/macros'
+  sessionStorage.clear()
 })
 
 it('shows the screen with a tab bar at the bottom', async () => {
@@ -37,4 +38,15 @@ it.each([
     .getAllByRole('link')
     .filter((link) => link.getAttribute('aria-current') === 'page')
   expect(current.map((link) => link.textContent)).toEqual([tab])
+})
+
+it('remembers the last screen, so feedback from Settings knows what it is about', async () => {
+  navigation.pathname = '/macros/week'
+  render(
+    <MacrosShell>
+      <p>Screen</p>
+    </MacrosShell>,
+  )
+  await screen.findByText('Screen')
+  expect(sessionStorage.getItem('feedback-last-screen:macros')).toBe('/macros/week')
 })

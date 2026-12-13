@@ -36,7 +36,7 @@ Photos are sent to the AI for the estimate and not kept, so there is no bucket y
 
 ## Screens (step 4)
 
-Three tabs in a bottom bar, like Aligner Tracker: Today (day by day, with "Snap a meal"), Week (calories against the target, averages over the days logged) and Settings (daily targets, sample data, and Feedback once the shell's feedback piece lands).
+Three tabs in a bottom bar, like Aligner Tracker: Today (day by day, with "Snap a meal"), Week (calories against the target, averages over the days logged) and Settings (daily targets, sample data, and Feedback, which files notes on Our Hub against the screen you came from).
 
 The screens run on sample data in the browser (`infrastructure/macros.mocks.ts`): two weeks of Singapore meals, with today matching the design. Nothing reaches the database yet; Supabase repositories replace the memory ones next. Every screen, component and hook has a test beside it.
 

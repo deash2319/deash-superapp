@@ -36,7 +36,6 @@ src/apps/<slug>/
     components/              #   presentational, small, one job each (macros-meal-row.component.tsx)
     hooks/                   #   client-side state/interaction only; use-fitness-rest-timer.hook.ts
   <slug>.theme.css           # [data-app="<slug>"] tokens
-  tests/                     # or colocated *.test.ts — pick colocated (see §8)
 
 src/app/(apps)/<slug>/       # Next routes: layout.tsx, page.tsx, [id]/page.tsx — thin, import from '@/apps/<slug>'
 supabase/migrations/         # <timestamp>_<slug>_<change>.sql
@@ -136,15 +135,18 @@ Flow: Claude (or Deon) drafts as `proposed` in the PR → Deon accepts or edits 
 
 ## 8. Testing
 
-Tests colocated as `<file>.test.ts(x)`. Tooling: **Vitest** (unit/integration), **Testing Library** (components), **pgTAP via `supabase test db`** (RLS and constraints), **Playwright** (smoke).
+Tests colocated as `<file>.test.ts(x)`, next to the file they test inside `src/apps/<slug>/` (not `src/app/`, which only holds routes). Every function, hook and component an app exports gets a test, so a change that breaks one fails CI instead of needing a manual check. Files that only declare types (ports, repository types), `index.ts` and the theme are the exceptions. Tooling: **Vitest** (unit/integration), **Testing Library** (components), **pgTAP via `supabase test db`** (RLS and constraints), **Playwright** (smoke).
 
 | Layer | What to test | Required? |
 |---|---|---|
 | Domain | every rule and zod schema, edge cases | **Yes** — aim ≥ 90% |
 | Application | each use case with in-memory fake repositories: happy path + each expected error | **Yes** |
 | Database | RLS: a member can CRUD their household's rows; a non-member sees nothing; unique `(household_id, source, source_ref)` holds; authenticated `DELETE` is denied; a soft-deleted row is hidden from the default read; the partial unique index allows re-creating after a soft delete | **Yes**, per table |
-| Infrastructure | mappers round-trip; repository against local Supabase for tricky queries | When non-trivial |
-| UI components | interactive components (forms, timers, pickers): behaviour, not markup | When interactive |
+| Memory repositories | reads skip soft-deleted rows; save adds or replaces; delete only sets the flag | **Yes** |
+| Infrastructure | mock data holds the shape the screens rely on; mappers round-trip; repository against local Supabase for tricky queries | **Yes** for mocks and mappers |
+| Server | the container wires every use case to the same repositories | **Yes** |
+| UI hooks | what the hook returns and when it changes | **Yes** |
+| UI components and screens | what the wearer sees and what each control does: behaviour, not markup | **Yes**, every component and screen |
 | E2E smoke | one Playwright flow per app: sign in → open app → do the top task → see result | **Yes**, one per app |
 | Import scripts | dry-run on a fixture file produces expected counts; re-run creates zero new rows (and does not resurrect soft-deleted rows) | **Yes** |
 

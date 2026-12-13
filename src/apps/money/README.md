@@ -1,0 +1,85 @@
+# Money (`money`)
+
+Purpose: see where your own money goes, keep track of what the two of you share, and split bills fairly.
+Status: building
+
+Money is a new app, not a port: it is built from Deon's design (Mine, Us and Split screens). Split lives inside Money rather than as its own app.
+
+## Top tasks
+
+1. Add a charge, or upload a statement, and see this month's spending by category (Mine).
+2. Add a shared expense and see who owes whom (Us).
+3. Split a restaurant bill item by item, with service charge and GST shared in proportion (Split).
+
+## What it does beyond the design
+
+- Monthly budgets per category, with a bar that turns warm when you go over.
+- Merchant rules: pick a category once and tick "always", and later charges from that merchant sort themselves.
+- Statement import from CSV in the browser. Rows are matched on date, amount and description, so importing the same statement twice adds nothing. Card bill payments are left out.
+- "Worth a look": up to three tips, such as over budget, the biggest rise on last month, charges with no category, and charges that repeat every month.
+- Pots: shared savings goals (the wedding) with progress and how much a month gets you there on time.
+- Settle up records that money was paid back. The app never moves money; you pay in your bank app (PayNow) and tap Settle up.
+
+## Privacy
+
+Mine is private to one person even inside the household (ADR-0008). `transactions` and `merchant_rules` carry `owner_id`, and RLS lets only the owner read or write them. Categories can be private (owner set) or shared (no owner). Us, pots and settlements are household-owned like every other app.
+
+Any server code that reads Mine (the Hub assistant, an export) uses the signed-in person's session, never the service role, so it only ever sees that person's Mine.
+
+## Domain and data
+
+Rules live in `domain/`, all with tests next to them:
+
+| File | Holds |
+|---|---|
+| `money-amount.entity.ts` | reading typed amounts into cents, formatting `$2,318` and `$14.20` |
+| `money-month.entity.ts` | `YYYY-MM` and `YYYY-MM-DD` keys, month labels |
+| `money-transaction.entity.ts` | a Mine charge, refund or income; what it adds to spending |
+| `money-category.entity.ts` | Mine and Us categories, name clashes |
+| `money-merchant-rule.entity.ts` | merchant keys from statement text, rule matching |
+| `money-shared-expense.entity.ts` | Us expenses, split modes, each person's share, the running balance |
+| `money-receipt.entity.ts` | item-by-item bill split with service and GST |
+| `money-pot.entity.ts` | pot progress and what is needed each month |
+| `money-statement.entity.ts` | reading bank and card CSV statements |
+| `money-summary.entity.ts` | a month in Mine and in Us |
+| `money-insight.entity.ts` | the "Worth a look" tips |
+
+Amounts are whole cents in SGD. Tables in schema `money` (all with soft delete, `source` and `source_ref` for imports):
+
+| Table | Holds | Who sees it |
+|---|---|---|
+| `categories` | name, monthly budget, order | owner only when `owner_id` is set, both when null |
+| `transactions` | your charges, refunds and income; `source = 'statement'` rows carry the statement line | owner only |
+| `merchant_rules` | lower-case words → category | owner only |
+| `shared_expenses` | an Us bill: who paid, what the other owes, service and GST when itemised | both |
+| `split_items` | a bill's items and who each is for | both |
+| `settlements` | money paid back from one of you to the other | both |
+| `pots` | a savings goal and its date | both |
+| `pot_contributions` | money put in or taken out of a pot | both |
+
+The database also stops a shared row pointing at a private category and the other way round, a private category turning shared, and payers or settlements naming someone outside the household.
+
+The app assumes two people in the household: "the other person" on a bill is the member who did not pay.
+
+## Screens
+
+A bottom tab bar like Aligner's: Mine, Us, Split, Settings. For now every screen runs on sample data held in the browser (ADR-0007); nothing is saved to the database yet, and a reload starts the sample again.
+
+| Route | Screen | Holds |
+|---|---|---|
+| `/money` | Mine | the month's total with your share of Us, spending by category against budgets, "Worth a look" tips, your charges (tap one with no category to sort it), add a charge, upload a CSV statement |
+| `/money/us` | Us | who owes whom across all months, who paid what this month, shared spending by category, pots, shared bills, settle up, what was paid back |
+| `/money/split` | Split | who paid, scan a receipt (sample reader for now), items tagged Both or for one of you, service and GST, what the other person owes, add to Us |
+| `/money/settings` | Settings | categories and budgets for Mine and Us, merchants you sorted, feedback notes for Our Hub, reload or clear the sample data |
+
+`ui/components/money-store.component.tsx` holds the data and runs the use cases through `server/money.container.ts`; screens read it with `useMoneyStore`. Every component, hook and screen has a test beside it.
+
+## AI
+
+Planned through a port in `application/`, using the shared helper in `src/integrations/ai`: reading a receipt photo into items for Split, and reading PDF statements. AI-filled values stay editable and are marked. Until then, Split items are typed and statements are CSV.
+
+## Decisions
+
+- ADR-0008 (accepted): private rows with `owner_id`, for Mine.
+- Service charge is added before GST, and both are shared in proportion to what each person had. Rounding happens once, at the end.
+- A half split gives the odd cent to the payer.

@@ -87,7 +87,8 @@ jobs:
   # The Phase 0 exit test: a freshly generated app passes every check.
   scaffold:
     needs: changes
-    if: needs.changes.outputs.scaffold == 'true'
+    # Runs unless the change is known not to need it, so a failed `changes` job can't skip it.
+    if: ${{ !cancelled() && needs.changes.outputs.scaffold != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -109,7 +110,7 @@ jobs:
   # Proves that a dump made by the backup script can be loaded into an empty database.
   restore:
     needs: changes
-    if: needs.changes.outputs.restore == 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.restore != 'false' }}
     runs-on: ubuntu-latest
     env:
       DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres

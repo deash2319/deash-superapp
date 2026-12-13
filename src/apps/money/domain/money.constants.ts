@@ -59,6 +59,7 @@ export const MONEY_ERRORS = [
   'empty-statement',
   'unreadable-statement',
   'nothing-to-settle',
+  'unreadable-receipt',
   'ai-unavailable',
 ] as const
 

@@ -1,15 +1,14 @@
 import '@/apps/money/money.theme.css'
-import { moneyManifest } from '@/apps/money'
+import { moneyManifest, MoneyShell } from '@/apps/money'
 import { appMetadata } from '@/lib/app-metadata'
-import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { AppTheme } from '@/lib/ui/app-theme'
 
 export const metadata = appMetadata(moneyManifest)
 
+/** The shell holds the app's data, so it lives here and stays put between screens. */
 const MoneyLayout = ({ children }: LayoutProps<'/money'>) => (
   <AppTheme slug="money">
-    {children}
-    <AllAppsLink />
+    <MoneyShell>{children}</MoneyShell>
   </AppTheme>
 )
 

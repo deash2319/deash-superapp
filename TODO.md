@@ -9,7 +9,7 @@
 - [ ] Settings and Integrations screens (after wireframe approval)
 - [ ] Feedback: keep notes in `core.feedback` instead of the browser (#24)
 - [ ] Macros: screens on sample data and the AI estimate (after the schema PR)
-- [ ] Money: screens on sample data, then Supabase wiring; receipt photo and PDF statement reading once the AI helper lands
+- [ ] Money: Supabase wiring once the screens are approved; read receipt photos and PDF statements with the AI helper
 
 ## Deon (in this order)
 - [ ] Add `aligner` to the exposed schemas in Supabase Data API settings

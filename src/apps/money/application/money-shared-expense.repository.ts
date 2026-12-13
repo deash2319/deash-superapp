@@ -1,0 +1,10 @@
+import type { SharedExpense } from '../domain/money-shared-expense.entity'
+
+/** Where Us expenses and their items are kept. Both of you see them. */
+export type SharedExpenseRepository = {
+  list: () => Promise<SharedExpense[]>
+  findById: (id: string) => Promise<SharedExpense | null>
+  /** Adds the expense with its items, or replaces the one with the same id. */
+  save: (expense: SharedExpense) => Promise<void>
+  softDelete: (id: string) => Promise<void>
+}

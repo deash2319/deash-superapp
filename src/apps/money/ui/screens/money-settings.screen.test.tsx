@@ -1,0 +1,92 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { rememberScreen } from '@/lib/feedback/feedback-screen'
+import { getFeedbackStore } from '@/lib/feedback/use-feedback.hook'
+import { toast } from '@/lib/ui/toast'
+import { MoneyStore } from '../components/money-store.component'
+import { MoneySettingsScreen } from './money-settings.screen'
+
+vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
+
+const today = new Date(2026, 11, 20, 12)
+
+const renderSettings = async () => {
+  render(
+    <MoneyStore start="sample" today={today}>
+      <MoneySettingsScreen />
+    </MoneyStore>,
+  )
+  await screen.findByRole('heading', { level: 1, name: 'Settings' })
+}
+
+beforeEach(async () => {
+  sessionStorage.clear()
+  await getFeedbackStore().restart('empty')
+})
+
+describe('MoneySettingsScreen', () => {
+  it('lists the categories of Mine and Us, with budgets, and the merchants sorted', async () => {
+    await renderSettings()
+    const mine = screen.getByRole('region', { name: 'Mine' })
+    expect(within(mine).getByRole('button', { name: /^Food/ })).toHaveTextContent('$400 a month')
+    expect(within(mine).getByRole('button', { name: /^Fun/ })).toHaveTextContent('No budget')
+    expect(within(mine).queryByRole('button', { name: /^Gifts/ })).not.toBeInTheDocument()
+    const us = screen.getByRole('region', { name: 'Us' })
+    expect(within(us).getByRole('button', { name: /^Dining/ })).toBeInTheDocument()
+    const merchants = screen.getByRole('region', { name: 'Merchants you sorted' })
+    expect(merchants).toHaveTextContent('grab trip → Transport')
+  })
+
+  it('adds a category to Us', async () => {
+    const user = userEvent.setup()
+    await renderSettings()
+    const us = screen.getByRole('region', { name: 'Us' })
+    await user.click(within(us).getByRole('button', { name: 'Add' }))
+    const sheet = await screen.findByRole('dialog', { name: 'New category' })
+    expect(within(sheet).getByText('Shared: you both see it in Us.')).toBeInTheDocument()
+    await user.type(within(sheet).getByLabelText('Name'), 'Pets')
+    await user.click(within(sheet).getByRole('button', { name: 'Save category' }))
+    expect(await within(us).findByRole('button', { name: /^Pets/ })).toBeInTheDocument()
+  })
+
+  it('opens a category to edit it', async () => {
+    const user = userEvent.setup()
+    await renderSettings()
+    const mine = screen.getByRole('region', { name: 'Mine' })
+    await user.click(within(mine).getByRole('button', { name: /^Food/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Edit category' })
+    expect(within(sheet).getByLabelText('Name')).toHaveValue('Food')
+  })
+
+  it('starts empty once confirmed, and reloads the sample', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await renderSettings()
+    await user.click(screen.getByRole('button', { name: 'Start empty' }))
+    expect(await screen.findByText(/^None yet/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reload sample data' }))
+    expect(toast).toHaveBeenCalledWith('Sample data loaded')
+    expect(await screen.findByText('grab trip → Transport')).toBeInTheDocument()
+  })
+
+  it('files a feedback note against the Money screen seen last', async () => {
+    const user = userEvent.setup()
+    rememberScreen('money', '/money/split')
+    await renderSettings()
+    const feedback = screen.getByRole('region', { name: 'Feedback' })
+    expect(within(feedback).getByRole('link', { name: 'See all feedback' })).toHaveAttribute(
+      'href',
+      '/feedback',
+    )
+    await user.click(within(feedback).getByRole('button', { name: 'Write a note' }))
+    expect(screen.getByRole('combobox', { name: 'About' })).toHaveValue('/money/split')
+    await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Let me split by percent')
+    await user.click(screen.getByRole('button', { name: 'Save note' }))
+    await waitFor(() =>
+      expect(getFeedbackStore().getSnapshot()).toMatchObject([
+        { appSlug: 'money', screen: '/money/split', body: 'Let me split by percent' },
+      ]),
+    )
+  })
+})

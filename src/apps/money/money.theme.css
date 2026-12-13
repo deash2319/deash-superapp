@@ -1,6 +1,7 @@
 /*
  * Money from Deon's design: teal for Mine, plum for Us, blue for Split.
- * Each view's root sets `data-money-view`; Mine's colours are the default.
+ * The shell sets `data-money-view`; `:has()` lets the whole app, sheets included, take that
+ * view's colours. Mine's colours are the default.
  * `--money-*` tokens are this app's own.
  */
 [data-app='money'] {
@@ -39,7 +40,7 @@
   --money-feature-track: #2b4448;
 }
 
-[data-app='money'] [data-money-view='us'] {
+[data-app='money']:has([data-money-view='us']) {
   --overlay: rgb(43 24 48 / 45%);
   --background: #f6f0f5;
   --foreground: #2b1830;
@@ -63,7 +64,7 @@
   --money-feature-track: #5a3c60;
 }
 
-[data-app='money'] [data-money-view='split'] {
+[data-app='money']:has([data-money-view='split']) {
   --overlay: rgb(21 33 82 / 45%);
   --background: #e9edfb;
   --foreground: #152152;
@@ -119,7 +120,7 @@
     --money-feature-track: #2b4448;
   }
 
-  [data-app='money'] [data-money-view='us'] {
+  [data-app='money']:has([data-money-view='us']) {
     --background: #1d1320;
     --foreground: #f5e9f3;
     --card: #2a1c2e;
@@ -146,7 +147,7 @@
     --money-feature-track: #5a3c60;
   }
 
-  [data-app='money'] [data-money-view='split'] {
+  [data-app='money']:has([data-money-view='split']) {
     --background: #11162b;
     --foreground: #e6eafc;
     --card: #1b2240;

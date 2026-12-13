@@ -25,13 +25,13 @@ Every existing app is **rebuilt, not copied**: we reuse its data and lessons, th
 - Migration(s) for the schema, RLS policies, indexes. pgTAP tests for RLS and the source key.
 - Regenerate types.
 
-## Step 5 — Build inside-out (output: working app on a preview)
+## Step 5 — Build inside-out (output: working app on sample data, CI green)
 1. Domain + tests.
 2. Use cases + ports + tests with fakes.
-3. Supabase repositories + mappers; `<slug>.container.ts`; server actions/queries.
-4. UI: shared primitives first, app components, screens; all states.
-5. Manifest + icons; install on both phones.
-6. Playwright smoke for task #1.
+3. Memory repositories and sample data held in the browser (`<slug>.mocks.ts`, ADR-0007), so the screens run before any real data; later, Supabase repositories + mappers; `<slug>.container.ts`; server actions/queries.
+4. UI: shared primitives first, app components, screens; all states. A bottom tab bar for the main screens, shaped like Aligner Tracker's; Settings carries the shared Feedback section.
+5. Manifest + icons; install on both phones once Deon has green-lit a deploy (ADR-0009).
+6. A colocated test for every function, hook, component and screen (standards §8); Playwright smoke for task #1.
 
 ## Step 6 — Import (output: data in the new app)
 - `scripts/import/<slug>.ts` from the old project (and Telegram, when backfilling).

@@ -7,24 +7,17 @@
 - [ ] Gym: read and write Supabase once the screens are approved
 - [ ] Settings and Integrations screens (after wireframe approval)
 - [ ] Feedback: keep notes in `core.feedback` instead of the browser (#24)
-- [ ] Macros: screens on sample data and the AI estimate (after the schema PR)
 - [ ] Money: Supabase wiring once the screens are approved; read PDF statements with the AI helper
 
 ## Deon (in this order)
-- [ ] Add `aligner` to the exposed schemas in Supabase Data API settings
-- [ ] Try the Aligner Tracker screens on the Vercel production site, on both phones
-- [ ] Review the calendar schema PR; after merging, add `calendar` to the exposed schemas in Supabase Data API settings
-- [ ] Try the calendar screens on the Vercel preview, on both phones
-- [ ] Add `fitness` to the exposed schemas in Supabase Data API settings (Gym schema merged in #23 and migrated)
+- [ ] Give the green light to deploy production when you want the merged apps live; everything merged ships in one deploy (ADR-0009)
+- [ ] Add `aligner`, `calendar`, `fitness`, `macros` and `money` to the exposed schemas in Supabase Data API settings
+- [ ] After that deploy, try Aligner Tracker, Calendar (with smart add), Gym (with the AI coach), Macros and Money on both phones
 - [ ] Accept or reject ADR-0005 (Gym data model)
-- [ ] Try the Gym screens and the AI coach (Plan, Form tips, Estimate with the coach) on your phone after the next deploy
-- [ ] Review the Macros schema PR; after merging, add `macros` to the exposed schemas in Supabase Data API settings
-- [ ] Review and merge the Our Hub home screen PR
 - [ ] Install two apps on both phones and sign in on each (remove and re-add any older icons)
 - [ ] Delete the Supabase secret key that was pasted into chat, if still active
 - [ ] Accept or reject ADR-0006
 - [ ] Accept or reject ADR-0007 (memory repositories for tests and mock data)
-- [ ] Add `money` to the exposed schemas in Supabase Data API settings (the schema is in the database)
 - [ ] Approve the Settings and Integrations wireframes (then Claude builds them)
 - [ ] Restore one real backup into an empty database
 - [ ] Export the Telegram group (JSON + photos) and store the zip

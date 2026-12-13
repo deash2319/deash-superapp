@@ -15,20 +15,23 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - 🟨 Heartbeat cron + `CRON_SECRET`
 - 🟨 Weekly backup GitHub Action + one test restore (restore proven in CI; not yet on real data)
 - 🟨 GitHub Action applies migrations to the Supabase project after merge
-- 🟨 Vercel preview deploys on PRs; Playwright smoke against previews
+- ✅ Deploys: Vercel's automatic builds are off; production deploys on Deon's green light, all merged work in one go (ADR-0009). Previews and the preview smoke are off with them
 - ⬜ Export the Telegram group (JSON + photos) and store the zip safely
 
 **Exit test:** `pnpm new-app demo` produces an app that passes CI, installs as its own icon on both phones, and opens straight into it after sign-in.
 
 ## Phase 1 — AI helper + pilots (each app via `05-porting-playbook.md`)
-- ⬜ **`ai` helper + Gemini key** (`src/integrations/ai`, zod-validated output, per-task provider, rate-limit guard); first use: food photo → calories in Macros (ADR-0002). Check Gemini free-tier terms first.
-- ⬜ Pilot A (daily): LOCKD Macros (calories) — the first AI consumer
+- ✅ **`ai` helper + Gemini key** (`src/integrations/ai`: `generateObject` with zod-checked output and `generateText`, a second model when the first is rate limited, a per-task guard; `GEMINI_API_KEY` set in Vercel) (ADR-0002)
+- 🟨 Pilot A (daily): Macros (calories), built new from Deon's design: schema merged, Today/Week/Settings on sample data, meal estimate from a photo or a few words with Gemini. Left: read and write Supabase
+- 🟨 Our Hub assistant (`/ask`): a chat that answers from the apps' data with Gemini; Aligner Tracker is its first source. Left: Calendar, Money, Macros and Gym as sources
 - ⬜ Pilot B (rare): travel planner
 - ⬜ Inbox (new, small): tagged notes + photos; replaces Telegram day-to-day
 - ⬜ Retro after the pilots: update standards + scaffold before porting the rest
 
 ## Phase 2 — Port the rest (playbook each)
-- ⬜ LOCKD Fitness (lift + cardio workout kinds; ADR-0005 at the model step)
+- 🟨 Gym (`fitness`, lift + cardio workout kinds): schema merged (ADR-0005 proposed), Today/History/Plan/Me on sample data with a bottom tab bar; AI coach for routines, form tips and calories. Left: read and write Supabase
+- 🟨 Aligner Tracker: ported on sample data (schema live in Supabase, Today/Photos/Progress/Compare/Settings, install icon, Feedback in Settings, a unit test for every file). Left: read and write Supabase (#13), then the real data migration
+- 🟨 Money (new, from Deon's design): Mine (private, ADR-0008), Us and Split on sample data with a bottom tab bar; receipt photos read with Gemini on Split. Left: read and write Supabase; PDF statements
 - 🟨 Calendar: ported on sample data (schema live in Supabase, agenda/week/month screens, quick add, bottom bar, Settings with Feedback, unit tests for every file, smart add with Gemini). Left: real data migration
 - ⬜ sleepyloops
 - ⬜ Pins, including visits/dishes (food diary) and links to trips
@@ -54,5 +57,4 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - Retention job: hard-delete rows soft-deleted for more than N days, and their storage files
 - Wedding app (budget, to-dos, guests), from the home screen designs
 - Korea hauls app (Olive Young and Daiso), from the home screen designs
-- Aligner wear-hours tracker as a mini-app, from the home screen designs
 - n8n as a workflow layer: only as a client of our own API, local host only; needs an ADR and a concrete decision it would make

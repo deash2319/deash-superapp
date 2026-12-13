@@ -150,13 +150,14 @@ Tests colocated as `<file>.test.ts(x)`, next to the file they test inside `src/a
 | E2E smoke | one Playwright flow per app: sign in → open app → do the top task → see result | **Yes**, one per app |
 | Import scripts | dry-run on a fixture file produces expected counts; re-run creates zero new rows (and does not resurrect soft-deleted rows) | **Yes** |
 
-CI on every PR: typecheck, lint, format, unit/integration, build; RLS tests and the seed script on a local Supabase; end-to-end sign-in against a stand-in server; a generated app (`pnpm new-app demo`) passing all checks; a backup restore. Playwright smoke also runs against the Vercel preview when the bypass secret is set.
+CI on every PR: typecheck, lint, format, unit/integration, build; RLS tests and the seed script on a local Supabase; end-to-end sign-in against a stand-in server; a generated app (`pnpm new-app demo`) passing all checks; a backup restore. Vercel previews are off (ADR-0009), so the Playwright smoke against a preview does not run; the e2e job covers sign-in.
 
 Keeping CI cheap (each full run is about 13 minutes of GitHub Actions time):
 - **Test locally, push once per task.** The pre-push hook (`.githooks/pre-push`, turned on by `pnpm install`) runs typecheck, lint, format and unit tests before every push. Run `pnpm test:db` and `pnpm test:e2e` yourself when the change touches them. Push when the task's work is done, not after every commit.
 - **A newer push cancels the older run** on the same PR (`concurrency` in `ci.yml`). Runs on `main` are never cancelled, and migrations stay serial in `migrate.yml`.
 - **Slow checks only when they matter.** The generated-app and backup-restore jobs run only when their files change (`scripts/ci-changes.ts` lists them); on `main` a new migration also re-runs the restore. A skipped job counts as passed.
 - **Few tasks at once.** Several tasks pushing at the same time is what used up the minutes on 2026-12-13.
+- **The repo is public** (since 2026-12-13), so GitHub's standard runners cost nothing; these rules still keep checks quick. Never commit a secret: anyone can read the code and its history.
 
 Write the test first for domain rules and use cases (they're pure and quick to TDD); test UI after it settles.
 
@@ -165,6 +166,7 @@ Write the test first for domain rules and use cases (they're pure and quick to T
 - **Design system first:** shared tokens (spacing, radius, type scale, motion), shared primitives (button, input, sheet, list row, empty state, toast). Apps change the theme tokens and add personality (font, accent, illustrations), not the primitives' behaviour.
 - **Where they live:** primitives in `src/lib/ui`, tokens in `src/app/globals.css`. Type roles are `type-title`, `type-heading`, `type-caption`; spacing is Tailwind's 4px scale; motion is `--motion-fast` / `--motion-normal` with `ease-standard`.
 - **Theming contract:** under `[data-app="<slug>"]` an app may override the colour tokens (`--background` … `--ring`, `--overlay`), `--radius` and the font. Primitives never contain literal colours (a test checks this). Override both light and dark values, including `--app-tile` (the hub tile's fill in light, its icon chip in dark). The route layout wraps the app in `<AppTheme slug>`, which also keeps sheets themed; toasts use the shell theme.
+- **Every mini-app:** a bottom tab bar for its main screens, shaped like Aligner Tracker's, and the shared Feedback section (`src/lib/feedback`) in its Settings, feeding the hub's Feedback tab.
 - **Mobile-first, one-handed:** primary actions in the bottom third; tap targets ≥ 44px; the app's top task reachable in ≤ 2 taps from opening the icon.
 - **Every screen has all its states:** empty (with a helpful first action), loading (skeletons), error (plain words + retry), and success feedback.
 - **Fast entry:** sensible defaults, remember last used values (last weight, last shop), optimistic updates.
@@ -178,4 +180,4 @@ Write the test first for domain rules and use cases (they're pure and quick to T
 - [ ] All UI states covered; checked on both phones, installed icon
 - [ ] App `README.md` updated; ADR written if a real decision was made
 - [ ] Migration reviewed; types regenerated
-- [ ] Vercel preview reviewed and approved by Deon
+- [ ] CI green and PR approved by Deon; it goes live with the next deploy Deon green-lights (ADR-0009)

@@ -4,6 +4,7 @@ import { CalendarDaysIcon, ChartColumnIcon, SettingsIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSyncExternalStore, type ReactNode } from 'react'
+import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { LoadingState } from '@/lib/ui/states'
 import { MacrosStore } from './macros-store.component'
@@ -57,6 +58,7 @@ export const MacrosShell = ({ children }: { children: ReactNode }) => {
         <AllAppsLink />
       </div>
       <MacrosNav />
+      <FeedbackScreenTracker appSlug="macros" />
     </MacrosStore>
   )
 }

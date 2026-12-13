@@ -15,9 +15,9 @@
 - [ ] Try the Aligner Tracker screens on the Vercel production site, on both phones
 - [ ] Review the calendar schema PR; after merging, add `calendar` to the exposed schemas in Supabase Data API settings
 - [ ] Try the calendar screens on the Vercel preview, on both phones
-- [ ] Review the Gym schema PR; after merging, add `fitness` to the exposed schemas in Supabase Data API settings
+- [ ] Add `fitness` to the exposed schemas in Supabase Data API settings (Gym schema merged in #23 and migrated)
 - [ ] Accept or reject ADR-0005 (Gym data model)
-- [ ] Try the Gym screens and the AI coach (Plan, Form tips, Estimate with the coach) on the Vercel preview, on your phone
+- [ ] Try the Gym screens and the AI coach (Plan, Form tips, Estimate with the coach) on your phone after the next deploy
 - [ ] Review the Macros schema PR; after merging, add `macros` to the exposed schemas in Supabase Data API settings
 - [ ] Review and merge the Our Hub home screen PR
 - [ ] Install two apps on both phones and sign in on each (remove and re-add any older icons)

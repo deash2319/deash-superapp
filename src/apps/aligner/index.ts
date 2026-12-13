@@ -1,4 +1,8 @@
-export { alignerManifest } from './aligner.manifest'
+import { alignerManifest } from './aligner.manifest'
+import { createAlignerAssistantSource } from './server/aligner.assistant'
+
+export { alignerManifest }
+export const alignerAssistantSource = createAlignerAssistantSource(alignerManifest)
 export { AlignerShell } from './ui/components/aligner-shell.component'
 export { AlignerCompareScreen } from './ui/screens/aligner-compare.screen'
 export { AlignerPhotosScreen } from './ui/screens/aligner-photos.screen'

@@ -42,4 +42,10 @@ describe('HubHome', () => {
 
     expect(screen.getAllByText('Sample data')).toHaveLength(2)
   })
+
+  it('links to the Ask screen', () => {
+    render(<HubHome name={null} partner={null} apps={appRegistry} />)
+
+    expect(screen.getByRole('link', { name: /Ask about our data/ })).toHaveAttribute('href', '/ask')
+  })
 })

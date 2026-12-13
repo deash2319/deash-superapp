@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs the quick CI checks before anything reaches GitHub, so a broken push doesn't spend
+# Actions minutes. Turned on by `pnpm install` (the `prepare` script). Skip once, only when
+# you must: git push --no-verify
+set -e
+
+echo "pre-push: typecheck, lint, format and unit tests"
+pnpm typecheck
+pnpm lint
+pnpm format:check
+pnpm test

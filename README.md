@@ -13,6 +13,8 @@ pnpm dev
 
 `pnpm lint` · `pnpm typecheck` · `pnpm format:check` · `pnpm test` · `pnpm test:e2e` · `pnpm build`
 
+`pnpm install` turns on a pre-push hook (`.githooks/pre-push`) that runs typecheck, lint, format and unit tests before every `git push`. Skip it once with `git push --no-verify`.
+
 ## Add an app
 
 `pnpm new-app <slug> "Display name"`, then `pnpm format`.

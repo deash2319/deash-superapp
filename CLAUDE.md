@@ -55,6 +55,7 @@ Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `propose
 ## Workflow
 - Branch → PR → CI green → Deon approves → merge. Nothing auto-merges.
 - **Never deploy to production yourself.** Vercel's automatic builds are off; production deploys only on Deon's green light, all merged work in one go (ADR-0009). A skipped or failed Vercel status on a PR is expected.
+- Test locally, then push once per task: the pre-push hook runs typecheck, lint, format and unit tests (standards §8, "Keeping CI cheap").
 - One app or one shell concern per PR. Destructive migrations called out in the PR description.
 - Update the app's `README.md` in the same PR as the change. Check the Definition of Done (standards §10).
 - Secrets only in env vars — never committed, never in tables, never sent to the client.

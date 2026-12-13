@@ -1,9 +1,15 @@
 # Progress
 
 ## 2026-12-13 — Docs caught up; deploys on Deon's green light
+- Repo made public by Deon, so GitHub checks run free again; recorded in the overview and standards §8.
 - ADR-0009 (accepted): Vercel's automatic builds are off; PRs merge when CI passes, and production deploys only when Deon says so, all merged work in one go. Recorded in CLAUDE.md, overview, architecture, standards and playbook.
 - Roadmap and app catalog now show the AI helper done, and Macros, Gym, Money, Aligner Tracker and the Hub assistant on sample data; Deon's TODO lists the schemas to expose and the deploy.
 - Standards and playbook: every mini-app has a bottom tab bar and Feedback in Settings, and is built on browser-held sample data first.
+
+## 2026-12-13 — Cheaper CI
+- History scanned for secrets before going public: nothing found.
+- CI: a newer push cancels the PR's older run; the generated-app and backup-restore jobs run only when their files change (`scripts/ci-changes.ts`); smoke runs cancel older ones too.
+- Pre-push hook (`.githooks/pre-push`, on after `pnpm install`) runs typecheck, lint, format and unit tests. Standards §8 now says: test locally, push once per task.
 
 ## 2026-12-12 — Gym: screens on sample data
 - Today, History, Plan and Me behind a bottom tab bar, with set logging, a rest timer, weight suggestions, injury warnings, cardio, maxes, injuries and body weight; all on browser-held sample data. Lime dumbbell install icon. Not yet viewed on a phone.
@@ -36,8 +42,3 @@
 ## 2026-12-12 — Money: schema and domain
 - New `money` app from Deon's design (Mine, Us, Split); money rules in `domain/` with tests: amounts, splits, balances, receipt split with service and GST, pots, CSV statements, tips.
 - Schema `money` with private Mine rows (`owner_id`, ADR-0008, accepted 2026-12-13) and pgTAP tests that the partner cannot see or change them. Applied to production when this merges.
-
-## 2026-12-12 — Macros: screens and AI estimate
-- Today, Week and Settings screens on sample data, with a bottom tab bar and install icons.
-- Log a meal from a photo or a few words: Gemini estimates it on the server, the sheet shows a range and a Small, Regular or Large pick, and every number stays editable.
-- Tests for every screen, component, hook, the server action, the container and the sample data.

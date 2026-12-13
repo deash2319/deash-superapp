@@ -53,3 +53,16 @@ describe('FitnessMeScreen', () => {
     expect(screen.getByText('Add your weight so calories can be estimated.')).toBeInTheDocument()
   })
 })
+
+it('offers feedback about each Gym tab', async () => {
+  renderMe()
+  fireEvent.click(await screen.findByRole('button', { name: 'Write a note' }))
+  const about = screen.getByRole('combobox', { name: 'About' })
+  expect([...about.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
+    'Whole app',
+    'Today',
+    'History',
+    'Plan',
+    'Me',
+  ])
+})

@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyRoutineDraft,
+  calorieAsk,
+  calorieAskSchema,
+  coachInjuries,
+  formTipsAsk,
+  formTipsAskSchema,
   formTipsSchema,
+  routineAsk,
+  routineAskSchema,
   routineDraftSchema,
   type RoutineDraft,
 } from './fitness-coach.entity'
@@ -116,5 +123,153 @@ describe('coach schemas', () => {
     expect(formTipsSchema.safeParse({ cues: [], mistakes: [], injuryNotes: [] }).success).toBe(
       false,
     )
+  })
+})
+
+const knee: Injury = {
+  id: 'i1',
+  personId: 'p1',
+  area: 'knee',
+  side: 'right',
+  level: 'avoid',
+  note: 'Physio says no deep squats',
+  startedOn: '2026-10-01',
+  healedOn: null,
+}
+const healedWrist: Injury = { ...knee, id: 'i2', area: 'wrist', healedOn: '2026-11-01' }
+
+describe('coachInjuries', () => {
+  it('keeps only current injuries, as area, side and level', () => {
+    expect(coachInjuries([knee, healedWrist])).toEqual([
+      { area: 'knee', side: 'right', level: 'avoid' },
+    ])
+  })
+
+  it('can limit them to some areas', () => {
+    expect(coachInjuries([knee], ['shoulder'])).toEqual([])
+  })
+})
+
+describe('routineAsk', () => {
+  it('lists library lifts with their newest max and leaves notes behind', () => {
+    const ask = routineAsk(
+      { goal: 'muscle', daysPerWeek: 3, minutesPerSession: 45, note: '' },
+      [...exercises, { ...exerciseFromLibrary('dip', 'dip'), libraryKey: null }],
+      [...maxes.values()],
+      [knee],
+    )
+    expect(ask.lifts.map((lift) => [lift.exerciseKey, lift.max?.weightKg ?? null])).toEqual([
+      ['bench_press', 70],
+      ['squat', 100],
+      ['overhead_press', null],
+      ['dead_bug', null],
+    ])
+    expect(JSON.stringify(ask)).not.toContain('Physio')
+    expect(routineAskSchema.safeParse(ask).success).toBe(true)
+  })
+
+  it('drops anything extra when the server checks it', () => {
+    const ask = routineAsk(
+      { goal: 'muscle', daysPerWeek: 3, minutesPerSession: 45, note: '' },
+      exercises,
+      [],
+      [],
+    )
+    const sneaky = { ...ask, injuries: [{ ...knee }] }
+    const parsed = routineAskSchema.parse(sneaky)
+    expect(parsed.injuries).toEqual([{ area: 'knee', side: 'right', level: 'avoid' }])
+  })
+})
+
+describe('formTipsAsk', () => {
+  it('sends the lift and only the injuries in the areas it loads', () => {
+    const squat = exerciseFromLibrary('squat', 'squat')
+    const ask = formTipsAsk(squat, [knee, { ...knee, id: 'i3', area: 'shoulder' }])
+    expect(ask).toEqual({
+      exerciseName: 'Back squat',
+      loadedAreas: ['knee', 'hip', 'lower_back'],
+      injuries: [{ area: 'knee', side: 'right', level: 'avoid' }],
+    })
+    expect(formTipsAskSchema.safeParse(ask).success).toBe(true)
+  })
+})
+
+describe('calorieAsk', () => {
+  const run = {
+    id: 'w1',
+    personId: 'p1',
+    kind: 'cardio' as const,
+    name: 'Run',
+    routineDayId: null,
+    startedAt: new Date(2026, 11, 12, 7),
+    endedAt: new Date(2026, 11, 12, 7, 0, 20),
+    note: 'felt slow',
+    calories: null,
+  }
+
+  it('sums sets per lift and copies cardio without notes', () => {
+    const ask = calorieAsk({
+      workout: { ...run, kind: 'lift', endedAt: null },
+      sets: [
+        {
+          id: 's1',
+          workoutId: 'w1',
+          exerciseId: 'bench',
+          setNo: 1,
+          reps: 5,
+          weightKg: 60,
+          doneAt: run.startedAt,
+        },
+        {
+          id: 's2',
+          workoutId: 'w1',
+          exerciseId: 'gone',
+          setNo: 1,
+          reps: 10,
+          weightKg: 0,
+          doneAt: run.startedAt,
+        },
+      ],
+      cardio: [],
+      exercises,
+      bodyWeightKg: 72,
+      now: new Date(2026, 11, 12, 7, 45),
+    })
+    expect(ask).toEqual({
+      kind: 'lift',
+      minutes: 45,
+      bodyWeightKg: 72,
+      lifts: [
+        { name: 'Bench press', sets: 1, totalReps: 5, topKg: 60 },
+        { name: 'Lift', sets: 1, totalReps: 10, topKg: 0 },
+      ],
+      cardio: [],
+    })
+  })
+
+  it('never says a workout took less than a minute', () => {
+    const ask = calorieAsk({
+      workout: run,
+      sets: [],
+      cardio: [
+        {
+          id: 'c1',
+          workoutId: 'w1',
+          activity: 'run',
+          durationSeconds: 1210,
+          distanceMeters: 3000,
+          avgHeartRate: 158,
+        },
+      ],
+      exercises,
+      bodyWeightKg: null,
+      now: new Date(),
+    })
+    expect(ask.minutes).toBe(1)
+    expect(ask.cardio).toEqual([
+      { activity: 'run', durationSeconds: 1210, distanceMeters: 3000, avgHeartRate: 158 },
+    ])
+    expect(JSON.stringify(ask)).not.toContain('felt slow')
+    expect(calorieAskSchema.safeParse(ask).success).toBe(true)
   })
 })

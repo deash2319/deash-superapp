@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { exerciseFromLibrary } from '../../domain/fitness-exercise.entity'
 import type { SessionExercise } from '../../domain/fitness-session.entity'
+import type { FitnessCoach } from '../../server/fitness.container'
 import { FitnessStore } from './fitness-store.component'
 import { ExerciseCard, suggestionText } from './fitness-exercise-card.component'
 
@@ -37,9 +38,9 @@ const entry: SessionExercise = {
   last: [],
 }
 
-const renderCard = (onLogged = vi.fn()) => {
+const renderCard = (onLogged = vi.fn(), coach?: FitnessCoach) => {
   render(
-    <FitnessStore start="sample">
+    <FitnessStore start="sample" coach={coach}>
       <ExerciseCard
         workoutId="today"
         entry={entry}
@@ -67,5 +68,28 @@ describe('ExerciseCard', () => {
     const onLogged = renderCard()
     fireEvent.click(await screen.findByRole('button', { name: 'Log set 1 · 120 s rest' }))
     await vi.waitFor(() => expect(onLogged).toHaveBeenCalledWith(120))
+  })
+
+  it('opens the coach’s form tips for this lift', async () => {
+    const coach: FitnessCoach = {
+      draftRoutine: vi.fn(),
+      formTips: vi.fn(async () => ({
+        ok: true as const,
+        value: { cues: ['Feet flat on the floor'], mistakes: [], injuryNotes: [] },
+      })),
+      estimateCalories: vi.fn(),
+    }
+    renderCard(vi.fn(), coach)
+    fireEvent.click(await screen.findByRole('button', { name: 'Form tips' }))
+    expect(await screen.findByText('Feet flat on the floor')).toBeInTheDocument()
+    expect(vi.mocked(coach.formTips).mock.calls[0]?.[0].exerciseName).toBe('Bench press')
+  })
+
+  it('says when the coach has no tips', async () => {
+    renderCard()
+    fireEvent.click(await screen.findByRole('button', { name: 'Form tips' }))
+    expect(
+      await screen.findByText('No tips this time. Close this and try again.'),
+    ).toBeInTheDocument()
   })
 })

@@ -1,9 +1,32 @@
 import { z } from 'zod'
-import { BODY_AREA_LABELS, CAREFUL_MAX_PERCENT, NOTE_MAX_LENGTH } from './fitness.constants'
+import {
+  BODY_AREA_LABELS,
+  BODY_AREAS,
+  CAREFUL_MAX_PERCENT,
+  CARDIO_ACTIVITY_KEYS,
+  INJURY_LEVELS,
+  INJURY_SIDES,
+  MAX_REPS_FOR_MAX,
+  NOTE_MAX_LENGTH,
+  WORKOUT_KINDS,
+  type BodyArea,
+  type CardioActivity,
+} from './fitness.constants'
 import { roundToStep, type Exercise } from './fitness-exercise.entity'
-import { injuryLimitFor, type Injury } from './fitness-injury.entity'
-import { estimateOneRepMax, type RepMax } from './fitness-rep-max.entity'
-import type { RoutineDay, RoutineExercise } from './fitness-routine.entity'
+import { injuryLimitFor, isActiveInjury, type Injury } from './fitness-injury.entity'
+import { estimateOneRepMax, latestMaxes, type RepMax } from './fitness-rep-max.entity'
+import {
+  routineRequestSchema,
+  type RoutineDay,
+  type RoutineExercise,
+  type RoutineRequest,
+} from './fitness-routine.entity'
+import {
+  workoutMinutes,
+  type CardioEntry,
+  type LiftSet,
+  type Workout,
+} from './fitness-workout.entity'
 
 /*
  * What the AI coach sends back. Everything it says is checked here before the app uses it: the
@@ -129,4 +152,159 @@ export const applyRoutineDraft = (draft: RoutineDraft, context: DraftContext) =>
     .filter((day) => day.exercises.length > 0)
 
   return { days, removed }
+}
+
+/*
+ * What the coach is sent. Free-tier Gemini may keep what it is sent, so each ask holds only what
+ * the answer needs: an injury is its area, side and level, never the person's note about it.
+ */
+
+const coachInjurySchema = z.object({
+  area: z.enum(BODY_AREAS),
+  side: z.enum(INJURY_SIDES),
+  level: z.enum(INJURY_LEVELS),
+})
+export type CoachInjury = z.infer<typeof coachInjurySchema>
+
+const loadedAreasSchema = z.array(z.enum(BODY_AREAS)).max(BODY_AREAS.length)
+
+export const routineAskSchema = z.object({
+  request: routineRequestSchema,
+  lifts: z
+    .array(
+      z.object({
+        exerciseKey: text(40),
+        name: text(60),
+        loadedAreas: loadedAreasSchema,
+        /** The newest tested max, usually for three reps; null when none is recorded. */
+        max: z
+          .object({
+            reps: z.number().int().min(1).max(MAX_REPS_FOR_MAX),
+            weightKg: z.number().positive().max(500),
+          })
+          .nullable(),
+      }),
+    )
+    .min(1)
+    .max(60),
+  injuries: z.array(coachInjurySchema).max(20),
+})
+export type RoutineAsk = z.infer<typeof routineAskSchema>
+
+export const formTipsAskSchema = z.object({
+  exerciseName: text(60),
+  loadedAreas: loadedAreasSchema,
+  injuries: z.array(coachInjurySchema).max(20),
+})
+export type FormTipsAsk = z.infer<typeof formTipsAskSchema>
+
+export const calorieAskSchema = z.object({
+  kind: z.enum(WORKOUT_KINDS),
+  minutes: z.number().int().min(1).max(600),
+  bodyWeightKg: z.number().positive().max(400).nullable(),
+  lifts: z
+    .array(
+      z.object({
+        name: text(60),
+        sets: z.number().int().min(1).max(50),
+        totalReps: z.number().int().min(0).max(2000),
+        topKg: z.number().min(0).max(500),
+      }),
+    )
+    .max(30),
+  cardio: z
+    .array(
+      z.object({
+        activity: z.enum(CARDIO_ACTIVITY_KEYS as [CardioActivity, ...CardioActivity[]]),
+        durationSeconds: z.number().int().min(60).max(86_400),
+        distanceMeters: z.number().int().positive().max(500_000).nullable(),
+        avgHeartRate: z.number().int().min(30).max(240).nullable(),
+      }),
+    )
+    .max(10),
+})
+export type CalorieAsk = z.infer<typeof calorieAskSchema>
+
+/** Current injuries as the coach sees them, limited to `areas` when given. */
+export const coachInjuries = (
+  injuries: readonly Injury[],
+  areas?: readonly BodyArea[],
+): CoachInjury[] =>
+  injuries
+    .filter((injury) => isActiveInjury(injury) && (!areas || areas.includes(injury.area)))
+    .map(({ area, side, level }) => ({ area, side, level }))
+
+/** The routine ask: the lifts the coach may use, each with its newest max, and the injuries. */
+export const routineAsk = (
+  request: RoutineRequest,
+  exercises: readonly Exercise[],
+  maxes: readonly RepMax[],
+  injuries: readonly Injury[],
+): RoutineAsk => {
+  const newest = latestMaxes(maxes)
+  return {
+    request,
+    lifts: exercises.flatMap((exercise) => {
+      if (!exercise.libraryKey) return []
+      const max = newest.get(exercise.id)
+      return [
+        {
+          exerciseKey: exercise.libraryKey,
+          name: exercise.name,
+          loadedAreas: exercise.loadedAreas,
+          max: max ? { reps: max.reps, weightKg: max.weightKg } : null,
+        },
+      ]
+    }),
+    injuries: coachInjuries(injuries),
+  }
+}
+
+/** The form-tips ask: the lift and only the injuries in the areas it loads. */
+export const formTipsAsk = (exercise: Exercise, injuries: readonly Injury[]): FormTipsAsk => ({
+  exerciseName: exercise.name,
+  loadedAreas: exercise.loadedAreas,
+  injuries: coachInjuries(injuries, exercise.loadedAreas),
+})
+
+/** The calorie ask: the workout's length, body weight, and a summary of what was done. */
+export const calorieAsk = ({
+  workout,
+  sets,
+  cardio,
+  exercises,
+  bodyWeightKg,
+  now,
+}: {
+  workout: Workout
+  sets: readonly LiftSet[]
+  cardio: readonly CardioEntry[]
+  exercises: readonly Exercise[]
+  bodyWeightKg: number | null
+  now: Date
+}): CalorieAsk => {
+  const names = new Map(exercises.map((exercise) => [exercise.id, exercise.name]))
+  const lifts = new Map<string, CalorieAsk['lifts'][number]>()
+  for (const set of sets) {
+    const name = names.get(set.exerciseId) ?? 'Lift'
+    const current = lifts.get(set.exerciseId) ?? { name, sets: 0, totalReps: 0, topKg: 0 }
+    lifts.set(set.exerciseId, {
+      name,
+      sets: current.sets + 1,
+      totalReps: current.totalReps + set.reps,
+      topKg: Math.max(current.topKg, set.weightKg),
+    })
+  }
+  return {
+    kind: workout.kind,
+    minutes: Math.max(1, workoutMinutes(workout, now)),
+    bodyWeightKg,
+    lifts: [...lifts.values()],
+    cardio: cardio.map(({ activity, durationSeconds, distanceMeters, avgHeartRate }) => ({
+      activity,
+      durationSeconds,
+      distanceMeters,
+      avgHeartRate,
+    })),
+  }
 }

@@ -2,6 +2,20 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-13 — Calendar: bottom bar
+- Agenda, Week and Month moved from the top into a bottom bar shaped like Aligner Tracker's; quick add sits just above it.
+
+## 2026-12-12 — Macros: schema and domain
+- New `macros` app built from Deon's design: domain rules and use cases with tests, including the AI meal estimate behind a port.
+- Schema `macros` for daily targets and food entries, with pgTAP tests. Not applied to production.
+
+## 2026-12-12 — AI helper
+- `src/integrations/ai`: server-only `generateObject` (zod-checked JSON) and `generateText` on Gemini's free tier, with a second model when the first is rate limited and a per-task guard. Needs `GEMINI_API_KEY` (set in Vercel).
+
+## 2026-12-12 — Calendar: screens on sample data
+- Agenda, week and month views, quick add with preview and am/pm check, event sheet, badges, new-since-last-visit sheet; all on browser-held sample data.
+- Quick add moved to the bottom bar; deletes are soft with Undo. Not yet viewed on a phone.
+
 ## 2026-12-12 — Calendar: schema and domain
 - Date rules, repeats and the quick-add parser ported from the old deashcal app to typed domain code with 43 tests.
 - Schema `calendar` for badges, events and seen marks, with pgTAP tests. People become household badges plus one shared badge. Not applied to production.

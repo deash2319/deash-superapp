@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-13 — Docs caught up; deploys on Deon's green light
+- ADR-0009 (accepted): Vercel's automatic builds are off; PRs merge when CI passes, and production deploys only when Deon says so, all merged work in one go. Recorded in CLAUDE.md, overview, architecture, standards and playbook.
+- Roadmap and app catalog now show the AI helper done, and Macros, Gym, Money, Aligner Tracker and the Hub assistant on sample data; Deon's TODO lists the schemas to expose and the deploy.
+- Standards and playbook: every mini-app has a bottom tab bar and Feedback in Settings, and is built on browser-held sample data first.
+
 ## 2026-12-12 — Gym: screens on sample data
 - Today, History, Plan and Me behind a bottom tab bar, with set logging, a rest timer, weight suggestions, injury warnings, cardio, maxes, injuries and body weight; all on browser-held sample data. Lime dumbbell install icon. Not yet viewed on a phone.
 
@@ -36,17 +41,3 @@
 - Today, Week and Settings screens on sample data, with a bottom tab bar and install icons.
 - Log a meal from a photo or a few words: Gemini estimates it on the server, the sheet shows a range and a Small, Regular or Large pick, and every number stays editable.
 - Tests for every screen, component, hook, the server action, the container and the sample data.
-
-## 2026-12-13 — Calendar: bottom bar
-- Agenda, Week and Month moved from the top into a bottom bar shaped like Aligner Tracker's; quick add sits just above it.
-
-## 2026-12-12 — Macros: schema and domain
-- New `macros` app built from Deon's design: domain rules and use cases with tests, including the AI meal estimate behind a port.
-- Schema `macros` for daily targets and food entries, with pgTAP tests. Not applied to production.
-
-## 2026-12-12 — AI helper
-- `src/integrations/ai`: server-only `generateObject` (zod-checked JSON) and `generateText` on Gemini's free tier, with a second model when the first is rate limited and a per-task guard. Needs `GEMINI_API_KEY` (set in Vercel).
-
-## 2026-12-12 — Calendar: screens on sample data
-- Agenda, week and month views, quick add with preview and am/pm check, event sheet, badges, new-since-last-visit sheet; all on browser-held sample data.
-- Quick add moved to the bottom bar; deletes are soft with Undo. Not yet viewed on a phone.

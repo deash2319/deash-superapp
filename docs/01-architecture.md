@@ -73,7 +73,7 @@ docs/
   progress/phase-N.md          # archived PROGRESS.md entries per phase
 .github/workflows/
   ci.yml                       # typecheck, lint, unit, build, RLS, end-to-end, generated-app and restore checks
-  smoke.yml                    # Playwright against Vercel preview
+  smoke.yml                    # Playwright against a Vercel preview (idle while previews are off, ADR-0009)
   migrate.yml                  # apply migrations after merge
   backup.yml                   # weekly encrypted database dump
 CLAUDE.md
@@ -153,6 +153,7 @@ One bucket per app, named `<slug>-<kind>` (`crochet-photos`, `macros-photos`, `i
 - **Heartbeat:** Vercel cron (Hobby = at most once/day) → `/api/cron/heartbeat` → inserts into `core.heartbeat`. Protect with `CRON_SECRET`.
 - **Backup:** weekly GitHub Action runs `scripts/backup.sh` (`supabase db dump`), encrypts it and keeps it 90 days as a workflow artifact. Storage files are not included. CI restores a dump into an empty database; restore real data once by hand. Manual dump before every import.
 - **Migrations:** a GitHub Action applies them to production after a PR is merged.
+- **Deploys:** Vercel's automatic git builds are off (Ignored Build Step `exit 0`). Production is deployed by hand on Deon's green light, shipping everything merged since the last deploy (ADR-0009).
 - **Auth:** Supabase Auth, email OTP through custom SMTP, signups disabled; only our two emails.
 
 ## Integrations layer
@@ -169,4 +170,4 @@ All under `src/integrations/`, imported only from server code (`import 'server-o
 ## Agents (Phase 4)
 1. Claude Code on the repo, guided by `CLAUDE.md` + `docs/04-engineering-standards.md`.
 2. In-app feedback: each app's Settings has a Feedback section (`src/lib/feedback`) whose notes (app slug + screen) are listed in the hub's Feedback tab; later, a note → GitHub issue.
-3. Agent picks up labelled issues → opens PR → CI + Vercel preview → Deon approves/merges. Nothing auto-merges.
+3. Agent picks up labelled issues → opens PR → CI → Deon approves/merges. Nothing auto-merges, and nothing deploys without Deon's green light (ADR-0009).

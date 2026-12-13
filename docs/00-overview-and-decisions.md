@@ -10,7 +10,7 @@ Mini-apps (see `03-app-catalog.md`): LOCKD Fitness (workouts: lift + cardio), LO
 - `04` engineering standards — structure, naming, code/comment style, ADRs, SOLID/Clean, testing, UI/UX, Definition of Done
 - `05` porting playbook — the step-by-step for rebuilding each existing app (audit → UX relook → model → build → import → retire)
 - `CLAUDE.md` — the repo-level summary for Claude Code
-- `decisions/` — ADRs (0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0006 UI primitives, proposed)
+- `decisions/` — ADRs (0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0005 Gym data model, 0006 UI primitives, 0007 memory repositories, 0008 private rows, 0009 deploys on green light)
 
 ## The problem it solves
 - Supabase free tier pauses a project after ~7 days with no database activity, and allows only 2 active free projects. Apps we use rarely (travel planner, crochet stash) go dark and need manual restores.
@@ -22,7 +22,7 @@ One project fixes the first; the shared standards fix the second; folding narrow
 ## Trade-offs we accept
 - **Shared limits.** All apps share one free-tier quota: 500 MB Postgres, 1 GB file storage, 5 GB egress. Photos (crochet, inbox, pins, macros) are the main risk → compress on upload; move images to Cloudflare R2 (10 GB free) if storage gets tight. Soft-deleted rows and their files still count until a retention job exists.
 - **No automatic backups on free tier.** We run our own weekly encrypted database dump (GitHub Action) from day one.
-- **Coupled deploys.** A broken build breaks every app. Mitigated by CI + Vercel preview deploys before merging to `main`.
+- **Coupled deploys.** A broken build breaks every app. Mitigated by CI on every PR, and by deploying production only when Deon says so (ADR-0009), so one deploy can be checked and rolled back as a whole.
 - **Slower ports.** Every app is rebuilt to the standards with a UX relook, not copied. Slower per app, but every app ends up the same shape and easier to change.
 
 ## Decisions
@@ -37,7 +37,7 @@ One project fixes the first; the shared standards fix the second; folding narrow
 | Own styling per app? | Yes, on top of a shared design system: shared tokens + primitives, per-app theme tokens scoped by `data-app="<slug>"`, optional per-app font. |
 | Own home-screen icon per app? | **Yes.** Each mini-app ships its own web app manifest (own name, icon, `start_url`, `scope`) so it installs as a separate icon that opens straight into that app. The shell is also installable. |
 | Home screen look? | **Design A (Soft tiles) on phones, L (Desktop) from 1024 px**; dark mode borrows B's colours. The hub is called "Our Hub". All 12 options are kept in `docs/design/our-hub/`. |
-| Ownership / privacy? | **Everything belongs to the household.** No private rows, no `visibility` column. |
+| Ownership / privacy? | **Everything belongs to the household**, except rows made private with `owner_id` where an app needs it, like Money's Mine (ADR-0008, accepted). |
 | Database separation? | **One Postgres schema per app** + a `core` schema for shared things. |
 | Login method? | **Email OTP code** (6 digits) — magic links open in the browser, not the installed app. Needs custom SMTP: the built-in sender only reaches Supabase team members and cannot send a code on new free projects. |
 | LOCKD: one app or two? | **Two:** `fitness` (workouts) and `macros` (calories). Shared LOCKD brand family, separate data. |
@@ -47,11 +47,12 @@ One project fixes the first; the shared standards fix the second; folding narrow
 | Deletes | **Soft, on every table except `core.heartbeat` (ADR-0003, accepted).** `is_deleted`, `deleted_at`, `deleted_by`; repositories filter; `DELETE` revoked from `authenticated`. |
 | Workflow automation (n8n)? | **Not now.** Parked. If adopted later: local host only, a client of our own `/api/*` or `/api/mcp`, never touching Supabase directly; needs an ADR. |
 | Database changes to production? | **A GitHub Action applies migrations after a PR is merged.** Supabase secrets live in GitHub. |
+| Deploys to production? | **Only on Deon's green light, all merged work in one go (ADR-0009, accepted).** Vercel's automatic git builds are off; PRs merge whenever CI passes. |
 | Food diary? | **Folded into `pins`** as visits + dishes with a verdict (again / avoid / ok). |
 | Telegram replacement? | **One tagged inbox** for quick capture; trip topics → `travel`, "foodtotry" → `pins`. |
 | Telegram history? | **Backfill later (Phase 2).** Export now; tables carry `source` / `source_ref` from their first migration so the later import can't clash. |
 | Wireframes? | **Shell, inbox, and every ported app** (as part of its UX relook, playbook step 2), as Design artifacts linked from each app's README. |
-| Agents now? | **Not yet** — Phase 4. Claude Code + `CLAUDE.md` + PR review on Vercel previews. |
+| Agents now? | **Not yet** — Phase 4. Claude Code + `CLAUDE.md` + PR review with CI. |
 | Second brain in here? | **Later.** Keep the existing wiki artifact; revisit after Phase 3. |
 | AI / MCP / ComfyUI? | One server-only `integrations/` layer. AI behind a provider-agnostic helper (Gemini free tier first; available from Phase 1). MCP, Telegram bot and ComfyUI (job queue + local worker) in Phase 3. |
 | Where docs live? | Project docs are canonical until the repo exists; then repo `docs/` is canonical and Project copies are refreshed after each merge that changes them. |

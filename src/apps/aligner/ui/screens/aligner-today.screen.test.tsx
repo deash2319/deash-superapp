@@ -30,3 +30,28 @@ it('only offers the toggle on today', async () => {
   expect(screen.queryByRole('button', { name: 'Take aligners out' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Add missed time out' })).toBeInTheDocument()
 })
+
+it('cannot go past today', async () => {
+  renderToday()
+  expect(await screen.findByRole('button', { name: 'Next day' })).toBeDisabled()
+})
+
+it('reminds the wearer to take this week’s photos', async () => {
+  renderToday()
+  expect(
+    await screen.findByRole('link', { name: 'Week 9 photos are still to take' }),
+  ).toHaveAttribute('href', '/aligner/photos')
+})
+
+it('opens a new entry for a missed time out', async () => {
+  renderToday()
+  fireEvent.click(await screen.findByRole('button', { name: 'Add missed time out' }))
+  expect(await screen.findByRole('dialog', { name: 'Add past entry' })).toBeInTheDocument()
+})
+
+it('opens a past time out to correct it', async () => {
+  renderToday()
+  fireEvent.click(await screen.findByRole('button', { name: 'Previous day' }))
+  fireEvent.click(screen.getAllByRole('button', { name: /^Out/ })[0]!)
+  expect(await screen.findByRole('dialog', { name: 'Edit time out' })).toBeInTheDocument()
+})

@@ -2,6 +2,43 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-12 — Calendar: schema and domain
+- Date rules, repeats and the quick-add parser ported from the old deashcal app to typed domain code with 43 tests.
+- Schema `calendar` for badges, events and seen marks, with pgTAP tests. People become household badges plus one shared badge. Not applied to production.
+
+## 2026-12-12 — Aligner Tracker: install icon
+- Apps can ship their own install icons (`installIcons: 'files'`); Aligner Tracker uses the old app's lilac smile. Phone install untested.
+
+## 2026-12-12 — Aligner Tracker: screens
+- Today, Photos, Compare, Progress, Settings and first-time Setup, in the old app's lilac and peach, running on sample data in the browser. Supabase wiring is #13.
+- Screens call use cases (one per file, tested with memory repositories) through `aligner.container.ts`; deletes mark rows deleted. Sample data in `aligner.mocks.ts` (ADR-0007 proposed).
+
+## 2026-12-12 — Aligner Tracker: schema
+- `aligner` app scaffolded; domain rules ported from the old `logic.js` with tests; schema for treatments, out breaks and photo check-ins plus a private photo bucket, with pgTAP tests. Not applied to production.
+- Push reminders dropped for now: the sender was not in the old app's files.
+
+## 2026-12-12 — Our Hub home screen
+- Design A on phones, L from 1024 px, B colours in dark; Home and Settings bar; event cards are sample data.
+- Services set up and sign-in works; backups go to encrypted GitHub artifacts. Phone installs not yet confirmed.
+
+## 2026-12-12 — Merge and first setup
+- PRs #1–#8 merged. Migrate workflow targeted the local database; fixed with `--remote`. Deon is setting up services.
+
+## 2026-12-12 — Operations
+- Daily heartbeat cron, weekly encrypted backup, restore check in CI, preview smoke test. All need secrets.
+
+## 2026-12-12 — App template and icons
+- `pnpm new-app <slug>`, per-app manifest and generated icon, sign-in without leaving the app address. Phone install untested.
+
+## 2026-12-12 — Shell screens
+- Directory from `src/apps/registry.ts`, `sample` app with its own theme. Wireframe awaits approval: https://claude.ai/artifact/6zfvVPwHrKZZuxpeaDxYxT
+
+## 2026-12-12 — Design system
+- Tokens, button, input, sheet, list row, states, toast (ADR-0006 proposed). Look is neutral until chosen.
+
+## 2026-12-12 — Login
+- Email code sign-in, session guard in `src/proxy.ts`, household seed script. Needs custom SMTP and env vars.
+
 ## 2026-12-12 — Database
 - `core` schema, household RLS, soft delete, pgTAP tests; migrate workflow. Not yet applied to production.
 

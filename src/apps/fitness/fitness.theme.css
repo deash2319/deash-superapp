@@ -1,0 +1,40 @@
+/* Dark gym look with a lime accent, from Deon's design, in both light and dark mode.
+   `--fitness-*` tokens are this app's own. */
+[data-app='fitness'] {
+  --radius: 1rem;
+  /* The hub tile: its fill in light mode, its icon chip in dark mode. */
+  --app-tile: #e4f7b8;
+  --overlay: rgb(0 0 0 / 60%);
+  --background: #101312;
+  --foreground: #f2f5ef;
+  --card: #1b201e;
+  --card-foreground: #f2f5ef;
+  --popover: #1b201e;
+  --popover-foreground: #f2f5ef;
+  --primary: #c8f250;
+  --primary-foreground: #141a05;
+  --secondary: #252b28;
+  --secondary-foreground: #f2f5ef;
+  --muted: #252b28;
+  --muted-foreground: #aab5ae;
+  --accent: #252b28;
+  --accent-foreground: #f2f5ef;
+  --destructive: #ff8a7a;
+  --border: #2c3330;
+  --input: #3a423e;
+  --ring: #c8f250;
+  /* Sets that are done, and the latest bar in charts. */
+  --fitness-done: #c8f250;
+  --fitness-on-done: #141a05;
+  /* Planned sets and older chart bars. */
+  --fitness-planned: #2c3330;
+  --fitness-chart: #4b5a3a;
+  /* Injury warnings. */
+  --fitness-warn: #f5c46b;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-app='fitness'] {
+    --app-tile: #c8f250;
+  }
+}

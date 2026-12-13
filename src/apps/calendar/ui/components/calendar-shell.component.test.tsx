@@ -43,4 +43,21 @@ describe('CalendarShell', () => {
     await user.click(screen.getByRole('button', { name: 'Reset' }))
     expect(Number(screen.getByLabelText('events').textContent)).toBeGreaterThan(0)
   })
+
+  it('leads to Settings from the header', async () => {
+    const user = userEvent.setup()
+    renderShell()
+    await user.click(screen.getByRole('button', { name: 'Acknowledge all' }))
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      '/calendar/settings',
+    )
+  })
+
+  it('remembers the view seen last, for feedback written from Settings', async () => {
+    sessionStorage.clear()
+    renderShell()
+    await screen.findByRole('button', { name: 'Acknowledge all' })
+    expect(sessionStorage.getItem('feedback-last-screen:calendar')).toBe('/calendar')
+  })
 })

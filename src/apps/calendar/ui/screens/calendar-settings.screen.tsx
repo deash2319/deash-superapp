@@ -1,0 +1,27 @@
+'use client'
+
+import { ChevronLeftIcon } from 'lucide-react'
+import Link from 'next/link'
+import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
+import { Button } from '@/lib/ui/button'
+
+// The views a feedback note can be about.
+const FEEDBACK_SCREENS = [
+  { path: '/calendar', label: 'Agenda' },
+  { path: '/calendar/week', label: 'Week' },
+  { path: '/calendar/month', label: 'Month' },
+] as const
+
+/** Calendar settings; for now only Feedback, which sends notes to Our Hub. */
+export const CalendarSettingsScreen = () => (
+  <div className="flex flex-col gap-6">
+    <Button asChild variant="ghost" className="self-start">
+      <Link href="/calendar">
+        <ChevronLeftIcon aria-hidden />
+        Agenda
+      </Link>
+    </Button>
+    <h2 className="type-title">Settings</h2>
+    <FeedbackEntry appSlug="calendar" screens={FEEDBACK_SCREENS} />
+  </div>
+)

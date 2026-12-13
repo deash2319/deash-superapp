@@ -4,6 +4,10 @@
 - Ask screen (`/ask`, in the hub bar and a home card): a chat that answers from the apps' data through Gemini, on the shared AI helper (#20). Two calls per question: pick the reads, then answer from only those.
 - Aligner Tracker is the first source (today, last 7 days) on sample data; other apps join with one source file and one line in `src/apps/assistant-sources.ts`.
 
+## 2026-12-12 — Gym: schema and domain
+- `fitness` app (Gym) scaffolded from Deon's design; domain rules for sets, weight suggestions, calories, 3-rep maxes, injuries and AI routine checks, with tests.
+- Schema `fitness` for exercises, routines, workouts, lift sets, cardio, maxes, injuries and body weight, with pgTAP tests (ADR-0005 proposed). Not applied to production.
+
 ## 2026-12-13 — Calendar: tests for every file
 - Unit tests for the sample data, hooks, every component and the week screen, next to each file; a Playwright smoke test that signs in, adds an event and finds it on the agenda and the week.
 - Found while testing: quick add only understands full day names ("wednesday", not "wed"), as in the old app.
@@ -34,6 +38,3 @@
 ## 2026-12-12 — Calendar: schema and domain
 - Date rules, repeats and the quick-add parser ported from the old deashcal app to typed domain code with 43 tests.
 - Schema `calendar` for badges, events and seen marks, with pgTAP tests. People become household badges plus one shared badge. Not applied to production.
-
-## 2026-12-12 — Aligner Tracker: install icon
-- Apps can ship their own install icons (`installIcons: 'files'`); Aligner Tracker uses the old app's lilac smile. Phone install untested.

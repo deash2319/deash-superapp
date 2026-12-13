@@ -4,6 +4,9 @@
 - Quick add asks Gemini when the rules can't read a line: moving or renaming an event, removing one day of a repeat, vague dates ("the day after tomorrow", "next weekend"), and questions ("what's on saturday?"). Every change shows a card first and has Undo.
 - Only titles, who and times for the next 60 days are sent; lines the rules can read stay in the browser. Short day names ("wed", "thurs") now work.
 
+## 2026-12-12 — Gym: screens on sample data
+- Today, History, Plan and Me behind a bottom tab bar, with set logging, a rest timer, weight suggestions, injury warnings, cardio, maxes, injuries and body weight; all on browser-held sample data. Lime dumbbell install icon. Not yet viewed on a phone.
+
 ## 2026-12-12 — Aligner Tracker: unit tests
 - Every Aligner function, hook, component and screen now has a colocated test: memory repositories, sample data, container, both hooks, all 12 components and all 6 screens.
 - Standards §8 and CLAUDE.md now say every function and component gets a test next to it in `src/apps/<slug>/`.
@@ -23,6 +26,11 @@
 ## 2026-12-13 — Feedback notes
 - Shared Feedback section for every app's Settings (`src/lib/feedback`), filed against the screen seen last; hub Feedback tab with open/done, kind and app filters.
 - Notes are kept in the browser for now; the `core.feedback` table and RLS tests are on main; wiring is #24.
+
+## 2026-12-12 — Money: screens on sample data
+- Mine, Us, Split and Settings screens with a bottom tab bar, running on sample data in the browser.
+- Sheets to add and fix charges, sort a charge into a category (and remember the merchant), shared bills with four ways to split, settle up, pots, and categories with budgets.
+- Tests for every component, hook, screen, use case, the container and the sample data.
 
 ## 2026-12-12 — Money: schema and domain
 - New `money` app from Deon's design (Mine, Us, Split); money rules in `domain/` with tests: amounts, splits, balances, receipt split with service and GST, pots, CSV statements, tips.

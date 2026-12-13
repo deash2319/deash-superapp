@@ -1,5 +1,5 @@
-import { FitnessHomeScreen } from '@/apps/fitness'
+import { FitnessTodayScreen } from '@/apps/fitness'
 
-const FitnessPage = () => <FitnessHomeScreen />
+const FitnessPage = () => <FitnessTodayScreen />
 
 export default FitnessPage

@@ -1,5 +1,5 @@
-import { MoneyHomeScreen } from '@/apps/money'
+import { MoneyMineScreen } from '@/apps/money'
 
-const MoneyPage = () => <MoneyHomeScreen />
+const MoneyMinePage = () => <MoneyMineScreen />
 
-export default MoneyPage
+export default MoneyMinePage

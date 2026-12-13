@@ -1,0 +1,76 @@
+import { categoriesFor, type MoneyCategory } from '../domain/money-category.entity'
+import { mineInsights, type MoneyInsight } from '../domain/money-insight.entity'
+import type { MerchantRule } from '../domain/money-merchant-rule.entity'
+import { potProgress, type Pot, type PotProgress } from '../domain/money-pot.entity'
+import { balanceFor, type Settlement } from '../domain/money-shared-expense.entity'
+import { mineMonth, usMonth } from '../domain/money-summary.entity'
+import type { CategoryRepository } from './money-category.repository'
+import type { MerchantRuleRepository } from './money-merchant-rule.repository'
+import type { PotRepository } from './money-pot.repository'
+import type { SettlementRepository } from './money-settlement.repository'
+import type { SharedExpenseRepository } from './money-shared-expense.repository'
+import type { TransactionRepository } from './money-transaction.repository'
+import type { MoneyPeople } from './money.ports'
+
+/** Everything the three screens show for one month. */
+export type MoneyOverview = {
+  people: MoneyPeople
+  month: string
+  mineCategories: MoneyCategory[]
+  usCategories: MoneyCategory[]
+  mine: ReturnType<typeof mineMonth>
+  insights: MoneyInsight[]
+  us: ReturnType<typeof usMonth>
+  /** Positive: the other person owes you. Covers every month, not only this one. */
+  balanceCents: number
+  /** Newest first. */
+  settlements: Settlement[]
+  pots: { pot: Pot; progress: PotProgress }[]
+  rules: MerchantRule[]
+}
+
+type GetOverviewDeps = {
+  people: MoneyPeople
+  categories: CategoryRepository
+  transactions: TransactionRepository
+  rules: MerchantRuleRepository
+  expenses: SharedExpenseRepository
+  settlements: SettlementRepository
+  pots: PotRepository
+}
+
+/** Reads Mine, Us and the pots for a month, as the signed-in person sees them. */
+export const getOverview =
+  (deps: GetOverviewDeps) =>
+  async ({ month, today }: { month: string; today: Date }): Promise<MoneyOverview> => {
+    const [categories, transactions, rules, expenses, settlements, pots, contributions] =
+      await Promise.all([
+        deps.categories.listVisible(),
+        deps.transactions.listOwn(),
+        deps.rules.listOwn(),
+        deps.expenses.list(),
+        deps.settlements.list(),
+        deps.pots.listPots(),
+        deps.pots.listContributions(),
+      ])
+    const me = deps.people.me.id
+    const us = usMonth({ me, month, expenses, categories })
+    return {
+      people: deps.people,
+      month,
+      mineCategories: categoriesFor(categories, { ownerId: me }),
+      usCategories: categoriesFor(categories, 'us'),
+      mine: mineMonth({ me, month, transactions, categories, usShareCents: us.myShareCents }),
+      insights: mineInsights({ me, month, today, transactions, categories }),
+      us,
+      balanceCents: balanceFor(me, expenses, settlements),
+      settlements: [...settlements].sort(
+        (a, b) =>
+          b.settledOn.localeCompare(a.settledOn) || b.createdAt.getTime() - a.createdAt.getTime(),
+      ),
+      pots: [...pots]
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+        .map((pot) => ({ pot, progress: potProgress(pot, contributions, today) })),
+      rules,
+    }
+  }

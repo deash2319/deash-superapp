@@ -7,6 +7,7 @@ export const moneyManifest = {
   shortName: 'Money',
   description: 'Your own spending, what you share, and splitting bills',
   icon: WalletIcon,
+  installIcons: 'files',
   theme: { accent: '#0b5f5f', background: '#eef4f3' },
   integrations: [],
   status: 'beta',

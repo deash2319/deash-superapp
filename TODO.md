@@ -4,12 +4,12 @@
 - [ ] Our Hub assistant: add Calendar, Money, Macros and Gym as sources once their screens merge
 - [ ] Aligner Tracker: feed the screens from Supabase once they are approved (#13)
 - [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
-- [ ] Gym screens on sample data with a bottom tab bar (stacked on the Gym schema PR)
 - [ ] Gym AI coach on the shared Gemini helper (#20)
+- [ ] Gym: read and write Supabase once the screens are approved
 - [ ] Settings and Integrations screens (after wireframe approval)
 - [ ] Feedback: keep notes in `core.feedback` instead of the browser (#24)
 - [ ] Macros: screens on sample data and the AI estimate (after the schema PR)
-- [ ] Money: screens on sample data, then Supabase wiring; receipt photo and PDF statement reading once the AI helper lands
+- [ ] Money: Supabase wiring once the screens are approved; read receipt photos and PDF statements with the AI helper
 
 ## Deon (in this order)
 - [ ] Add `aligner` to the exposed schemas in Supabase Data API settings
@@ -18,6 +18,7 @@
 - [ ] Try the calendar screens on the Vercel preview, on both phones
 - [ ] Review the Gym schema PR; after merging, add `fitness` to the exposed schemas in Supabase Data API settings
 - [ ] Accept or reject ADR-0005 (Gym data model)
+- [ ] Try the Gym screens on the Vercel preview, on your phone
 - [ ] Review the Macros schema PR; after merging, add `macros` to the exposed schemas in Supabase Data API settings
 - [ ] Review and merge the Our Hub home screen PR
 - [ ] Install two apps on both phones and sign in on each (remove and re-add any older icons)

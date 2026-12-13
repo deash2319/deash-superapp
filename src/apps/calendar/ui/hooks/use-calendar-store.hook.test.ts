@@ -63,6 +63,16 @@ describe('calendarReducer', () => {
     )
   })
 
+  it('brings a skipped day back and keeps the other skipped days', () => {
+    const day = new Date(2026, 7, 24, 7)
+    const skipped = calendarReducer(start(), { type: 'skipDay', id: 'mock-gym', day })
+    const before = skipped.events.find((event) => event.id === 'mock-gym')?.skippedDates ?? []
+    const data = calendarReducer(skipped, { type: 'unskipDay', id: 'mock-gym', day })
+    expect(data.events.find((event) => event.id === 'mock-gym')?.skippedDates).toEqual(
+      before.filter((key) => key !== dateKey(day)),
+    )
+  })
+
   it('renames and recolours a badge', () => {
     const data = calendarReducer(start(), {
       type: 'saveBadge',

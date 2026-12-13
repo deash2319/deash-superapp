@@ -5,10 +5,26 @@ import { addDays, startOfDay } from './calendar-day.entity'
 import { coversDay, type CalendarEvent, type EventDraft } from './calendar-event.entity'
 import { DEFAULT_START_HOUR, type DayPeriod, type Recurrence } from './calendar.constants'
 
-const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+/** Each weekday's full name or a short form: "wed", "thur", "thurs", "tues". */
+const WEEKDAY_PATTERNS = [
+  'sun(?:day)?',
+  'mon(?:day)?',
+  'tue(?:s(?:day)?)?',
+  'wed(?:nesday)?',
+  'thu(?:r(?:s(?:day)?)?)?',
+  'fri(?:day)?',
+  'sat(?:urday)?',
+]
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const MONTH_PATTERN = MONTHS.join('|')
 const SHARED_WORDS = /\bfor (both|us)\b|\btogether\b|\bjoint\b/
+const CHANGE_WORDS =
+  /^\s*(move|reschedule|postpone|rename|change|shift)\b|^\s*push\s+(back|forward|to)\b/i
+// Dates the rules can't read, which would otherwise be half read ("day after tomorrow" as tomorrow).
+const VAGUE_DATE_WORDS =
+  /\bday after\b|\bin (a|an|one|two|three|four|\d+) (days?|weeks?|months?)\b|\b(this|next) (weekend|week|month)\b|\bweekend\b|\bend of\b/i
+const QUESTION_WORDS =
+  /^\s*(what|when|where|which|who|how|any|anything)\b|^\s*(do|does|did|is|are|am|have|has)\s+(i|we|you|there|anyone|anything|it)\b/i
 
 /** Enough to redo an am/pm guess when the person picks the other half of the day. */
 export type TimeGuess =
@@ -62,7 +78,7 @@ const extractDate = (now: Date, lower: string): Found<{ date: Date }> | null => 
   if (m) return { date: addDays(startOfDay(now), 1), matched: m[0] }
   m = lower.match(/\btoday\b/)
   if (m) return { date: startOfDay(now), matched: m[0] }
-  for (const [index, weekday] of WEEKDAYS.entries()) {
+  for (const [index, weekday] of WEEKDAY_PATTERNS.entries()) {
     m = lower.match(new RegExp(`\\b(next )?${weekday}\\b`))
     if (m) {
       let diff = (index - now.getDay() + 7) % 7
@@ -186,7 +202,7 @@ const extractPeriod = (lower: string) => {
 const extractRecurrence = (lower: string): Found<{ type: Recurrence }> | null => {
   let m = lower.match(/\bevery day\b|\bdaily\b/)
   if (m) return { type: 'daily', matched: m[0] }
-  m = lower.match(new RegExp(`\\bevery (${WEEKDAYS.join('|')})\\b`))
+  m = lower.match(new RegExp(`\\bevery (${WEEKDAY_PATTERNS.join('|')})\\b`))
   if (m) return { type: 'weekly', matched: m[0] }
   m = lower.match(/\bevery week\b|\bweekly\b/)
   if (m) return { type: 'weekly', matched: m[0] }
@@ -406,4 +422,18 @@ export const quickAddDraft = (add: QuickAdd): EventDraft | null => {
     notes: null,
     link: null,
   }
+}
+
+/**
+ * True when the rules can't be trusted with a line, so the AI reads it instead (and the person
+ * confirms what it found): a question, a move or change, a date the rules can't read, a
+ * cancel that matches no event or more than one, or an add with no date or time in it. Everything else stays instant and free.
+ */
+export const needsAi = (text: string, parsed: QuickAdd | QuickCancel) => {
+  const trimmed = text.trim()
+  if (!trimmed) return false
+  if (trimmed.endsWith('?') || QUESTION_WORDS.test(trimmed)) return true
+  if (CHANGE_WORDS.test(trimmed) || VAGUE_DATE_WORDS.test(trimmed)) return true
+  if (parsed.kind === 'cancel') return parsed.matches.length !== 1
+  return parsed.startsAt === null
 }

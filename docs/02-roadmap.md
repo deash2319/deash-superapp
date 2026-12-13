@@ -29,7 +29,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 
 ## Phase 2 — Port the rest (playbook each)
 - ⬜ LOCKD Fitness (lift + cardio workout kinds; ADR-0005 at the model step)
-- 🟨 Calendar: ported on sample data (schema live in Supabase, agenda/week/month screens, quick add, bottom bar, Settings with Feedback, unit tests for every file). Left: real data migration, then the AI quick add once its plan is approved
+- 🟨 Calendar: ported on sample data (schema live in Supabase, agenda/week/month screens, quick add, bottom bar, Settings with Feedback, unit tests for every file, smart add with Gemini). Left: real data migration
 - ⬜ sleepyloops
 - ⬜ Pins, including visits/dishes (food diary) and links to trips
 - ⬜ **Telegram backfill:** dry run → review counts → import into inbox / travel / pins / calendar

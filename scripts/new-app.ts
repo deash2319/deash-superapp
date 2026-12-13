@@ -92,7 +92,10 @@ export const createApp = (root: string, slug: string, name?: string, now = new D
   write(themes, `${read(themes)}@import './${slug}/${slug}.theme.css';\n`)
   // Lets the API reach the new schema.
   const config = join(root, 'supabase/config.jsonc')
-  if (existsSync(config)) edit(config, /"schemas":\s*\[[^\]]*/, (list) => `${list}, "${slug}"`)
+  if (existsSync(config)) {
+    // The list may be wrapped by Prettier, with a trailing comma after the last schema.
+    edit(config, /"schemas":\s*\[[^\]]*/, (list) => `${list.replace(/,?\s*$/, '')}, "${slug}"`)
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

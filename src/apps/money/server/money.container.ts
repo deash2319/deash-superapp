@@ -38,7 +38,12 @@ export type { PotDraft } from '../application/money-save-pot.use-case'
 export type { ReceiptSplitDraft } from '../application/money-save-receipt-split.use-case'
 export type { SharedExpenseDraft } from '../application/money-save-shared-expense.use-case'
 export type { TransactionDraft } from '../application/money-save-transaction.use-case'
-export type { ReceiptDraft } from '../application/money.ports'
+export type {
+  ReceiptDraft,
+  ReceiptPhoto,
+  ReceiptReader,
+  ReceiptReadError,
+} from '../application/money.ports'
 
 /** The sample data, for the screens' tests: ui/ reads infrastructure/ only through here. */
 export { createMoneyMocks, MOCK_RECEIPT } from '../infrastructure/money.mocks'
@@ -100,7 +105,7 @@ export type MoneyContainer = ReturnType<typeof createMoneyContainer>
 /** What the mock phase starts from: the sample month, or nothing spent yet. */
 export type MoneyMockStart = 'sample' | 'empty'
 
-const fromSeed = (seed: MoneySeed) => {
+const fromSeed = (seed: MoneySeed, reader: ReceiptReader) => {
   const viewer = seed.people.me.id
   return createMoneyContainer(
     {
@@ -111,7 +116,7 @@ const fromSeed = (seed: MoneySeed) => {
       settlements: createMemorySettlementRepository(seed.settlements),
       pots: createMemoryPotRepository({ pots: seed.pots, contributions: seed.contributions }),
     },
-    { people: seed.people, reader: mockReceiptReader },
+    { people: seed.people, reader },
   )
 }
 
@@ -119,5 +124,11 @@ const fromSeed = (seed: MoneySeed) => {
  * The same use cases on memory repositories, built in the browser so nothing reaches the
  * database while the screens are reviewed. The Supabase container replaces this later.
  */
-export const createMockMoneyContainer = (start: MoneyMockStart, now: Date) =>
-  fromSeed(start === 'sample' ? createMoneyMocks(now) : createEmptyMoneySeed())
+export const createMockMoneyContainer = (
+  start: MoneyMockStart,
+  now: Date,
+  reader: ReceiptReader = mockReceiptReader,
+) => {
+  const seed = start === 'sample' ? createMoneyMocks(now) : createEmptyMoneySeed()
+  return fromSeed(seed, reader)
+}

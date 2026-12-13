@@ -19,13 +19,23 @@ export type ReceiptDraft = {
   gstPercent: number | null
 }
 
+/** Photo types a receipt can be sent as. The phone shrinks every photo to a JPEG first. */
+export const RECEIPT_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+
+/** A receipt photo ready to send: `base64` holds the bytes, with no `data:` prefix. */
+export type ReceiptPhoto = { mimeType: (typeof RECEIPT_PHOTO_TYPES)[number]; base64: string }
+
 /**
- * Reads a photo of a receipt into its items. The Gemini adapter goes in `infrastructure/`
- * on top of `src/integrations/ai`; tests and the sample data use a fake.
+ * Why a photo could not be read: reading is not set up, Gemini is busy, the photo shows no
+ * receipt, or nobody is signed in.
  */
-export type ReceiptReader = (
-  image: Blob,
-) => Promise<Result<ReceiptDraft, 'ai-unavailable' | 'unreadable'>>
+export type ReceiptReadError = 'ai-unavailable' | 'ai-busy' | 'unreadable' | 'signed-out'
+
+/**
+ * Reads a photo of a receipt into its items. The real reader is the server action in
+ * `server/money.actions.ts`, on top of `src/integrations/ai`; tests and the sample data use a fake.
+ */
+export type ReceiptReader = (photo: ReceiptPhoto) => Promise<Result<ReceiptDraft, ReceiptReadError>>
 
 /** The current time; a fixed clock in tests. */
 export type Clock = () => Date

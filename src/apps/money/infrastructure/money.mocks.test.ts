@@ -75,6 +75,9 @@ describe('createEmptyMoneySeed', () => {
 
 describe('mockReceiptReader', () => {
   it('reads the design’s receipt', async () => {
-    expect(await mockReceiptReader(new Blob())).toEqual({ ok: true, value: MOCK_RECEIPT })
+    expect(await mockReceiptReader({ mimeType: 'image/jpeg', base64: 'abcd' })).toEqual({
+      ok: true,
+      value: MOCK_RECEIPT,
+    })
   })
 })

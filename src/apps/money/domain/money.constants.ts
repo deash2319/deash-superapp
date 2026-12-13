@@ -61,6 +61,8 @@ export const MONEY_ERRORS = [
   'nothing-to-settle',
   'unreadable-receipt',
   'ai-unavailable',
+  'ai-busy',
+  'signed-out',
 ] as const
 
 export type MoneyError = (typeof MONEY_ERRORS)[number]

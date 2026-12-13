@@ -5,6 +5,7 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { EmptyState } from '@/lib/ui/states'
+import { toast } from '@/lib/ui/toast'
 import { centsToInput, formatMoney, toCents } from '../../domain/money-amount.entity'
 import { toDayKey } from '../../domain/money-month.entity'
 import {
@@ -16,6 +17,7 @@ import { RECEIPT_DEFAULTS, type SplitFor } from '../../domain/money.constants'
 import type { ReceiptDraft } from '../../server/money.container'
 import { MoneyField, moneySelectClass } from '../components/money-form.component'
 import { MoneySplitTag } from '../components/money-split-tag.component'
+import { useMoneyReceiptPhoto } from '../hooks/use-money-receipt-photo.hook'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 
 type DraftLine = { key: number; name: string; amount: string; forWhom: SplitFor }
@@ -53,6 +55,7 @@ const readPercent = (text: string) => {
  */
 export const MoneySplitScreen = () => {
   const { data, today, run } = useMoneyStore()
+  const shrinkPhoto = useMoneyReceiptPhoto()
   const { me, partner } = useMoneyNames()
   const dining = data.usCategories.find(({ name }) => name === 'Dining')
   const [paidBy, setPaidBy] = useState(me.id)
@@ -101,8 +104,14 @@ export const MoneySplitScreen = () => {
     event.target.value = ''
     if (!file) return
     setIsReading(true)
+    const photo = await shrinkPhoto(file)
+    if (!photo) {
+      setIsReading(false)
+      toast.error('Could not open that photo. Try another one, or type the items in.')
+      return
+    }
     const result = await run(
-      (app) => app.readReceipt(file),
+      (app) => app.readReceipt(photo),
       'Receipt read. Check the items, then tag who had what.',
     )
     setIsReading(false)

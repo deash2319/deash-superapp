@@ -28,7 +28,7 @@ describe('createMockMoneyContainer', () => {
 
   it('reads a receipt photo with the sample reader', async () => {
     const app = createMockMoneyContainer('sample', today)
-    const result = await app.readReceipt(new Blob(['x'], { type: 'image/jpeg' }))
+    const result = await app.readReceipt({ mimeType: 'image/jpeg', base64: 'abcd' })
     expect(result.ok && result.value.lines).toHaveLength(5)
   })
 })

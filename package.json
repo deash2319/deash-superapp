@@ -17,7 +17,8 @@
     "db:start": "supabase db start",
     "test:db": "supabase test db",
     "new-app": "node --experimental-strip-types scripts/new-app.ts",
-    "seed:household": "node --experimental-strip-types scripts/seed-household.ts"
+    "seed:household": "node --experimental-strip-types scripts/seed-household.ts",
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

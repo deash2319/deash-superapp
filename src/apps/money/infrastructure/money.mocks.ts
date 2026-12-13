@@ -3,7 +3,6 @@
  * database, so it lives with the other outside-world code. Dates move with today, so the
  * month on screen always has data.
  */
-import type { Result } from '@/lib/result'
 import type { MoneyPeople, ReceiptDraft, ReceiptReader } from '../application/money.ports'
 import type { MoneyCategory } from '../domain/money-category.entity'
 import type { MerchantRule } from '../domain/money-merchant-rule.entity'
@@ -266,6 +265,4 @@ export const MOCK_RECEIPT: ReceiptDraft = {
  * Stands in for the Gemini receipt reader until the shared AI helper is on main: whatever the
  * photo, it reads the design's receipt.
  */
-export const mockReceiptReader: ReceiptReader = async (): Promise<
-  Result<ReceiptDraft, 'ai-unavailable' | 'unreadable'>
-> => ({ ok: true, value: MOCK_RECEIPT })
+export const mockReceiptReader: ReceiptReader = async () => ({ ok: true, value: MOCK_RECEIPT })

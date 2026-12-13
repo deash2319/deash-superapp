@@ -9,6 +9,7 @@ import {
   createMockMoneyContainer,
   type MoneyMockStart,
   type MoneyOverview,
+  type ReceiptReader,
 } from '../../server/money.container'
 import { MoneyStoreContext, type MoneyRun } from '../hooks/use-money-store.hook'
 
@@ -21,15 +22,23 @@ export const ERROR_COPY: Record<MoneyError, string> = {
   'nothing-to-settle': 'There is nothing to settle up.',
   'unreadable-receipt': 'Could not read that receipt. Try a clearer photo, or type the items in.',
   'ai-unavailable': 'Receipt reading is not set up yet. Type the items in for now.',
+  'ai-busy': 'Receipt reading is busy. Try again in a minute, or type the items in.',
+  'signed-out': 'Sign in again to read receipts.',
 }
 
-type MoneyStoreProps = { start: MoneyMockStart; children: ReactNode; today?: Date }
+type MoneyStoreProps = {
+  start: MoneyMockStart
+  children: ReactNode
+  today?: Date
+  /** Reads receipt photos for Split; the sample reader when left out. */
+  reader?: ReceiptReader
+}
 
 /** Holds Money's data for every screen and runs the use cases that change it. */
-export const MoneyStore = ({ start, children, today: fixedToday }: MoneyStoreProps) => {
+export const MoneyStore = ({ start, children, today: fixedToday, reader }: MoneyStoreProps) => {
   const [today] = useState(() => fixedToday ?? new Date())
   const thisMonth = monthOf(today)
-  const [app, setApp] = useState(() => createMockMoneyContainer(start, today))
+  const [app, setApp] = useState(() => createMockMoneyContainer(start, today, reader))
   const [month, setMonth] = useState(thisMonth)
   const [data, setData] = useState<MoneyOverview | null>(null)
 
@@ -58,10 +67,10 @@ export const MoneyStore = ({ start, children, today: fixedToday }: MoneyStorePro
     }
     const restart = (next: MoneyMockStart) => {
       setMonth(thisMonth)
-      setApp(createMockMoneyContainer(next, today))
+      setApp(createMockMoneyContainer(next, today, reader))
     }
     return { data, month, thisMonth, today, setMonth, run, restart }
-  }, [app, data, month, thisMonth, today])
+  }, [app, data, month, thisMonth, today, reader])
 
   if (!store) return <LoadingState />
   return <MoneyStoreContext.Provider value={store}>{children}</MoneyStoreContext.Provider>

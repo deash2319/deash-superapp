@@ -2,6 +2,11 @@ name: Smoke test the preview
 
 on: deployment_status
 
+# A newer preview of the same branch replaces the older smoke run.
+concurrency:
+  group: smoke-${{ github.event.deployment.ref }}
+  cancel-in-progress: true
+
 jobs:
   smoke:
     if: github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production'

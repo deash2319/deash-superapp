@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
 import { formatMoney } from '../../domain/money-amount.entity'
 import { splitReceipt } from '../../domain/money-receipt.entity'
@@ -9,6 +9,16 @@ import { MoneyStore } from '../components/money-store.component'
 import { MoneySplitScreen, readLines } from './money-split.screen'
 
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
+
+// jsdom draws no pictures; the shrinking has its own tests.
+const shrinkPhoto = vi.hoisted(() => vi.fn())
+vi.mock('../hooks/use-money-receipt-photo.hook', () => ({
+  useMoneyReceiptPhoto: () => shrinkPhoto,
+}))
+
+beforeEach(() => {
+  shrinkPhoto.mockResolvedValue({ mimeType: 'image/jpeg', base64: 'abcd' })
+})
 
 const today = new Date(2026, 11, 20, 12)
 const RATES = { servicePercent: 10, gstPercent: 9 }
@@ -94,6 +104,19 @@ describe('MoneySplitScreen', () => {
     expect(screen.getByRole('region', { name: 'Bill total' })).toHaveTextContent(
       `Bill total ${owed(total.totalCents)}`,
     )
+  })
+
+  it('says so when the picked file cannot be opened as a photo', async () => {
+    const user = userEvent.setup()
+    shrinkPhoto.mockResolvedValue(null)
+    await renderSplit()
+    const file = new File(['not a picture'], 'receipt.jpg', { type: 'image/jpeg' })
+    await user.upload(screen.getByLabelText('Receipt photo'), file)
+    expect(shrinkPhoto).toHaveBeenCalledWith(file)
+    expect(toast.error).toHaveBeenCalledWith(
+      'Could not open that photo. Try another one, or type the items in.',
+    )
+    expect(screen.queryByDisplayValue('Jumbo Seafood')).not.toBeInTheDocument()
   })
 
   it('removes an item', async () => {

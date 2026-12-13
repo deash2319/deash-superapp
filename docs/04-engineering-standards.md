@@ -152,6 +152,12 @@ Tests colocated as `<file>.test.ts(x)`, next to the file they test inside `src/a
 
 CI on every PR: typecheck, lint, format, unit/integration, build; RLS tests and the seed script on a local Supabase; end-to-end sign-in against a stand-in server; a generated app (`pnpm new-app demo`) passing all checks; a backup restore. Playwright smoke also runs against the Vercel preview when the bypass secret is set.
 
+Keeping CI cheap (each full run is about 13 minutes of GitHub Actions time):
+- **Test locally, push once per task.** The pre-push hook (`.githooks/pre-push`, turned on by `pnpm install`) runs typecheck, lint, format and unit tests before every push. Run `pnpm test:db` and `pnpm test:e2e` yourself when the change touches them. Push when the task's work is done, not after every commit.
+- **A newer push cancels the older run** on the same PR (`concurrency` in `ci.yml`). Runs on `main` are never cancelled, and migrations stay serial in `migrate.yml`.
+- **Slow checks only when they matter.** The generated-app and backup-restore jobs run only when their files change (`scripts/ci-changes.ts` lists them); on `main` a new migration also re-runs the restore. A skipped job counts as passed.
+- **Few tasks at once.** Several tasks pushing at the same time is what used up the minutes on 2026-12-13.
+
 Write the test first for domain rules and use cases (they're pure and quick to TDD); test UI after it settles.
 
 ## 9. UI/UX standards

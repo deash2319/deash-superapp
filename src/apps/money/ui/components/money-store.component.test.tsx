@@ -1,6 +1,6 @@
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { MONEY_ERRORS } from '../../domain/money.constants'
 import { createMockMoneyContainer } from '../../server/money.container'
 import { useMoneyStore } from '../hooks/use-money-store.hook'
@@ -83,5 +83,31 @@ describe('MoneyStore', () => {
 
   it('has words for every error', () => {
     for (const error of MONEY_ERRORS) expect(ERROR_COPY[error]).toBeTruthy()
+  })
+
+  it('reads receipts with the reader it is given, also after a restart', async () => {
+    const draft = {
+      description: 'Kopi',
+      lines: [{ name: 'Kopi O', amountCents: 150 }],
+      servicePercent: 0,
+      gstPercent: 0,
+    }
+    const reader = vi.fn(async () => ({ ok: true as const, value: draft }))
+    const store = renderHook(() => useMoneyStore(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <MoneyStore start="sample" today={today} reader={reader}>
+          {children}
+        </MoneyStore>
+      ),
+    }).result
+    await waitFor(() => expect(store.current).toBeTruthy())
+    const photo = { mimeType: 'image/jpeg' as const, base64: 'abcd' }
+    let read = await act(() => store.current.run((app) => app.readReceipt(photo)))
+    expect(read).toEqual({ ok: true, value: draft })
+    act(() => store.current.restart('empty'))
+    read = await act(() => store.current.run((app) => app.readReceipt(photo)))
+    expect(read).toEqual({ ok: true, value: draft })
+    expect(reader).toHaveBeenCalledTimes(2)
+    expect(reader).toHaveBeenCalledWith(photo)
   })
 })

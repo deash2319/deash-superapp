@@ -1,9 +1,27 @@
 import type { Result } from '@/lib/result'
 import type { MoneyError } from '../domain/money.constants'
-import type { ReceiptDraft, ReceiptReader } from './money.ports'
+import {
+  RECEIPT_PHOTO_TYPES,
+  type ReceiptDraft,
+  type ReceiptPhoto,
+  type ReceiptReader,
+  type ReceiptReadError,
+} from './money.ports'
 
-/** Largest photo sent to be read; phones' full-size photos are shrunk before this. */
-export const MAX_RECEIPT_BYTES = 8 * 1024 * 1024
+/** Largest photo sent to be read, as base64. Server actions take about 1 MB. */
+export const MAX_RECEIPT_BASE64 = 950_000
+
+const READ_ERRORS: Record<ReceiptReadError, MoneyError> = {
+  'ai-unavailable': 'ai-unavailable',
+  'ai-busy': 'ai-busy',
+  unreadable: 'unreadable-receipt',
+  'signed-out': 'signed-out',
+}
+
+const isSendable = (photo: ReceiptPhoto) =>
+  RECEIPT_PHOTO_TYPES.includes(photo.mimeType) &&
+  photo.base64.length > 0 &&
+  photo.base64.length <= MAX_RECEIPT_BASE64
 
 /**
  * Reads a receipt photo into items for Split. The result is only a starting point: every
@@ -11,18 +29,11 @@ export const MAX_RECEIPT_BYTES = 8 * 1024 * 1024
  */
 export const readReceipt =
   ({ reader }: { reader: ReceiptReader | null }) =>
-  async (image: Blob): Promise<Result<ReceiptDraft, MoneyError>> => {
+  async (photo: ReceiptPhoto): Promise<Result<ReceiptDraft, MoneyError>> => {
     if (!reader) return { ok: false, error: 'ai-unavailable' }
-    if (image.size === 0 || image.size > MAX_RECEIPT_BYTES || !image.type.startsWith('image/')) {
-      return { ok: false, error: 'invalid-input' }
-    }
-    const read = await reader(image)
-    if (!read.ok) {
-      return {
-        ok: false,
-        error: read.error === 'ai-unavailable' ? 'ai-unavailable' : 'unreadable-receipt',
-      }
-    }
+    if (!isSendable(photo)) return { ok: false, error: 'invalid-input' }
+    const read = await reader(photo)
+    if (!read.ok) return { ok: false, error: READ_ERRORS[read.error] }
     const lines = read.value.lines.filter(
       (line) =>
         line.name.trim() !== '' && Number.isInteger(line.amountCents) && line.amountCents !== 0,

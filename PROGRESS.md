@@ -20,6 +20,10 @@
 - Shared Feedback section for every app's Settings (`src/lib/feedback`), filed against the screen seen last; hub Feedback tab with open/done, kind and app filters.
 - Notes are kept in the browser for now; the `core.feedback` table and RLS tests are on main; wiring is #24.
 
+## 2026-12-12 — Money: schema and domain
+- New `money` app from Deon's design (Mine, Us, Split); money rules in `domain/` with tests: amounts, splits, balances, receipt split with service and GST, pots, CSV statements, tips.
+- Schema `money` with private Mine rows (`owner_id`, ADR-0008, accepted 2026-12-13) and pgTAP tests that the partner cannot see or change them. Applied to production when this merges.
+
 ## 2026-12-12 — Macros: screens and AI estimate
 - Today, Week and Settings screens on sample data, with a bottom tab bar and install icons.
 - Log a meal from a photo or a few words: Gemini estimates it on the server, the sheet shows a range and a Small, Regular or Large pick, and every number stays editable.

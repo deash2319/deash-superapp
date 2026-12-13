@@ -22,7 +22,7 @@ kebab-case files, type after a dot (ADR-0004): `<slug>-<name>.<type>` (`macros-m
 `pnpm new-app <slug>` (new app) · `pnpm test` · `pnpm test:e2e` · `pnpm test:db` (needs Docker) · `pnpm seed:household`
 
 ## Database
-- Every change is a migration. Every table: `household_id`, `created_by`, timestamps, RLS via `core.is_household_member(household_id)`. Everything is household-owned.
+- Every change is a migration. Every table: `household_id`, `created_by`, timestamps, RLS via `core.is_household_member(household_id)`. Everything is household-owned, except rows made private with `owner_id` (ADR-0008, e.g. Money's Mine).
 - **Soft delete only:** every table except `core.heartbeat` has `is_deleted`, `deleted_at`, `deleted_by`; repositories set them and filter `is_deleted = false` on reads; never `DELETE` (revoked from `authenticated`).
 - Import-capable tables: `source` (default `'app'`) + `source_ref`, partial unique `(household_id, source, source_ref) where not is_deleted`.
 - pgTAP tests for RLS and soft delete on every new table. Regenerate types after migrations.
@@ -42,7 +42,7 @@ Every function, hook, component and screen gets a colocated `<file>.test.ts(x)` 
 - Tool config is committed (`.mcp.json`, `.claude/settings.json`); secrets in it use `${VAR}` expansion, never literal values.
 
 ## Decisions
-Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `proposed` in the PR; Deon accepts). If a standard gets in the way, propose changing the standard — don't quietly break it. Current ADRs: 0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0006 UI primitives (proposed), 0007 memory repositories (proposed); 0005 is reserved for fitness data.
+Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `proposed` in the PR; Deon accepts). If a standard gets in the way, propose changing the standard — don't quietly break it. Current ADRs: 0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0006 UI primitives (proposed), 0007 memory repositories (proposed), 0008 private rows (proposed); 0005 is reserved for fitness data.
 
 ## Task tracking
 - `TODO.md` — next actions for the **current phase only**, grouped by owner. ≤ ~30 lines. Done items are deleted (git remembers) and mentioned in PROGRESS.

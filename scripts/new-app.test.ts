@@ -35,6 +35,8 @@ describe('createApp', () => {
     expect(read('src/apps/registry.ts')).toContain('demoManifest')
     expect(read('src/apps/themes.css')).toContain("@import './demo/demo.theme.css';")
     expect(read('supabase/config.jsonc')).toContain('"demo"')
+    // Still valid when Prettier has wrapped the schema list with a trailing comma.
+    expect(read('supabase/config.jsonc')).not.toMatch(/,\s*,/)
     const written = readdirSync(join(root, 'src'), { recursive: true, encoding: 'utf8' })
     expect(written.filter((path) => path.includes('__') || path.endsWith('.tmpl'))).toEqual([])
   })

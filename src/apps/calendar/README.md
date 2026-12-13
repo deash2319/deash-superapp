@@ -26,6 +26,8 @@ Screens (`/calendar`, `/calendar/week`, `/calendar/month`): the header with badg
 
 Sample data: `ui/calendar-mock.constants.ts`, built around today, kept only in the browser; the footer has Reset and Start empty.
 
+Smart add: when the rules can't read a line on their own (no date or time, "move", "reschedule", "push back", "the day after tomorrow", "next weekend", a question, or a cancel that fits no event or several), the button reads Next (or Ask for a question) and the line goes to Gemini through the shared helper (`src/integrations/ai`). The server action in `server/calendar.actions.ts` checks sign-in, then sends only the typed line, today's date, the badge names and each event's title, who, dates and times from yesterday to 60 days ahead (at most 150 events; never location, notes or links). The answer is checked in `domain/` and shown on a card ("Add this?", "Move this?", "Remove just this day?") and nothing changes until you press the button; changes and removals have Undo. Lines the rules can read never leave the browser. Gemini's free tier may use what it is sent.
+
 Settings (`/calendar/settings`, the gear in the header) holds Feedback: notes go to the Feedback tab on Our Hub, filed against the last view seen (`src/lib/feedback`).
 
 ## Domain and data (step 3)
@@ -34,7 +36,8 @@ Rules live in `domain/`:
 
 - `calendar-day.entity.ts`: local days, date keys, the Monday-first month grid.
 - `calendar-event.entity.ts`: the event draft schema, which days an event covers, repeats and skipped days, order within a day, the agenda's days, and the next event (for the hub card, #11).
-- `calendar-quick-add.entity.ts`: the plain-words parser for adding and cancelling, ported from the old `lib/parser.js`.
+- `calendar-quick-add.entity.ts`: the plain-words parser for adding and cancelling, ported from the old `lib/parser.js` (now also reads short day names like "wed"), and `needsAi`, which decides when a line goes to smart add.
+- `calendar-intent.entity.ts`: smart add's request and answer shapes, and `resolveProposal`, which checks the AI's answer against the real events and badges and turns it into an add, change, remove, find or question.
 - `calendar-badge.entity.ts` and `calendar-seen.entity.ts`: badges, and which events are new to someone.
 - `calendar-label.entity.ts`: how times and days read ("9am–11am", "all day", "Tomorrow").
 

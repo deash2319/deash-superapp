@@ -3,6 +3,7 @@ import type { Badge } from './calendar-badge.entity'
 import type { CalendarEvent } from './calendar-event.entity'
 import {
   confirmTimeGuess,
+  needsAi,
   parseCancel,
   parseQuickAdd,
   parseQuickText,
@@ -179,5 +180,104 @@ describe('quickAddDraft', () => {
       endsAt: null,
       location: null,
     })
+  })
+})
+
+describe('parseQuickAdd: short weekday names', () => {
+  it.each([
+    ['dinner wed 7pm', new Date(2026, 7, 12, 19)],
+    ['dinner tue 7pm', new Date(2026, 7, 11, 19)],
+    ['dinner tues 7pm', new Date(2026, 7, 11, 19)],
+    ['dinner thu 7pm', new Date(2026, 7, 13, 19)],
+    ['dinner thurs 7pm', new Date(2026, 7, 13, 19)],
+    ['dinner fri 7pm', new Date(2026, 7, 14, 19)],
+    ['dinner sat 7pm', new Date(2026, 7, 15, 19)],
+    ['dinner sun 7pm', new Date(2026, 7, 16, 19)],
+    ['dinner mon 7pm', new Date(2026, 7, 17, 19)],
+    ['dinner next fri 7pm', new Date(2026, 7, 21, 19)],
+  ])('reads "%s"', (text, startsAt) => {
+    const p = add(text)
+    expect(p.startsAt).toEqual(startsAt)
+    expect(p.title).toBe('dinner')
+  })
+
+  it('reads a short name after "every"', () => {
+    expect(add('yoga every wed 7pm')).toMatchObject({ title: 'yoga', recurrence: 'weekly' })
+  })
+
+  it('leaves words that only start with a weekday alone', () => {
+    const p = add('wedding prep monthly')
+    expect(p.title).toBe('wedding prep')
+    expect(add('sunset walk tomorrow 6pm').title).toBe('sunset walk')
+  })
+})
+
+describe('needsAi', () => {
+  const item = (id: string, title: string, startsAt: Date): CalendarEvent => ({
+    id,
+    title,
+    badgeId: 'us',
+    isAllDay: false,
+    dayPeriod: null,
+    startsAt,
+    endsAt: null,
+    recurrence: null,
+    recursUntil: null,
+    skippedDates: [],
+    location: null,
+    notes: null,
+    link: null,
+    createdBy: null,
+    createdAt: now,
+  })
+  const events = [
+    item('dinner-1', 'dinner', new Date(2026, 7, 14, 19)),
+    item('dinner-2', 'dinner with ash', new Date(2026, 7, 15, 19)),
+    item('dentist', 'dentist', new Date(2026, 7, 12, 15)),
+  ]
+  const route = (text: string) =>
+    needsAi(text, parseQuickText(text, { now, selectedBadgeId: 'deon', badges, events }))
+      ? 'ai'
+      : 'rules'
+
+  // Lines the rules read on their own stay instant and free; the rest go to the AI.
+  it.each([
+    ['dinner wednesday 7pm', 'rules'],
+    ['dinner wed 7pm', 'rules'],
+    ['beach holiday, aug 10 to aug 15', 'rules'],
+    ['all day tomorrow staycation', 'rules'],
+    ['gym every monday 7am', 'rules'],
+    ['call mum fri 9', 'rules'],
+    ['pay rent tomorrow', 'rules'],
+    ['workshop fri 10 to 2', 'rules'],
+    ['lunch 1pm for us', 'rules'],
+    ['do laundry sat', 'rules'],
+    ['change of plans dinner fri 8pm', 'ai'],
+    ['cancel dentist', 'rules'],
+    ['cancel dentist wednesday', 'rules'],
+    ['delete dentist', 'rules'],
+    ['dinner', 'ai'],
+    ['dinner with the team', 'ai'],
+    ['dinner the day after tomorrow 7pm', 'ai'],
+    ['staycation next weekend', 'ai'],
+    ['dinner tonight 8pm', 'rules'],
+    ['dinner in two weeks', 'ai'],
+    ['cancel dinner', 'ai'],
+    ['cancel yoga', 'ai'],
+    ['cancel the gym this week', 'ai'],
+    ['move dinner to saturday', 'ai'],
+    ['move the dentist to 4pm', 'ai'],
+    ['reschedule dentist to next week', 'ai'],
+    ['postpone dinner by an hour', 'ai'],
+    ['push back dinner to 8', 'ai'],
+    ['rename dentist to dental cleaning', 'ai'],
+    ['what do we have on friday?', 'ai'],
+    ['when is the dentist', 'ai'],
+    ['are we free saturday night?', 'ai'],
+    ['anything on this weekend', 'ai'],
+    ['is there anything tomorrow', 'ai'],
+    ['   ', 'rules'],
+  ])('"%s" goes to the %s', (text, expected) => {
+    expect(route(text)).toBe(expected)
   })
 })

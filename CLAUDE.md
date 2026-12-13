@@ -54,6 +54,7 @@ Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `propose
 
 ## Workflow
 - Branch → PR → Vercel preview → Deon approves → merge. Nothing auto-merges.
+- Test locally, then push once per task: the pre-push hook runs typecheck, lint, format and unit tests (standards §8, "Keeping CI cheap").
 - One app or one shell concern per PR. Destructive migrations called out in the PR description.
 - Update the app's `README.md` in the same PR as the change. Check the Definition of Done (standards §10).
 - Secrets only in env vars — never committed, never in tables, never sent to the client.

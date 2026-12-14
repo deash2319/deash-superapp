@@ -68,7 +68,7 @@ export const AlignerShell = ({ children }: { children: ReactNode }) => {
   const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
   if (!isInBrowser) return <LoadingState />
   return (
-    <AlignerStore start="sample">
+    <AlignerStore start="live">
       <AlignerFrame>{children}</AlignerFrame>
     </AlignerStore>
   )

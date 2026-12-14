@@ -22,6 +22,11 @@ import { startTreatment } from '../application/aligner-start-treatment.use-case'
 import { toggleAligners } from '../application/aligner-toggle-aligners.use-case'
 import type { TreatmentRepository } from '../application/aligner-treatment.repository'
 import { updateTreatment } from '../application/aligner-update-treatment.use-case'
+import type { AlignerDb } from '../infrastructure/aligner-household.supabase-repository'
+import { createSupabaseOutBreakRepository } from '../infrastructure/aligner-out-break.supabase-repository'
+import { createSupabasePhotoCheckinRepository } from '../infrastructure/aligner-photo-checkin.supabase-repository'
+import { createSupabasePhotoRepository } from '../infrastructure/aligner-photo.supabase-repository'
+import { createSupabaseTreatmentRepository } from '../infrastructure/aligner-treatment.supabase-repository'
 import { createAlignerMocks, MOCK_WEARER_ID } from '../infrastructure/aligner.mocks'
 
 export type { AlignerOverview } from '../application/aligner-get-overview.use-case'
@@ -78,8 +83,23 @@ const fromSeed = (seed: AlignerOverview) =>
   )
 
 /**
- * The same use cases on memory repositories, built in the browser so nothing reaches the
- * database while the screens are reviewed. #13 builds the Supabase container here instead.
+ * The real thing: the same use cases on the Supabase repositories, built on the server for one
+ * request, acting as the signed-in person so row-level security decides what they can touch.
+ */
+export const createSupabaseAlignerContainer = (db: AlignerDb) =>
+  createAlignerContainer(
+    {
+      treatments: createSupabaseTreatmentRepository(db),
+      outBreaks: createSupabaseOutBreakRepository(db),
+      checkins: createSupabasePhotoCheckinRepository(db),
+      photos: createSupabasePhotoRepository(db),
+    },
+    { wearerId: db.userId },
+  )
+
+/**
+ * The same use cases on memory repositories, built in the browser from the sample data. Tests
+ * use it, so the screens can be checked without a database (ADR-0007).
  */
 export const createMockAlignerContainer = (start: AlignerMockStart, now: Date) =>
   fromSeed(start === 'sample' ? createAlignerMocks(now) : EMPTY_OVERVIEW)

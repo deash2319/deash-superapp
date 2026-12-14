@@ -4,7 +4,12 @@ import { createMemoryPhotoCheckinRepository } from '../application/aligner-photo
 import { createMemoryPhotoRepository } from '../application/aligner-photo.memory-repository'
 import { createMemoryTreatmentRepository } from '../application/aligner-treatment.memory-repository'
 import { TREATMENT_DEFAULTS } from '../domain/aligner.constants'
-import { createAlignerContainer, createMockAlignerContainer } from './aligner.container'
+import { createSupabaseFake } from '../../../../test/supabase-fake'
+import {
+  createAlignerContainer,
+  createMockAlignerContainer,
+  createSupabaseAlignerContainer,
+} from './aligner.container'
 
 const now = new Date(2026, 11, 12, 14, 0)
 
@@ -64,5 +69,22 @@ describe('createMockAlignerContainer', () => {
   it('starts empty, so setup shows', async () => {
     const overview = await createMockAlignerContainer('empty', now).getOverview()
     expect(overview).toEqual({ treatment: null, breaks: [], checkins: [], photoUrls: {} })
+  })
+})
+
+describe('createSupabaseAlignerContainer', () => {
+  it('runs the use cases on the database as the signed-in wearer', async () => {
+    const fake = createSupabaseFake({ 'aligner.treatments': { data: null } })
+    const app = createSupabaseAlignerContainer({
+      client: fake.client,
+      householdId: 'h1',
+      userId: 'u1',
+    })
+    const result = await app.startTreatment(settings)
+    expect(result).toMatchObject({ ok: true, value: { wearerId: 'u1' } })
+    const upsert = fake.queries
+      .flatMap((query) => query.calls)
+      .find((call) => call.method === 'upsert')
+    expect(upsert?.args[0]).toMatchObject({ household_id: 'h1', wearer_id: 'u1' })
   })
 })

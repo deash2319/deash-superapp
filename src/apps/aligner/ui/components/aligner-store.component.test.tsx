@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAlignerStore, type AlignerView } from '../hooks/use-aligner-store.hook'
 import {
@@ -21,6 +22,7 @@ const actions = vi.hoisted(() => ({
   getSharedOverview: vi.fn(),
   keepTrayLonger: vi.fn(),
   saveCheckin: vi.fn(),
+  compareCheckins: vi.fn(),
 }))
 vi.mock('../../server/aligner.actions', () => actions)
 
@@ -34,6 +36,26 @@ const Probe = () => {
       </button>
       <button type="button" onClick={() => run((app) => app.deleteOutBreak('missing'))}>
         Delete missing
+      </button>
+    </>
+  )
+}
+
+const AskProbe = () => {
+  const { ask } = useAlignerStore()
+  const [said, setSaid] = useState('')
+  const compare = (firstId: string, secondId: string) =>
+    ask((app) => app.compareCheckins({ firstId, secondId, fresh: false })).then((result) =>
+      setSaid(result ? result.reading.overall : 'nothing'),
+    )
+  return (
+    <>
+      <p>Said {said}</p>
+      <button type="button" onClick={() => compare('mock-checkin-1', 'mock-checkin-8')}>
+        Compare
+      </button>
+      <button type="button" onClick={() => compare('mock-checkin-1', 'missing')}>
+        Compare missing
       </button>
     </>
   )
@@ -238,5 +260,45 @@ describe('shrinkPhoto', () => {
   it('keeps the photo as it was when the browser cannot redraw it', async () => {
     const photo = new Blob(['not an image'], { type: 'image/jpeg' })
     expect(await shrinkPhoto(photo)).toBe(photo)
+  })
+})
+
+describe('ask', () => {
+  it("runs while viewing someone else's treatment and gives back the answer", async () => {
+    render(
+      <AlignerStore start="shared" view="shared">
+        <AskProbe />
+      </AlignerStore>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Compare' }))
+    expect(await screen.findByText('Said more-aligned')).toBeInTheDocument()
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('explains a failure in plain words and gives nothing back', async () => {
+    render(
+      <AlignerStore start="sample">
+        <AskProbe />
+      </AlignerStore>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Compare missing' }))
+    expect(await screen.findByText('Said nothing')).toBeInTheDocument()
+    expect(toast.error).toHaveBeenCalledWith('That entry is gone. Try again.')
+  })
+
+  it('says so when it cannot reach the server', async () => {
+    actions.getOverview.mockResolvedValue(EMPTY_OVERVIEW)
+    actions.compareCheckins.mockRejectedValue(new Error('offline'))
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    render(
+      <AlignerStore start="live">
+        <AskProbe />
+      </AlignerStore>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Compare' }))
+    expect(await screen.findByText('Said nothing')).toBeInTheDocument()
+    expect(toast.error).toHaveBeenCalledWith(
+      'Could not reach the database. Check your connection and try again.',
+    )
   })
 })

@@ -77,6 +77,21 @@ export const changeTotalTrays = async (by: unknown) =>
 export const deleteCheckin = async (checkinId: unknown) =>
   withInput(id, checkinId, (app, value) => app.deleteCheckin(value))
 
+const pairSchema = z.object({ firstId: id, secondId: id })
+
+/** The saved AI comparison of two weeks, or null; only reads. */
+export const getComparison = async (pair: unknown) =>
+  withInput(pairSchema, pair, (app, value) => app.getComparison(value))
+
+/**
+ * Has the AI compare two weeks' photos. Only the two check-in ids come from the phone: the
+ * server loads the photos itself, as the signed-in person, so nobody can send other pictures.
+ */
+export const compareCheckins = async (request: unknown) =>
+  withInput(pairSchema.extend({ fresh: z.boolean() }), request, (app, value) =>
+    app.compareCheckins(value),
+  )
+
 const photoSchema = z
   .instanceof(Blob)
   .refine((photo) => photo.size > 0 && photo.size <= PHOTO_MAX_BYTES)

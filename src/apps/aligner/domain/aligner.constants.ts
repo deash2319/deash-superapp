@@ -23,6 +23,14 @@ export const ALIGNER_ERRORS = [
   'already-started',
   'not-found',
   'invalid-input',
+  /** The two weeks share no angle with a photo, so there is nothing to compare. */
+  'no-matching-photos',
+  /** The AI is busy (rate limited); trying again in a minute usually works. */
+  'ai-busy',
+  /** The AI is not set up on this deployment, or did not answer. */
+  'ai-unavailable',
+  /** The AI would not read these photos. */
+  'ai-blocked',
 ] as const
 
 export type AlignerError = (typeof ALIGNER_ERRORS)[number]

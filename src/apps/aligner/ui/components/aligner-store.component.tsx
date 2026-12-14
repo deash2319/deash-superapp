@@ -16,6 +16,7 @@ import {
 import { readNow } from '../hooks/use-aligner-now.hook'
 import {
   AlignerStoreContext,
+  type AlignerAsk,
   type AlignerRun,
   type AlignerView,
 } from '../hooks/use-aligner-store.hook'
@@ -25,6 +26,11 @@ const ERROR_COPY: Record<AlignerError, string> = {
   'already-started': 'Your treatment is already set up.',
   'not-found': 'That entry is gone. Try again.',
   'invalid-input': 'Something in that entry does not look right.',
+  'no-matching-photos':
+    'These two weeks have no view photographed in both, so there is nothing to compare.',
+  'ai-busy': 'The AI is busy right now. Try again in a minute.',
+  'ai-unavailable': 'The AI could not compare these photos just now. Try again later.',
+  'ai-blocked': 'The AI would not read these photos. Try two other weeks.',
 }
 
 const OFFLINE_COPY = 'Could not reach the database. Check your connection and try again.'
@@ -185,9 +191,24 @@ export const AlignerStore = ({ start, view: initialView, children }: AlignerStor
         return false
       }
     }
+    // Reads and AI comparisons change nothing about the treatment, so they also run while
+    // viewing someone else's, and the data needs no refresh afterwards.
+    const ask: AlignerAsk = async (action) => {
+      try {
+        const result = await action(app)
+        if (result.ok) return result.value
+        toast.error(ERROR_COPY[result.error])
+        return null
+      } catch (error) {
+        console.error('aligner: request failed', error)
+        toast.error(OFFLINE_COPY)
+        return null
+      }
+    }
     return {
       data: viewed ? viewed.overview : data,
       run,
+      ask,
       isReadOnly: viewed !== null,
       shared: shared && { wearerName: shared.wearerName },
       view,

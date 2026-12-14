@@ -1,6 +1,7 @@
 export { weddingManifest } from './wedding.manifest'
 export { WeddingShell } from './ui/components/wedding-shell.component'
 export { WeddingExpensesScreen } from './ui/screens/wedding-expenses.screen'
+export { WeddingGuestFormScreen } from './ui/screens/wedding-guest-form.screen'
 export { WeddingGuestsScreen } from './ui/screens/wedding-guests.screen'
 export { WeddingHomeScreen } from './ui/screens/wedding-home.screen'
 export { WeddingSeatingScreen } from './ui/screens/wedding-seating.screen'

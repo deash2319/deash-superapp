@@ -20,13 +20,22 @@ A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do
 | -------------------- | -------- | --------------------------------------------------------------------------- |
 | `/wedding`           | Home     | the countdown, and a card for each part of the planner                      |
 | `/wedding/guests`    | Guests   | invites with Church and Dinner, RSVP and dietary needs; add and edit        |
+| `/wedding/guests/new`, `/wedding/guests/[inviteId]` | Add guest | name, each person on the invite, Coming to, RSVP, dietary needs, notes |
 | `/wedding/seating`   | Seating  | dinner tables with their guests, "Not seated yet", add and edit a table     |
 | `/wedding/expenses`  | Expenses | the budget bar, payments due soon, payments by category                     |
 | `/wedding/vendors`   | Vendors  | each vendor's contact, deposit and balance, reminders                       |
 | `/wedding/todo`      | To-do    | things to do and things done                                                |
 | `/wedding/settings`  | Settings | wedding date, budget, seats per table, and Feedback                         |
 
-Built in steps: this first step has the look, the tab bar and Settings with Feedback; the other screens say "Coming soon" until their step lands.
+Built in steps. Home, Guests, Add guest and To-do work on sample data kept in the browser (`ui/components/wedding-store.component.tsx`, like Macros' store); Seating, Expenses and Vendors say "Coming soon" until their step lands. Nothing is saved yet: a reload starts again from the sample.
+
+On Guests, tapping an invite opens Coming to and RSVP right in the list; "Edit" opens the full form. An invite can hold several people (a couple, a family), and each gets their own seat; with no one listed, the invite is one person under its own name.
+
+## Rules and sample data
+
+Rules live in `domain/`, each with tests beside it: dates and the countdown, amounts, invites and their guests, tables and seats, payments and what is due soon (14 days), vendors' paid and to-pay totals, to-dos, and the counts Home shows (people, not invites). Use cases in `application/` add, change and remove each kind of row, seat and unseat guests, and keep seats within each table's limit.
+
+Until the screens use Supabase, `server/wedding.container.ts` runs the same use cases on memory repositories filled from `infrastructure/wedding.mocks.ts` (ADR-0007). Every name in the sample data is made up.
 
 ## Look
 
@@ -34,7 +43,21 @@ Sage green, cream and warm grey from the design, light and dark, in `wedding.the
 
 ## Data model
 
-Schema `wedding`, added in the next step with ADR-0010.
+Schema `wedding` (ADR-0011). Every table is household-owned, with soft delete and `source` / `source_ref` for imports. Amounts are whole cents in SGD.
+
+| Table      | Holds                                                                                                 |
+| ---------- | ----------------------------------------------------------------------------------------------------- |
+| `settings` | one live row per household: wedding date, budget, seats a new table gets (6)                          |
+| `invites`  | a person, couple or family: church and dinner on or off, RSVP (waiting, yes, no), dietary needs, notes |
+| `guests`   | each person on an invite, and the dinner table they sit at                                            |
+| `tables`   | a dinner table's name, its seats and its order                                                        |
+| `vendors`  | name, category, contact, phone, notes                                                                 |
+| `expenses` | a payment: category, amount, due date, paid date, its vendor, and whether it shows under "due soon"   |
+| `todos`    | a to-do, done or not, in order                                                                        |
+
+Categories for vendors and payments: venue, attire, flowers, photo, church, food, rings, other.
+
+The database checks names, amounts, RSVP, dietary values and categories, and that a guest's invite and table are in the same household. Seat limits are kept by the app (ADR-0011).
 
 ## Decisions
 

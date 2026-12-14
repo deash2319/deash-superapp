@@ -36,6 +36,8 @@
   --wedding-no-soft: #f6e1dc;
   --wedding-due: #9a5a12;
   --wedding-due-soft: #f6e8d2;
+  /* Dietary needs and a No answer, in the design's warm brown. */
+  --wedding-earth: #8a5a3c;
   font-family: var(--font-wedding-body), var(--font-sans), sans-serif;
 }
 
@@ -72,6 +74,7 @@
     --wedding-no-soft: #43271f;
     --wedding-due: #f0b86a;
     --wedding-due-soft: #3f3020;
+    --wedding-earth: #d9a47f;
   }
 }
 

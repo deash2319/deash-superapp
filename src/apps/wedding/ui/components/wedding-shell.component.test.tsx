@@ -17,9 +17,9 @@ const renderShell = () =>
     </WeddingShell>,
   )
 
-it('shows the screen with the six tabs at the bottom', () => {
+it('shows the screen, once the planner has loaded, with the six tabs at the bottom', async () => {
   renderShell()
-  expect(screen.getByText('Screen')).toBeInTheDocument()
+  expect(await screen.findByText('Screen')).toBeInTheDocument()
   const nav = screen.getByRole('navigation', { name: 'Wedding Planner' })
   expect(nav).toHaveTextContent('HomeGuestsSeatingExpensesVendorsTo-do')
   expect(screen.getByRole('link', { name: 'To-do' })).toHaveAttribute('href', '/wedding/todo')

@@ -32,7 +32,9 @@ How a change is saved: `ui/components/calendar-store.component.tsx` shows a tap 
 
 Smart add: when the rules can't read a line on their own (no date or time, "move", "reschedule", "push back", "the day after tomorrow", "next weekend", a question, or a cancel that fits no event or several), the button reads Next (or Ask for a question) and the line goes to Gemini through the shared helper (`src/integrations/ai`). The server action in `server/calendar.actions.ts` checks sign-in, then sends only the typed line, today's date, the badge names and each event's title, who, dates and times from yesterday to 60 days ahead (at most 150 events; never location, notes or links). The answer is checked in `domain/` and shown on a card ("Add this?", "Move this?", "Remove just this day?") and nothing changes until you press the button; changes and removals have Undo. Lines the rules can read never leave the browser. Gemini's free tier may use what it is sent.
 
-Settings (`/calendar/settings`, the gear in the header) holds Feedback: notes go to the Feedback tab on Our Hub, filed against the last view seen (`src/lib/feedback`).
+Settings (`/calendar/settings`, the gear in the header) holds the daily summaries and Feedback. Feedback: notes go to the Feedback tab on Our Hub, filed against the last view seen (`src/lib/feedback`).
+
+Daily summaries (ADR-0010): each member's Calendar phones get today's plans at 7:30 AM and the next 7 days at 9 PM, Singapore time, as one notification listing each plan ("Wed 16 Dec: 7pm dinner (us)", at most 15 lines, then "+N more"). A household with nothing on gets nothing. Turn it on per phone in Settings (`PushEntry`, with a test button). Two pg_cron jobs (`calendar-summary-today` at 23:30 UTC, `calendar-summary-week` at 13:00 UTC) call `/api/cron/calendar-summary/today` and `/week`, which check the cron secret and run `runCalendarSummary` (`server/calendar.summaries.ts`) with the service role. The rules are in `domain/calendar-summary.entity.ts` (which events fall on a Singapore day, repeats and skipped days included, and the message), the run in `application/calendar-send-summaries.use-case.ts`. Each send is recorded in `calendar.summary_sends` first (one live row per person, summary and day), so a retried run never sends twice.
 
 ## Domain and data (step 3)
 
@@ -52,6 +54,7 @@ Tables in schema `calendar` (all household-owned, soft delete, `source` and `sou
 | `badges` | who an event is for: one live badge per member, plus one shared badge per household (`member_id` null); name and colour |
 | `events` | title, badge, all day or timed, am/pm guess, start and end, repeat with an end date and skipped days, location, notes, link |
 | `event_seen` | which events each person has seen, for the new-since-last-visit list |
+| `summary_sends` | which daily summary went to whom on which day; written only by the scheduled sender |
 
 Old to new columns:
 

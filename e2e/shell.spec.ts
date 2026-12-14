@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
 
 test('a signed-out visitor signs in without leaving the address they opened', async ({ page }) => {
-  await page.goto('/sample')
+  await page.goto('/fitness')
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
-  await expect(page).toHaveURL(/\/sample$/)
+  await expect(page).toHaveURL(/\/fitness$/)
 
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
   await page.getByLabel('Email').fill('one@test.local')
@@ -13,8 +13,8 @@ test('a signed-out visitor signs in without leaving the address they opened', as
   await expect(page.getByRole('alert').filter({ hasText: 'did not work' })).toBeVisible()
   await page.getByLabel(/Code sent to/).fill('123456')
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: 'Sample' })).toBeVisible()
-  await expect(page).toHaveURL(/\/sample$/)
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await expect(page).toHaveURL(/\/fitness$/)
 
   await page.getByRole('link', { name: 'All apps' }).click()
   await expect(page.getByRole('heading', { name: 'Our mini apps' })).toBeVisible()
@@ -24,11 +24,11 @@ test('a signed-out visitor signs in without leaving the address they opened', as
 })
 
 test('each app installs under its own manifest and icon', async ({ page, request }) => {
-  await page.goto('/sample')
+  await page.goto('/fitness')
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(1)
-  const manifest = await (await request.get('/manifests/sample')).json()
-  expect(manifest).toMatchObject({ id: '/sample', start_url: '/sample', scope: '/sample' })
-  const icon = await request.get('/icons/sample/180')
+  const manifest = await (await request.get('/manifests/fitness')).json()
+  expect(manifest).toMatchObject({ id: '/fitness', start_url: '/fitness', scope: '/fitness' })
+  const icon = await request.get('/icons/fitness/180')
   expect(icon.headers()['content-type']).toBe('image/png')
   // An app that ships its own icons serves them as plain files, without sign-in.
   const ownIcon = await request.get('/icons/aligner/180.png')
@@ -44,18 +44,15 @@ test('an app opened from its own icon hides the way back to the hub', async ({ p
     window.matchMedia = (query) =>
       query.includes('standalone') ? ({ matches: true } as MediaQueryList) : real(query)
   })
-  await page.goto('/sample')
+  await page.goto('/fitness')
   await page.getByLabel('Email').fill('one@test.local')
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel(/Code sent to/).fill('123456')
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: 'Sample' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'All apps' })).toHaveCount(0)
 
   await page.goto('/')
-  await page
-    .getByRole('link', { name: /^Sample/ })
-    .first()
-    .click()
+  await page.getByRole('link', { name: /^Gym/ }).first().click()
   await expect(page.getByRole('link', { name: 'All apps' })).toBeVisible()
 })

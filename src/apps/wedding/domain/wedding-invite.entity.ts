@@ -9,7 +9,7 @@ import {
 } from './wedding.constants'
 
 /**
- * A person, couple or family on the list (ADR-0010). Church and dinner both off means on the
+ * A person, couple or family on the list (ADR-0011). Church and dinner both off means on the
  * list but not invited. RSVP and dietary needs are decided once for everyone on the invite.
  */
 export type Invite = {

@@ -17,7 +17,7 @@ export type TableInput = { id: string | null; draft: TableDraft }
 
 /**
  * Adds a table at the end, or renames one and changes its seats. Lowering the seats moves the
- * most recently seated guests back to "Not seated yet" (ADR-0010).
+ * most recently seated guests back to "Not seated yet" (ADR-0011).
  */
 export const saveTable =
   ({ tables, guests, newId }: TableDeps) =>

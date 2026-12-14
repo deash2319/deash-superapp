@@ -34,7 +34,7 @@ Sage green, cream and warm grey from the design, light and dark, in `wedding.the
 
 ## Data model
 
-Schema `wedding` (ADR-0010). Every table is household-owned, with soft delete and `source` / `source_ref` for imports. Amounts are whole cents in SGD.
+Schema `wedding` (ADR-0011). Every table is household-owned, with soft delete and `source` / `source_ref` for imports. Amounts are whole cents in SGD.
 
 | Table      | Holds                                                                                                 |
 | ---------- | ----------------------------------------------------------------------------------------------------- |
@@ -48,7 +48,7 @@ Schema `wedding` (ADR-0010). Every table is household-owned, with soft delete an
 
 Categories for vendors and payments: venue, attire, flowers, photo, church, food, rings, other.
 
-The database checks names, amounts, RSVP, dietary values and categories, and that a guest's invite and table are in the same household. Seat limits are kept by the app (ADR-0010).
+The database checks names, amounts, RSVP, dietary values and categories, and that a guest's invite and table are in the same household. Seat limits are kept by the app (ADR-0011).
 
 ## Decisions
 

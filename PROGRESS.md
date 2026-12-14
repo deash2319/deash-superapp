@@ -1,7 +1,7 @@
 # Progress
 
 ## 2026-12-14 — Wedding Planner: database
-- New schema `wedding` with seven tables: settings, invites, guests, tables, vendors, expenses and to-dos, each with household RLS, soft delete and no DELETE grant. ADR-0010 (proposed) explains invites holding guests.
+- New schema `wedding` with seven tables: settings, invites, guests, tables, vendors, expenses and to-dos, each with household RLS, soft delete and no DELETE grant. ADR-0011 (proposed) explains invites holding guests.
 - pgTAP tests cover each table's checks, the partner sharing the plan, no hard deletes, and an outsider seeing nothing. Deon adds `wedding` to the Data API's exposed schemas before the app can use it.
 
 ## 2026-12-14 — Wedding Planner: first step

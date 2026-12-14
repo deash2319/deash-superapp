@@ -1,7 +1,7 @@
 -- Wedding Planner: who is invited (to the church, the dinner or both), where each guest sits at
 -- dinner, what the wedding costs and when each payment is due, the vendors, and the to-do list.
 -- Amounts are whole cents in Singapore dollars.
--- DECISION: an invite holds one or more guests; counts and seats are people — ADR-0010
+-- DECISION: an invite holds one or more guests; counts and seats are people — ADR-0011
 -- DECISION: deletes are soft; `authenticated` has no DELETE — ADR-0003
 create schema wedding;
 grant usage on schema wedding to authenticated, service_role;

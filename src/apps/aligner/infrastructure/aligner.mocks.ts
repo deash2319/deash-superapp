@@ -121,14 +121,25 @@ export const createAlignerMocks = (now: Date): AlignerOverview & { treatment: Tr
   }
 }
 
-/** The same sample, as another household member's treatment to look at. */
+const OTHER = 'mock-other'
+
+/**
+ * The same sample, as another household member's treatment to look at. Its rows get their own
+ * ids, so both treatments can sit in the same sample data without mixing.
+ */
 export const createSharedAlignerMocks = (now: Date) => {
   const overview = createAlignerMocks(now)
+  const treatmentId = `${OTHER}-treatment`
+  const theirs = <T extends { id: string; treatmentId: string }>(rows: readonly T[]) =>
+    rows.map((row) => ({ ...row, id: `${OTHER}-${row.id}`, treatmentId }))
   return {
     wearerName: MOCK_SHARED_WEARER_NAME,
     overview: {
       ...overview,
-      treatment: { ...overview.treatment, wearerId: MOCK_SHARED_WEARER_ID },
+      treatment: { ...overview.treatment, id: treatmentId, wearerId: MOCK_SHARED_WEARER_ID },
+      breaks: theirs(overview.breaks),
+      trayChanges: theirs(overview.trayChanges),
+      checkins: theirs(overview.checkins),
     },
   }
 }

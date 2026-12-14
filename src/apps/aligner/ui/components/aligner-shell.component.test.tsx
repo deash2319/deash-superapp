@@ -10,7 +10,7 @@ vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }))
 const actions = vi.hoisted(() => ({ getOverview: vi.fn(), getSharedOverview: vi.fn() }))
 vi.mock('../../server/aligner.actions', () => actions)
 
-const answerWith = (start: 'sample' | 'shared' | 'empty') => {
+const answerWith = (start: 'sample' | 'shared' | 'empty' | 'both') => {
   actions.getOverview.mockImplementation(() =>
     createMockAlignerContainer(start, new Date()).getOverview(),
   )
@@ -98,5 +98,39 @@ describe('with no treatment of your own', () => {
       await screen.findByText('Settings are for your own treatment, so they are hidden here.'),
     ).toBeInTheDocument()
     expect(screen.queryByText('Screen content')).not.toBeInTheDocument()
+  })
+})
+
+describe("with your own treatment and the other wearer's", () => {
+  const renderShell = () =>
+    render(
+      <AlignerShell>
+        <p>Screen content</p>
+      </AlignerShell>,
+    )
+
+  it('opens on your own, even after viewing theirs last time, with the switch above', async () => {
+    answerWith('both')
+    window.localStorage.setItem('aligner:view', 'shared')
+    renderShell()
+    expect(await screen.findByText('Screen content')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'You' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('switches to theirs, view only, keeping the tabs', async () => {
+    answerWith('both')
+    renderShell()
+    fireEvent.click(await screen.findByRole('button', { name: 'Alex' }))
+    expect(await screen.findByRole('status')).toHaveTextContent("Viewing Alex's progress")
+    expect(screen.getByText('Screen content')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Aligner Tracker' })).toBeInTheDocument()
+  })
+
+  it('shows no switch when nobody else has a treatment', async () => {
+    answerWith('sample')
+    renderShell()
+    expect(await screen.findByText('Screen content')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Whose tracker' })).not.toBeInTheDocument()
   })
 })

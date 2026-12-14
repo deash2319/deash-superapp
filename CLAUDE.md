@@ -42,7 +42,7 @@ Every function, hook, component and screen gets a colocated `<file>.test.ts(x)` 
 - Tool config is committed (`.mcp.json`, `.claude/settings.json`); secrets in it use `${VAR}` expansion, never literal values.
 
 ## Decisions
-Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `proposed` in the PR; Deon accepts). If a standard gets in the way, propose changing the standard — don't quietly break it. Current ADRs: 0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0005 Gym data model (proposed), 0006 UI primitives (proposed), 0007 memory repositories (proposed), 0008 private rows, 0009 deploys on green light, 0010 web push, 0012 light/dark per app (proposed).
+Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `proposed` in the PR; Deon accepts). If a standard gets in the way, propose changing the standard — don't quietly break it. Current ADRs: 0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0005 Gym data model (proposed), 0006 UI primitives (proposed), 0007 memory repositories (proposed), 0008 private rows, 0009 deploys on green light, 0010 web push, 0011 wedding invites and guests, 0012 light/dark per app (proposed), 0013 who sees whose data (proposed).
 
 ## Task tracking
 - `TODO.md` — next actions for the **current phase only**, grouped by owner. ≤ ~30 lines. Done items are deleted (git remembers) and mentioned in PROGRESS.

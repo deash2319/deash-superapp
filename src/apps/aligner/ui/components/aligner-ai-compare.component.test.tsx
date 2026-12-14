@@ -47,6 +47,7 @@ const renderWithAsk = async (ask: Mock) => {
     run: vi.fn(),
     ask: ask as unknown as AlignerAsk,
     isReadOnly: false,
+    hasOwnTreatment: true,
     shared: null,
     view: 'choose' as const,
     setView: vi.fn(),
@@ -115,7 +116,8 @@ it('asks for two different weeks instead of comparing a week with itself', async
 })
 
 it('lets someone viewing the treatment compare too', async () => {
-  renderOnSample(undefined, undefined, 'shared')
+  // The other wearer's sample rows carry their own ids.
+  renderOnSample('mock-other-mock-checkin-1', 'mock-other-mock-checkin-8', 'shared')
   fireEvent.click(await screen.findByRole('button', { name: 'Compare with AI' }))
   expect(await screen.findByText('Looks more aligned')).toBeInTheDocument()
   expect(toast.error).not.toHaveBeenCalled()

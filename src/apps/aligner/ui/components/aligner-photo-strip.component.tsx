@@ -19,6 +19,7 @@ export const AlignerPhotoStrip = ({ checkin, photoUrls }: AlignerPhotoStripProps
           key={angle}
           src={path ? photoUrls[path] : undefined}
           label={angleLabel(angle)}
+          className="flex-1"
         />
       )
     })}

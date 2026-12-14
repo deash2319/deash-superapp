@@ -61,17 +61,19 @@ export const AlignerPhotosScreen = () => {
         )}
       </section>
 
-      {checkins.length >= 2 && (
-        <Button asChild variant="secondary">
-          <Link href="/aligner/photos/compare">
-            <ArrowLeftRightIcon aria-hidden />
-            Compare two weeks
-          </Link>
-        </Button>
-      )}
-
       <section aria-label="Past weeks" className="flex flex-col gap-3">
-        <h2 className="type-heading">Past weeks</h2>
+        {/* Compare sits in this heading so it stays in one place however many weeks there are. */}
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="type-heading">Past weeks</h2>
+          {checkins.length >= 2 && (
+            <Button asChild variant="ghost" className="text-(--aligner-link)">
+              <Link href="/aligner/photos/compare">
+                <ArrowLeftRightIcon aria-hidden />
+                Compare
+              </Link>
+            </Button>
+          )}
+        </div>
         {past.length === 0 && <EmptyState title="No earlier photos yet" />}
         {past.map((checkin) => {
           const details = (

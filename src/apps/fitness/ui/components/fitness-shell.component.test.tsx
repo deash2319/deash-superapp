@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FitnessNav, FitnessShell } from './fitness-shell.component'
 
@@ -38,6 +38,9 @@ describe('FitnessShell', () => {
       </FitnessShell>,
     )
     await screen.findByText('Screen')
-    expect(sessionStorage.getItem('feedback-last-screen:fitness')).toBe('/fitness/plan')
+    // The tracker writes in an effect, which can run just after the screen shows.
+    await waitFor(() =>
+      expect(sessionStorage.getItem('feedback-last-screen:fitness')).toBe('/fitness/plan'),
+    )
   })
 })

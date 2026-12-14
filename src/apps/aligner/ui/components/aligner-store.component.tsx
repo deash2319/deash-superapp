@@ -37,7 +37,10 @@ const OFFLINE_COPY = 'Could not reach the database. Check your connection and tr
 
 const VIEW_ONLY_COPY = 'This is view only, so nothing here can be changed.'
 
-/** Remembers on this phone that you chose to view someone else's progress. */
+/**
+ * Remembers on this phone that you chose to view someone else's progress. It only decides where
+ * the app opens while you have no treatment: with one of your own, it always opens on yours.
+ */
 export const VIEW_STORAGE_KEY = 'aligner:view'
 
 /** The view to open with: someone else's progress if you chose that last time, else the choice. */
@@ -58,14 +61,13 @@ const saveView = (view: AlignerView) => {
   }
 }
 
-/** Your data, and someone else's to view only when you have no treatment of your own. */
+/** Your data, and someone else's in the household to view, whether or not you have your own. */
 const loadOverviews = async (app: AlignerContainer) => {
   const own = await app.getOverview()
-  if (own.treatment) return { own, shared: null }
   try {
     return { own, shared: await app.getSharedOverview() }
   } catch (error) {
-    // Viewing is extra: if it fails, setting up your own treatment still works.
+    // Viewing is extra: if it fails, your own treatment, or setting one up, still works.
     console.error('aligner: loading shared treatment failed', error)
     return { own, shared: null }
   }
@@ -120,7 +122,10 @@ export type AlignerSource = 'live' | AlignerMockStart
 
 type AlignerStoreProps = {
   start: AlignerSource
-  /** Where to open when you have no treatment; tests set it, the app reads the saved choice. */
+  /**
+   * Where to open; tests set it. The app opens on your own treatment when you have one, and
+   * otherwise on the choice you saved on this phone.
+   */
   view?: AlignerView
   children: ReactNode
 }
@@ -129,8 +134,8 @@ const containerFor = (start: AlignerSource): AlignerContainer =>
   start === 'live' ? liveAligner : createMockAlignerContainer(start, readNow())
 
 /**
- * Holds the app's data for every screen and runs the use cases that change it. With no
- * treatment of your own, it can hold someone else's instead, which the screens only show.
+ * Holds the app's data for every screen and runs the use cases that change it. It also holds
+ * someone else's treatment in the household, which the screens only show when you switch to it.
  */
 export const AlignerStore = ({ start, view: initialView, children }: AlignerStoreProps) => {
   const [app] = useState(() => containerFor(start))
@@ -147,6 +152,8 @@ export const AlignerStore = ({ start, view: initialView, children }: AlignerStor
         if (!isCurrent) return
         setData(loaded.own)
         setShared(loaded.shared)
+        // Your own treatment comes first: the saved choice only matters while you have none.
+        if (loaded.own.treatment && !initialView) setViewState('own')
       })
       .catch((error: unknown) => {
         console.error('aligner: loading failed', error)
@@ -155,7 +162,7 @@ export const AlignerStore = ({ start, view: initialView, children }: AlignerStor
     return () => {
       isCurrent = false
     }
-  }, [app, attempt])
+  }, [app, attempt, initialView])
 
   const retry = () => {
     setHasFailed(false)
@@ -168,7 +175,7 @@ export const AlignerStore = ({ start, view: initialView, children }: AlignerStor
       saveView(next)
       setViewState(next)
     }
-    const viewed = !data.treatment && view === 'shared' ? shared : null
+    const viewed = view === 'shared' ? shared : null
     const run: AlignerRun = async (action, success) => {
       // The screens hide every change while viewing; this stops any that slips through, and the
       // database refuses changes to someone else's treatment anyway.
@@ -210,6 +217,7 @@ export const AlignerStore = ({ start, view: initialView, children }: AlignerStor
       run,
       ask,
       isReadOnly: viewed !== null,
+      hasOwnTreatment: data.treatment !== null,
       shared: shared && { wearerName: shared.wearerName },
       view,
       setView,

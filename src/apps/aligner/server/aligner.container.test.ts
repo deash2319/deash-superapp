@@ -168,6 +168,20 @@ describe('createMockAlignerContainer', () => {
   it('has nobody else to view while you have the sample treatment', async () => {
     expect(await createMockAlignerContainer('sample', now).getSharedOverview()).toBeNull()
   })
+
+  it("can hold your own treatment and someone else's, each with only its own rows", async () => {
+    const app = createMockAlignerContainer('both', now)
+    const own = await app.getOverview()
+    const shared = await app.getSharedOverview()
+    expect(own.treatment?.wearerId).toBe('mock-wearer')
+    expect(shared?.overview.treatment?.wearerId).toBe('mock-other-wearer')
+    expect(own.breaks.every((outBreak) => outBreak.treatmentId === own.treatment?.id)).toBe(true)
+    expect(
+      shared?.overview.checkins.every(
+        (checkin) => checkin.treatmentId === shared.overview.treatment?.id,
+      ),
+    ).toBe(true)
+  })
 })
 
 describe('createSupabaseAlignerContainer', () => {

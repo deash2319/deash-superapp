@@ -41,7 +41,8 @@ const Probe = () => {
   )
 }
 
-const AskProbe = () => {
+/** Sample check-in ids; the other wearer's sample puts `mock-other-` in front of each. */
+const AskProbe = ({ idPrefix = '' }: { idPrefix?: string }) => {
   const { ask } = useAlignerStore()
   const [said, setSaid] = useState('')
   const compare = (firstId: string, secondId: string) =>
@@ -51,7 +52,10 @@ const AskProbe = () => {
   return (
     <>
       <p>Said {said}</p>
-      <button type="button" onClick={() => compare('mock-checkin-1', 'mock-checkin-8')}>
+      <button
+        type="button"
+        onClick={() => compare(`${idPrefix}mock-checkin-1`, `${idPrefix}mock-checkin-8`)}
+      >
         Compare
       </button>
       <button type="button" onClick={() => compare('mock-checkin-1', 'missing')}>
@@ -69,10 +73,12 @@ const renderStore = (start: 'live' | 'sample' | 'empty' | 'shared', view?: Align
   )
 
 const ViewProbe = () => {
-  const { data, isReadOnly, shared, view, setView } = useAlignerStore()
+  const { data, isReadOnly, shared, view, setView, hasOwnTreatment } = useAlignerStore()
   return (
     <>
       <p>View {view}</p>
+      <p>{hasOwnTreatment ? 'Has own' : 'Has none'}</p>
+      <p>Wearer {data.treatment?.wearerId ?? 'nobody'}</p>
       <p>{isReadOnly ? 'Read only' : 'Can change'}</p>
       <p>Shared {shared ? (shared.wearerName ?? 'unnamed') : 'none'}</p>
       <p>{data.treatment ? `Tray ${data.treatment.currentTray}` : 'No treatment'}</p>
@@ -82,11 +88,14 @@ const ViewProbe = () => {
       <button type="button" onClick={() => setView('choose')}>
         Back to choice
       </button>
+      <button type="button" onClick={() => setView('own')}>
+        View mine
+      </button>
     </>
   )
 }
 
-const renderViews = (start: 'live' | 'sample' | 'shared', view?: AlignerView) =>
+const renderViews = (start: 'live' | 'sample' | 'shared' | 'both', view?: AlignerView) =>
   render(
     <AlignerStore start={start} view={view}>
       <ViewProbe />
@@ -199,17 +208,39 @@ describe("viewing someone else's treatment", () => {
     expect(await screen.findByText('Read only')).toBeInTheDocument()
   })
 
-  it('never views theirs while you have a treatment of your own', async () => {
-    renderViews('sample', 'shared')
-    expect(await screen.findByText('Can change')).toBeInTheDocument()
-    expect(screen.getByText('Shared none')).toBeInTheDocument()
+  it('opens on your own treatment when you have one, even if you viewed theirs last time', async () => {
+    window.localStorage.setItem(VIEW_STORAGE_KEY, 'shared')
+    renderViews('both')
+    expect(await screen.findByText('View own')).toBeInTheDocument()
+    expect(screen.getByText('Can change')).toBeInTheDocument()
+    expect(screen.getByText('Has own')).toBeInTheDocument()
+    expect(screen.getByText('Wearer mock-wearer')).toBeInTheDocument()
+    expect(screen.getByText('Shared Alex')).toBeInTheDocument()
   })
 
-  it('reads theirs through the server actions only when you have none', async () => {
+  it('switches to theirs read only while you have your own, and back', async () => {
+    renderViews('both')
+    fireEvent.click(await screen.findByRole('button', { name: 'View theirs' }))
+    expect(await screen.findByText('Read only')).toBeInTheDocument()
+    expect(screen.getByText('Wearer mock-other-wearer')).toBeInTheDocument()
+    expect(screen.getByText('Has own')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'View mine' }))
+    expect(await screen.findByText('Wearer mock-wearer')).toBeInTheDocument()
+    expect(screen.getByText('Can change')).toBeInTheDocument()
+  })
+
+  it('reads theirs through the server actions whether or not you have your own', async () => {
     actions.getOverview.mockResolvedValue(EMPTY_OVERVIEW)
     renderViews('live')
     expect(await screen.findByText('Shared none')).toBeInTheDocument()
     expect(actions.getSharedOverview).toHaveBeenCalledOnce()
+  })
+
+  it('keeps your own treatment working when theirs fails to load', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    renderViews('sample')
+    expect(await screen.findByText('View own')).toBeInTheDocument()
+    expect(screen.getByText('Shared none')).toBeInTheDocument()
   })
 
   it('still lets you set up your own when theirs fails to load', async () => {
@@ -267,7 +298,7 @@ describe('ask', () => {
   it("runs while viewing someone else's treatment and gives back the answer", async () => {
     render(
       <AlignerStore start="shared" view="shared">
-        <AskProbe />
+        <AskProbe idPrefix="mock-other-" />
       </AlignerStore>,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Compare' }))

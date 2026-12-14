@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
 import { AlignerStore } from './aligner-store.component'
@@ -23,14 +23,4 @@ it('says whose progress is showing and that it is view only', async () => {
   const banner = (await screen.findByText("Viewing Alex's progress")).closest('[role=status]')
   expect(banner).toHaveTextContent("Viewing Alex's progress")
   expect(banner).toHaveTextContent('View only')
-})
-
-it('goes back to the choice', async () => {
-  render(
-    <AlignerStore start="shared" view="shared">
-      <Probe />
-    </AlignerStore>,
-  )
-  fireEvent.click(await screen.findByRole('button', { name: 'Switch' }))
-  expect(await screen.findByText('View choose')).toBeInTheDocument()
 })

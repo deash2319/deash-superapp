@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-14 — Aligner: your own tracker first, with a switch to the other wearer's
+- Aligner opens on your own treatment and, when the other person has one too, shows a You / <name> switch at the top; theirs is view only (banner, changes hidden, Settings closed). With none of your own, the start-or-view choice stays.
+- New shared `PersonSwitch` in `src/lib/ui` for the other apps. ADR-0013 (proposed) sets who sees whose data in every app and in Hub Ask.
+- Sample data: the other wearer's rows now have their own ids, and a `both` start holds both treatments.
+
 ## 2026-12-14 — Aligner: AI compare of two weeks (Ash's idea)
 - Compare has "Compare with AI": one Gemini call reads both weeks' photos (every angle in both) and gives a summary, notes per angle marked clear, slight or hard to tell, and photo caveats. Observations only, with a fixed line to ask the orthodontist.
 - The server loads the photos itself from the two check-in ids. Results are saved in `aligner.photo_comparisons` (one per pair, "Run again" soft deletes the old one); any household member can run it, the viewer too.

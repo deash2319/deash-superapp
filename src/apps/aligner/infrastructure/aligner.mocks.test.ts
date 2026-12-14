@@ -74,6 +74,18 @@ describe('shared aligner sample data', () => {
     expect(wearerName).toBe(MOCK_SHARED_WEARER_NAME)
     expect(overview.treatment.wearerId).toBe(MOCK_SHARED_WEARER_ID)
     expect(overview.treatment.wearerId).not.toBe(MOCK_WEARER_ID)
-    expect(overview.breaks).toEqual(createAlignerMocks(now).breaks)
+    expect(overview.breaks).toHaveLength(createAlignerMocks(now).breaks.length)
+  })
+
+  it('gives its rows their own ids, all pointing at its own treatment', () => {
+    const own = createAlignerMocks(now)
+    const { overview } = createSharedAlignerMocks(now)
+    expect(overview.treatment.id).not.toBe(own.treatment.id)
+    const rows = [...overview.breaks, ...overview.trayChanges, ...overview.checkins]
+    expect(rows.every((row) => row.treatmentId === overview.treatment.id)).toBe(true)
+    const ownIds = new Set(
+      [...own.breaks, ...own.trayChanges, ...own.checkins].map((row) => row.id),
+    )
+    expect(rows.some((row) => ownIds.has(row.id))).toBe(false)
   })
 })

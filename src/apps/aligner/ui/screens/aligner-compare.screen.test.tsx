@@ -57,6 +57,7 @@ it('asks for two weeks of photos before comparing', async () => {
   const store = {
     data: { ...sample, checkins: sample.checkins.slice(0, 1) },
     run: vi.fn(),
+    ask: vi.fn(),
     isReadOnly: false,
     shared: null,
     view: 'choose' as const,
@@ -68,4 +69,11 @@ it('asks for two weeks of photos before comparing', async () => {
   render(<AlignerCompareScreen />, { wrapper })
   expect(screen.getByText('Two weeks of photos are needed to compare')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Photos' })).toHaveAttribute('href', '/aligner/photos')
+})
+
+it('reads the two weeks on screen with the AI', async () => {
+  renderCompare()
+  fireEvent.click(await screen.findByRole('button', { name: 'Compare with AI' }))
+  const reading = screen.getByRole('region', { name: 'AI comparison' })
+  expect(await within(reading).findByText(/Sample reading from/)).toBeInTheDocument()
 })

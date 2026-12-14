@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-14 — Aligner: AI compare of two weeks (Ash's idea)
+- Compare has "Compare with AI": one Gemini call reads both weeks' photos (every angle in both) and gives a summary, notes per angle marked clear, slight or hard to tell, and photo caveats. Observations only, with a fixed line to ask the orthodontist.
+- The server loads the photos itself from the two check-in ids. Results are saved in `aligner.photo_comparisons` (one per pair, "Run again" soft deletes the old one); any household member can run it, the viewer too.
+- Migration `aligner_add_photo_comparisons`, pgTAP `005-aligner-photo-comparisons`. Side-by-side layout and the blank-Compare fix went in first (#67).
+
 ## 2026-12-14 — Wedding Planner: saved to Supabase
 
 - The screens read and save the household's planner through server actions when Supabase is set up, and keep using sample data in the browser otherwise. Rows map to the `wedding` schema; removing anything only marks it deleted.

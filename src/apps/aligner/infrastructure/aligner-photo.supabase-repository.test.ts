@@ -59,3 +59,28 @@ describe('Supabase photo repository', () => {
     await expect(photos.urlsFor(['a.jpg'])).rejects.toThrow('sign photo addresses failed: down')
   })
 })
+
+describe('Supabase photo repository read', () => {
+  it('downloads the photo from the household folder', async () => {
+    const { fake, photos } = setup({
+      [`storage:${ALIGNER_PHOTO_BUCKET}.download`]: {
+        data: new Blob(['hi'], { type: 'image/jpeg' }),
+      },
+    })
+    expect(await photos.read('t1/c1/left.jpg')).toEqual({
+      mimeType: 'image/jpeg',
+      base64: 'aGk=',
+    })
+    expect(fake.storage[0]?.calls[0]).toEqual({
+      method: 'download',
+      args: ['h1/t1/c1/left.jpg'],
+    })
+  })
+
+  it('gives null when the photo cannot be downloaded', async () => {
+    const { photos } = setup({
+      [`storage:${ALIGNER_PHOTO_BUCKET}.download`]: { error: { message: 'Object not found' } },
+    })
+    expect(await photos.read('gone.jpg')).toBeNull()
+  })
+})

@@ -2,6 +2,10 @@ import { z } from 'zod'
 import { PHOTO_ANGLES } from '../domain/aligner.constants'
 import type { OutBreak } from '../domain/aligner-out-break.entity'
 import type { PhotoCheckin } from '../domain/aligner-photo-checkin.entity'
+import {
+  comparisonReadingSchema,
+  type PhotoComparison,
+} from '../domain/aligner-photo-comparison.entity'
 import type { TrayChange } from '../domain/aligner-tray-change.entity'
 import type { Treatment } from '../domain/aligner-treatment.entity'
 
@@ -155,4 +159,38 @@ export const softDeleteColumns = (userId: string, now: Date) => ({
   is_deleted: true,
   deleted_at: now.toISOString(),
   deleted_by: userId,
+})
+
+export const PHOTO_COMPARISON_COLUMNS =
+  'id, treatment_id, earlier_checkin_id, later_checkin_id, reading, created_at'
+
+const photoComparisonRowSchema = z.object({
+  id: z.string(),
+  treatment_id: z.string(),
+  earlier_checkin_id: z.string(),
+  later_checkin_id: z.string(),
+  reading: comparisonReadingSchema,
+  created_at: when,
+})
+
+export const toPhotoComparison = (row: unknown): PhotoComparison => {
+  const r = photoComparisonRowSchema.parse(row)
+  return {
+    id: r.id,
+    treatmentId: r.treatment_id,
+    earlierCheckinId: r.earlier_checkin_id,
+    laterCheckinId: r.later_checkin_id,
+    reading: r.reading,
+    createdAt: r.created_at,
+  }
+}
+
+export const toPhotoComparisonRow = (comparison: PhotoComparison, householdId: string) => ({
+  id: comparison.id,
+  household_id: householdId,
+  treatment_id: comparison.treatmentId,
+  earlier_checkin_id: comparison.earlierCheckinId,
+  later_checkin_id: comparison.laterCheckinId,
+  reading: comparison.reading,
+  created_at: comparison.createdAt.toISOString(),
 })

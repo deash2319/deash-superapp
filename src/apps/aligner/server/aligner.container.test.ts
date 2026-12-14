@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { createMemoryOutBreakRepository } from '../application/aligner-out-break.memory-repository'
 import { createMemoryPhotoCheckinRepository } from '../application/aligner-photo-checkin.memory-repository'
 import { createMemoryPhotoRepository } from '../application/aligner-photo.memory-repository'
+import { createMemoryPhotoComparisonRepository } from '../application/aligner-photo-comparison.memory-repository'
 import { createMemorySharedTreatmentRepository } from '../application/aligner-shared-treatment.memory-repository'
 import { createMemoryTrayChangeRepository } from '../application/aligner-tray-change.memory-repository'
 import { createMemoryTreatmentRepository } from '../application/aligner-treatment.memory-repository'
 import { TREATMENT_DEFAULTS } from '../domain/aligner.constants'
+import type { ComparisonReading } from '../domain/aligner-photo-comparison.entity'
 import { createSupabaseFake } from '../../../../test/supabase-fake'
 import {
   createAlignerContainer,
@@ -22,6 +24,7 @@ const emptyRepositories = () => ({
   photos: createMemoryPhotoRepository({ toUrl: () => 'blob:photo' }),
   trayChanges: createMemoryTrayChangeRepository(),
   shared: createMemorySharedTreatmentRepository(),
+  comparisons: createMemoryPhotoComparisonRepository(),
 })
 
 const settings = {
@@ -72,7 +75,67 @@ describe('createAlignerContainer', () => {
   })
 })
 
+describe('comparing two weeks', () => {
+  const checkin = (id: string, takenOn: string) => ({
+    id,
+    treatmentId: 't1',
+    takenOn,
+    note: null,
+    photos: { left: null, front: `${id}.jpg`, right: null },
+  })
+  const withCheckins = () => ({
+    ...emptyRepositories(),
+    checkins: createMemoryPhotoCheckinRepository([
+      checkin('c1', '2026-12-08'),
+      checkin('c2', '2026-12-14'),
+    ]),
+    photos: createMemoryPhotoRepository({
+      seed: { 'c1.jpg': 'data:image/jpeg;base64,AA==', 'c2.jpg': 'data:image/jpeg;base64,AA==' },
+      toUrl: () => '',
+    }),
+  })
+
+  it('says the AI is unavailable when no comparer was given', async () => {
+    const app = createAlignerContainer(withCheckins(), { wearerId: 'w1' })
+    expect(await app.compareCheckins({ firstId: 'c1', secondId: 'c2', fresh: false })).toEqual({
+      ok: false,
+      error: 'ai-unavailable',
+    })
+  })
+
+  it('uses the comparer it was built with and keeps the result', async () => {
+    const reading: ComparisonReading = {
+      summary: 'Same.',
+      overall: 'about-the-same',
+      angles: [],
+      photoNotes: [],
+    }
+    const app = createAlignerContainer(withCheckins(), {
+      wearerId: 'w1',
+      newId: () => 'p1',
+      comparer: async () => ({ ok: true, value: reading }),
+    })
+    await app.compareCheckins({ firstId: 'c1', secondId: 'c2', fresh: false })
+    const saved = await app.getComparison({ firstId: 'c2', secondId: 'c1' })
+    expect(saved).toMatchObject({ ok: true, value: { id: 'p1', reading } })
+  })
+})
+
 describe('createMockAlignerContainer', () => {
+  it('compares sample weeks with the stand-in AI', async () => {
+    const app = createMockAlignerContainer('sample', now)
+    const result = await app.compareCheckins({
+      firstId: 'mock-checkin-1',
+      secondId: 'mock-checkin-8',
+      fresh: false,
+    })
+    expect(result.ok && result.value.reading.angles.map((entry) => entry.angle)).toEqual([
+      'left',
+      'front',
+      'right',
+    ])
+  })
+
   it('starts from the sample treatment', async () => {
     const overview = await createMockAlignerContainer('sample', now).getOverview()
     expect(overview.treatment?.currentTray).toBe(10)

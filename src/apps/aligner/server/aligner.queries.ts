@@ -2,6 +2,7 @@ import 'server-only'
 import { getSignedInUserId } from '@/lib/auth/signed-in-user'
 import { createClient } from '@/lib/supabase/server'
 import { findAlignerHouseholdId } from '../infrastructure/aligner-household.supabase-repository'
+import { geminiPhotoComparer } from './aligner.ai'
 import { createSupabaseAlignerContainer } from './aligner.container'
 
 /**
@@ -15,5 +16,5 @@ export const getSignedInAligner = async () => {
   const client = await createClient()
   const householdId = await findAlignerHouseholdId(client, userId)
   if (!householdId) throw new Error('aligner: not in a household')
-  return createSupabaseAlignerContainer({ client, householdId, userId })
+  return createSupabaseAlignerContainer({ client, householdId, userId }, geminiPhotoComparer)
 }

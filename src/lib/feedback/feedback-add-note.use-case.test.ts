@@ -28,6 +28,7 @@ describe('addNote', () => {
         status: 'open',
         createdAt: now,
         doneAt: null,
+        authorName: null,
       },
     })
     expect(await notes.list()).toHaveLength(1)

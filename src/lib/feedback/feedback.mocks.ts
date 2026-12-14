@@ -36,7 +36,7 @@ const SAMPLES: readonly SampleNote[] = [
   },
 ]
 
-/** Sample notes for the hub list while feedback is kept in the browser (ADR-0007). */
+/** Sample notes for tests and for local work without Supabase settings (ADR-0007). */
 export const createFeedbackMocks = (now: Date): FeedbackRow[] =>
   SAMPLES.map(({ age, isDone = false, ...note }) => ({
     note: {
@@ -44,6 +44,7 @@ export const createFeedbackMocks = (now: Date): FeedbackRow[] =>
       status: isDone ? 'done' : 'open',
       createdAt: new Date(now.getTime() - age * DAY_MS),
       doneAt: isDone ? new Date(now.getTime() - (age - 1) * DAY_MS) : null,
+      authorName: null,
     },
     isDeleted: false,
   }))

@@ -1,15 +1,20 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FeedbackNoteForm } from './feedback-note-form'
-import { getFeedbackStore } from './use-feedback.hook'
+import { getFeedbackStore, startSampleFeedback } from './use-feedback.hook'
 
 const apps = [
   { slug: 'shell', name: 'Our Hub' },
   { slug: 'calendar', name: 'Calendar' },
 ]
 
+const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }))
+vi.mock('@/lib/ui/toast', () => ({ toast }))
+
 beforeEach(async () => {
-  await getFeedbackStore().restart('empty')
+  vi.restoreAllMocks()
+  toast.error.mockClear()
+  await startSampleFeedback('empty').ready()
 })
 
 describe('FeedbackNoteForm', () => {
@@ -34,7 +39,7 @@ describe('FeedbackNoteForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
-    expect(getFeedbackStore().getSnapshot()).toMatchObject([
+    expect(getFeedbackStore().getSnapshot().notes).toMatchObject([
       { appSlug: 'aligner', screen: null, kind: 'idea', body: 'Bigger ring' },
     ])
   })
@@ -51,12 +56,29 @@ describe('FeedbackNoteForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
 
     await waitFor(() =>
-      expect(getFeedbackStore().getSnapshot()).toMatchObject([{ appSlug: 'calendar' }]),
+      expect(getFeedbackStore().getSnapshot().notes).toMatchObject([{ appSlug: 'calendar' }]),
     )
   })
 
   it('keeps notes within the length the database takes', () => {
     render(<FeedbackNoteForm appSlug="aligner" onSaved={() => {}} />)
     expect(screen.getByRole('textbox', { name: 'Note' })).toHaveAttribute('maxLength', '2000')
+  })
+
+  it('keeps the note open when it cannot be saved', async () => {
+    vi.spyOn(getFeedbackStore(), 'add').mockResolvedValue({ ok: false, error: 'unreachable' })
+    const onSaved = vi.fn()
+    render(<FeedbackNoteForm appSlug="aligner" onSaved={onSaved} />)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Note' }), {
+      target: { value: 'Bigger ring' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Could not save the note. Check your connection and try again.',
+      ),
+    )
+    expect(onSaved).not.toHaveBeenCalled()
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('Bigger ring')
   })
 })

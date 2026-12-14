@@ -20,6 +20,7 @@ const note = (overrides: Partial<FeedbackNote> = {}): FeedbackNote => ({
   status: 'open',
   createdAt: new Date('2026-12-10T10:00:00Z'),
   doneAt: null,
+  authorName: null,
   ...overrides,
 })
 

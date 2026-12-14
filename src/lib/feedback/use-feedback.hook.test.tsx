@@ -1,47 +1,67 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { beforeEach, expect, it } from 'vitest'
-import { FEEDBACK_STORAGE_KEY } from './feedback.store'
-import { getFeedbackStore, useFeedbackNotes } from './use-feedback.hook'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  getFeedbackStore,
+  liveFeedback,
+  startSampleFeedback,
+  useFeedback,
+} from './use-feedback.hook'
+
+// The server actions stand in for the database; nothing here reaches it.
+const actions = vi.hoisted(() => ({
+  listNotes: vi.fn(),
+  addNote: vi.fn(),
+  setStatus: vi.fn(),
+  remove: vi.fn(),
+  restore: vi.fn(),
+  importNotes: vi.fn(),
+}))
+vi.mock('./feedback.actions', () => actions)
 
 beforeEach(async () => {
-  await getFeedbackStore().restart('empty')
+  await startSampleFeedback('empty').ready()
 })
 
-it('shares one store across the page', () => {
-  expect(getFeedbackStore()).toBe(getFeedbackStore())
-})
-
-it('shows notes as they are added', async () => {
-  const { result } = renderHook(() => useFeedbackNotes())
-  expect(result.current).toEqual([])
-
-  await act(() =>
-    getFeedbackStore().add({ appSlug: 'aligner', screen: null, kind: 'idea', body: 'Bigger ring' }),
-  )
-  expect(result.current).toMatchObject([{ body: 'Bigger ring' }])
-})
-
-it('picks up a note another tab saved', async () => {
-  const { result } = renderHook(() => useFeedbackNotes())
-  const saved = [
-    {
-      note: {
-        id: 'other-tab',
-        appSlug: 'calendar',
-        screen: null,
-        kind: 'bug',
-        body: 'Week view scrolls back',
-        status: 'open',
-        createdAt: '2026-12-12T10:00:00.000Z',
-        doneAt: null,
-      },
-      isDeleted: false,
-    },
-  ]
-  localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(saved))
-  act(() => {
-    window.dispatchEvent(new StorageEvent('storage', { key: FEEDBACK_STORAGE_KEY }))
+describe('useFeedback', () => {
+  it('shares one store across the page', () => {
+    expect(getFeedbackStore()).toBe(getFeedbackStore())
   })
 
-  await waitFor(() => expect(result.current).toMatchObject([{ id: 'other-tab' }]))
+  it('shows notes as they are added', async () => {
+    const { result } = renderHook(() => useFeedback())
+    expect(result.current).toEqual({ notes: [], hasFailed: false })
+
+    await act(() =>
+      getFeedbackStore().add({
+        appSlug: 'aligner',
+        screen: null,
+        kind: 'idea',
+        body: 'Bigger ring',
+      }),
+    )
+    expect(result.current.notes).toMatchObject([{ body: 'Bigger ring' }])
+  })
+
+  it('reads again on coming back to the app, for notes written on another device', async () => {
+    const store = getFeedbackStore()
+    const reload = vi.spyOn(store, 'reload')
+    renderHook(() => useFeedback())
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await waitFor(() => expect(reload).toHaveBeenCalled())
+  })
+})
+
+describe('liveFeedback', () => {
+  it('runs each use case as a server action', () => {
+    expect(liveFeedback).toEqual({
+      list: actions.listNotes,
+      add: actions.addNote,
+      setStatus: actions.setStatus,
+      remove: actions.remove,
+      restore: actions.restore,
+      importNotes: actions.importNotes,
+    })
+  })
 })

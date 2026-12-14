@@ -1,5 +1,8 @@
 # Progress
 
+## 2026-12-14 — Feedback notes in Supabase (#24)
+- Notes now save to `core.feedback` through server actions, so both members see every note on any device, each marked with who wrote it; the hub reads again when the app comes back on screen.
+- Each app's Settings lists its open notes. Notes kept in a browser before this move into the database on first open, once. No migration: the table's RLS already shares notes across the household.
 ## 2026-12-14 — Gym reads and writes Supabase
 - Gym's screens now save to and read from the `fitness` tables: each change is a server action that checks the input, finds the signed-in person and their household, and runs the use case on Supabase repositories, under the tables' RLS.
 - The coach runs inside those server actions; the sample data and its buttons on Me are gone from the live app and kept for tests. No database change was needed.

@@ -14,6 +14,7 @@ const note: FeedbackNote = {
   status: 'open',
   createdAt: new Date('2026-12-10T10:00:00Z'),
   doneAt: null,
+  authorName: null,
 }
 
 describe('createMemoryFeedbackNoteRepository', () => {
@@ -49,5 +50,15 @@ describe('createMemoryFeedbackNoteRepository', () => {
     await notes.softDelete('missing')
     await notes.restore('missing')
     expect(changes).toEqual([])
+  })
+
+  it('adds a note only when no note, live or deleted, has its id', async () => {
+    const notes = createMemoryFeedbackNoteRepository({
+      seed: [{ note: { ...note, id: 'gone' }, isDeleted: true }],
+    })
+    expect(await notes.saveIfNew(note)).toBe(true)
+    expect(await notes.saveIfNew({ ...note, body: 'Changed' })).toBe(false)
+    expect(await notes.saveIfNew({ ...note, id: 'gone' })).toBe(false)
+    expect(await notes.list()).toEqual([note])
   })
 })

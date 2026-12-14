@@ -5,6 +5,11 @@
 - Migration `calendar_add_summaries`: `calendar.summary_sends` (one send per person, summary and day) and two pg_cron jobs calling `/api/cron/calendar-summary/[kind]`. pgTAP `002-calendar-summaries`.
 - The old deashcal data import is a one-off SQL script kept outside the repo (event titles are personal); Deon runs it.
 
+## 2026-12-14 — Aligner: AI compare of two weeks (Ash's idea)
+- Compare has "Compare with AI": one Gemini call reads both weeks' photos (every angle in both) and gives a summary, notes per angle marked clear, slight or hard to tell, and photo caveats. Observations only, with a fixed line to ask the orthodontist.
+- The server loads the photos itself from the two check-in ids. Results are saved in `aligner.photo_comparisons` (one per pair, "Run again" soft deletes the old one); any household member can run it, the viewer too.
+- Migration `aligner_add_photo_comparisons`, pgTAP `005-aligner-photo-comparisons`. Side-by-side layout and the blank-Compare fix went in first (#67).
+
 ## 2026-12-14 — Aligner: light or dark in Settings
 
 - Settings has Appearance: Light, Dark or Match phone, saved per person for Aligner (ADR-0012). The lilac and peach colours for both modes are now `light-dark()` pairs in `aligner.theme.css`; the values are unchanged.

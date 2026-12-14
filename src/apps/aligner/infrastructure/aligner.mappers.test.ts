@@ -10,6 +10,8 @@ import {
   toOutBreakRow,
   toPhotoCheckin,
   toPhotoCheckinRow,
+  toPhotoComparison,
+  toPhotoComparisonRow,
   toStoragePath,
   toTrayChange,
   toTrayChangeRow,
@@ -136,5 +138,30 @@ describe('softDeleteColumns', () => {
       deleted_at: '2026-12-14T00:00:00.000Z',
       deleted_by: 'u1',
     })
+  })
+})
+
+describe('photo comparison mapping', () => {
+  const comparison = {
+    id: 'p1',
+    treatmentId: 't1',
+    earlierCheckinId: 'c1',
+    laterCheckinId: 'c2',
+    reading: {
+      summary: 'Straighter.',
+      overall: 'more-aligned' as const,
+      angles: [{ angle: 'front' as const, clarity: 'clear' as const, changes: ['Gap closed'] }],
+      photoNotes: ['Darker later'],
+    },
+    createdAt: new Date('2026-12-14T04:00:00.000Z'),
+  }
+
+  it('round-trips a comparison through its row', () => {
+    expect(toPhotoComparison(toPhotoComparisonRow(comparison, 'h1'))).toEqual(comparison)
+  })
+
+  it('throws on a saved reading that is not the right shape', () => {
+    const row = { ...toPhotoComparisonRow(comparison, 'h1'), reading: { summary: '' } }
+    expect(() => toPhotoComparison(row)).toThrow()
   })
 })

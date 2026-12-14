@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   changeTotalTrays,
+  compareCheckins,
   deleteCheckin,
   deleteOutBreak,
+  getComparison,
   getOverview,
   getSharedOverview,
   keepTrayLonger,
@@ -29,6 +31,8 @@ const app = vi.hoisted(() => ({
   changeTotalTrays: vi.fn(),
   saveCheckin: vi.fn(),
   deleteCheckin: vi.fn(),
+  getComparison: vi.fn(),
+  compareCheckins: vi.fn(),
 }))
 const queries = vi.hoisted(() => ({ getSignedInAligner: vi.fn() }))
 vi.mock('./aligner.queries', () => queries)
@@ -128,5 +132,23 @@ describe('getSharedOverview', () => {
     expect(await getSharedOverview()).toEqual(OK)
     expect(queries.getSignedInAligner).toHaveBeenCalledOnce()
     expect(app.getSharedOverview).toHaveBeenCalledOnce()
+  })
+})
+
+describe('comparing two weeks', () => {
+  it('compares two weeks by their ids only', async () => {
+    const OTHER = '3b1f0b5a-2c8e-4d7a-9f61-0e5c2a7d4b90'
+    expect(await compareCheckins({ firstId: ID, secondId: OTHER, fresh: true })).toEqual(OK)
+    expect(app.compareCheckins).toHaveBeenCalledWith({ firstId: ID, secondId: OTHER, fresh: true })
+    expect(await getComparison({ firstId: ID, secondId: OTHER })).toEqual(OK)
+    expect(app.getComparison).toHaveBeenCalledWith({ firstId: ID, secondId: OTHER })
+  })
+
+  it('turns away a comparison of anything but two check-in ids', async () => {
+    expect(await compareCheckins({ firstId: ID, secondId: 'nope', fresh: false })).toEqual(INVALID)
+    expect(await compareCheckins({ firstId: ID, secondId: ID })).toEqual(INVALID)
+    expect(await getComparison({ firstId: ID })).toEqual(INVALID)
+    expect(app.compareCheckins).not.toHaveBeenCalled()
+    expect(app.getComparison).not.toHaveBeenCalled()
   })
 })

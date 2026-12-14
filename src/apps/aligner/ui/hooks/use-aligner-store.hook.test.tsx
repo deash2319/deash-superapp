@@ -7,6 +7,7 @@ import { AlignerStoreContext, useAlignerStore, useAlignerTreatment } from './use
 const storeWith = (data: AlignerOverview) => ({
   data,
   run: vi.fn(),
+  ask: vi.fn(),
   isReadOnly: false,
   shared: null,
   view: 'choose' as const,

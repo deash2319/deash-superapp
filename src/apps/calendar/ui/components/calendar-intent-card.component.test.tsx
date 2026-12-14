@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { CalendarEvent } from '../../domain/calendar-event.entity'
 import type { CalendarIntent } from '../../domain/calendar-intent.entity'
-import { MOCK_BADGES, createCalendarMocks } from '../calendar-mock.constants'
+import { MOCK_BADGES, createCalendarMocks } from '../../server/calendar.container'
 import { CalendarIntentCard, describeEvent } from './calendar-intent-card.component'
 
 // Monday 10 August 2026, noon.

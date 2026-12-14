@@ -5,9 +5,10 @@ import {
   createCalendarMocks,
   createEmptyCalendar,
   MOCK_BADGES,
+  MOCK_MEMBERS,
   MOCK_PARTNER_ID,
   MOCK_USER_ID,
-} from './calendar-mock.constants'
+} from './calendar.mocks'
 
 // Monday 10 August 2026, noon.
 const now = new Date(2026, 7, 10, 12)
@@ -70,5 +71,12 @@ describe('createEmptyCalendar', () => {
     expect(empty.badges).toEqual(MOCK_BADGES)
     expect(empty.events).toEqual([])
     expect(empty.seenEventIds).toEqual([])
+  })
+})
+
+describe('MOCK_MEMBERS', () => {
+  it('has a member for every sample person badge', () => {
+    const memberIds = MOCK_BADGES.flatMap((badge) => (badge.memberId ? [badge.memberId] : []))
+    expect(MOCK_MEMBERS.map((member) => member.id).sort()).toEqual(memberIds.sort())
   })
 })

@@ -18,3 +18,9 @@ export type InterpretError = Extract<
 export type InterpretQuickTextPort = (
   request: QuickTextRequest,
 ) => Promise<Result<IntentProposal, InterpretError>>
+
+/** Makes ids for new rows, so the browser and the database agree on them. */
+export type NewId = () => string
+
+/** The current time; tests pass a fixed one. */
+export type Clock = () => Date

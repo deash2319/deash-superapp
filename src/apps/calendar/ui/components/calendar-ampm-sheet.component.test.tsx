@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { parseQuickAdd } from '../../domain/calendar-quick-add.entity'
-import { MOCK_BADGES } from '../calendar-mock.constants'
+import { MOCK_BADGES } from '../../server/calendar.container'
 import { CalendarAmPmSheet } from './calendar-ampm-sheet.component'
 
 const now = new Date(2026, 7, 10, 12)

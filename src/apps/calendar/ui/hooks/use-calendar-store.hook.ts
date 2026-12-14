@@ -1,25 +1,24 @@
 import { createContext, useContext, type Dispatch } from 'react'
-import type { Badge, BadgeChange } from '../../domain/calendar-badge.entity'
+import type { BadgeChange } from '../../domain/calendar-badge.entity'
 import { dateKey } from '../../domain/calendar-day.entity'
 import {
   skipOccurrence,
   type CalendarEvent,
   type EventDraft,
 } from '../../domain/calendar-event.entity'
+import type { Result } from '@/lib/result'
+import type { CalendarError } from '../../domain/calendar.constants'
+import type {
+  CalendarBackend,
+  CalendarData,
+  CalendarMockStart,
+} from '../../server/calendar.container'
 
-/** Everything the screens show. Held in the browser for now, starting from mock data. */
-export type CalendarData = {
-  /** The signed-in household member. */
-  userId: string
-  badges: Badge[]
-  events: CalendarEvent[]
-  /** Events this person has acknowledged in the "new since you were last here" sheet. */
-  seenEventIds: string[]
-}
+export type { CalendarData } from '../../server/calendar.container'
 
 export type CalendarAction =
   | { type: 'replaceAll'; data: CalendarData }
-  | { type: 'addEvent'; draft: EventDraft; now: Date }
+  | { type: 'addEvent'; draft: EventDraft; now: Date; id?: string }
   | { type: 'saveEvent'; id: string; draft: EventDraft }
   | { type: 'deleteEvents'; ids: readonly string[] }
   | { type: 'restoreEvents'; events: readonly CalendarEvent[] }
@@ -32,7 +31,11 @@ const newId = () => crypto.randomUUID()
 
 const byStart = (a: CalendarEvent, b: CalendarEvent) => a.startsAt.getTime() - b.startsAt.getTime()
 
-/** Deletes only hide rows here; the database version sets is_deleted (ADR-0003). */
+/**
+ * What the screens show, changed at once when someone taps (an optimistic update); the same
+ * change is then saved through `saveAction`. Deletes only hide rows here; the saved version sets
+ * is_deleted (ADR-0003).
+ */
 export const calendarReducer = (data: CalendarData, action: CalendarAction): CalendarData => {
   switch (action.type) {
     case 'replaceAll':
@@ -40,7 +43,7 @@ export const calendarReducer = (data: CalendarData, action: CalendarAction): Cal
     case 'addEvent': {
       const added: CalendarEvent = {
         ...action.draft,
-        id: newId(),
+        id: action.id ?? newId(),
         skippedDates: [],
         createdBy: data.userId,
         createdAt: action.now,
@@ -98,11 +101,46 @@ export const calendarReducer = (data: CalendarData, action: CalendarAction): Cal
   }
 }
 
+/** Gives an added event its id before it is shown, so the saved row gets the same one. */
+export const withEventId = (action: CalendarAction): CalendarAction =>
+  action.type === 'addEvent' && !action.id ? { ...action, id: newId() } : action
+
+const done: Result<void, CalendarError> = { ok: true, value: undefined }
+
+/** Saves one change through the backend: the sample container, or the server and Supabase. */
+export const saveAction = (
+  backend: CalendarBackend,
+  action: CalendarAction,
+): Promise<Result<void, CalendarError>> => {
+  switch (action.type) {
+    case 'replaceAll':
+      return Promise.resolve(done)
+    case 'addEvent':
+      return backend.addEvent({ id: action.id ?? newId(), draft: action.draft })
+    case 'saveEvent':
+      return backend.saveEvent({ id: action.id, draft: action.draft })
+    case 'deleteEvents':
+      return backend.deleteEvents(action.ids)
+    case 'restoreEvents':
+      return backend.restoreEvents(action.events.map((item) => item.id))
+    case 'skipDay':
+      return backend.skipDay({ id: action.id, day: dateKey(action.day) })
+    case 'unskipDay':
+      return backend.unskipDay({ id: action.id, day: dateKey(action.day) })
+    case 'saveBadge':
+      return backend.saveBadge({ id: action.id, change: action.change })
+    case 'markSeen':
+      return backend.markSeen(action.ids)
+  }
+}
+
 type CalendarStore = {
   data: CalendarData
   dispatch: Dispatch<CalendarAction>
   /** The current minute; the views move on to a new day by themselves. */
   now: Date
+  /** Only on sample data: start again from the sample calendar or from no events. */
+  sample?: { restart: (start: CalendarMockStart) => void }
 }
 
 export const CalendarStoreContext = createContext<CalendarStore | null>(null)

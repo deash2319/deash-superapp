@@ -1,11 +1,18 @@
 import type { Badge } from '../domain/calendar-badge.entity'
 import { addDays, dateKey, startOfDay } from '../domain/calendar-day.entity'
 import type { CalendarEvent } from '../domain/calendar-event.entity'
-import type { CalendarData } from './hooks/use-calendar-store.hook'
+import type { CalendarData } from '../application/calendar-get-calendar.use-case'
+import type { Member } from '../application/calendar-member.repository'
 
-/** Sample data held in the browser until the screens read Supabase. Nothing here is saved. */
+/** Sample data for tests, and for running the app in the browser when Supabase is not set up (ADR-0007). */
 export const MOCK_USER_ID = 'member-deon'
 export const MOCK_PARTNER_ID = 'member-ash'
+
+/** The two sample people, as the household's member list gives them. */
+export const MOCK_MEMBERS: readonly Member[] = [
+  { id: MOCK_USER_ID, name: 'deon' },
+  { id: MOCK_PARTNER_ID, name: 'ash' },
+]
 
 export const MOCK_BADGES: readonly Badge[] = [
   { id: 'badge-ash', memberId: MOCK_PARTNER_ID, name: 'ash', colour: '#1F8A70', position: 0 },

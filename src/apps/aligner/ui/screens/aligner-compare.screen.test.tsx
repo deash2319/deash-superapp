@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
 import { createMockAlignerContainer } from '../../server/aligner.container'
@@ -13,32 +13,43 @@ const renderCompare = () =>
     </AlignerStore>,
   )
 
-it('starts with the first and the latest week, front on', async () => {
+const photoNames = (angle: string) =>
+  within(screen.getByRole('region', { name: angle }))
+    .getAllByRole('img')
+    .map((img) => img.getAttribute('alt'))
+
+it('starts with the first and the latest week, every angle side by side', async () => {
   renderCompare()
   expect(await screen.findByRole('combobox', { name: 'Earlier week' })).toHaveDisplayValue('Week 1')
   expect(screen.getByRole('combobox', { name: 'Later week' })).toHaveDisplayValue('Week 8')
-  expect(screen.getByRole('button', { name: 'Front' })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getAllByRole('img').map((img) => img.getAttribute('alt'))).toEqual([
-    'No photo',
-    'No photo',
-  ])
+  expect(photoNames('Left')).toEqual(['Week 1, left', 'Week 8, left'])
+  expect(photoNames('Front')).toEqual(['Week 1, front', 'Week 8, front'])
+  expect(photoNames('Right')).toEqual(['Week 1, right', 'Week 8, right'])
 })
 
-it('switches the angle shown on both sides', async () => {
+it('has no angle to pick', async () => {
   renderCompare()
-  fireEvent.click(await screen.findByRole('button', { name: 'Left' }))
-  expect(screen.getByRole('button', { name: 'Left' })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getByRole('button', { name: 'Front' })).toHaveAttribute('aria-pressed', 'false')
+  await screen.findByRole('combobox', { name: 'Earlier week' })
+  expect(screen.queryByRole('button', { name: 'Front' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: 'Angle' })).not.toBeInTheDocument()
 })
 
 it('shows an empty box for a week without that angle', async () => {
   renderCompare()
-  fireEvent.click(await screen.findByRole('button', { name: 'Left' }))
-  fireEvent.change(screen.getByRole('combobox', { name: 'Earlier week' }), {
+  fireEvent.change(await screen.findByRole('combobox', { name: 'Earlier week' }), {
     target: { value: 'mock-checkin-2' },
   })
-  expect(screen.getAllByRole('img')).toHaveLength(1)
-  expect(screen.getByText('No photo')).toBeInTheDocument()
+  const left = screen.getByRole('region', { name: 'Left' })
+  expect(within(left).getAllByRole('img')).toHaveLength(1)
+  expect(within(left).getByText('No photo')).toBeInTheDocument()
+  expect(photoNames('Front')).toEqual(['Week 2, front', 'Week 8, front'])
+})
+
+it('opens a photo full width when tapped', async () => {
+  renderCompare()
+  fireEvent.click(await screen.findByRole('button', { name: 'Open Week 8, right' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Week 8, right' })
+  expect(within(dialog).getByRole('img', { name: 'Week 8, right' })).toHaveClass('object-contain')
 })
 
 it('asks for two weeks of photos before comparing', async () => {

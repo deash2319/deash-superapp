@@ -4,9 +4,11 @@ import { ChevronLeftIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { PHOTO_ANGLES } from '../../domain/aligner.constants'
-import { fromTakenOn, type PhotoAngle } from '../../domain/aligner-photo-checkin.entity'
+import { formatDay } from '../../domain/aligner-day.entity'
+import { fromTakenOn, type PhotoCheckin } from '../../domain/aligner-photo-checkin.entity'
 import { weekOfTreatment } from '../../domain/aligner-treatment.entity'
 import { Button } from '@/lib/ui/button'
+import { Sheet } from '@/lib/ui/sheet'
 import { EmptyState } from '@/lib/ui/states'
 import { AlignerPhoto } from '../components/aligner-photo.component'
 import { angleLabel } from '../components/aligner-photo-strip.component'
@@ -15,18 +17,21 @@ import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 const selectClass =
   'h-12 w-full rounded-md border border-input bg-background px-3 text-base text-foreground'
 
-/** Two weeks side by side for one angle; starts with the first and the latest week. */
+/** A photo opened full width: its address and what it shows. */
+type Enlarged = { src: string; title: string }
+
+/**
+ * Two weeks side by side, earlier on the left and later on the right, with every angle in its
+ * own row so each pair lines up. Starts with the first and the latest week.
+ */
 export const AlignerCompareScreen = () => {
   const { treatment, checkins, photoUrls } = useAlignerTreatment()
-  const [angle, setAngle] = useState<PhotoAngle>('front')
   const [earlierId, setEarlierId] = useState(checkins.at(-1)?.id)
   const [laterId, setLaterId] = useState(checkins[0]?.id)
+  const [enlarged, setEnlarged] = useState<Enlarged | null>(null)
 
-  const label = (takenOn: string) => `Week ${weekOfTreatment(treatment, fromTakenOn(takenOn))}`
-  const photoFor = (id: string | undefined) => {
-    const path = checkins.find((checkin) => checkin.id === id)?.photos[angle]
-    return path ? photoUrls[path] : undefined
-  }
+  const weekLabel = (checkin: PhotoCheckin) =>
+    `Week ${weekOfTreatment(treatment, fromTakenOn(checkin.takenOn))}`
 
   const back = (
     <Button asChild variant="ghost" className="self-start text-(--aligner-link)">
@@ -49,28 +54,15 @@ export const AlignerCompareScreen = () => {
   const sides = [
     { name: 'Earlier week', id: earlierId, set: setEarlierId },
     { name: 'Later week', id: laterId, set: setLaterId },
-  ]
+  ].map((side) => ({ ...side, checkin: checkins.find((checkin) => checkin.id === side.id) }))
 
   return (
     <div className="flex flex-col gap-6">
       {back}
       <h1 className="type-title">Compare</h1>
-      <div role="group" aria-label="Angle" className="flex gap-2">
-        {PHOTO_ANGLES.map((item) => (
-          <Button
-            key={item}
-            variant={item === angle ? 'primary' : 'secondary'}
-            aria-pressed={item === angle}
-            className="flex-1"
-            onClick={() => setAngle(item)}
-          >
-            {angleLabel(item)}
-          </Button>
-        ))}
-      </div>
       <div className="flex gap-3">
         {sides.map((side) => (
-          <div key={side.name} className="flex min-w-0 flex-1 flex-col gap-2">
+          <div key={side.name} className="flex min-w-0 flex-1 flex-col gap-1">
             <select
               aria-label={side.name}
               value={side.id}
@@ -79,14 +71,65 @@ export const AlignerCompareScreen = () => {
             >
               {checkins.map((checkin) => (
                 <option key={checkin.id} value={checkin.id}>
-                  {label(checkin.takenOn)}
+                  {weekLabel(checkin)}
                 </option>
               ))}
             </select>
-            <AlignerPhoto src={photoFor(side.id)} label="No photo" className="h-64" />
+            {side.checkin && (
+              <span className="type-caption">{formatDay(fromTakenOn(side.checkin.takenOn))}</span>
+            )}
           </div>
         ))}
       </div>
+
+      {PHOTO_ANGLES.map((angle) => (
+        <section key={angle} aria-label={angleLabel(angle)} className="flex flex-col gap-2">
+          <h2 className="type-heading">{angleLabel(angle)}</h2>
+          {/* A row, so each photo's width comes from sharing it and its height from the ratio. */}
+          <div className="flex gap-3">
+            {sides.map((side) => {
+              const path = side.checkin?.photos[angle]
+              const src = path ? photoUrls[path] : undefined
+              const title = side.checkin
+                ? `${weekLabel(side.checkin)}, ${angleLabel(angle).toLowerCase()}`
+                : angleLabel(angle)
+              return src ? (
+                <button
+                  key={side.name}
+                  type="button"
+                  aria-label={`Open ${title}`}
+                  onClick={() => setEnlarged({ src, title })}
+                  className="min-w-0 flex-1 rounded-lg"
+                >
+                  <AlignerPhoto src={src} label={title} className="aspect-square h-auto w-full" />
+                </button>
+              ) : (
+                <AlignerPhoto
+                  key={side.name}
+                  src={undefined}
+                  label="No photo"
+                  className="aspect-square h-auto flex-1"
+                />
+              )
+            })}
+          </div>
+        </section>
+      ))}
+
+      <Sheet
+        open={enlarged !== null}
+        onOpenChange={(isOpen) => !isOpen && setEnlarged(null)}
+        title={enlarged?.title ?? 'Photo'}
+      >
+        {enlarged && (
+          <AlignerPhoto
+            src={enlarged.src}
+            label={enlarged.title}
+            fit="contain"
+            className="h-[60dvh] w-full"
+          />
+        )}
+      </Sheet>
     </div>
   )
 }

@@ -35,9 +35,10 @@ it('opens an earlier week to change it', async () => {
   expect(await screen.findByRole('dialog', { name: 'Week 8' })).toBeInTheDocument()
 })
 
-it('links to the comparison once there are two weeks', async () => {
+it('links to the comparison from the Past weeks heading once there are two weeks', async () => {
   renderPhotos()
-  expect(await screen.findByRole('link', { name: 'Compare two weeks' })).toHaveAttribute(
+  const past = await screen.findByRole('region', { name: 'Past weeks' })
+  expect(within(past).getByRole('link', { name: 'Compare' })).toHaveAttribute(
     'href',
     '/aligner/photos/compare',
   )
@@ -56,5 +57,5 @@ it("shows someone else's photos with nothing to take, edit or open", async () =>
   expect(within(past).queryByRole('button')).not.toBeInTheDocument()
   expect(within(past).getAllByRole('article')).toHaveLength(7)
   expect(within(past).getAllByRole('img').length).toBeGreaterThan(0)
-  expect(screen.getByRole('link', { name: 'Compare two weeks' })).toBeInTheDocument()
+  expect(within(past).getByRole('link', { name: 'Compare' })).toBeInTheDocument()
 })

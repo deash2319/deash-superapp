@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-14 — AI failures now say why
+- Deon saw no AI replies. Both model names were checked against Google's model and pricing pages: they are current, stable and free, so they were not the cause. `gemini-3.1-flash-lite` is added as a third fallback.
+- A failed call's `detail` now names each model tried, its HTTP status and Google's own reason (key masked), and a refused key (401/403) stops at the first model. Every app already logs `detail`, so the next failure shows its cause in Vercel's Logs.
+
 ## 2026-12-14 — New names and captions on Our Hub
 - Deon's words for each tile: Aligner Tracker, Calendar (was deashcal), Fitness (was Gym), Macros and Money, each with a new caption. Slugs, routes and schemas are unchanged.
 - Short names under the install icon: Calendar and Fitness now match their new names; Aligners, Macros and Money stay.

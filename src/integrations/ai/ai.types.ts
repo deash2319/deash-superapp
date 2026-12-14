@@ -6,7 +6,7 @@ export type AiMessage = { role: 'user' | 'model'; text: string; images?: readonl
 
 /** What every request names: who is asking (for model choice and rate limits) and what is said. */
 export type AiRequest = {
-  /** Short name of the job, such as `macros-estimate`; picks the models and counts toward its limit. */
+  /** Short name of the job, such as `macros-estimate`; counts toward its own rate limit. Every job uses `GEMINI_MODELS`. */
   task: string
   /** Standing instructions for the model, separate from the conversation. */
   system?: string
@@ -19,7 +19,8 @@ export type AiRequest = {
  * - `rate-limited`: Google's free tier or our own guard said wait; `retryAfterSeconds` when known.
  * - `blocked`: the model refused the content (safety filters).
  * - `invalid-output`: the reply was not the JSON the caller's schema asked for.
- * - `failed`: anything else (network, timeout, an error status from Google).
+ * - `failed`: anything else (network, timeout, an error status from Google). `detail` names each
+ *   model tried with its status and Google's reason, for the server log; never shown as is.
  */
 export type AiErrorKind =
   'not-configured' | 'rate-limited' | 'blocked' | 'invalid-output' | 'failed'

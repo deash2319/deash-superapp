@@ -22,7 +22,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 
 ## Phase 1 — AI helper + pilots (each app via `05-porting-playbook.md`)
 - ✅ **`ai` helper + Gemini key** (`src/integrations/ai`: `generateObject` with zod-checked output and `generateText`, a second model when the first is rate limited, a per-task guard; `GEMINI_API_KEY` set in Vercel) (ADR-0002)
-- 🟨 Pilot A (daily): Macros (calories), built new from Deon's design: schema merged, Today/Week/Settings on sample data, meal estimate from a photo or a few words with Gemini. Left: read and write Supabase
+- 🟨 Pilot A (daily): Macros (calories), built new from Deon's design: schema merged, Today/Week/Settings read and write Supabase through server actions, meal estimate from a photo or a few words with Gemini. Left: try it on both phones after the next deploy
 - 🟨 Our Hub assistant (`/ask`): a chat that answers from the apps' data with Gemini; Aligner Tracker is its first source. Left: Calendar, Money, Macros and Gym as sources
 - ⬜ Pilot B (rare): travel planner
 - ⬜ Inbox (new, small): tagged notes + photos; replaces Telegram day-to-day

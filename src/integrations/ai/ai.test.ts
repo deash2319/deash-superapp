@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { generateObject, generateText } from './ai'
 import { createRateGuard } from './ai-rate-guard'
+import { GEMINI_MODELS } from './gemini.provider'
 
 const reply = (text: string) =>
   new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), {
@@ -101,9 +102,9 @@ describe('generateText', () => {
   it('tries the next model when one is rate limited, then reports the limit', async () => {
     const limited = () =>
       new Response('{"error":{"details":[{"retryDelay":"34s"}]}}', { status: 429 })
-    fetchMock.mockResolvedValueOnce(limited()).mockResolvedValueOnce(limited())
+    fetchMock.mockImplementation(async () => limited())
     const result = await generateText({ task: task(), messages: [] })
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock).toHaveBeenCalledTimes(GEMINI_MODELS.length)
     expect(result).toEqual({ ok: false, error: { kind: 'rate-limited', retryAfterSeconds: 34 } })
   })
 

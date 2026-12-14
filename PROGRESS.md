@@ -5,6 +5,10 @@
 - New `getSharedOverview` use case and `SharedTreatmentRepository` (another member's live treatment, name from `core.profiles`).
 - Migration `aligner_wearer_only_writes`: only a treatment's wearer can add, change or soft delete it, its breaks, check-ins and photo uploads. Before this any household member could. pgTAP `003-aligner-view-only`.
 
+## 2026-12-14 — Wedding Planner: database
+- New schema `wedding` with seven tables: settings, invites, guests, tables, vendors, expenses and to-dos, each with household RLS, soft delete and no DELETE grant. ADR-0011 (proposed) explains invites holding guests.
+- pgTAP tests cover each table's checks, the partner sharing the plan, no hard deletes, and an outsider seeing nothing. Deon adds `wedding` to the Data API's exposed schemas before the app can use it.
+
 ## 2026-12-14 — Wedding Planner: first step
 - New app `wedding` from Deon's design: its sage and cream look (light and dark), its fonts, install icons, and a bottom tab bar for Home, Guests, Seating, Expenses, Vendors and To-do.
 - Settings opens from the gear on Home and holds the Feedback note for Our Hub. The other screens say "Coming soon" until their steps land. No database yet: the `wedding` schema comes next.

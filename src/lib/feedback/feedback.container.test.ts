@@ -15,11 +15,15 @@ describe('createFeedbackContainer', () => {
     const notes = createMemoryFeedbackNoteRepository()
     const app = createFeedbackContainer(notes, { newId: () => 'n1', now: () => now })
     await app.add(draft)
-    expect(await app.setStatus('n1', 'done')).toMatchObject({ ok: true })
+    expect(await app.setStatus('n1', { status: 'done', remark: 'Ring is bigger' })).toMatchObject({
+      ok: true,
+    })
     expect(await app.remove('n1')).toEqual({ ok: true, value: undefined })
     expect(await app.list()).toEqual([])
     expect(await app.restore('n1')).toEqual({ ok: true, value: undefined })
-    expect(await notes.list()).toMatchObject([{ id: 'n1', status: 'done' }])
+    expect(await notes.list()).toMatchObject([
+      { id: 'n1', status: 'done', closeRemark: 'Ring is bigger' },
+    ])
     const moved = { ...(await app.list())[0]!, id: 'n2' }
     expect(await app.importNotes([moved])).toEqual({ ok: true, value: 1 })
   })
@@ -27,7 +31,10 @@ describe('createFeedbackContainer', () => {
 
 describe('createMockFeedbackContainer', () => {
   it('starts from the sample notes, or nothing', async () => {
-    expect(await createMockFeedbackContainer('sample', now).list()).toHaveLength(3)
+    expect(await createMockFeedbackContainer('sample', now).list()).toHaveLength(4)
+    expect(
+      await createMockFeedbackContainer('sample', now).list({ appSlug: 'aligner' }),
+    ).toHaveLength(2)
     expect(await createMockFeedbackContainer('empty', now).list()).toEqual([])
   })
 })

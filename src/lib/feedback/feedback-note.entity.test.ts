@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   appsWithNotes,
+  close,
+  countByView,
   countOpen,
   feedbackDraftSchema,
   feedbackNoteSchema,
+  feedbackStatusChangeSchema,
   filterNotes,
-  markDone,
+  isClosed,
   reopen,
   screenLabel,
   type FeedbackNote,
@@ -20,6 +23,8 @@ const note = (overrides: Partial<FeedbackNote> = {}): FeedbackNote => ({
   status: 'open',
   createdAt: new Date('2026-12-10T10:00:00Z'),
   doneAt: null,
+  closeRemark: null,
+  closedByName: null,
   authorName: null,
   ...overrides,
 })
@@ -60,12 +65,71 @@ describe('feedbackNoteSchema', () => {
   })
 })
 
-describe('markDone and reopen', () => {
-  it('records when a note was done, and clears it again', () => {
-    const at = new Date('2026-12-12T09:00:00Z')
-    const done = markDone(note(), at)
-    expect(done).toMatchObject({ status: 'done', doneAt: at })
-    expect(reopen(done)).toMatchObject({ status: 'open', doneAt: null })
+describe('feedbackNoteSchema defaults', () => {
+  it('reads a note saved before remarks existed', () => {
+    const { closeRemark, closedByName, ...older } = note()
+    void closeRemark
+    void closedByName
+    expect(feedbackNoteSchema.parse(older)).toMatchObject({ closeRemark: null, closedByName: null })
+  })
+})
+
+describe('feedbackStatusChangeSchema', () => {
+  it('trims a remark and treats a blank one as none', () => {
+    expect(feedbackStatusChangeSchema.parse({ status: 'done', remark: '  Fixed  ' })).toEqual({
+      status: 'done',
+      remark: 'Fixed',
+    })
+    expect(feedbackStatusChangeSchema.parse({ status: 'done', remark: '   ' })).toEqual({
+      status: 'done',
+      remark: null,
+    })
+    expect(feedbackStatusChangeSchema.parse({ status: 'done' })).toEqual({
+      status: 'done',
+      remark: null,
+    })
+  })
+
+  it("needs a remark for won't do", () => {
+    expect(feedbackStatusChangeSchema.safeParse({ status: 'wont_do' }).success).toBe(false)
+    expect(feedbackStatusChangeSchema.safeParse({ status: 'wont_do', remark: ' ' }).success).toBe(
+      false,
+    )
+    expect(
+      feedbackStatusChangeSchema.safeParse({ status: 'wont_do', remark: 'Not needed' }).success,
+    ).toBe(true)
+  })
+
+  it('refuses a remark longer than the database allows', () => {
+    expect(
+      feedbackStatusChangeSchema.safeParse({ status: 'done', remark: 'x'.repeat(1001) }).success,
+    ).toBe(false)
+  })
+
+  it('opens a note without a remark, and knows no other status', () => {
+    expect(feedbackStatusChangeSchema.parse({ status: 'open' })).toEqual({ status: 'open' })
+    expect(feedbackStatusChangeSchema.safeParse({ status: 'parked' }).success).toBe(false)
+  })
+})
+
+describe('close and reopen', () => {
+  const at = new Date('2026-12-12T09:00:00Z')
+
+  it('records how and when a note was closed, with its remark', () => {
+    const closed = close(note({ closedByName: 'Old' }), 'wont_do', 'Not needed', at)
+    expect(closed).toMatchObject({
+      status: 'wont_do',
+      doneAt: at,
+      closeRemark: 'Not needed',
+      closedByName: null,
+    })
+    expect(isClosed(closed)).toBe(true)
+  })
+
+  it('opens a note again and keeps its remark for the next close', () => {
+    const opened = reopen(close(note(), 'done', 'Fixed', at))
+    expect(opened).toMatchObject({ status: 'open', doneAt: null, closeRemark: 'Fixed' })
+    expect(isClosed(opened)).toBe(false)
   })
 })
 
@@ -75,21 +139,26 @@ describe('filterNotes', () => {
     note({ id: 'new', createdAt: new Date('2026-12-11T00:00:00Z') }),
     note({ id: 'idea', kind: 'idea', appSlug: 'calendar', screen: '/calendar' }),
     note({ id: 'done', status: 'done', doneAt: new Date() }),
+    note({ id: 'no', status: 'wont_do', doneAt: new Date(), closeRemark: 'No' }),
   ]
 
   it('shows open notes newest first', () => {
-    expect(filterNotes(notes, { status: 'open' }).map((n) => n.id)).toEqual(['new', 'idea', 'old'])
+    expect(filterNotes(notes, { view: 'open' }).map((n) => n.id)).toEqual(['new', 'idea', 'old'])
   })
 
   it('narrows to one app and one kind', () => {
-    expect(filterNotes(notes, { status: 'open', appSlug: 'calendar' }).map((n) => n.id)).toEqual([
+    expect(filterNotes(notes, { view: 'open', appSlug: 'calendar' }).map((n) => n.id)).toEqual([
       'idea',
     ])
-    expect(filterNotes(notes, { status: 'open', kind: 'bug' })).toHaveLength(2)
+    expect(filterNotes(notes, { view: 'open', kind: 'bug' })).toHaveLength(2)
   })
 
-  it('shows done notes on their own', () => {
-    expect(filterNotes(notes, { status: 'done' }).map((n) => n.id)).toEqual(['done'])
+  it("shows done and won't do notes together as closed", () => {
+    expect(
+      filterNotes(notes, { view: 'closed' })
+        .map((n) => n.id)
+        .sort(),
+    ).toEqual(['done', 'no'])
   })
 })
 
@@ -99,8 +168,10 @@ describe('counts and apps', () => {
       note(),
       note({ id: 'b', appSlug: 'calendar' }),
       note({ id: 'c', status: 'done' }),
+      note({ id: 'd', status: 'wont_do' }),
     ]
     expect(countOpen(notes)).toBe(2)
+    expect(countByView(notes)).toEqual({ open: 2, closed: 2 })
     expect(appsWithNotes(notes)).toEqual(['aligner', 'calendar'])
   })
 })

@@ -70,13 +70,15 @@ export const createSupabaseFeedbackNoteRepository = ({
   }
 
   return {
-    list: async () => {
+    list: async ({ appSlug } = {}) => {
+      const query = table()
+        .select(FEEDBACK_COLUMNS)
+        .eq('household_id', householdId)
+        .eq('is_deleted', false)
+      // One app's Settings asks for that app's notes only, so other apps' never reach it.
+      const scoped = appSlug ? query.eq('app_slug', appSlug) : query
       const [{ data, error }, names] = await Promise.all([
-        table()
-          .select(FEEDBACK_COLUMNS)
-          .eq('household_id', householdId)
-          .eq('is_deleted', false)
-          .order('created_at', { ascending: false }),
+        scoped.order('created_at', { ascending: false }),
         authorNames(),
       ])
       if (error) throw feedbackDbError('list notes', error)

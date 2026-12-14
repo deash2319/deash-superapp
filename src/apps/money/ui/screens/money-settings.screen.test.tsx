@@ -76,16 +76,12 @@ describe('MoneySettingsScreen', () => {
     rememberScreen('money', '/money/split')
     await renderSettings()
     const feedback = screen.getByRole('region', { name: 'Feedback' })
-    expect(within(feedback).getByRole('link', { name: 'See all feedback' })).toHaveAttribute(
-      'href',
-      '/feedback',
-    )
     await user.click(within(feedback).getByRole('button', { name: 'Write a note' }))
     expect(screen.getByRole('combobox', { name: 'About' })).toHaveValue('/money/split')
     await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Let me split by percent')
     await user.click(screen.getByRole('button', { name: 'Save note' }))
     await waitFor(() =>
-      expect(getFeedbackStore().getSnapshot().notes).toMatchObject([
+      expect(getFeedbackStore('money').getSnapshot().notes).toMatchObject([
         { appSlug: 'money', screen: '/money/split', body: 'Let me split by percent' },
       ]),
     )

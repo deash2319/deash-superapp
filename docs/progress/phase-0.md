@@ -2,6 +2,26 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-12 — Aligner Tracker: unit tests
+- Every Aligner function, hook, component and screen now has a colocated test: memory repositories, sample data, container, both hooks, all 12 components and all 6 screens.
+- Standards §8 and CLAUDE.md now say every function and component gets a test next to it in `src/apps/<slug>/`.
+
+## 2026-12-12 — Our Hub assistant
+- Ask screen (`/ask`, in the hub bar and a home card): a chat that answers from the apps' data through Gemini, on the shared AI helper (#20). Two calls per question: pick the reads, then answer from only those.
+- Aligner Tracker is the first source (today, last 7 days) on sample data; other apps join with one source file and one line in `src/apps/assistant-sources.ts`.
+
+## 2026-12-12 — Gym: schema and domain
+- `fitness` app (Gym) scaffolded from Deon's design; domain rules for sets, weight suggestions, calories, 3-rep maxes, injuries and AI routine checks, with tests.
+- Schema `fitness` for exercises, routines, workouts, lift sets, cardio, maxes, injuries and body weight, with pgTAP tests (ADR-0005 proposed). Not applied to production.
+
+## 2026-12-13 — Calendar: tests for every file
+- Unit tests for the sample data, hooks, every component and the week screen, next to each file; a Playwright smoke test that signs in, adds an event and finds it on the agenda and the week.
+- Found while testing: quick add only understands full day names ("wednesday", not "wed"), as in the old app.
+
+## 2026-12-13 — Feedback notes
+- Shared Feedback section for every app's Settings (`src/lib/feedback`), filed against the screen seen last; hub Feedback tab with open/done, kind and app filters.
+- Notes are kept in the browser for now; the `core.feedback` table and RLS tests are on main; wiring is #24.
+
 ## 2026-12-12 — Money: screens on sample data
 - Mine, Us, Split and Settings screens with a bottom tab bar, running on sample data in the browser.
 - Sheets to add and fix charges, sort a charge into a category (and remember the merchant), shared bills with four ways to split, settle up, pots, and categories with budgets.

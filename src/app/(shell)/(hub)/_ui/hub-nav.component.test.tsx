@@ -4,7 +4,7 @@ import { HubNav } from './hub-nav.component'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/settings' }))
 
-const apps = [{ slug: 'sample', name: 'Sample' }]
+const apps = [{ slug: 'aligner', name: 'Aligner Tracker' }]
 
 describe('HubNav', () => {
   it('gives phones a bar with Home, Ask, Feedback and Settings', () => {
@@ -23,7 +23,7 @@ describe('HubNav', () => {
     expect(links.map((link) => link.textContent)).toEqual([
       'Home',
       'Ask',
-      'Sample',
+      'Aligner Tracker',
       'Feedback',
       'Settings',
     ])

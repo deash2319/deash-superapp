@@ -1,20 +1,97 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { rememberScreen } from '@/lib/feedback/feedback-screen'
 import { getFeedbackStore, startSampleFeedback } from '@/lib/feedback/use-feedback.hook'
-import { WeddingSettingsScreen } from './wedding-settings.screen'
+import { toast } from '@/lib/ui/toast'
+import { WeddingStore } from '../components/wedding-store.component'
+import { useWeddingStore } from '../hooks/use-wedding-store.hook'
+import { toSettings, WeddingSettingsScreen } from './wedding-settings.screen'
+
+vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
+
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2030, 0, 15, 9))
+})
+afterAll(() => vi.useRealTimers())
 
 beforeEach(async () => {
+  vi.clearAllMocks()
   sessionStorage.clear()
   await startSampleFeedback('empty').ready()
 })
 
+const Saved = () => {
+  const { data } = useWeddingStore()
+  const { weddingDate, budgetCents, defaultTableSeats } = data.settings
+  return (
+    <p data-testid="saved">{`${weddingDate}|${budgetCents}|${defaultTableSeats}|${data.invites.length}`}</p>
+  )
+}
+
+const renderSettings = async () => {
+  render(
+    <WeddingStore start="sample">
+      <WeddingSettingsScreen />
+      <Saved />
+    </WeddingStore>,
+  )
+  return screen.findByRole('heading', { level: 1, name: 'Settings' })
+}
+
+it('reads the settings form', () => {
+  expect(toSettings('2030-06-06', '8,000', 8)).toEqual({
+    weddingDate: '2030-06-06',
+    budgetCents: 800_000,
+    defaultTableSeats: 8,
+  })
+  expect(toSettings('', ' ', 6)).toEqual({
+    weddingDate: null,
+    budgetCents: null,
+    defaultTableSeats: 6,
+  })
+  expect(toSettings('', 'lots', 6)).toBeNull()
+})
+
+it('changes the date, budget and table size', async () => {
+  await renderSettings()
+  expect(screen.getByLabelText('Wedding date')).toHaveValue('2030-06-06')
+  expect(screen.getByLabelText('Budget (optional)')).toHaveValue('8000')
+  fireEvent.change(screen.getByLabelText('Wedding date'), { target: { value: '2030-07-04' } })
+  fireEvent.change(screen.getByLabelText('Budget (optional)'), { target: { value: '9500.50' } })
+  fireEvent.click(
+    within(screen.getByRole('group', { name: 'Default seats per table' })).getByRole('button', {
+      name: 'More seats',
+    }),
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+  await vi.waitFor(() =>
+    expect(screen.getByTestId('saved')).toHaveTextContent('2030-07-04|950050|7|12'),
+  )
+  expect(toast).toHaveBeenCalledWith('Settings saved')
+})
+
+it('turns down a budget that is not a number', async () => {
+  await renderSettings()
+  fireEvent.change(screen.getByLabelText('Budget (optional)'), { target: { value: 'lots' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Enter the budget as a number')
+})
+
+it('starts the sample planner again, or empty', async () => {
+  await renderSettings()
+  fireEvent.click(screen.getByRole('button', { name: 'Start empty' }))
+  await vi.waitFor(() => expect(screen.getByTestId('saved')).toHaveTextContent('null|null|6|0'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Reset sample' }))
+  await vi.waitFor(() => expect(screen.getByTestId('saved')).toHaveTextContent('|12'))
+})
+
 it('files a feedback note against the screen seen before Settings', async () => {
+  vi.useRealTimers()
   const user = userEvent.setup()
   rememberScreen('wedding', '/wedding/seating')
-  render(<WeddingSettingsScreen />)
-  expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
+  await renderSettings()
   const feedback = screen.getByRole('region', { name: 'Feedback' })
   await user.click(within(feedback).getByRole('button', { name: 'Write a note' }))
   expect(screen.getByRole('combobox', { name: 'About' })).toHaveValue('/wedding/seating')

@@ -22,12 +22,17 @@ A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do
 | `/wedding/guests`    | Guests   | invites with Church and Dinner, RSVP and dietary needs; add and edit        |
 | `/wedding/guests/new`, `/wedding/guests/[inviteId]` | Add guest | name, each person on the invite, Coming to, RSVP, dietary needs, notes |
 | `/wedding/seating`   | Seating  | dinner tables with their guests, "Not seated yet", add and edit a table     |
+| `/wedding/seating/new`, `/wedding/seating/[tableId]` | Edit table | name, seats, who sits there, default seats for new tables |
 | `/wedding/expenses`  | Expenses | the budget bar, payments due soon, payments by category                     |
+| `/wedding/expenses/new`, `/wedding/expenses/[expenseId]` | Add expense | what it is for, amount, category, vendor, paid or due date, "due soon" on or off |
 | `/wedding/vendors`   | Vendors  | each vendor's contact, deposit and balance, reminders                       |
+| `/wedding/vendors/new`, `/wedding/vendors/[vendorId]` | Edit vendor | name, category, contact, phone, notes, and their payments |
 | `/wedding/todo`      | To-do    | things to do and things done                                                |
 | `/wedding/settings`  | Settings | wedding date, budget, seats per table, and Feedback                         |
 
-Built in steps. Home, Guests, Add guest and To-do work on sample data kept in the browser (`ui/components/wedding-store.component.tsx`, like Macros' store); Seating, Expenses and Vendors say "Coming soon" until their step lands. Nothing is saved yet: a reload starts again from the sample.
+Every screen works on sample data kept in the browser (`ui/components/wedding-store.component.tsx`, like Macros' store). Nothing is saved yet: a reload starts again from the sample, and Settings can reset the sample or start empty.
+
+On Seating, tapping a name under "Not seated yet" picks a table for them; full tables can't be picked. Removing a vendor keeps their payments in Expenses, no longer tied to a vendor.
 
 On Guests, tapping an invite opens Coming to and RSVP right in the list; "Edit" opens the full form. An invite can hold several people (a couple, a family), and each gets their own seat; with no one listed, the invite is one person under its own name.
 

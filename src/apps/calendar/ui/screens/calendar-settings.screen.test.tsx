@@ -13,3 +13,8 @@ it('offers feedback about each calendar view from Settings', () => {
     'Month',
   ])
 })
+
+it('offers the daily summaries on this phone from Settings', () => {
+  render(<CalendarSettingsScreen />)
+  expect(screen.getByText(/today's plans on this phone at 7:30 AM/)).toBeInTheDocument()
+})

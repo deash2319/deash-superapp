@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-14 — Calendar: daily summaries on the phone
+- Today's plans at 7:30 AM and the next 7 days at 9 PM (Singapore), to each member's Calendar phones; nothing is sent on an empty day. Turned on per phone in Calendar Settings, with a test button.
+- Migration `calendar_add_summaries`: `calendar.summary_sends` (one send per person, summary and day) and two pg_cron jobs calling `/api/cron/calendar-summary/[kind]`. pgTAP `002-calendar-summaries`.
+- The old deashcal data import is a one-off SQL script kept outside the repo (event titles are personal); Deon runs it.
+
 ## 2026-12-14 — Shell: light, dark or match phone, per person per app
 
 - New `src/lib/theme`: each person picks Light, Dark or Match phone for each app (`<ThemeEntry />` in an app's Settings). Saved in a new `theme` column on `core.user_app_prefs` (migration `core_add_theme_choice`, pgTAP `004-core-theme-choice`), with a copy on the phone so the page paints in the right colours (boot script in the root layout).

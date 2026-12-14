@@ -27,3 +27,19 @@ export const MEMBER_BADGE_COLOURS = ['#1F8A70', '#5B5FEF', '#D9480F', '#0B7285']
 
 /** The badge every household gets for things they do together. */
 export const SHARED_BADGE = { name: 'us', colour: '#C9A036' } as const
+
+/** The phone summaries: today's plans in the morning, the next 7 days at night. */
+export const SUMMARY_KINDS = ['today', 'week'] as const
+export type SummaryKind = (typeof SUMMARY_KINDS)[number]
+
+/**
+ * Summaries are written on Singapore's clock, where the household lives; the server runs in
+ * UTC. The schedule in the database sends them at 7:30 AM and 9 PM on this clock.
+ */
+export const SUMMARY_TIME_ZONE = 'Asia/Singapore'
+
+/** The night summary covers this many days, starting tomorrow. */
+export const WEEK_SUMMARY_DAYS = 7
+
+/** A summary lists at most this many plans and says how many more there are. */
+export const SUMMARY_MAX_LINES = 15

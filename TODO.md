@@ -2,6 +2,7 @@
 
 ## Claude
 - [ ] Our Hub assistant: add Calendar, Money, Macros and Gym as sources once their screens merge
+- [ ] Calendar: run the old deashcal import (dry run first), then turn on summaries in Calendar Settings on both phones after the next deploy
 - [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
 - [ ] Money: read PDF statements with the AI helper

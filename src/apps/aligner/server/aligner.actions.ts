@@ -48,6 +48,9 @@ const outBreakEntrySchema = z.object({
 /** Everything the screens show: treatment, breaks, check-ins and photo addresses. */
 export const getOverview = async () => (await getSignedInAligner()).getOverview()
 
+/** Another household member's treatment to look at; only reads, so it changes nothing. */
+export const getSharedOverview = async () => (await getSignedInAligner()).getSharedOverview()
+
 export const startTreatment = async (settings: unknown) =>
   withInput(settingsSchema, settings, (app, value) => app.startTreatment(value))
 

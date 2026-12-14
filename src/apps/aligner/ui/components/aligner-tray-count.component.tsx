@@ -5,7 +5,11 @@ import { treatmentProgress, type Treatment } from '../../domain/aligner-treatmen
 import { Button } from '@/lib/ui/button'
 import { cn } from '@/lib/utils'
 
-type AlignerTrayCountProps = { treatment: Treatment; onChange: (by: number) => void }
+type AlignerTrayCountProps = {
+  treatment: Treatment
+  /** Left out while viewing someone else's treatment, so the total can't be changed. */
+  onChange?: (by: number) => void
+}
 
 /** The total number of trays, with a dot for each: done, in use, or still to come. */
 export const AlignerTrayCount = ({ treatment, onChange }: AlignerTrayCountProps) => {
@@ -15,26 +19,30 @@ export const AlignerTrayCount = ({ treatment, onChange }: AlignerTrayCountProps)
       <div className="flex items-center justify-between">
         <h2 className="type-heading">Trays</h2>
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="One tray fewer"
-            disabled={treatment.totalTrays <= treatment.currentTray}
-            onClick={() => onChange(-1)}
-          >
-            <MinusIcon />
-          </Button>
+          {onChange && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="One tray fewer"
+              disabled={treatment.totalTrays <= treatment.currentTray}
+              onClick={() => onChange(-1)}
+            >
+              <MinusIcon />
+            </Button>
+          )}
           <span className="w-8 text-center font-bold" aria-live="polite">
             {treatment.totalTrays}
           </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="One tray more"
-            onClick={() => onChange(1)}
-          >
-            <PlusIcon />
-          </Button>
+          {onChange && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="One tray more"
+              onClick={() => onChange(1)}
+            >
+              <PlusIcon />
+            </Button>
+          )}
         </div>
       </div>
       <div aria-hidden className="flex flex-wrap gap-1.5">

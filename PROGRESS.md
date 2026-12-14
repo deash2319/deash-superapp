@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-14 — Aligner: view the other wearer's progress, read only
+- With no treatment of your own, Aligner Tracker offers "Start your own" or "View <name>'s progress". Viewing shows Today, Photos and Progress with a "View only" banner and no way to change anything; Settings stays closed.
+- New `getSharedOverview` use case and `SharedTreatmentRepository` (another member's live treatment, name from `core.profiles`).
+- Migration `aligner_wearer_only_writes`: only a treatment's wearer can add, change or soft delete it, its breaks, check-ins and photo uploads. Before this any household member could. pgTAP `003-aligner-view-only`.
+
 ## 2026-12-14 — Wedding Planner: Home, Guests and To-do
 - Home counts down to the day and says where guests, seating, expenses, vendors and to-dos stand. Guests lists invites with filters, RSVP totals and a quick editor; Add guest takes each person on an invite. To-do adds, ticks off, renames and removes tasks.
 - The screens run on the sample planner in the browser through a store like Macros'; nothing is saved until the app is connected to Supabase.

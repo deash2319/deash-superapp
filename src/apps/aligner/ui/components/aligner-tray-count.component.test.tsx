@@ -32,3 +32,9 @@ it('cannot go below the tray in use', () => {
   render(<AlignerTrayCount treatment={{ ...treatment, totalTrays: 10 }} onChange={vi.fn()} />)
   expect(screen.getByRole('button', { name: 'One tray fewer' })).toBeDisabled()
 })
+
+it('shows the count without the buttons when it cannot be changed', () => {
+  render(<AlignerTrayCount treatment={treatment} />)
+  expect(screen.getByText('9 done · 13 to go')).toBeInTheDocument()
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+})

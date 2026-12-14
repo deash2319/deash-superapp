@@ -1,7 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useAlignerStore } from '../hooks/use-aligner-store.hook'
-import { AlignerStore, liveAligner, shrinkPhoto, toCheckinForm } from './aligner-store.component'
+import { useAlignerStore, type AlignerView } from '../hooks/use-aligner-store.hook'
+import {
+  AlignerStore,
+  liveAligner,
+  readSavedView,
+  shrinkPhoto,
+  toCheckinForm,
+  VIEW_STORAGE_KEY,
+} from './aligner-store.component'
 
 const EMPTY_OVERVIEW = { treatment: null, breaks: [], checkins: [], photoUrls: {} }
 
@@ -11,6 +18,7 @@ vi.mock('@/lib/ui/toast', () => ({ toast }))
 // The server actions stand in for the database; each test says what they answer.
 const actions = vi.hoisted(() => ({
   getOverview: vi.fn(),
+  getSharedOverview: vi.fn(),
   keepTrayLonger: vi.fn(),
   saveCheckin: vi.fn(),
 }))
@@ -31,9 +39,35 @@ const Probe = () => {
   )
 }
 
-const renderStore = (start: 'live' | 'sample' | 'empty') =>
+const renderStore = (start: 'live' | 'sample' | 'empty' | 'shared', view?: AlignerView) =>
   render(
-    <AlignerStore start={start}>
+    <AlignerStore start={start} view={view}>
+      <Probe />
+    </AlignerStore>,
+  )
+
+const ViewProbe = () => {
+  const { data, isReadOnly, shared, view, setView } = useAlignerStore()
+  return (
+    <>
+      <p>View {view}</p>
+      <p>{isReadOnly ? 'Read only' : 'Can change'}</p>
+      <p>Shared {shared ? (shared.wearerName ?? 'unnamed') : 'none'}</p>
+      <p>{data.treatment ? `Tray ${data.treatment.currentTray}` : 'No treatment'}</p>
+      <button type="button" onClick={() => setView('shared')}>
+        View theirs
+      </button>
+      <button type="button" onClick={() => setView('choose')}>
+        Back to choice
+      </button>
+    </>
+  )
+}
+
+const renderViews = (start: 'live' | 'sample' | 'shared', view?: AlignerView) =>
+  render(
+    <AlignerStore start={start} view={view}>
+      <ViewProbe />
       <Probe />
     </AlignerStore>,
   )
@@ -42,6 +76,8 @@ beforeEach(() => {
   toast.mockClear()
   toast.error.mockClear()
   Object.values(actions).forEach((action) => action.mockReset())
+  actions.getSharedOverview.mockResolvedValue(null)
+  window.localStorage.clear()
 })
 
 describe('on sample data', () => {
@@ -101,6 +137,74 @@ describe('on saved data', () => {
         'Could not reach the database. Check your connection and try again.',
       ),
     )
+  })
+})
+
+describe("viewing someone else's treatment", () => {
+  it('starts on the choice when you have no treatment and someone else has one', async () => {
+    renderViews('shared')
+    expect(await screen.findByText('View choose')).toBeInTheDocument()
+    expect(screen.getByText('Shared Alex')).toBeInTheDocument()
+    expect(screen.getAllByText('No treatment')).toHaveLength(2)
+    expect(screen.getByText('Can change')).toBeInTheDocument()
+  })
+
+  it('shows their treatment read only once you choose to view it, and remembers that', async () => {
+    renderViews('shared')
+    fireEvent.click(await screen.findByRole('button', { name: 'View theirs' }))
+    expect(await screen.findByText('Read only')).toBeInTheDocument()
+    expect(screen.getAllByText('Tray 10').length).toBeGreaterThan(0)
+    expect(window.localStorage.getItem(VIEW_STORAGE_KEY)).toBe('shared')
+    fireEvent.click(screen.getByRole('button', { name: 'Back to choice' }))
+    expect(await screen.findByText('Can change')).toBeInTheDocument()
+    expect(window.localStorage.getItem(VIEW_STORAGE_KEY)).toBeNull()
+  })
+
+  it('refuses every change while viewing, and says why', async () => {
+    renderStore('shared', 'shared')
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep longer' }))
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'This is view only, so nothing here can be changed.',
+      ),
+    )
+    expect(screen.getByText('Extra days 0')).toBeInTheDocument()
+  })
+
+  it('opens on their progress when you chose it last time', async () => {
+    window.localStorage.setItem(VIEW_STORAGE_KEY, 'shared')
+    renderViews('shared')
+    expect(await screen.findByText('Read only')).toBeInTheDocument()
+  })
+
+  it('never views theirs while you have a treatment of your own', async () => {
+    renderViews('sample', 'shared')
+    expect(await screen.findByText('Can change')).toBeInTheDocument()
+    expect(screen.getByText('Shared none')).toBeInTheDocument()
+  })
+
+  it('reads theirs through the server actions only when you have none', async () => {
+    actions.getOverview.mockResolvedValue(EMPTY_OVERVIEW)
+    renderViews('live')
+    expect(await screen.findByText('Shared none')).toBeInTheDocument()
+    expect(actions.getSharedOverview).toHaveBeenCalledOnce()
+  })
+
+  it('still lets you set up your own when theirs fails to load', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    actions.getOverview.mockResolvedValue(EMPTY_OVERVIEW)
+    actions.getSharedOverview.mockRejectedValue(new Error('offline'))
+    renderViews('live')
+    expect(await screen.findByText('Shared none')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('readSavedView', () => {
+  it('opens on the choice unless viewing was chosen on this phone', () => {
+    expect(readSavedView()).toBe('choose')
+    window.localStorage.setItem(VIEW_STORAGE_KEY, 'shared')
+    expect(readSavedView()).toBe('shared')
   })
 })
 

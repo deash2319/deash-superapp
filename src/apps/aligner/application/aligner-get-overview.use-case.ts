@@ -17,12 +17,13 @@ export type AlignerOverview = {
   photoUrls: Record<string, string>
 }
 
-type GetOverviewDeps = {
-  treatments: TreatmentRepository
+type OverviewDeps = {
   outBreaks: OutBreakRepository
   checkins: PhotoCheckinRepository
   photos: PhotoRepository
 }
+
+type GetOverviewDeps = OverviewDeps & { treatments: TreatmentRepository }
 
 export const EMPTY_OVERVIEW: AlignerOverview = {
   treatment: null,
@@ -36,13 +37,10 @@ const photoPaths = (checkins: readonly PhotoCheckin[]) =>
     PHOTO_ANGLES.map((angle) => checkin.photos[angle]).filter((path) => path !== null),
   )
 
-/** Reads the wearer's treatment with its breaks and photo check-ins. */
-export const getOverview =
-  ({ treatments, outBreaks, checkins, photos }: GetOverviewDeps) =>
-  async (): Promise<AlignerOverview> => {
-    const treatment = await treatments.findCurrent()
-    if (!treatment) return EMPTY_OVERVIEW
-
+/** Gathers one treatment's breaks, photo check-ins (newest first) and photo addresses. */
+export const overviewOf =
+  ({ outBreaks, checkins, photos }: OverviewDeps) =>
+  async (treatment: Treatment): Promise<AlignerOverview> => {
     const [breaks, found] = await Promise.all([
       outBreaks.listForTreatment(treatment.id),
       checkins.listForTreatment(treatment.id),
@@ -50,4 +48,12 @@ export const getOverview =
     const sorted = found.toSorted((a, b) => b.takenOn.localeCompare(a.takenOn))
     const photoUrls = await photos.urlsFor(photoPaths(sorted))
     return { treatment, breaks, checkins: sorted, photoUrls }
+  }
+
+/** Reads the wearer's treatment with its breaks and photo check-ins. */
+export const getOverview =
+  ({ treatments, ...deps }: GetOverviewDeps) =>
+  async (): Promise<AlignerOverview> => {
+    const treatment = await treatments.findCurrent()
+    return treatment ? overviewOf(deps)(treatment) : EMPTY_OVERVIEW
   }

@@ -53,6 +53,8 @@ Checks the import must respect: the current tray cannot be past the total, a bre
 
 Routes: `/aligner` (Today), `/aligner/photos`, `/aligner/photos/compare`, `/aligner/progress`, `/aligner/settings`. First-time setup shows in place of any screen until a treatment exists.
 
+Viewing the other wearer: with no treatment of your own while another household member has one, the app first offers two cards, "Start your own" (setup) and "View <name>'s progress" (name from `core.profiles`). Viewing shows their Today, Photos and Progress with a "View only" banner and every change hidden; Settings stays closed. The phone remembers the choice (`localStorage` key `aligner:view`) until you press Switch. `getSharedOverview` reads it; the store refuses any change while viewing, and the database refuses it too: since `aligner_wearer_only_writes`, only a treatment's wearer can add to, change or soft delete it, its breaks, check-ins and photo uploads, while the household can still read everything.
+
 `AlignerShell` sits in the route layout and holds the data for every screen, so it stays put between tabs. Screens never change data themselves: they call use cases through `run`, which shows a toast and refreshes the data.
 
 How a change flows (standards §1):
@@ -60,7 +62,7 @@ How a change flows (standards §1):
 - Each action checks its input with zod, then `getSignedInAligner()` (`server/aligner.queries.ts`) finds the signed-in user and their household and builds the container on the server.
 - `application/` holds one use case per file (`toggleAligners`, `saveOutBreak`, `saveCheckin` and the rest), each returning a `Result`, plus the repository ports.
 - `infrastructure/` holds the Supabase repositories: `aligner.mappers.ts` turns `snake_case` rows into domain objects and back, deletes only mark rows deleted, photos go to the private `aligner-photos` bucket and come back as signed addresses that last an hour.
-- Row rules (RLS) and grants are in the `aligner_init` migration: only members of the household can read or change its rows and photos.
+- Row rules (RLS) and grants are in the `aligner_init` migration: only members of the household can read its rows and photos. `aligner_wearer_only_writes` narrows changes to the treatment's own wearer.
 - The memory repositories (`application/*.memory-repository.ts`, ADR-0007) and the sample data in `infrastructure/aligner.mocks.ts` stay for tests (`createMockAlignerContainer`); the app itself no longer shows sample data.
 - Settings has a Feedback section (`src/lib/feedback`): notes go to the Feedback tab on Our Hub, filed against the last screen seen before Settings.
 

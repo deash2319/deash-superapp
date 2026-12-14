@@ -23,7 +23,7 @@ import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 
 /** This week's check-in at the top, then every earlier week, newest first. */
 export const AlignerPhotosScreen = () => {
-  const { treatment, checkins, photoUrls } = useAlignerTreatment()
+  const { treatment, checkins, photoUrls, isReadOnly } = useAlignerTreatment()
   const now = useAlignerNow()
   const [sheet, setSheet] = useState<CheckinSheetTarget | null>(null)
 
@@ -37,20 +37,24 @@ export const AlignerPhotosScreen = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      <AlignerTitle title="Photos" subtitle="One set a week to see the change" />
+      <AlignerTitle
+        title="Photos"
+        subtitle="One set a week to see the change"
+        canOpenSettings={!isReadOnly}
+      />
 
       <section className="rounded-lg border bg-card p-4" aria-label="This week">
         <div className="flex items-center justify-between gap-2">
           <h2 className="type-heading">Week {thisWeek}</h2>
-          {current && (
+          {current && !isReadOnly && (
             <Button variant="ghost" onClick={() => open(current, thisWeek)}>
               Edit
             </Button>
           )}
         </div>
-        {current ? (
-          <AlignerPhotoStrip checkin={current} photoUrls={photoUrls} />
-        ) : (
+        {current && <AlignerPhotoStrip checkin={current} photoUrls={photoUrls} />}
+        {!current && isReadOnly && <p className="mt-2 type-caption">No photos yet this week.</p>}
+        {!current && !isReadOnly && (
           <Button size="block" className="mt-2" onClick={() => open(null, thisWeek)}>
             Take this week&apos;s photos
           </Button>
@@ -69,22 +73,33 @@ export const AlignerPhotosScreen = () => {
       <section aria-label="Past weeks" className="flex flex-col gap-3">
         <h2 className="type-heading">Past weeks</h2>
         {past.length === 0 && <EmptyState title="No earlier photos yet" />}
-        {past.map((checkin) => (
-          <button
-            key={checkin.id}
-            type="button"
-            onClick={() => open(checkin, weekOf(checkin))}
-            className="rounded-lg border bg-card p-4 text-left"
-          >
-            <span className="font-bold">Week {weekOf(checkin)}</span>{' '}
-            <span className="type-caption">{formatDay(fromTakenOn(checkin.takenOn))}</span>
-            {checkin.note && <span className="mt-1 block type-caption">{checkin.note}</span>}
-            <AlignerPhotoStrip checkin={checkin} photoUrls={photoUrls} />
-          </button>
-        ))}
+        {past.map((checkin) => {
+          const details = (
+            <>
+              <span className="font-bold">Week {weekOf(checkin)}</span>{' '}
+              <span className="type-caption">{formatDay(fromTakenOn(checkin.takenOn))}</span>
+              {checkin.note && <span className="mt-1 block type-caption">{checkin.note}</span>}
+              <AlignerPhotoStrip checkin={checkin} photoUrls={photoUrls} />
+            </>
+          )
+          return isReadOnly ? (
+            <article key={checkin.id} className="rounded-lg border bg-card p-4">
+              {details}
+            </article>
+          ) : (
+            <button
+              key={checkin.id}
+              type="button"
+              onClick={() => open(checkin, weekOf(checkin))}
+              className="rounded-lg border bg-card p-4 text-left"
+            >
+              {details}
+            </button>
+          )
+        })}
       </section>
 
-      <AlignerCheckinSheet target={sheet} onClose={() => setSheet(null)} />
+      {!isReadOnly && <AlignerCheckinSheet target={sheet} onClose={() => setSheet(null)} />}
     </div>
   )
 }

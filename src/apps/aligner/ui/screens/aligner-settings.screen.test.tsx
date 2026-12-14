@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
+import { AppTheme } from '@/lib/ui/app-theme'
 import { AlignerStore } from '../components/aligner-store.component'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
 import { AlignerSettingsScreen } from './aligner-settings.screen'
@@ -31,6 +34,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  localStorage.clear()
+  document.documentElement.removeAttribute('data-theme')
 })
 
 it('saves the treatment numbers', async () => {
@@ -68,4 +73,23 @@ it('offers phone reminders at 30 and 60 minutes from Settings', async () => {
   renderSettings()
   expect(await screen.findByRole('heading', { name: 'Reminders' })).toBeInTheDocument()
   expect(screen.getByText(/out for 30 minutes, and again at an hour/)).toBeInTheDocument()
+})
+
+it('lets each person pick light, dark or match phone for Aligner from Settings', async () => {
+  const themeServer: ThemeServer = {
+    load: vi.fn(async () => ({ ok: true as const, value: null })),
+    save: vi.fn(async () => ({ ok: true as const, value: null })),
+  }
+  render(
+    <AppTheme slug="aligner" themeServer={themeServer}>
+      <AlignerStore start="sample">
+        <Probe />
+      </AlignerStore>
+    </AppTheme>,
+  )
+  expect(await screen.findByRole('heading', { name: 'Appearance' })).toBeInTheDocument()
+  expect(screen.getByRole('radio', { name: 'Match phone' })).toBeChecked()
+  await userEvent.click(screen.getByRole('radio', { name: 'Light' }))
+  expect(document.documentElement).toHaveAttribute('data-theme', 'light')
+  expect(themeServer.save).toHaveBeenCalledWith('aligner', 'light')
 })

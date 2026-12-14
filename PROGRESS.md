@@ -5,6 +5,10 @@
 - The server loads the photos itself from the two check-in ids. Results are saved in `aligner.photo_comparisons` (one per pair, "Run again" soft deletes the old one); any household member can run it, the viewer too.
 - Migration `aligner_add_photo_comparisons`, pgTAP `005-aligner-photo-comparisons`. Side-by-side layout and the blank-Compare fix went in first (#67).
 
+## 2026-12-14 — Aligner: light or dark in Settings
+
+- Settings has Appearance: Light, Dark or Match phone, saved per person for Aligner (ADR-0012). The lilac and peach colours for both modes are now `light-dark()` pairs in `aligner.theme.css`; the values are unchanged.
+
 ## 2026-12-14 — Shell: light, dark or match phone, per person per app
 
 - New `src/lib/theme`: each person picks Light, Dark or Match phone for each app (`<ThemeEntry />` in an app's Settings). Saved in a new `theme` column on `core.user_app_prefs` (migration `core_add_theme_choice`, pgTAP `004-core-theme-choice`), with a copy on the phone so the page paints in the right colours (boot script in the root layout).

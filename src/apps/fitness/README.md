@@ -7,7 +7,7 @@ Status: building
 
 New build from Deon's design board ("Gym · lifts and cardio"); the catalog's old LOCKD app was not used. Rows have `source` and `source_ref`, so old LOCKD data can be imported later.
 
-Screens run on sample data held in the browser (`infrastructure/fitness.mocks.ts`): six weeks into push, pull, legs, part-way through today's push day, with a careful left shoulder. Me has buttons to reset the sample or start from nothing. The AI coach is live (it calls Gemini on the server); Supabase repositories come next.
+Screens run on sample data held in the browser (`infrastructure/fitness.mocks.ts`): six weeks into push, pull, legs, part-way through today's push day, with a careful left shoulder. Me has buttons to reset the sample or start from nothing. The AI coach is live (it calls Gemini on the server). Supabase repositories and mappers are in `infrastructure/` (`fitness-rows.supabase-repository.ts`, `fitness.mappers.ts`); the screens switch to them next.
 
 ## Top tasks
 

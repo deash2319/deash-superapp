@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { rememberScreen } from '@/lib/feedback/feedback-screen'
-import { getFeedbackStore } from '@/lib/feedback/use-feedback.hook'
+import { getFeedbackStore, startSampleFeedback } from '@/lib/feedback/use-feedback.hook'
 import { toast } from '@/lib/ui/toast'
 import { MoneyStore } from '../components/money-store.component'
 import { createMockMoneyContainer } from '../../server/money.container'
@@ -23,7 +23,7 @@ const renderSettings = async () => {
 
 beforeEach(async () => {
   sessionStorage.clear()
-  await getFeedbackStore().restart('empty')
+  await startSampleFeedback('empty').ready()
 })
 
 describe('MoneySettingsScreen', () => {
@@ -85,7 +85,7 @@ describe('MoneySettingsScreen', () => {
     await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Let me split by percent')
     await user.click(screen.getByRole('button', { name: 'Save note' }))
     await waitFor(() =>
-      expect(getFeedbackStore().getSnapshot()).toMatchObject([
+      expect(getFeedbackStore().getSnapshot().notes).toMatchObject([
         { appSlug: 'money', screen: '/money/split', body: 'Let me split by percent' },
       ]),
     )

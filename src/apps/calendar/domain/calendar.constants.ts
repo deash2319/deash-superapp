@@ -17,3 +17,13 @@ export const AGENDA_MIN_DAYS = 7
 export const DEFAULT_START_HOUR = 9
 
 export const MAX_TITLE_LENGTH = 200
+
+/** Expected ways a change can fail; anything else throws. */
+export const CALENDAR_ERRORS = ['invalid-input', 'not-found', 'signed-out', 'no-household'] as const
+export type CalendarError = (typeof CALENDAR_ERRORS)[number]
+
+/** Colours for members' badges, in order; people can change them afterwards. */
+export const MEMBER_BADGE_COLOURS = ['#1F8A70', '#5B5FEF', '#D9480F', '#0B7285'] as const
+
+/** The badge every household gets for things they do together. */
+export const SHARED_BADGE = { name: 'us', colour: '#C9A036' } as const

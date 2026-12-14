@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { createCalendarMocks } from '../calendar-mock.constants'
+import { createCalendarMocks } from '../../server/calendar.container'
 import { CalendarTestStore } from '../calendar-test-store.component'
 import { CalendarBadges } from './calendar-badges.component'
 

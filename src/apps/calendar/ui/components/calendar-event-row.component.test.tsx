@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { CalendarEvent } from '../../domain/calendar-event.entity'
-import { MOCK_BADGES } from '../calendar-mock.constants'
+import { MOCK_BADGES } from '../../server/calendar.container'
 import { CalendarEventRow } from './calendar-event-row.component'
 
 const base: CalendarEvent = {

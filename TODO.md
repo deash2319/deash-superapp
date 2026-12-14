@@ -4,7 +4,6 @@
 - [ ] Our Hub assistant: add Calendar, Money, Macros and Gym as sources once their screens merge
 - [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
-- [ ] Feedback: keep notes in `core.feedback` instead of the browser (#24)
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)

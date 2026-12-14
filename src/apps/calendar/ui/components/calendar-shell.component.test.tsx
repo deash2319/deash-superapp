@@ -24,7 +24,7 @@ describe('CalendarShell', () => {
     const user = userEvent.setup()
     renderShell()
     // The sample data opens the new-events sheet, which hides the page behind it.
-    await user.click(screen.getByRole('button', { name: 'Acknowledge all' }))
+    await user.click(await screen.findByRole('button', { name: 'Acknowledge all' }))
     expect(screen.getByRole('heading', { name: "deash's cal!" })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit badge deon' })).toBeInTheDocument()
     expect(screen.getByLabelText('Add or cancel an event')).toBeInTheDocument()
@@ -34,20 +34,22 @@ describe('CalendarShell', () => {
   it('starts on the sample data and can start empty or reset', async () => {
     const user = userEvent.setup()
     renderShell()
-    await user.click(screen.getByRole('button', { name: 'Acknowledge all' }))
+    await user.click(await screen.findByRole('button', { name: 'Acknowledge all' }))
     expect(Number(screen.getByLabelText('events').textContent)).toBeGreaterThan(0)
 
     await user.click(screen.getByRole('button', { name: 'Start empty' }))
-    expect(screen.getByLabelText('events')).toHaveTextContent('0')
+    expect(await screen.findByLabelText('events')).toHaveTextContent('0')
 
     await user.click(screen.getByRole('button', { name: 'Reset' }))
+    // The sample's new events open their sheet again once it has loaded.
+    await user.click(await screen.findByRole('button', { name: 'Acknowledge all' }))
     expect(Number(screen.getByLabelText('events').textContent)).toBeGreaterThan(0)
   })
 
   it('leads to Settings from the header', async () => {
     const user = userEvent.setup()
     renderShell()
-    await user.click(screen.getByRole('button', { name: 'Acknowledge all' }))
+    await user.click(await screen.findByRole('button', { name: 'Acknowledge all' }))
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
       'href',
       '/calendar/settings',

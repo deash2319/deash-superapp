@@ -34,6 +34,9 @@ export const feedbackNoteSchema = feedbackDraftSchema.extend({
   status: z.enum(FEEDBACK_STATUSES),
   createdAt: z.coerce.date<Date | string>(),
   doneAt: z.coerce.date<Date | string>().nullable(),
+  // Who wrote it, by display name, so each of you can tell your notes apart. Filled in when the
+  // notes are read; a note just written, or one from before names were kept, has none.
+  authorName: z.string().nullable().default(null),
 })
 
 /** One idea or bug report about an app, or one screen of it. */

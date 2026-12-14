@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { createCalendarMocks, createEmptyCalendar } from '../calendar-mock.constants'
+import { createCalendarMocks, createEmptyCalendar } from '../../server/calendar.container'
 import { CalendarTestStore } from '../calendar-test-store.component'
 import { CalendarWeekScreen } from './calendar-week.screen'
 

@@ -8,6 +8,11 @@ export type FeedbackNoteRepository = {
   save: (note: FeedbackNote) => Promise<void>
   /** Marks the note deleted (ADR-0003); it is never removed. */
   softDelete: (id: string) => Promise<void>
+  /**
+   * Adds the note only if no note, live or deleted, has its id; true when it was added.
+   * Moving notes from the browser uses it, so running it twice never doubles or revives one.
+   */
+  saveIfNew: (note: FeedbackNote) => Promise<boolean>
   /** Brings back a note deleted by mistake, for Undo. */
   restore: (id: string) => Promise<void>
 }

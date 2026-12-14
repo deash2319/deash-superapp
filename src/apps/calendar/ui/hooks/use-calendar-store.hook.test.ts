@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { dateKey } from '../../domain/calendar-day.entity'
 import type { EventDraft } from '../../domain/calendar-event.entity'
-import { createCalendarMocks, MOCK_USER_ID } from '../calendar-mock.constants'
-import { calendarReducer } from './use-calendar-store.hook'
+import {
+  createCalendarMocks,
+  createMockCalendarContainer,
+  MOCK_USER_ID,
+} from '../../server/calendar.container'
+import { calendarReducer, saveAction, withEventId } from './use-calendar-store.hook'
 
 const now = new Date(2026, 7, 10, 12)
 const start = () => createCalendarMocks(now)
@@ -88,5 +92,73 @@ describe('calendarReducer', () => {
   it('marks events as seen once', () => {
     const data = calendarReducer(start(), { type: 'markSeen', ids: ['mock-gym', 'mock-offsite'] })
     expect(data.seenEventIds).toEqual(['mock-gym', 'mock-offsite'])
+  })
+})
+
+describe('withEventId', () => {
+  it('gives an added event an id once and leaves other changes alone', () => {
+    const added = withEventId({ type: 'addEvent', draft, now })
+    expect(added).toMatchObject({ type: 'addEvent', id: expect.any(String) })
+    expect(withEventId(added)).toBe(added)
+    const seen = { type: 'markSeen', ids: ['e1'] } as const
+    expect(withEventId(seen)).toBe(seen)
+  })
+
+  it('keeps that id when the reducer shows the event', () => {
+    const action = withEventId({ type: 'addEvent', draft, now })
+    const data = calendarReducer(start(), action)
+    expect(data.events.some((event) => action.type === 'addEvent' && event.id === action.id)).toBe(
+      true,
+    )
+  })
+})
+
+describe('saveAction', () => {
+  const backend = () => {
+    const app = createMockCalendarContainer('sample', now)
+    const calls = {
+      addEvent: vi.spyOn(app, 'addEvent'),
+      saveEvent: vi.spyOn(app, 'saveEvent'),
+      deleteEvents: vi.spyOn(app, 'deleteEvents'),
+      restoreEvents: vi.spyOn(app, 'restoreEvents'),
+      skipDay: vi.spyOn(app, 'skipDay'),
+      unskipDay: vi.spyOn(app, 'unskipDay'),
+      saveBadge: vi.spyOn(app, 'saveBadge'),
+      markSeen: vi.spyOn(app, 'markSeen'),
+    }
+    return { app, calls }
+  }
+
+  it('sends each change to the matching backend call', async () => {
+    const { app, calls } = backend()
+    const gym = start().events.find((event) => event.id === 'mock-gym')
+    const day = new Date(2026, 7, 24)
+
+    await saveAction(app, { type: 'addEvent', draft, now, id: 'new-id' })
+    await saveAction(app, { type: 'saveEvent', id: 'mock-dinner', draft })
+    await saveAction(app, { type: 'deleteEvents', ids: ['mock-dinner'] })
+    await saveAction(app, { type: 'restoreEvents', events: gym ? [gym] : [] })
+    await saveAction(app, { type: 'skipDay', id: 'mock-gym', day })
+    await saveAction(app, { type: 'unskipDay', id: 'mock-gym', day })
+    await saveAction(app, { type: 'saveBadge', id: 'badge-us', change: { name: 'both' } })
+    await saveAction(app, { type: 'markSeen', ids: ['mock-gym'] })
+
+    expect(calls.addEvent).toHaveBeenCalledWith({ id: 'new-id', draft })
+    expect(calls.saveEvent).toHaveBeenCalledWith({ id: 'mock-dinner', draft })
+    expect(calls.deleteEvents).toHaveBeenCalledWith(['mock-dinner'])
+    expect(calls.restoreEvents).toHaveBeenCalledWith(['mock-gym'])
+    // Days go as the phone's local date, which is what the series skips.
+    expect(calls.skipDay).toHaveBeenCalledWith({ id: 'mock-gym', day: dateKey(day) })
+    expect(calls.unskipDay).toHaveBeenCalledWith({ id: 'mock-gym', day: dateKey(day) })
+    expect(calls.saveBadge).toHaveBeenCalledWith({ id: 'badge-us', change: { name: 'both' } })
+    expect(calls.markSeen).toHaveBeenCalledWith(['mock-gym'])
+  })
+
+  it('saves nothing for a sample reset', async () => {
+    const { app } = backend()
+    expect(await saveAction(app, { type: 'replaceAll', data: start() })).toEqual({
+      ok: true,
+      value: undefined,
+    })
   })
 })

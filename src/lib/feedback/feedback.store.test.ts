@@ -1,65 +1,90 @@
-import { describe, expect, it } from 'vitest'
-import { createFeedbackStore, FEEDBACK_STORAGE_KEY } from './feedback.store'
+import { describe, expect, it, vi } from 'vitest'
+import { createMockFeedbackContainer } from './feedback.container'
+import { createFeedbackStore, type FeedbackSource } from './feedback.store'
 
-const memoryStorage = (initial: Record<string, string> = {}) => {
-  const values = new Map(Object.entries(initial))
-  return {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => void values.set(key, value),
-  }
-}
+const now = new Date('2026-12-14T08:00:00.000Z')
+const draft = { appSlug: 'aligner', screen: null, kind: 'idea', body: 'Bigger ring' } as const
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+const sampleStore = () => createFeedbackStore(createMockFeedbackContainer('sample', now))
+
+const failing = (overrides: Partial<FeedbackSource> = {}): FeedbackSource => ({
+  ...createMockFeedbackContainer('empty', now),
+  ...overrides,
+})
 
 describe('createFeedbackStore', () => {
-  it('starts from the sample notes in a new browser', async () => {
-    const store = createFeedbackStore({ storage: memoryStorage() })
-    await settle()
-    expect(store.getSnapshot()?.map((note) => note.id)).toEqual([
+  it('is loading until the first read has finished', async () => {
+    const store = sampleStore()
+    expect(store.getSnapshot()).toEqual({ notes: null, hasFailed: false })
+    await store.ready()
+    expect(store.getSnapshot().notes?.map((note) => note.id)).toEqual([
       'sample-1',
       'sample-2',
       'sample-3',
     ])
   })
 
-  it('keeps a note written in one app for the next page to read', async () => {
-    const storage = memoryStorage()
-    const store = createFeedbackStore({ storage, newId: () => 'mine' })
-    await store.restart('empty')
-    await store.add({ appSlug: 'aligner', screen: '/aligner', kind: 'idea', body: 'Bigger ring' })
-
-    const nextPage = createFeedbackStore({ storage })
-    await settle()
-    expect(nextPage.getSnapshot()).toMatchObject([{ id: 'mine', body: 'Bigger ring' }])
-  })
-
-  it('keeps a deleted note so Undo can bring it back', async () => {
-    const storage = memoryStorage()
-    const store = createFeedbackStore({ storage })
-    await settle()
-    await store.remove('sample-1')
-    expect(store.getSnapshot()?.map((note) => note.id)).not.toContain('sample-1')
-    expect(storage.getItem(FEEDBACK_STORAGE_KEY)).toContain('sample-1')
-
-    await store.restore('sample-1')
-    expect(store.getSnapshot()?.map((note) => note.id)).toContain('sample-1')
-  })
-
-  it('tells subscribers when the notes change', async () => {
-    const store = createFeedbackStore({ storage: memoryStorage() })
-    await settle()
+  it('reads the notes again after each change and tells subscribers', async () => {
+    const store = sampleStore()
+    await store.ready()
     let calls = 0
     store.subscribe(() => (calls += 1))
     await store.setStatus('sample-1', 'done')
     expect(calls).toBe(1)
-    expect(store.getSnapshot()?.find((note) => note.id === 'sample-1')?.status).toBe('done')
+    expect(store.getSnapshot().notes?.find((note) => note.id === 'sample-1')?.status).toBe('done')
   })
 
-  it('starts empty rather than failing on notes it cannot read', async () => {
-    const store = createFeedbackStore({
-      storage: memoryStorage({ [FEEDBACK_STORAGE_KEY]: '{not json' }),
+  it('hides a deleted note until Undo brings it back', async () => {
+    const store = sampleStore()
+    await store.ready()
+    await store.remove('sample-1')
+    expect(store.getSnapshot().notes?.map((note) => note.id)).not.toContain('sample-1')
+    await store.restore('sample-1')
+    expect(store.getSnapshot().notes?.map((note) => note.id)).toContain('sample-1')
+  })
+
+  it('passes on what a use case refused', async () => {
+    const store = sampleStore()
+    await store.ready()
+    expect(await store.add({ ...draft, body: ' ' })).toEqual({ ok: false, error: 'invalid-input' })
+  })
+
+  it('says when a change cannot reach the database', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const store = createFeedbackStore(
+      failing({ add: vi.fn().mockRejectedValue(new Error('offline')) }),
+    )
+    await store.ready()
+    expect(await store.add(draft)).toEqual({ ok: false, error: 'unreachable' })
+  })
+
+  it('marks a failed first read, and clears it once a reload works', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const list = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue([])
+    const store = createFeedbackStore(failing({ list }))
+    await store.ready()
+    expect(store.getSnapshot()).toEqual({ notes: null, hasFailed: true })
+    await store.reload()
+    expect(store.getSnapshot()).toEqual({ notes: [], hasFailed: false })
+  })
+
+  it('keeps showing notes when a later read fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const list = vi.fn().mockResolvedValueOnce([]).mockRejectedValue(new Error('offline'))
+    const store = createFeedbackStore(failing({ list }))
+    await store.ready()
+    await store.reload()
+    expect(store.getSnapshot()).toEqual({ notes: [], hasFailed: true })
+  })
+
+  it('moves browser notes before the first read, and still reads if that fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const order: string[] = []
+    const store = createFeedbackStore(failing({ list: async () => (order.push('list'), []) }), {
+      beforeFirstLoad: async () => (order.push('move'), Promise.reject(new Error('offline'))),
     })
-    await settle()
-    expect(store.getSnapshot()).toEqual([])
+    await store.ready()
+    expect(order).toEqual(['move', 'list'])
+    expect(store.getSnapshot().notes).toEqual([])
   })
 })

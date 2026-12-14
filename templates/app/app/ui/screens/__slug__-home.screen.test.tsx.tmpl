@@ -1,8 +1,0 @@
-import { render, screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
-import { __Pascal__HomeScreen } from './__slug__-home.screen'
-
-it('shows the app name', () => {
-  render(<__Pascal__HomeScreen />)
-  expect(screen.getByRole('heading', { name: '__Name__' })).toBeInTheDocument()
-})

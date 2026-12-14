@@ -1,6 +1,0 @@
-export { moneyManifest } from './money.manifest'
-export { MoneyShell } from './ui/components/money-shell.component'
-export { MoneyMineScreen } from './ui/screens/money-mine.screen'
-export { MoneySettingsScreen } from './ui/screens/money-settings.screen'
-export { MoneySplitScreen } from './ui/screens/money-split.screen'
-export { MoneyUsScreen } from './ui/screens/money-us.screen'

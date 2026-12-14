@@ -1,6 +1,0 @@
-export { fitnessManifest } from './fitness.manifest'
-export { FitnessShell } from './ui/components/fitness-shell.component'
-export { FitnessHistoryScreen } from './ui/screens/fitness-history.screen'
-export { FitnessMeScreen } from './ui/screens/fitness-me.screen'
-export { FitnessPlanScreen } from './ui/screens/fitness-plan.screen'
-export { FitnessTodayScreen } from './ui/screens/fitness-today.screen'

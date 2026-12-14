@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { createLiveCalendarBackend } from '../../server/calendar-live.backend'
@@ -79,6 +79,9 @@ describe('CalendarShell', () => {
     sessionStorage.clear()
     renderShell()
     await screen.findByRole('button', { name: 'Acknowledge all' })
-    expect(sessionStorage.getItem('feedback-last-screen:calendar')).toBe('/calendar')
+    // The tracker writes in an effect, which can run just after the screen shows.
+    await waitFor(() =>
+      expect(sessionStorage.getItem('feedback-last-screen:calendar')).toBe('/calendar'),
+    )
   })
 })

@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-14 — Aligner Tracker: real data (#13)
+- Screens now read and write Supabase: server actions check input, find the signed-in member's household and run the use cases on Supabase repositories (PRs #44 and this one).
+- Photos are shrunk in the browser, stored in the private `aligner-photos` bucket and shown through signed addresses; server actions accept up to 4 MB.
+- Sample data and the "Test data" card are gone from the app; the mocks stay for tests.
+
 ## 2026-12-14 — Macros: reads and writes Supabase
 - Supabase repositories and mappers for foods and targets; a household lookup; the container builds them per request for the signed-in person.
 - Server actions for the overview, save, delete, restore and targets: zod-checked input, signed-out and no-household answers; the store calls them and shows a retry screen when loading fails.

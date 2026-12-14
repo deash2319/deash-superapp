@@ -1,0 +1,76 @@
+import { getOverview } from '../application/wedding-get-overview.use-case'
+import type { Clock, NewId } from '../application/wedding.ports'
+import type { WeddingRepositories } from '../application/wedding-repositories.repository'
+import { createMemoryRowRepository } from '../application/wedding-row.memory-repository'
+import { deleteExpense, saveExpense } from '../application/wedding-save-expense.use-case'
+import { deleteInvite, saveInvite } from '../application/wedding-save-invite.use-case'
+import { saveSettings } from '../application/wedding-save-settings.use-case'
+import { deleteTable, saveTable } from '../application/wedding-save-table.use-case'
+import { deleteTodo, saveTodo, setTodoDone } from '../application/wedding-save-todo.use-case'
+import { deleteVendor, saveVendor } from '../application/wedding-save-vendor.use-case'
+import { seatGuest } from '../application/wedding-seat-guest.use-case'
+import { createMemorySettingsRepository } from '../application/wedding-settings.memory-repository'
+import { createWeddingMocks } from '../infrastructure/wedding.mocks'
+
+export type { WeddingOverview } from '../application/wedding-get-overview.use-case'
+export type { ExpenseInput } from '../application/wedding-save-expense.use-case'
+export type { InviteInput } from '../application/wedding-save-invite.use-case'
+export type { TableInput } from '../application/wedding-save-table.use-case'
+export type { TodoInput } from '../application/wedding-save-todo.use-case'
+export type { VendorInput } from '../application/wedding-save-vendor.use-case'
+export type { SeatGuestInput } from '../application/wedding-seat-guest.use-case'
+
+type WeddingContainerOptions = { newId?: NewId; now?: Clock }
+
+/** Composition root: every use case the screens call, on whichever repositories it is given. */
+export const createWeddingContainer = (
+  repositories: WeddingRepositories,
+  { newId = () => crypto.randomUUID(), now = () => new Date() }: WeddingContainerOptions = {},
+) => {
+  const { settings, invites, guests, tables, vendors, expenses, todos } = repositories
+  return {
+    getOverview: getOverview(repositories),
+    saveSettings: saveSettings({ settings }),
+    saveInvite: saveInvite({ invites, guests, newId }),
+    deleteInvite: deleteInvite({ invites, guests }),
+    seatGuest: seatGuest({ invites, guests, tables, now }),
+    saveTable: saveTable({ tables, guests, newId }),
+    deleteTable: deleteTable({ tables, guests }),
+    saveVendor: saveVendor({ vendors, newId }),
+    deleteVendor: deleteVendor({ vendors, expenses }),
+    saveExpense: saveExpense({ expenses, vendors, newId }),
+    deleteExpense: deleteExpense({ expenses }),
+    saveTodo: saveTodo({ todos, newId }),
+    setTodoDone: setTodoDone({ todos, now }),
+    deleteTodo: deleteTodo({ todos }),
+  }
+}
+
+export type WeddingContainer = ReturnType<typeof createWeddingContainer>
+
+/** What the mock phase starts from: the sample planner, or nothing. */
+export type WeddingMockStart = 'sample' | 'empty'
+
+/** Memory repositories holding the sample planner, or empty ones. */
+export const createMemoryWeddingRepositories = (
+  start: WeddingMockStart,
+  now: Date,
+): WeddingRepositories => {
+  const mocks = start === 'sample' ? createWeddingMocks(now) : null
+  return {
+    settings: createMemorySettingsRepository(mocks?.settings ?? null),
+    invites: createMemoryRowRepository(mocks?.invites),
+    guests: createMemoryRowRepository(mocks?.guests),
+    tables: createMemoryRowRepository(mocks?.tables),
+    vendors: createMemoryRowRepository(mocks?.vendors),
+    expenses: createMemoryRowRepository(mocks?.expenses),
+    todos: createMemoryRowRepository(mocks?.todos),
+  }
+}
+
+/**
+ * The same use cases on memory repositories, built in the browser. Used by the tests, and by
+ * the screens when the app has no database set up (local work without Supabase settings).
+ */
+export const createMockWeddingContainer = (start: WeddingMockStart, now: Date) =>
+  createWeddingContainer(createMemoryWeddingRepositories(start, now))

@@ -1,0 +1,58 @@
+/** What every wedding use case can answer instead of a value. */
+export type WeddingError = 'invalid-input' | 'not-found' | 'table-full' | 'not-at-dinner'
+
+/** Kinds of vendor and payment, in the order the filters show them. */
+export const CATEGORIES = [
+  'venue',
+  'attire',
+  'flowers',
+  'photo',
+  'church',
+  'food',
+  'rings',
+  'other',
+] as const
+export type Category = (typeof CATEGORIES)[number]
+
+export const CATEGORY_LABELS: Record<Category, string> = {
+  venue: 'Venue',
+  attire: 'Attire',
+  flowers: 'Flowers',
+  photo: 'Photo',
+  church: 'Church',
+  food: 'Food',
+  rings: 'Rings',
+  other: 'Other',
+}
+
+/** An invite's answer. */
+export const RSVPS = ['waiting', 'yes', 'no'] as const
+export type Rsvp = (typeof RSVPS)[number]
+
+export const RSVP_LABELS: Record<Rsvp, string> = { waiting: 'Waiting', yes: 'Yes', no: 'No' }
+
+/** The dietary needs offered as chips; anything else is typed into "Other". */
+export const DIETARY_NEEDS = ['vegetarian', 'vegan', 'halal', 'no_peanuts', 'gluten_free'] as const
+export type DietaryNeed = (typeof DIETARY_NEEDS)[number]
+
+export const DIETARY_LABELS: Record<DietaryNeed, string> = {
+  vegetarian: 'Vegetarian',
+  vegan: 'Vegan',
+  halal: 'Halal',
+  no_peanuts: 'No peanuts',
+  gluten_free: 'Gluten-free',
+}
+
+/** Payments due within this many days show under "due soon". */
+export const DUE_SOON_DAYS = 14
+
+/** Seats a new table gets until Settings says otherwise. */
+export const DEFAULT_TABLE_SEATS = 6
+export const MAX_TABLE_SEATS = 30
+
+/** Lengths the database also checks. */
+export const NAME_MAX_LENGTH = 120
+export const TABLE_NAME_MAX_LENGTH = 60
+export const TODO_MAX_LENGTH = 200
+export const NOTES_MAX_LENGTH = 500
+export const PHONE_MAX_LENGTH = 40

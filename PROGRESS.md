@@ -5,6 +5,10 @@
 - New `getSharedOverview` use case and `SharedTreatmentRepository` (another member's live treatment, name from `core.profiles`).
 - Migration `aligner_wearer_only_writes`: only a treatment's wearer can add, change or soft delete it, its breaks, check-ins and photo uploads. Before this any household member could. pgTAP `003-aligner-view-only`.
 
+## 2026-12-14 — Wedding Planner: rules and sample data
+- Domain rules for invites, guests, tables, payments, vendors and to-dos, with the counts Home shows. Use cases keep a guest's seat when their name changes, unseat guests when an invite stops coming to dinner or a table loses seats, and refuse a full table.
+- A made-up sample planner, 142 days from the wedding, runs on memory repositories until the screens move to Supabase.
+
 ## 2026-12-14 — Wedding Planner: database
 - New schema `wedding` with seven tables: settings, invites, guests, tables, vendors, expenses and to-dos, each with household RLS, soft delete and no DELETE grant. ADR-0011 (proposed) explains invites holding guests.
 - pgTAP tests cover each table's checks, the partner sharing the plan, no hard deletes, and an outsider seeing nothing. Deon adds `wedding` to the Data API's exposed schemas before the app can use it.

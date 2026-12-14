@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-14 — Aligner reminders at 30 and 60 minutes
+- Aligner Settings has a Reminders section: the wearer turns on notifications for the phone (from the Home Screen icon on iPhone) and can send a test.
+- Supabase checks every minute (`pg_cron`, `aligner.has_due_reminder()`) and only calls `/api/cron/aligner-reminders` when a break needs one. The route claims each reminder in `out_breaks` (`reminded_30_at`, `reminded_60_at`) before sending, so none goes twice.
+- Works once the VAPID keys are in Vercel, the Vault secrets are saved and the app is deployed.
+
 ## 2026-12-14 — Shared phone notifications (web push)
 - `src/lib/push` lets any app sign a phone up for notifications from its Settings (`<PushEntry>`), keeps one row per phone in `core.push_subscriptions` (private to its owner, soft delete), and sends to a person's phones, dropping ones the push service says are gone.
 - `public/push-sw.js` shows each push and opens the app when tapped. `src/integrations/push` sends with the `web-push` package (new dependency, ADR-0010).

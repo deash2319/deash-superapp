@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-14 — New names and captions on Our Hub
+- Deon's words for each tile: Aligner Tracker, Calendar (was deashcal), Fitness (was Gym), Macros and Money, each with a new caption. Slugs, routes and schemas are unchanged.
+- Short names under the install icon: Calendar and Fitness now match their new names; Aligners, Macros and Money stay.
+
 ## 2026-12-14 — Sample app removed
 - The Sample mini-app (a placeholder that only showed per-app theming) is gone: its folder, its route, its registry line and its theme import. It had no database schema, so no migration.
 - The shell's end-to-end tests now open Gym instead, and a few unit tests that borrowed the name `sample` now use Aligner Tracker. `pnpm new-app` is unchanged: it copies `templates/app/`, never Sample.
@@ -42,6 +46,3 @@
 - History scanned for secrets before going public: nothing found.
 - CI: a newer push cancels the PR's older run; the generated-app and backup-restore jobs run only when their files change (`scripts/ci-changes.ts`); smoke runs cancel older ones too.
 - Pre-push hook (`.githooks/pre-push`, on after `pnpm install`) runs typecheck, lint, format and unit tests. Standards §8 now says: test locally, push once per task.
-
-## 2026-12-12 — Gym: screens on sample data
-- Today, History, Plan and Me behind a bottom tab bar, with set logging, a rest timer, weight suggestions, injury warnings, cardio, maxes, injuries and body weight; all on browser-held sample data. Lime dumbbell install icon. Not yet viewed on a phone.

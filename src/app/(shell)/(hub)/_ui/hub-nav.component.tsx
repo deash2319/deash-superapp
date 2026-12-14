@@ -3,18 +3,23 @@
 import { HouseIcon, MessageCircleIcon, MessageSquareTextIcon, SettingsIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { Suspense } from 'react'
 
 type HubNavProps = { apps: readonly { slug: string; name: string }[] }
+type HubNavBarsProps = HubNavProps & { pathname: string | null }
 
 const home = { href: '/', label: 'Home', Icon: HouseIcon }
 const ask = { href: '/ask', label: 'Ask', Icon: MessageCircleIcon }
 const feedback = { href: '/feedback', label: 'Feedback', Icon: MessageSquareTextIcon }
 const settings = { href: '/settings', label: 'Settings', Icon: SettingsIcon }
 
+/** Whether a link is the screen being shown; /ask also covers a saved chat and Past chats. */
+export const isCurrentHref = (pathname: string | null, href: string) =>
+  pathname !== null && (pathname === href || (href !== '/' && pathname.startsWith(`${href}/`)))
+
 /** A bottom bar on phones and a sidebar from 1024 px; CSS shows one of the two. */
-export const HubNav = ({ apps }: HubNavProps) => {
-  const pathname = usePathname()
-  const current = (href: string) => (pathname === href ? 'page' : undefined)
+export const HubNavBars = ({ apps, pathname }: HubNavBarsProps) => {
+  const current = (href: string) => (isCurrentHref(pathname, href) ? 'page' : undefined)
   const sideLink =
     'flex h-12 items-center rounded-[14px] px-3.5 text-[15px] font-medium aria-[current=page]:bg-(--hub-sidebar-active) aria-[current=page]:font-bold'
 
@@ -68,3 +73,16 @@ export const HubNav = ({ apps }: HubNavProps) => {
     </>
   )
 }
+
+/** Reads the address, which a page with a chat's id only knows when it is opened. */
+const CurrentHubNav = ({ apps }: HubNavProps) => <HubNavBars apps={apps} pathname={usePathname()} />
+
+/**
+ * The hub's links. The address is read inside Suspense, so a screen with an id in its address,
+ * like a saved Ask chat, can still be built ahead; until then no link is marked as current.
+ */
+export const HubNav = ({ apps }: HubNavProps) => (
+  <Suspense fallback={<HubNavBars apps={apps} pathname={null} />}>
+    <CurrentHubNav apps={apps} />
+  </Suspense>
+)

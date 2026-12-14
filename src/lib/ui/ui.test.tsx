@@ -25,7 +25,7 @@ describe('design system', () => {
 
   it('keeps a sheet inside the app theme', async () => {
     render(
-      <AppTheme slug="sample">
+      <AppTheme slug="aligner">
         <Sheet trigger={<Button>Add</Button>} title="Add item">
           Body
         </Sheet>
@@ -33,7 +33,7 @@ describe('design system', () => {
     )
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Add' }))
-    expect(screen.getByRole('dialog').closest('[data-app]')).toHaveAttribute('data-app', 'sample')
+    expect(screen.getByRole('dialog').closest('[data-app]')).toHaveAttribute('data-app', 'aligner')
   })
 
   it('makes a whole list row the link when used as a child', () => {

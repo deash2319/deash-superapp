@@ -12,7 +12,7 @@ The old `supabase.sql` is older than the app: it lacks `photo_checkins`, `push_s
 
 - Keep: aligners count as worn unless a break is logged; one tap to take them out or put them back in; past entries by hand; tray day and next change; keep tray longer and next tray; weekly left, front and right photos with a note; compare two weeks; the lilac and peach look and the app icon.
 - Change: data belongs to the household, so both of us can see it, with one treatment per wearer; sign-in moves to the shell's email code; photo paths start with the household.
-- Drop for now: push reminders when aligners are out for 30 minutes and 1 hour. The old app saved device subscriptions, but the sender is not in the repo files, and a subscription only works for the site that made it, so old ones cannot move. They come back when the superapp has notifications.
+- Rebuilt: push reminders when aligners are out for 30 minutes and 1 hour (see Integrations). The old sender was not in the repo files, and a subscription only works for the site that made it, so old phone sign-ups could not move: the wearer turns reminders on again from Settings.
 
 User feedback: not asked yet.
 
@@ -31,7 +31,7 @@ Tables in schema `aligner` (all household-owned, soft delete, `source` and `sour
 | Table | Holds |
 |---|---|
 | `treatments` | one live row per wearer: start, current tray and its start, totals, extra days, daily goal |
-| `out_breaks` | times the aligners were out; `ended_at` is null while they are out, and only one can be open |
+| `out_breaks` | times the aligners were out; `ended_at` is null while they are out, and only one can be open; `reminded_30_at` and `reminded_60_at` mark reminders sent |
 | `photo_checkins` | a week's left, front and right photo paths and a note; at least one photo |
 
 Storage: private bucket `aligner-photos`, paths `<household_id>/<treatment_id>/<file>.jpg`.
@@ -45,7 +45,7 @@ Old to new columns:
 | `out_breaks.id`, `started_at`, `ended_at`, `is_deleted` | `out_breaks.source_ref`, `started_at`, `ended_at`, `is_deleted` |
 | `out_breaks.user_id` | `out_breaks.treatment_id` (that user's treatment) |
 | `photo_checkins.id`, `taken_on`, `note`, `left_path`, `front_path`, `right_path` | same, with `source_ref` = old id; photos copied to the new bucket path |
-| `push_subscriptions.*` | dropped (see above) |
+| `push_subscriptions.*` | not imported; phones sign up again into `core.push_subscriptions` |
 
 Checks the import must respect: the current tray cannot be past the total, a break must end after it starts, and a check-in needs at least one photo.
 
@@ -68,7 +68,11 @@ Everything renders in the browser only, because days and times follow the phone'
 
 ## Integrations
 
-None yet. Notifications later, for reminders.
+Phone reminders (web push, `src/lib/push`, ADR-0010):
+- Settings has a Reminders section (`<PushEntry>`). The wearer turns it on from the app opened from the Home Screen icon (iPhone needs that), and can send a test.
+- Every minute, Supabase's `pg_cron` job `aligner-reminders` runs `aligner.has_due_reminder()`. Only when a break has been open 30 or 60 minutes without its reminder does it call `/api/cron/aligner-reminders` (through `core.call_cron_route`).
+- That route runs `sendReminders` (`application/aligner-send-reminders.use-case.ts`): for each due break it first claims the mark in the database, then sends to the wearer's phones, so a reminder goes at most once. If both are due, only the 60-minute one goes. Breaks open more than 3 hours are skipped as a forgotten tap.
+- The sender reads breaks and phones with the service role, because nobody is signed in (ADR-0010). The test button uses the person's own session.
 
 ## Done when
 

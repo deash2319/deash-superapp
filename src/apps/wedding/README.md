@@ -1,7 +1,7 @@
 # Wedding Planner (`wedding`)
 
 Purpose: plan our wedding in one place: who is invited, where they sit at dinner, what it costs, who the vendors are and what is left to do.
-Status: building
+Status: building (on Supabase, not yet deployed)
 
 Wedding Planner is a new app, not a port: it is built from Deon's design (`Wedding planner - screens.html`, eight screens).
 
@@ -30,7 +30,7 @@ A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do
 | `/wedding/todo`      | To-do    | things to do and things done                                                |
 | `/wedding/settings`  | Settings | wedding date, budget, seats per table, and Feedback                         |
 
-Every screen works on sample data kept in the browser (`ui/components/wedding-store.component.tsx`, like Macros' store). Nothing is saved yet: a reload starts again from the sample, and Settings can reset the sample or start empty.
+When Supabase is set up, every screen reads and saves the household's planner through server actions (`server/wedding.actions.ts`), like Macros. Without Supabase (local work), the same screens run on sample data kept in the browser, and Settings can reset the sample or start empty.
 
 On Seating, tapping a name under "Not seated yet" picks a table for them; full tables can't be picked. Removing a vendor keeps their payments in Expenses, no longer tied to a vendor.
 
@@ -40,7 +40,7 @@ On Guests, tapping an invite opens Coming to and RSVP right in the list; "Edit" 
 
 Rules live in `domain/`, each with tests beside it: dates and the countdown, amounts, invites and their guests, tables and seats, payments and what is due soon (14 days), vendors' paid and to-pay totals, to-dos, and the counts Home shows (people, not invites). Use cases in `application/` add, change and remove each kind of row, seat and unseat guests, and keep seats within each table's limit.
 
-Until the screens use Supabase, `server/wedding.container.ts` runs the same use cases on memory repositories filled from `infrastructure/wedding.mocks.ts` (ADR-0007). Every name in the sample data is made up.
+`server/wedding.container.ts` builds the use cases on Supabase repositories (`infrastructure/wedding-*.supabase-repository.ts`, rows mapped in `infrastructure/wedding.mappers.ts`) for the signed-in household, or on memory repositories filled from `infrastructure/wedding.mocks.ts` for sample data (ADR-0007). Every name in the sample data is made up. `e2e/wedding.spec.ts` adds a guest and seats them against the fake Supabase, then reloads to check both were saved.
 
 ## Look
 

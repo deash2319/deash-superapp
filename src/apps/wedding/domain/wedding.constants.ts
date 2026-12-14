@@ -1,5 +1,12 @@
 /** What every wedding use case can answer instead of a value. */
-export const WEDDING_ERRORS = ['invalid-input', 'not-found', 'table-full', 'not-at-dinner'] as const
+export const WEDDING_ERRORS = [
+  'invalid-input',
+  'not-found',
+  'table-full',
+  'not-at-dinner',
+  'signed-out',
+  'no-household',
+] as const
 export type WeddingError = (typeof WEDDING_ERRORS)[number]
 
 /** Kinds of vendor and payment, in the order the filters show them. */

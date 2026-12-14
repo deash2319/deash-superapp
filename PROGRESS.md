@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-14 — Wedding Planner: saved to Supabase
+
+- The screens read and save the household's planner through server actions when Supabase is set up, and keep using sample data in the browser otherwise. Rows map to the `wedding` schema; removing anything only marks it deleted.
+- The hosted project needs `wedding` added to the exposed schemas (Supabase Data API settings) before the app can read it.
+
 ## 2026-12-14 — Wedding Planner: Seating, Expenses, Vendors and Settings
 
 - Seating seats guests at tables and edits a table; Expenses shows the budget, payments due soon and every payment by category; Vendors shows what each has been paid and what is next; Settings sets the date, budget and seats per table, and can reset the sample.

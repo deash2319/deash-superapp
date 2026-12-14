@@ -10,7 +10,20 @@ import { deleteTodo, saveTodo, setTodoDone } from '../application/wedding-save-t
 import { deleteVendor, saveVendor } from '../application/wedding-save-vendor.use-case'
 import { seatGuest } from '../application/wedding-seat-guest.use-case'
 import { createMemorySettingsRepository } from '../application/wedding-settings.memory-repository'
+import {
+  EXPENSE_ROWS,
+  GUEST_ROWS,
+  INVITE_ROWS,
+  TABLE_ROWS,
+  TODO_ROWS,
+  VENDOR_ROWS,
+} from '../infrastructure/wedding.mappers'
 import { createWeddingMocks } from '../infrastructure/wedding.mocks'
+import {
+  createSupabaseRowRepository,
+  type WeddingSupabaseContext,
+} from '../infrastructure/wedding-row.supabase-repository'
+import { createSupabaseSettingsRepository } from '../infrastructure/wedding-settings.supabase-repository'
 
 export type { WeddingOverview } from '../application/wedding-get-overview.use-case'
 export type { ExpenseInput } from '../application/wedding-save-expense.use-case'
@@ -74,3 +87,15 @@ export const createMemoryWeddingRepositories = (
  */
 export const createMockWeddingContainer = (start: WeddingMockStart, now: Date) =>
   createWeddingContainer(createMemoryWeddingRepositories(start, now))
+
+/** The use cases on the signed-in household's rows in Supabase. Built per request, on the server. */
+export const createSupabaseWeddingContainer = (context: WeddingSupabaseContext) =>
+  createWeddingContainer({
+    settings: createSupabaseSettingsRepository(context),
+    invites: createSupabaseRowRepository(context, INVITE_ROWS),
+    guests: createSupabaseRowRepository(context, GUEST_ROWS),
+    tables: createSupabaseRowRepository(context, TABLE_ROWS),
+    vendors: createSupabaseRowRepository(context, VENDOR_ROWS),
+    expenses: createSupabaseRowRepository(context, EXPENSE_ROWS),
+    todos: createSupabaseRowRepository(context, TODO_ROWS),
+  })

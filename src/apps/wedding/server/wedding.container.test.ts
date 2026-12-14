@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createMockWeddingContainer } from './wedding.container'
+import { createMockWeddingContainer, createSupabaseWeddingContainer } from './wedding.container'
 
 const now = new Date(2030, 0, 10, 9)
+
+type SupabaseClient = Parameters<typeof createSupabaseWeddingContainer>[0]['client']
 
 describe('the mock container', () => {
   it('starts from the sample planner or from nothing', async () => {
@@ -39,5 +41,35 @@ describe('the mock container', () => {
     await container.saveTodo({ id: null, draft: { title: 'Plan the seating' } })
     const { todos } = await container.getOverview()
     expect(todos).toHaveLength(1)
+  })
+})
+
+describe('the Supabase container', () => {
+  it('reads every list from the household in the wedding schema', async () => {
+    const tables: string[] = []
+    const query: Record<string, unknown> = {}
+    for (const method of ['select', 'eq', 'order', 'maybeSingle']) query[method] = () => query
+    query.then = (resolve: (reply: unknown) => unknown) => resolve({ data: null, error: null })
+    const client = {
+      schema: (schema: string) => ({
+        from: (table: string) => {
+          tables.push(`${schema}.${table}`)
+          return query
+        },
+      }),
+    } as unknown as SupabaseClient
+    const app = createSupabaseWeddingContainer({ client, householdId: 'h1', userId: 'u1' })
+    const overview = await app.getOverview()
+    expect(overview.invites).toEqual([])
+    expect(overview.settings.defaultTableSeats).toBe(6)
+    expect(tables.sort()).toEqual([
+      'wedding.expenses',
+      'wedding.guests',
+      'wedding.invites',
+      'wedding.settings',
+      'wedding.tables',
+      'wedding.todos',
+      'wedding.vendors',
+    ])
   })
 })

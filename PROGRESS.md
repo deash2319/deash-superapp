@@ -6,6 +6,11 @@
 - A question the AI couldn't answer stays in the chat with "Try again". Follow-ups take earlier turns from the saved chat, not from the phone.
 - Migration `core_add_assistant_history`: `core.assistant_sessions`, `_messages` and `_runs` (each attempt's status, failed step, reason, reads and timings, never the data read). pgTAP `006-core-assistant-history`.
 
+## 2026-12-14 — Feedback: Generate prompt on the hub
+
+- "Generate prompt" opens a picker of every open note, grouped by app with Idea and Bug badges, all ticked, with Select all and Select none, a count and a preview. Copy prompt copies a prompt to paste into an IDE agent and changes no note.
+- The template is `buildFeedbackPrompt` in `src/lib/feedback/feedback-prompt.ts`: bugs first, then ideas, each with a ref to close it by, then the house rules and how to work.
+
 ## 2026-12-14 — Aligner: your own tracker first, with a switch to the other wearer's
 - Aligner opens on your own treatment and, when the other person has one too, shows a You / <name> switch at the top; theirs is view only (banner, changes hidden, Settings closed). With none of your own, the start-or-view choice stays.
 - New shared `PersonSwitch` in `src/lib/ui` for the other apps. ADR-0013 (proposed) sets who sees whose data in every app and in Hub Ask.
@@ -34,7 +39,7 @@
 ## 2026-12-14 — Shell: light, dark or match phone, per person per app
 
 - New `src/lib/theme`: each person picks Light, Dark or Match phone for each app (`<ThemeEntry />` in an app's Settings). Saved in a new `theme` column on `core.user_app_prefs` (migration `core_add_theme_choice`, pgTAP `004-core-theme-choice`), with a copy on the phone so the page paints in the right colours (boot script in the root layout).
-- Shared tokens and the Hub's theme now use `light-dark()` pairs; `data-theme` on `<html>` forces one mode. Other apps still follow the phone until they move to pairs. ADR-0012 (proposed).
+- Shared tokens and the Hub's theme now use `light-dark()` pairs; `data-theme` on `<html>` forces one mode. Other apps still follow the phone until they move to pairs. ADR-0012.
 
 ## 2026-12-14 — Wedding Planner: saved to Supabase
 

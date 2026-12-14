@@ -41,3 +41,12 @@ open. The hub also filters by app. In an app's Settings, `<FeedbackEntry>` gives
 app's notes only (`getFeedbackStore(appSlug)` reads them with `list({ appSlug })`, so other apps'
 notes never reach the page), shows the first five with a "Show all" button, and has no link to
 the hub.
+
+## Generate prompt
+On the hub, "Generate prompt" opens `<FeedbackPromptPicker>`: every open note, grouped by app with
+its Idea or Bug badge, all ticked, with Select all and Select none, a count and a live preview.
+Copy prompt puts the text on the clipboard and changes no note. The wording lives in
+`feedback-prompt.ts` (`buildFeedbackPrompt`, a pure function): bugs first as B1, B2…, then ideas
+as I1, I2…, each with app › screen, author, date and a ref (the first 8 characters of the note's
+id), then the house rules and how to work. The prompt asks the IDE to end by listing the refs it
+finished, so they can be closed here.

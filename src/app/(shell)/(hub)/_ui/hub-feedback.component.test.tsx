@@ -70,4 +70,13 @@ describe('HubFeedback', () => {
     render(<HubFeedback apps={apps} />)
     expect(await screen.findByText('Sam · Calendar · Whole app')).toBeInTheDocument()
   })
+
+  it('opens the prompt picker with every open note ticked', async () => {
+    render(<HubFeedback apps={apps} />)
+    await screen.findByRole('radio', { name: 'Open (2)' })
+    fireEvent.click(screen.getByRole('button', { name: 'Generate prompt' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Generate prompt' })
+    expect(within(sheet).getByText('2 of 2 selected')).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Copy prompt' })).toBeEnabled()
+  })
 })

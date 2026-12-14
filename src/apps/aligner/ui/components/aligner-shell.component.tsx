@@ -8,8 +8,10 @@ import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { LoadingState } from '@/lib/ui/states'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
+import { AlignerChooseScreen } from '../screens/aligner-choose.screen'
 import { AlignerSetupScreen } from '../screens/aligner-setup.screen'
 import { AlignerStore } from './aligner-store.component'
+import { AlignerViewingBanner } from './aligner-viewing-banner.component'
 
 const TABS = [
   { href: '/aligner', label: 'Today', Icon: SunIcon },
@@ -46,12 +48,39 @@ const AlignerNav = () => {
   )
 }
 
+/** Settings change a treatment, so they are only for your own. */
+const ViewOnlySettings = () => (
+  <section className="flex flex-col gap-2">
+    <h1 className="type-title">Settings</h1>
+    <p className="type-caption">Settings are for your own treatment, so they are hidden here.</p>
+  </section>
+)
+
+/** With no treatment of your own: the choice, setup, or nothing more if nobody else has one. */
+const NoTreatment = () => {
+  const { shared, view } = useAlignerStore()
+  return shared && view !== 'setup' ? <AlignerChooseScreen /> : <AlignerSetupScreen />
+}
+
+const AlignerContent = ({ children }: { children: ReactNode }) => {
+  const { data, isReadOnly } = useAlignerStore()
+  const pathname = usePathname()
+  if (!data.treatment) return <NoTreatment />
+  if (!isReadOnly) return children
+  return (
+    <>
+      <AlignerViewingBanner />
+      {pathname.startsWith('/aligner/settings') ? <ViewOnlySettings /> : children}
+    </>
+  )
+}
+
 const AlignerFrame = ({ children }: { children: ReactNode }) => {
   const { data } = useAlignerStore()
   return (
     <>
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
-        {data.treatment ? children : <AlignerSetupScreen />}
+        <AlignerContent>{children}</AlignerContent>
         <AllAppsLink />
       </div>
       {data.treatment && <AlignerNav />}
@@ -61,7 +90,8 @@ const AlignerFrame = ({ children }: { children: ReactNode }) => {
 }
 
 /**
- * Holds the app's data for every screen, and shows first-time setup until a treatment exists.
+ * Holds the app's data for every screen. Without a treatment of your own it shows setup, or
+ * first the choice between setup and viewing someone else's progress, read only.
  * Times depend on the phone's time zone, so nothing below renders on the server.
  */
 export const AlignerShell = ({ children }: { children: ReactNode }) => {

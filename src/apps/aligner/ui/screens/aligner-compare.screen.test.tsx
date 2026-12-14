@@ -46,7 +46,10 @@ it('asks for two weeks of photos before comparing', async () => {
   const store = {
     data: { ...sample, checkins: sample.checkins.slice(0, 1) },
     run: vi.fn(),
-    restart: vi.fn(),
+    isReadOnly: false,
+    shared: null,
+    view: 'choose' as const,
+    setView: vi.fn(),
   }
   const wrapper = ({ children }: { children: ReactNode }) => (
     <AlignerStoreContext.Provider value={store}>{children}</AlignerStoreContext.Provider>

@@ -13,6 +13,10 @@ import type { AlignerOverview } from '../application/aligner-get-overview.use-ca
 export const MOCK_WEARER_ID = 'mock-wearer'
 const MOCK_TREATMENT = 'mock-treatment'
 
+/** The other household member whose sample treatment can be viewed (never a real name). */
+export const MOCK_SHARED_WEARER_ID = 'mock-other-wearer'
+export const MOCK_SHARED_WEARER_NAME = 'Alex'
+
 /** Breakfast, lunch and dinner: 2 hours out, so a day with only meals just meets a 22h goal. */
 const MEALS = [
   [7, 30, 8, 0],
@@ -78,7 +82,7 @@ const mockCheckins = (startedAt: Date) => {
 }
 
 /** Nine weeks into a 23-tray treatment, on day 4 of tray 10, with two weeks of breaks. */
-export const createAlignerMocks = (now: Date): AlignerOverview => {
+export const createAlignerMocks = (now: Date): AlignerOverview & { treatment: Treatment } => {
   const startedAt = at(addDays(startOfDay(now), -60), 9, 0)
   const treatment: Treatment = {
     id: MOCK_TREATMENT,
@@ -92,4 +96,16 @@ export const createAlignerMocks = (now: Date): AlignerOverview => {
     goalHours: TREATMENT_DEFAULTS.goalHours,
   }
   return { treatment, breaks: mockBreaks(now), ...mockCheckins(startedAt) }
+}
+
+/** The same sample, as another household member's treatment to look at. */
+export const createSharedAlignerMocks = (now: Date) => {
+  const overview = createAlignerMocks(now)
+  return {
+    wearerName: MOCK_SHARED_WEARER_NAME,
+    overview: {
+      ...overview,
+      treatment: { ...overview.treatment, wearerId: MOCK_SHARED_WEARER_ID },
+    },
+  }
 }

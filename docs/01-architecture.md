@@ -126,6 +126,7 @@ Each mini-app installs as its own icon that opens straight into that app.
 | `jobs` | queue for long/offline work (ComfyUI, agent tasks, imports) |
 | `activity_log` | lightweight audit + "recent" feed on the home screen |
 | `feedback` | ideas and bug reports written from any app's Settings (app slug + screen), read in the hub's Feedback tab |
+| `push_subscriptions` | one row per phone signed up for notifications, private to its owner (ADR-0010) |
 | `heartbeat` | one insert per day from cron (keeps project awake) |
 
 The soft-delete columns below apply to `core` tables too, except `heartbeat` (ADR-0003). `households`, `household_members` and `profiles` are the identity tables: they have no `household_id` of their own where it would be circular or per person, and households and memberships are written only by an admin.
@@ -151,6 +152,7 @@ One bucket per app, named `<slug>-<kind>` (`crochet-photos`, `macros-photos`, `i
 
 ## Keep-alive & safety
 - **Heartbeat:** Vercel cron (Hobby = at most once/day) → `/api/cron/heartbeat` → inserts into `core.heartbeat`. Protect with `CRON_SECRET`.
+- **Minute jobs:** Supabase `pg_cron` runs app jobs every minute; when something is due, `core.call_cron_route` calls `/api/cron/<route>` with the site address and `CRON_SECRET` kept in Supabase Vault (ADR-0010). Used for push reminders.
 - **Backup:** weekly GitHub Action runs `scripts/backup.sh` (`supabase db dump`), encrypts it and keeps it 90 days as a workflow artifact. Storage files are not included. CI restores a dump into an empty database; restore real data once by hand. Manual dump before every import.
 - **Migrations:** a GitHub Action applies them to production after a PR is merged.
 - **Deploys:** Vercel's automatic git builds are off (Ignored Build Step `exit 0`). Production is deployed by hand on Deon's green light, shipping everything merged since the last deploy (ADR-0009).
@@ -161,6 +163,7 @@ All under `src/integrations/`, imported only from server code (`import 'server-o
 
 - **AI (available from Phase 1, ADR-0002):** `ai.run({ task, input })` picks a provider per task (Gemini free tier default). First use: food photo → calorie estimate (macros). Later: inbox note → suggested tags/app, TikTok/IG link → place name (pins). AI output is zod-validated, and every AI-filled value stays editable (`estimate_source`: `manual` | `ai`).
 - **Our Hub assistant (`/ask`):** a chat on the hub that answers questions from the apps' data. Each app offers small read-only reads in `server/<slug>.assistant.ts` (exported from `index.ts`, listed in `src/apps/assistant-sources.ts`); a read returns trimmed JSON (no ids, paths or photos) and runs on the server as the signed-in person, so RLS decides what it sees. Per question: one AI call picks the reads it needs, the server runs only those, a second call answers from them. Logic and the AI port in `src/lib/assistant/`; the Gemini adapter and server action in the route's `_server/`. Chats live only in the screen; nothing is stored.
+- **Push (`src/integrations/push`):** sends web push with the `web-push` package and the VAPID keys; signing up phones and choosing who gets what lives in `src/lib/push` (ADR-0010).
 - **Telegram bot:** optional quick-capture into `inbox` (`source = 'telegram'`).
 - **MCP server (`/api/mcp`):** exposes app use cases as tools (`inbox.add_note`, `calendar.list_events`, `pins.search`…), generated from the registry. Token-authenticated.
 - **Supabase MCP:** development only — never pointed at production with write access.

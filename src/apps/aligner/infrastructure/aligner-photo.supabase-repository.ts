@@ -1,4 +1,4 @@
-import type { PhotoRepository } from '../application/aligner-photo.repository'
+import { blobToInlinePhoto, type PhotoRepository } from '../application/aligner-photo.repository'
 import { alignerDbError, type AlignerDb } from './aligner-household.supabase-repository'
 import { fromStoragePath, toStoragePath } from './aligner.mappers'
 
@@ -33,6 +33,12 @@ export const createSupabasePhotoRepository = ({
           path && signedUrl ? [[fromStoragePath(householdId, path), signedUrl] as const] : [],
         ),
       )
+    },
+    read: async (path) => {
+      // Downloaded as the signed-in person, so the bucket policy still decides who can read it.
+      const { data, error } = await bucket().download(toStoragePath(householdId, path))
+      if (error) return null
+      return blobToInlinePhoto(data)
     },
   }
 }

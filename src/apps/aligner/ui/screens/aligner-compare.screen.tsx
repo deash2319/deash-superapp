@@ -10,6 +10,7 @@ import { weekOfTreatment } from '../../domain/aligner-treatment.entity'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
 import { EmptyState } from '@/lib/ui/states'
+import { AlignerAiCompare } from '../components/aligner-ai-compare.component'
 import { AlignerPhoto } from '../components/aligner-photo.component'
 import { angleLabel } from '../components/aligner-photo-strip.component'
 import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
@@ -22,7 +23,8 @@ type Enlarged = { src: string; title: string }
 
 /**
  * Two weeks side by side, earlier on the left and later on the right, with every angle in its
- * own row so each pair lines up. Starts with the first and the latest week.
+ * own row so each pair lines up, and the AI's reading of how the teeth changed underneath.
+ * Starts with the first and the latest week.
  */
 export const AlignerCompareScreen = () => {
   const { treatment, checkins, photoUrls } = useAlignerTreatment()
@@ -115,6 +117,8 @@ export const AlignerCompareScreen = () => {
           </div>
         </section>
       ))}
+
+      {earlierId && laterId && <AlignerAiCompare earlierId={earlierId} laterId={laterId} />}
 
       <Sheet
         open={enlarged !== null}

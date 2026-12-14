@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
+import { supabaseEnv } from '@/lib/supabase/env'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { LoadingState } from '@/lib/ui/states'
 import { MacrosStore } from './macros-store.component'
@@ -46,13 +47,14 @@ const MacrosNav = () => {
 
 /**
  * Holds the app's data for every screen, with the tab bar at the bottom like Aligner Tracker.
- * Days depend on the phone's time zone, so nothing below renders on the server.
+ * Days depend on the phone's time zone, so nothing below renders on the server. Data comes
+ * from the database when Supabase is set up, and from sample data otherwise (local work).
  */
 export const MacrosShell = ({ children }: { children: ReactNode }) => {
   const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
   if (!isInBrowser) return <LoadingState />
   return (
-    <MacrosStore start="sample">
+    <MacrosStore start={supabaseEnv() ? 'database' : 'sample'}>
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
         {children}
         <AllAppsLink />

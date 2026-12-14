@@ -14,6 +14,8 @@ const note: FeedbackNote = {
   status: 'open',
   createdAt: new Date('2026-12-10T10:00:00Z'),
   doneAt: null,
+  closeRemark: null,
+  closedByName: null,
   authorName: null,
 }
 
@@ -60,5 +62,16 @@ describe('createMemoryFeedbackNoteRepository', () => {
     expect(await notes.saveIfNew({ ...note, body: 'Changed' })).toBe(false)
     expect(await notes.saveIfNew({ ...note, id: 'gone' })).toBe(false)
     expect(await notes.list()).toEqual([note])
+  })
+
+  it("lists one app's notes when asked", async () => {
+    const notes = createMemoryFeedbackNoteRepository({
+      seed: [
+        { note, isDeleted: false },
+        { note: { ...note, id: 'other', appSlug: 'money' }, isDeleted: false },
+      ],
+    })
+    expect((await notes.list({ appSlug: 'money' })).map((each) => each.id)).toEqual(['other'])
+    expect(await notes.list({})).toHaveLength(2)
   })
 })

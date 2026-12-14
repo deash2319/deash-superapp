@@ -1,8 +1,11 @@
 import type { FeedbackNote } from './feedback-note.entity'
 
+/** Which notes a list reads: one app's, or every app's when no app is given. */
+export type FeedbackScope = { appSlug?: string }
+
 /** Where feedback notes are kept. Reads skip deleted notes. */
 export type FeedbackNoteRepository = {
-  list: () => Promise<FeedbackNote[]>
+  list: (scope?: FeedbackScope) => Promise<FeedbackNote[]>
   findById: (id: string) => Promise<FeedbackNote | null>
   /** Adds the note, or replaces the one with the same id. */
   save: (note: FeedbackNote) => Promise<void>

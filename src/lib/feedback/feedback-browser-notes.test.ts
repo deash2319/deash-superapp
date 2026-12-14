@@ -13,6 +13,8 @@ const saved = (id: string, isDeleted = false) => ({
     status: 'open',
     createdAt: '2026-12-12T10:00:00.000Z',
     doneAt: null,
+    closeRemark: null,
+    closedByName: null,
   },
   isDeleted,
 })

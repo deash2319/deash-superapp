@@ -11,13 +11,16 @@ describe('createFeedbackMocks', () => {
     }
   })
 
-  it('has open and done notes, each done one after it was written', () => {
+  it("has open, done and won't do notes, each closed one after it was written", () => {
     const notes = createFeedbackMocks(now).map((row) => row.note)
-    expect(notes.some((note) => note.status === 'open')).toBe(true)
-    const done = notes.filter((note) => note.status === 'done')
-    expect(done.length).toBeGreaterThan(0)
-    for (const note of done)
+    expect(new Set(notes.map((note) => note.status))).toEqual(new Set(['open', 'done', 'wont_do']))
+    for (const note of notes.filter((each) => each.status !== 'open'))
       expect(note.doneAt!.getTime()).toBeGreaterThan(note.createdAt.getTime())
+  })
+
+  it("gives every won't do note a remark", () => {
+    const wontDo = createFeedbackMocks(now).filter((row) => row.note.status === 'wont_do')
+    for (const { note } of wontDo) expect(note.closeRemark).toBeTruthy()
   })
 
   it('marks every sample note as a sample', () => {

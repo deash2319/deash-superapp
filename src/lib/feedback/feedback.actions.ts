@@ -3,9 +3,9 @@
 import { z } from 'zod'
 import type { Result } from '@/lib/result'
 import {
-  FEEDBACK_STATUSES,
   feedbackDraftSchema,
   feedbackNoteSchema,
+  feedbackStatusChangeSchema,
   type FeedbackError,
 } from './feedback-note.entity'
 import type { FeedbackContainer } from './feedback.container'
@@ -32,17 +32,23 @@ const withInput = async <I, T>(
 
 const id = z.uuid()
 
-/** Every live note of the household, both of yours. */
-export const listNotes = async () => (await getSignedInFeedback()).list()
+const scopeSchema = z.object({ appSlug: feedbackDraftSchema.shape.appSlug.optional() })
+
+/**
+ * The household's live notes, both of yours: one app's when its Settings asks, every app's for
+ * the hub. Bad input is unexpected here (the screens pass a registry slug), so it throws.
+ */
+export const listNotes = async (scope: unknown = {}) =>
+  (await getSignedInFeedback()).list(scopeSchema.parse(scope))
 
 export const addNote = async (draft: unknown) =>
   withInput(feedbackDraftSchema, draft, (app, value) => app.add(value))
 
-export const setStatus = async (noteId: unknown, status: unknown) =>
+export const setStatus = async (noteId: unknown, change: unknown) =>
   withInput(
-    z.object({ noteId: id, status: z.enum(FEEDBACK_STATUSES) }),
-    { noteId, status },
-    (app, value) => app.setStatus(value.noteId, value.status),
+    z.object({ noteId: id, change: feedbackStatusChangeSchema }),
+    { noteId, change },
+    (app, value) => app.setStatus(value.noteId, value.change),
   )
 
 export const remove = async (noteId: unknown) =>

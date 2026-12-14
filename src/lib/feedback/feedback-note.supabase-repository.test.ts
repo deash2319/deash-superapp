@@ -16,6 +16,8 @@ const note: FeedbackNote = {
   status: 'open',
   createdAt: new Date('2026-12-12T10:00:00.000Z'),
   doneAt: null,
+  closeRemark: null,
+  closedByName: null,
   authorName: null,
 }
 
@@ -50,6 +52,24 @@ describe('Supabase feedback note repository', () => {
     expect(calls).toContainEqual({ method: 'eq', args: ['household_id', 'h1'] })
     expect(calls).toContainEqual({ method: 'eq', args: ['is_deleted', false] })
     expect(argsOf(feedbackQuery(), 'order')).toEqual(['created_at', { ascending: false }])
+  })
+
+  it("lists one app's notes only, with who closed each", async () => {
+    const closed = { ...row, status: 'done', done_at: '2026-12-13T09:00:00.000Z', done_by: 'u2' }
+    const { repository, feedbackQuery } = setup({
+      'core.feedback': { data: [{ ...closed, close_remark: 'Fixed' }] },
+      'core.profiles': { data: [{ id: 'u2', display_name: 'Sam' }] },
+    })
+    expect(await repository.list({ appSlug: 'aligner' })).toMatchObject([
+      { status: 'done', closeRemark: 'Fixed', closedByName: 'Sam' },
+    ])
+    expect(feedbackQuery()?.calls).toContainEqual({ method: 'eq', args: ['app_slug', 'aligner'] })
+  })
+
+  it('asks for every app when no app is given', async () => {
+    const { repository, feedbackQuery } = setup({ 'core.feedback': { data: [] } })
+    await repository.list()
+    expect(feedbackQuery()?.calls.map((call) => call.args[0])).not.toContain('app_slug')
   })
 
   it('still lists the notes when names cannot be read', async () => {

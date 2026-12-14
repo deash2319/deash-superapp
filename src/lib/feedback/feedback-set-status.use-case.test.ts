@@ -12,23 +12,47 @@ const note: FeedbackNote = {
   status: 'open',
   createdAt: new Date('2026-12-10T10:00:00Z'),
   doneAt: null,
+  closeRemark: null,
+  closedByName: null,
   authorName: null,
 }
 const now = new Date('2026-12-12T10:00:00Z')
 
 describe('setStatus', () => {
-  it('marks a note done and opens it again', async () => {
+  const start = () => {
     const notes = createMemoryFeedbackNoteRepository({ seed: [{ note, isDeleted: false }] })
-    const set = setStatus({ notes, now: () => now })
+    return { notes, set: setStatus({ notes, now: () => now }) }
+  }
 
-    expect(await set('n1', 'done')).toMatchObject({ ok: true, value: { doneAt: now } })
+  it('closes a note as done with a remark, and opens it again', async () => {
+    const { notes, set } = start()
+    expect(await set('n1', { status: 'done', remark: ' Added colours ' })).toMatchObject({
+      ok: true,
+      value: { status: 'done', doneAt: now, closeRemark: 'Added colours' },
+    })
     expect(await notes.findById('n1')).toMatchObject({ status: 'done' })
-    expect(await set('n1', 'open')).toMatchObject({ ok: true, value: { doneAt: null } })
+    expect(await set('n1', { status: 'open' })).toMatchObject({
+      ok: true,
+      value: { status: 'open', doneAt: null, closeRemark: 'Added colours' },
+    })
+  })
+
+  it("closes a note as won't do only with a remark", async () => {
+    const { notes, set } = start()
+    expect(await set('n1', { status: 'wont_do', remark: '' })).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
+    expect(await notes.findById('n1')).toMatchObject({ status: 'open' })
+    expect(await set('n1', { status: 'wont_do', remark: 'Too busy a screen' })).toMatchObject({
+      ok: true,
+      value: { status: 'wont_do', closeRemark: 'Too busy a screen' },
+    })
   })
 
   it('refuses a note that is not there', async () => {
     const notes = createMemoryFeedbackNoteRepository()
-    expect(await setStatus({ notes, now: () => now })('n1', 'done')).toEqual({
+    expect(await setStatus({ notes, now: () => now })('n1', { status: 'done' })).toEqual({
       ok: false,
       error: 'not-found',
     })

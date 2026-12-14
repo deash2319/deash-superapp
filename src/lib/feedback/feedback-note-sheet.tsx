@@ -1,0 +1,192 @@
+'use client'
+
+import { useState, type FormEvent } from 'react'
+import { Button } from '@/lib/ui/button'
+import { Sheet } from '@/lib/ui/sheet'
+import { toast } from '@/lib/ui/toast'
+import { CLOSED_COPY, ClosedBadge, KIND_COPY, KindBadge } from './feedback-badges'
+import { formatShortDate, GONE_COPY, OFFLINE_COPY } from './feedback-copy'
+import {
+  CLOSED_STATUSES,
+  FEEDBACK_REMARK_MAX,
+  isClosed,
+  screenLabel,
+  type ClosedStatus,
+  type FeedbackNote,
+} from './feedback-note.entity'
+import type { FeedbackStoreError } from './feedback.store'
+import { getFeedbackStore } from './use-feedback.hook'
+
+const fieldClass =
+  'w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
+
+const failed = (error: FeedbackStoreError) =>
+  toast.error(error === 'unreachable' ? OFFLINE_COPY : GONE_COPY)
+
+type NoteActionsProps = { note: FeedbackNote; storeAppSlug?: string; onDone: () => void }
+
+/** Close an open note as done or won't do, with a remark; it starts from the last remark. */
+const CloseForm = ({ note, storeAppSlug, onDone }: NoteActionsProps) => {
+  const [status, setStatus] = useState<ClosedStatus>('done')
+  const [remark, setRemark] = useState(note.closeRemark ?? '')
+  const [isSaving, setIsSaving] = useState(false)
+  const needsRemark = status === 'wont_do'
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setIsSaving(true)
+    const store = getFeedbackStore(storeAppSlug)
+    const result = await store.setStatus(note.id, { status, remark })
+    setIsSaving(false)
+    if (!result.ok) {
+      failed(result.error)
+      return
+    }
+    toast(`Closed as ${CLOSED_COPY[status].label}`, {
+      action: { label: 'Undo', onClick: () => void store.setStatus(note.id, { status: 'open' }) },
+    })
+    onDone()
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3 border-t pt-4">
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 type-caption">Close as</legend>
+        <div className="flex gap-1 rounded-md bg-secondary p-1">
+          {CLOSED_STATUSES.map((value) => (
+            <label
+              key={value}
+              className="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-[calc(var(--radius)-0.25rem)] text-sm font-medium text-muted-foreground has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            >
+              <input
+                type="radio"
+                name="feedback-close-as"
+                value={value}
+                checked={status === value}
+                onChange={() => setStatus(value)}
+                className="sr-only"
+              />
+              {CLOSED_COPY[value].label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="flex flex-col gap-1.5 type-caption">
+        {needsRemark ? 'Remark (needed for won’t do)' : 'Remark (optional)'}
+        <textarea
+          rows={3}
+          maxLength={FEEDBACK_REMARK_MAX}
+          placeholder={needsRemark ? 'Why not?' : 'What was done?'}
+          value={remark}
+          onChange={(change) => setRemark(change.target.value)}
+          className={fieldClass}
+        />
+      </label>
+      <Button type="submit" size="block" disabled={isSaving || (needsRemark && !remark.trim())}>
+        Close note
+      </Button>
+    </form>
+  )
+}
+
+/** Open a closed note again; Undo closes it the way it was. */
+const ReopenButton = ({ note, storeAppSlug, onDone }: NoteActionsProps) => {
+  const reopen = async () => {
+    const store = getFeedbackStore(storeAppSlug)
+    const result = await store.setStatus(note.id, { status: 'open' })
+    if (!result.ok) {
+      failed(result.error)
+      return
+    }
+    const closedAs = note.status === 'open' ? 'done' : note.status
+    toast('Opened again', {
+      action: {
+        label: 'Undo',
+        onClick: () =>
+          void store.setStatus(note.id, { status: closedAs, remark: note.closeRemark }),
+      },
+    })
+    onDone()
+  }
+  return (
+    <Button size="block" variant="secondary" onClick={() => void reopen()}>
+      Reopen
+    </Button>
+  )
+}
+
+export type FeedbackNoteSheetProps = {
+  /** The note to show; null keeps the sheet shut. */
+  note: FeedbackNote | null
+  /** The app the note is about; empty inside that app's own Settings. */
+  appName: string
+  /** The list the note was opened from: its app's, or the hub's when left out. */
+  storeAppSlug?: string
+  onClose: () => void
+}
+
+/** One note in full: what was written, how it was closed and by whom, and what to do next. */
+export const FeedbackNoteSheet = ({
+  note,
+  appName,
+  storeAppSlug,
+  onClose,
+}: FeedbackNoteSheetProps) => {
+  if (!note) return null
+  const closed = isClosed(note)
+
+  // The other person may have deleted the note meanwhile; the list is read again either way.
+  const remove = async () => {
+    const store = getFeedbackStore(storeAppSlug)
+    const result = await store.remove(note.id)
+    if (!result.ok) {
+      failed(result.error)
+      return
+    }
+    toast('Note deleted', { action: { label: 'Undo', onClick: () => void store.restore(note.id) } })
+    onClose()
+  }
+
+  return (
+    <Sheet
+      title={`${KIND_COPY[note.kind].label} note`}
+      open
+      onOpenChange={(open) => !open && onClose()}
+    >
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 type-caption">
+        <KindBadge kind={note.kind} />
+        <span>
+          {note.authorName && `${note.authorName} · `}
+          {appName && `${appName} · `}
+          {screenLabel(note.appSlug, note.screen)} · {formatShortDate(note.createdAt)}
+        </span>
+      </p>
+      <p className="whitespace-pre-wrap">{note.body}</p>
+
+      {note.status !== 'open' && (
+        <section
+          aria-label="How it was closed"
+          className="flex flex-col gap-2 rounded-md bg-secondary p-3"
+        >
+          <p className="flex flex-wrap items-center gap-2 type-caption">
+            <ClosedBadge status={note.status} />
+            <span>
+              {note.closedByName ? `Closed by ${note.closedByName}` : 'Closed'}
+              {note.doneAt && ` on ${formatShortDate(note.doneAt)}`}
+            </span>
+          </p>
+          <p className="whitespace-pre-wrap">{note.closeRemark ?? 'No remark.'}</p>
+        </section>
+      )}
+
+      {closed ? (
+        <ReopenButton note={note} storeAppSlug={storeAppSlug} onDone={onClose} />
+      ) : (
+        <CloseForm key={note.id} note={note} storeAppSlug={storeAppSlug} onDone={onClose} />
+      )}
+      <Button variant="ghost" onClick={() => void remove()}>
+        Delete note
+      </Button>
+    </Sheet>
+  )
+}

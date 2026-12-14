@@ -17,6 +17,8 @@ const note: FeedbackNote = {
   status: 'open',
   createdAt: new Date('2026-12-12T10:00:00.000Z'),
   doneAt: null,
+  closeRemark: null,
+  closedByName: null,
   authorName: null,
 }
 

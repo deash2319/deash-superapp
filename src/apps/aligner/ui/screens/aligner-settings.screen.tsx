@@ -4,6 +4,7 @@ import { ChevronLeftIcon } from 'lucide-react'
 import Link from 'next/link'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
 import { PushEntry } from '@/lib/push/push-entry'
+import { ThemeEntry } from '@/lib/theme/theme-entry'
 import { Button } from '@/lib/ui/button'
 import { sendTestReminder } from '../../server/aligner.actions'
 import { AlignerSettingsForm } from '../components/aligner-settings-form.component'
@@ -16,7 +17,7 @@ const FEEDBACK_SCREENS = [
   { path: '/aligner/progress', label: 'Progress' },
 ] as const
 
-/** The treatment's numbers, phone reminders and feedback. */
+/** The treatment's numbers, light or dark, phone reminders and feedback. */
 export const AlignerSettingsScreen = () => {
   const { treatment, run } = useAlignerTreatment()
 
@@ -36,6 +37,8 @@ export const AlignerSettingsScreen = () => {
         submitLabel="Save settings"
         onSave={(settings) => run((app) => app.updateTreatment(settings), 'Saved')}
       />
+
+      <ThemeEntry />
 
       <PushEntry
         appSlug="aligner"

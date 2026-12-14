@@ -56,6 +56,8 @@ Routes: `/aligner` (Today), `/aligner/photos`, `/aligner/photos/compare`, `/alig
 
 Viewing the other wearer: with no treatment of your own while another household member has one, the app first offers two cards, "Start your own" (setup) and "View <name>'s progress" (name from `core.profiles`). Viewing shows their Today, Photos and Progress with a "View only" banner and every change hidden; Settings stays closed. The phone remembers the choice (`localStorage` key `aligner:view`) until you press Switch. `getSharedOverview` reads it; the store refuses any change while viewing, and the database refuses it too: since `aligner_wearer_only_writes`, only a treatment's wearer can add to, change or soft delete it, its breaks, check-ins and photo uploads, while the household can still read everything.
 
+Settings also has Appearance (Light, Dark or Match phone), saved per person for Aligner only; colours for both modes are `light-dark()` pairs in `aligner.theme.css` (ADR-0012).
+
 `AlignerShell` sits in the route layout and holds the data for every screen, so it stays put between tabs. Screens never change data themselves: they call use cases through `run`, which shows a toast and refreshes the data.
 
 How a change flows (standards §1):

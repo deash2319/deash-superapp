@@ -59,6 +59,7 @@ it('asks for two weeks of photos before comparing', async () => {
     run: vi.fn(),
     ask: vi.fn(),
     isReadOnly: false,
+    hasOwnTreatment: true,
     shared: null,
     view: 'choose' as const,
     setView: vi.fn(),

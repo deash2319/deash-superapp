@@ -10,6 +10,7 @@ import { LoadingState } from '@/lib/ui/states'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
 import { AlignerChooseScreen } from '../screens/aligner-choose.screen'
 import { AlignerSetupScreen } from '../screens/aligner-setup.screen'
+import { AlignerPersonSwitch } from './aligner-person-switch.component'
 import { AlignerStore } from './aligner-store.component'
 import { AlignerViewingBanner } from './aligner-viewing-banner.component'
 
@@ -62,15 +63,24 @@ const NoTreatment = () => {
   return shared && view !== 'setup' ? <AlignerChooseScreen /> : <AlignerSetupScreen />
 }
 
-const AlignerContent = ({ children }: { children: ReactNode }) => {
-  const { data, isReadOnly } = useAlignerStore()
+/** Someone else's treatment: marked view only, with Settings closed because they change it. */
+const ViewOnly = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname()
-  if (!data.treatment) return <NoTreatment />
-  if (!isReadOnly) return children
   return (
     <>
       <AlignerViewingBanner />
       {pathname.startsWith('/aligner/settings') ? <ViewOnlySettings /> : children}
+    </>
+  )
+}
+
+const AlignerContent = ({ children }: { children: ReactNode }) => {
+  const { data, isReadOnly } = useAlignerStore()
+  if (!data.treatment) return <NoTreatment />
+  return (
+    <>
+      <AlignerPersonSwitch />
+      {isReadOnly ? <ViewOnly>{children}</ViewOnly> : children}
     </>
   )
 }
@@ -90,8 +100,9 @@ const AlignerFrame = ({ children }: { children: ReactNode }) => {
 }
 
 /**
- * Holds the app's data for every screen. Without a treatment of your own it shows setup, or
- * first the choice between setup and viewing someone else's progress, read only.
+ * Holds the app's data for every screen. It opens on your own treatment, with a switch to the
+ * other wearer's, view only. Without a treatment of your own it shows setup, or first the
+ * choice between setup and viewing someone else's progress.
  * Times depend on the phone's time zone, so nothing below renders on the server.
  */
 export const AlignerShell = ({ children }: { children: ReactNode }) => {

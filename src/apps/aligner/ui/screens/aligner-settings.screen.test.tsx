@@ -63,3 +63,9 @@ it('offers feedback about each Aligner screen from Settings', async () => {
     'Progress',
   ])
 })
+
+it('offers phone reminders at 30 and 60 minutes from Settings', async () => {
+  renderSettings()
+  expect(await screen.findByRole('heading', { name: 'Reminders' })).toBeInTheDocument()
+  expect(screen.getByText(/out for 30 minutes, and again at an hour/)).toBeInTheDocument()
+})

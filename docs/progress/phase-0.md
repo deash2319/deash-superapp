@@ -2,6 +2,11 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-13 — Cheaper CI
+- History scanned for secrets before going public: nothing found.
+- CI: a newer push cancels the PR's older run; the generated-app and backup-restore jobs run only when their files change (`scripts/ci-changes.ts`); smoke runs cancel older ones too.
+- Pre-push hook (`.githooks/pre-push`, on after `pnpm install`) runs typecheck, lint, format and unit tests. Standards §8 now says: test locally, push once per task.
+
 ## 2026-12-12 — Gym: screens on sample data
 - Today, History, Plan and Me behind a bottom tab bar, with set logging, a rest timer, weight suggestions, injury warnings, cardio, maxes, injuries and body weight; all on browser-held sample data. Lime dumbbell install icon. Not yet viewed on a phone.
 

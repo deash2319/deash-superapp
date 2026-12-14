@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-14 — Feedback notes in Supabase (#24)
+- Notes now save to `core.feedback` through server actions, so both members see every note on any device, each marked with who wrote it; the hub reads again when the app comes back on screen.
+- Each app's Settings lists its open notes. Notes kept in a browser before this move into the database on first open, once. No migration: the table's RLS already shares notes across the household.
+
 ## 2026-12-14 — New names and captions on Our Hub
 - Deon's words for each tile: Aligner Tracker, Calendar (was deashcal), Fitness (was Gym), Macros and Money, each with a new caption. Slugs, routes and schemas are unchanged.
 - Short names under the install icon: Calendar and Fitness now match their new names; Aligners, Macros and Money stay.
@@ -41,8 +45,3 @@
 - Plan builds a routine with the coach from 3-rep maxes around injuries, as a preview to use or try again; exercise cards have form tips; workouts can get a calorie estimate from the coach.
 - Gemini is called only from server actions for signed-in members; only lift names, maxes, sets and injury area, side and level are sent, never notes.
 - Feedback on Me, about any of the four tabs. Tests for every new function, use case and component.
-
-## 2026-12-13 — Cheaper CI
-- History scanned for secrets before going public: nothing found.
-- CI: a newer push cancels the PR's older run; the generated-app and backup-restore jobs run only when their files change (`scripts/ci-changes.ts`); smoke runs cancel older ones too.
-- Pre-push hook (`.githooks/pre-push`, on after `pnpm install`) runs typecheck, lint, format and unit tests. Standards §8 now says: test locally, push once per task.

@@ -11,10 +11,10 @@ import {
   type FeedbackStatus,
 } from '@/lib/feedback/feedback-note.entity'
 import { FeedbackNoteForm } from '@/lib/feedback/feedback-note-form'
-import { getFeedbackStore, useFeedbackNotes } from '@/lib/feedback/use-feedback.hook'
+import { getFeedbackStore, useFeedback } from '@/lib/feedback/use-feedback.hook'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
-import { EmptyState, LoadingState } from '@/lib/ui/states'
+import { EmptyState, ErrorState, LoadingState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
 
 type App = { slug: string; name: string }
@@ -24,6 +24,8 @@ const KIND_COPY: Record<FeedbackKind, { label: string; plural: string; Icon: typ
   idea: { label: 'Idea', plural: 'Ideas', Icon: LightbulbIcon },
   bug: { label: 'Bug', plural: 'Bugs', Icon: BugIcon },
 }
+
+const OFFLINE_COPY = 'Could not reach the database. Check your connection and try again.'
 
 const shortDate = new Intl.DateTimeFormat('en-SG', { day: 'numeric', month: 'short' })
 
@@ -64,13 +66,22 @@ const NoteCard = ({ note, appName }: NoteCardProps) => {
   const store = getFeedbackStore()
   const isOpen = note.status === 'open'
 
+  // The other person may have deleted the note meanwhile; the list is read again either way.
   const remove = async () => {
-    await store.remove(note.id)
+    const result = await store.remove(note.id)
+    if (!result.ok) {
+      toast.error(result.error === 'unreachable' ? OFFLINE_COPY : 'That note is already gone.')
+      return
+    }
     toast('Note deleted', { action: { label: 'Undo', onClick: () => void store.restore(note.id) } })
   }
 
   const toggle = async () => {
-    await store.setStatus(note.id, isOpen ? 'done' : 'open')
+    const result = await store.setStatus(note.id, isOpen ? 'done' : 'open')
+    if (!result.ok) {
+      toast.error(result.error === 'unreachable' ? OFFLINE_COPY : 'That note is already gone.')
+      return
+    }
     toast(isOpen ? 'Marked done' : 'Opened again', {
       action: { label: 'Undo', onClick: () => void store.setStatus(note.id, note.status) },
     })
@@ -84,6 +95,7 @@ const NoteCard = ({ note, appName }: NoteCardProps) => {
           {label}
         </span>
         <span>
+          {note.authorName && `${note.authorName} · `}
           {appName} · {screenLabel(note.appSlug, note.screen)}
         </span>
         <span className="ml-auto">
@@ -107,9 +119,9 @@ const NoteCard = ({ note, appName }: NoteCardProps) => {
 
 type KindFilter = FeedbackKind | 'all'
 
-/** Every idea and bug report from the apps, to decide what to work on next. */
+/** Every idea and bug report from the apps, both of yours, to decide what to work on next. */
 export const HubFeedback = ({ apps }: HubFeedbackProps) => {
-  const notes = useFeedbackNotes()
+  const { notes, hasFailed } = useFeedback()
   const [status, setStatus] = useState<FeedbackStatus>('open')
   const [kind, setKind] = useState<KindFilter>('all')
   const [appSlug, setAppSlug] = useState('')
@@ -154,7 +166,9 @@ export const HubFeedback = ({ apps }: HubFeedbackProps) => {
         </Sheet>
       </header>
 
-      {notes === null ? (
+      {notes === null && hasFailed ? (
+        <ErrorState message={OFFLINE_COPY} onRetry={() => void getFeedbackStore().reload()} />
+      ) : notes === null ? (
         <LoadingState />
       ) : (
         <>
@@ -215,33 +229,6 @@ export const HubFeedback = ({ apps }: HubFeedbackProps) => {
               ))}
             </ul>
           )}
-
-          <p className="text-center type-caption">
-            Notes are kept in this browser for now.{' '}
-            <button
-              type="button"
-              className="min-h-11 underline"
-              onClick={() => {
-                if (window.confirm('Replace every note in this browser with the samples?')) {
-                  void getFeedbackStore().restart('sample')
-                }
-              }}
-            >
-              Load samples
-            </button>{' '}
-            ·{' '}
-            <button
-              type="button"
-              className="min-h-11 underline"
-              onClick={() => {
-                if (window.confirm('Clear every note in this browser?')) {
-                  void getFeedbackStore().restart('empty')
-                }
-              }}
-            >
-              Start empty
-            </button>
-          </p>
         </>
       )}
     </div>

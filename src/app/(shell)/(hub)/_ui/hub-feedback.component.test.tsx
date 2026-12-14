@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
-import { getFeedbackStore } from '@/lib/feedback/use-feedback.hook'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { FeedbackNote } from '@/lib/feedback/feedback-note.entity'
+import { getFeedbackStore, startSampleFeedback } from '@/lib/feedback/use-feedback.hook'
 import { HubFeedback } from './hub-feedback.component'
 
 const apps = [
@@ -11,8 +12,14 @@ const apps = [
 
 const notes = () => within(screen.getByRole('list', { name: 'Notes' })).getAllByRole('listitem')
 
+const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }))
+vi.mock('@/lib/ui/toast', () => ({ toast }))
+
 beforeEach(async () => {
-  await getFeedbackStore().restart('sample')
+  vi.restoreAllMocks()
+  toast.mockClear()
+  toast.error.mockClear()
+  await startSampleFeedback('sample').ready()
 })
 
 describe('HubFeedback', () => {
@@ -48,7 +55,7 @@ describe('HubFeedback', () => {
   })
 
   it('takes a note written on the hub', async () => {
-    await getFeedbackStore().restart('empty')
+    await startSampleFeedback('empty').ready()
     render(<HubFeedback apps={apps} />)
     expect(await screen.findByText('Nothing open')).toBeInTheDocument()
 
@@ -63,5 +70,55 @@ describe('HubFeedback', () => {
 
     await waitFor(() => expect(notes()).toHaveLength(1))
     expect(screen.getByText('Calendar · Whole app')).toBeInTheDocument()
+  })
+
+  it('shows who wrote each note, so both of yours are told apart', async () => {
+    const written: FeedbackNote = {
+      id: 'n1',
+      appSlug: 'calendar',
+      screen: null,
+      kind: 'idea',
+      body: 'Public holidays',
+      status: 'open',
+      createdAt: new Date('2026-12-12T10:00:00Z'),
+      doneAt: null,
+      authorName: 'Sam',
+    }
+    vi.spyOn(getFeedbackStore(), 'getSnapshot').mockReturnValue({
+      notes: [written],
+      hasFailed: false,
+    })
+    render(<HubFeedback apps={apps} />)
+    expect(await screen.findByText('Sam · Calendar · Whole app')).toBeInTheDocument()
+  })
+
+  it('offers to try again when the notes could not be read', async () => {
+    vi.spyOn(getFeedbackStore(), 'getSnapshot').mockReturnValue({ notes: null, hasFailed: true })
+    const reload = vi.spyOn(getFeedbackStore(), 'reload').mockResolvedValue()
+    render(<HubFeedback apps={apps} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not reach the database')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(reload).toHaveBeenCalled()
+  })
+
+  it('says so when a change cannot reach the database', async () => {
+    vi.spyOn(getFeedbackStore(), 'remove').mockResolvedValue({ ok: false, error: 'unreachable' })
+    render(<HubFeedback apps={apps} />)
+    const [first] = await screen.findAllByRole('button', { name: 'Delete' })
+    fireEvent.click(first!)
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Could not reach the database. Check your connection and try again.',
+      ),
+    )
+    expect(notes()).toHaveLength(2)
+  })
+
+  it('offers Undo after a delete', async () => {
+    render(<HubFeedback apps={apps} />)
+    const [first] = await screen.findAllByRole('button', { name: 'Delete' })
+    fireEvent.click(first!)
+    await waitFor(() => expect(notes()).toHaveLength(1))
+    expect(toast).toHaveBeenCalledWith('Note deleted', expect.anything())
   })
 })

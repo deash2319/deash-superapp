@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-14 — Aligner Tracker: real data (#13)
+- Screens now read and write Supabase: server actions check input, find the signed-in member's household and run the use cases on Supabase repositories (PRs #44 and this one).
+- Photos are shrunk in the browser, stored in the private `aligner-photos` bucket and shown through signed addresses; server actions accept up to 4 MB.
+- Sample data and the "Test data" card are gone from the app; the mocks stay for tests.
+
 ## 2026-12-13 — Docs caught up; deploys on Deon's green light
 - Repo made public by Deon, so GitHub checks run free again; recorded in the overview and standards §8.
 - ADR-0009 (accepted): Vercel's automatic builds are off; PRs merge when CI passes, and production deploys only when Deon says so, all merged work in one go. Recorded in CLAUDE.md, overview, architecture, standards and playbook.

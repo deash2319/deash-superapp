@@ -1,14 +1,13 @@
 'use client'
 
 import { TREATMENT_DEFAULTS } from '../../domain/aligner.constants'
-import { Button } from '@/lib/ui/button'
 import { AlignerSettingsForm } from '../components/aligner-settings-form.component'
 import { useAlignerNow } from '../hooks/use-aligner-now.hook'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
 
-/** First open: the treatment's starting numbers, or sample data to look around with. */
+/** First open: the treatment's starting numbers. */
 export const AlignerSetupScreen = () => {
-  const { run, restart } = useAlignerStore()
+  const { run } = useAlignerStore()
   const now = useAlignerNow()
 
   return (
@@ -22,9 +21,6 @@ export const AlignerSetupScreen = () => {
         submitLabel="Start tracking"
         onSave={(settings) => run((app) => app.startTreatment(settings))}
       />
-      <Button variant="ghost" onClick={() => restart('sample')}>
-        Load sample data instead
-      </Button>
     </section>
   )
 }

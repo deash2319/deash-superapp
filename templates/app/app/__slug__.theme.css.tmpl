@@ -1,15 +1,7 @@
-/* Override shared tokens here, for light and dark. See standards §9 for the list. */
+/* Override shared tokens here as light-dark(light, dark) pairs. See standards §9 and ADR-0012. */
 [data-app='__slug__'] {
   /* The hub tile: its fill in light mode, its icon chip in dark mode. */
-  --app-tile: #e8dff7;
-  --primary: #4338ca;
-  --primary-foreground: #ffffff;
-}
-
-@media (prefers-color-scheme: dark) {
-  [data-app='__slug__'] {
-    --app-tile: #b79cf0;
-    --primary: #a5b4fc;
-    --primary-foreground: #1e1b4b;
-  }
+  --app-tile: light-dark(#e8dff7, #b79cf0);
+  --primary: light-dark(#4338ca, #a5b4fc);
+  --primary-foreground: light-dark(#ffffff, #1e1b4b);
 }

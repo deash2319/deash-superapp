@@ -1,28 +1,29 @@
-/* The hub's own look: design A/L in light, B's colours in dark. See docs/design/our-hub/. */
+/* The hub's own look: design A/L in light, B's colours in dark. See docs/design/our-hub/.
+   Each colour is a light-dark(light, dark) pair (ADR-0012). */
 [data-app='shell'] {
-  --background: #fbf6f1;
-  --foreground: #2b2230;
-  --card: #ffffff;
-  --card-foreground: #2b2230;
-  --popover: #ffffff;
-  --popover-foreground: #2b2230;
-  --primary: #3b2a4a;
-  --primary-foreground: #ffffff;
-  --muted-foreground: #54445c;
-  --border: #eadfe3;
-  --input: #d9cbd4;
-  --ring: #9a2f52;
+  --background: light-dark(#fbf6f1, #18141d);
+  --foreground: light-dark(#2b2230, #f3eef6);
+  --card: light-dark(#ffffff, #26202e);
+  --card-foreground: light-dark(#2b2230, #f3eef6);
+  --popover: light-dark(#ffffff, #26202e);
+  --popover-foreground: light-dark(#2b2230, #f3eef6);
+  --primary: light-dark(#3b2a4a, #f28ba6);
+  --primary-foreground: light-dark(#ffffff, #18141d);
+  --muted-foreground: light-dark(#54445c, #b9aec4);
+  --border: light-dark(#eadfe3, #3a3145);
+  --input: light-dark(#d9cbd4, #4a4057);
+  --ring: light-dark(#9a2f52, #f28ba6);
   /* Tiles sit under an app's own theme, so they use names no app overrides. */
-  --hub-ink: #2b2230;
-  --hub-card: #ffffff;
-  --hub-muted: #54445c;
-  --hub-accent: #9a2f52;
-  --hub-hero: #3b2a4a;
+  --hub-ink: light-dark(#2b2230, #f3eef6);
+  --hub-card: light-dark(#ffffff, #26202e);
+  --hub-muted: light-dark(#54445c, #b9aec4);
+  --hub-accent: light-dark(#9a2f52, #f28ba6);
+  --hub-hero: light-dark(#3b2a4a, #2e2538);
   --hub-hero-foreground: #ffffff;
   --hub-hero-muted: #e4d8ee;
-  --hub-sidebar: #2b2230;
+  --hub-sidebar: light-dark(#2b2230, #120f16);
   --hub-sidebar-foreground: #e4d8ee;
-  --hub-sidebar-active: #4a3b58;
+  --hub-sidebar-active: light-dark(#4a3b58, #3b2f4a);
   --hub-avatar: #d96c8a;
   --hub-avatar-foreground: #ffffff;
   font-family: var(--font-dm-sans), sans-serif;
@@ -30,7 +31,7 @@
 
 /* Keeps the strip behind the phone's status bar the same colour as the page. */
 body:has([data-app='shell']) {
-  background: #fbf6f1;
+  background: light-dark(#fbf6f1, #18141d);
 }
 
 .hub-serif {
@@ -39,47 +40,11 @@ body:has([data-app='shell']) {
 
 /* Each app supplies --app-tile: the tile's fill in light, its icon chip in dark. */
 .hub-tile {
-  background: var(--app-tile);
+  background: light-dark(var(--app-tile), var(--hub-card));
   color: var(--hub-ink);
 }
 
 .hub-chip {
-  color: var(--hub-ink);
-}
-
-@media (prefers-color-scheme: dark) {
-  [data-app='shell'] {
-    --background: #18141d;
-    --foreground: #f3eef6;
-    --card: #26202e;
-    --card-foreground: #f3eef6;
-    --popover: #26202e;
-    --popover-foreground: #f3eef6;
-    --primary: #f28ba6;
-    --primary-foreground: #18141d;
-    --muted-foreground: #b9aec4;
-    --border: #3a3145;
-    --input: #4a4057;
-    --ring: #f28ba6;
-    --hub-ink: #f3eef6;
-    --hub-card: #26202e;
-    --hub-muted: #b9aec4;
-    --hub-accent: #f28ba6;
-    --hub-hero: #2e2538;
-    --hub-sidebar: #120f16;
-    --hub-sidebar-active: #3b2f4a;
-  }
-
-  body:has([data-app='shell']) {
-    background: #18141d;
-  }
-
-  .hub-tile {
-    background: var(--hub-card);
-  }
-
-  .hub-chip {
-    background: var(--app-tile);
-    color: #18141d;
-  }
+  background: light-dark(transparent, var(--app-tile));
+  color: light-dark(var(--hub-ink), #18141d);
 }

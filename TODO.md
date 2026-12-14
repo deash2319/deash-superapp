@@ -7,8 +7,7 @@
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
-- [ ] Push reminders: add `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` in Vercel and `.env.local`; save `cron_secret` and `app_url` in Supabase Vault (`src/lib/push/README.md`)
-- [ ] Accept or reject ADR-0010 (web push, Supabase minute schedule)
+- [ ] After the next deploy: Ashleigh opens Aligner from its Home Screen icon, Settings, Turn on reminders, then Send a test
 - [ ] Give the green light to deploy production when you want the merged apps live; everything merged ships in one deploy (ADR-0009)
 - [ ] Add `aligner`, `calendar`, `fitness`, `macros` and `money` to the exposed schemas in Supabase Data API settings
 - [ ] After that deploy, try Aligner Tracker, Calendar (with smart add), Gym (with the AI coach), Macros and Money on both phones

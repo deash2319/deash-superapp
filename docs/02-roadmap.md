@@ -31,7 +31,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 ## Phase 2 — Port the rest (playbook each)
 - 🟨 Gym (`fitness`, lift + cardio workout kinds): schema merged (ADR-0005 proposed), Today/History/Plan/Me read and write Supabase through server actions, with a bottom tab bar; AI coach for routines, form tips and calories. Left: try it on both phones after the next deploy
 - 🟨 Aligner Tracker: ported on sample data (schema live in Supabase, Today/Photos/Progress/Compare/Settings, install icon, Feedback in Settings, a unit test for every file). Reads and writes Supabase (#13). Left: the real data migration
-- 🟨 Money (new, from Deon's design): Mine (private, ADR-0008), Us and Split on sample data with a bottom tab bar; receipt photos read with Gemini on Split. Left: read and write Supabase; PDF statements
+- 🟨 Money (new, from Deon's design): Mine (private, ADR-0008), Us and Split read and write Supabase through server actions, with a bottom tab bar; receipt photos read with Gemini on Split. Left: try it on both phones after the next deploy; PDF statements
 - 🟨 Calendar: ported on sample data (schema live in Supabase, agenda/week/month screens, quick add, bottom bar, Settings with Feedback, unit tests for every file, smart add with Gemini). Left: real data migration
 - ⬜ sleepyloops
 - ⬜ Pins, including visits/dishes (food diary) and links to trips

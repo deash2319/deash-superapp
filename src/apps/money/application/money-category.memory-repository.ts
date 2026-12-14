@@ -11,6 +11,10 @@ export const createMemoryCategoryRepository = (
   return {
     listVisible: async () =>
       rows.visible().filter((row) => row.ownerId === null || row.ownerId === viewerId),
+    everMade: async () => ({
+      mine: rows.everything().some((row) => row.ownerId === viewerId),
+      us: rows.everything().some((row) => row.ownerId === null),
+    }),
     save: async (category) => rows.put(category),
     softDelete: async (id) => rows.softDelete(id),
   }

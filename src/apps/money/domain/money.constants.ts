@@ -63,6 +63,8 @@ export const MONEY_ERRORS = [
   'ai-unavailable',
   'ai-busy',
   'signed-out',
+  /** The database could not be reached or refused the change; nothing was saved. */
+  'save-failed',
 ] as const
 
 export type MoneyError = (typeof MONEY_ERRORS)[number]

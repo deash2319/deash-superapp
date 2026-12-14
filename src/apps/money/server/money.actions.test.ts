@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateObject } from '@/integrations/ai/ai'
 import { supabaseEnv } from '@/lib/supabase/env'
 import { createClient } from '@/lib/supabase/server'
-import { readReceiptAction } from './money.actions'
+import { createFakeSupabase } from '../infrastructure/money-supabase.fake'
+import {
+  addStarterCategoriesAction,
+  deleteTransactionAction,
+  getMoneyOverviewAction,
+  readReceiptAction,
+  saveTransactionAction,
+} from './money.actions'
 
 vi.mock('@/integrations/ai/ai', () => ({ generateObject: vi.fn() }))
 vi.mock('@/lib/supabase/env', () => ({ supabaseEnv: vi.fn() }))
@@ -107,5 +114,95 @@ describe('readReceiptAction', () => {
       expect(await readReceiptAction(each as never)).toEqual({ ok: false, error: 'unreadable' })
     }
     expect(generateObject).not.toHaveBeenCalled()
+  })
+})
+
+describe('Money data actions', () => {
+  const ME = 'user-me'
+  const HOUSEHOLD = 'household-1'
+
+  /** Signs in as ME, in a household, against an in-memory stand-in for the database. */
+  const signInWithData = () => {
+    const fake = createFakeSupabase({
+      'core.household_members': [
+        { household_id: HOUSEHOLD, user_id: ME, created_at: '2026-01-01', is_deleted: false },
+      ],
+      'core.profiles': [{ id: ME, display_name: 'Deon', is_deleted: false }],
+    })
+    vi.mocked(supabaseEnv).mockReturnValue({ url: 'https://x.supabase.co', key: 'k' } as never)
+    vi.mocked(createClient).mockResolvedValue({
+      ...fake.client,
+      schema: fake.client.schema,
+      auth: { getClaims: async () => ({ data: { claims: { sub: ME } } }) },
+    } as never)
+    return fake
+  }
+
+  const draft = {
+    id: null,
+    spentOn: '2026-12-14',
+    description: 'Kopi',
+    amountCents: 180,
+    kind: 'spend' as const,
+    categoryId: null,
+    note: null,
+  }
+
+  it('saves a transaction into the household as the signed-in person', async () => {
+    const fake = signInWithData()
+    expect(await saveTransactionAction(draft)).toMatchObject({ ok: true })
+    expect(fake.rows('money.transactions')).toEqual([
+      expect.objectContaining({
+        household_id: HOUSEHOLD,
+        owner_id: ME,
+        created_by: ME,
+        description: 'Kopi',
+      }),
+    ])
+  })
+
+  it('adds starter categories, then shows them in the overview for the phone’s date', async () => {
+    signInWithData()
+    expect(await addStarterCategoriesAction()).toMatchObject({ ok: true })
+    const overview = await getMoneyOverviewAction({
+      month: '2026-12',
+      today: '2026-12-14T23:30:00',
+    })
+    expect(overview.mineCategories.length).toBeGreaterThan(0)
+    expect(overview.usCategories.length).toBeGreaterThan(0)
+  })
+
+  it('refuses input of the wrong shape before touching the database', async () => {
+    signInWithData()
+    const bad = { ...draft, amountCents: 'lots' } as unknown as typeof draft
+    expect(await saveTransactionAction(bad)).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await deleteTransactionAction('')).toEqual({ ok: false, error: 'invalid-input' })
+  })
+
+  it('says signed out when nobody is, or Supabase is not set up', async () => {
+    signIn(null)
+    expect(await saveTransactionAction(draft)).toEqual({ ok: false, error: 'signed-out' })
+    vi.mocked(supabaseEnv).mockReturnValue(null)
+    expect(await addStarterCategoriesAction()).toEqual({ ok: false, error: 'signed-out' })
+  })
+
+  it('says signed out for someone in no household', async () => {
+    vi.mocked(supabaseEnv).mockReturnValue({ url: 'https://x.supabase.co', key: 'k' } as never)
+    vi.mocked(createClient).mockResolvedValue({
+      ...createFakeSupabase().client,
+      auth: { getClaims: async () => ({ data: { claims: { sub: ME } } }) },
+    } as never)
+    expect(await saveTransactionAction(draft)).toEqual({ ok: false, error: 'signed-out' })
+  })
+
+  it('throws for an overview with a bad date or nobody signed in', async () => {
+    signInWithData()
+    await expect(getMoneyOverviewAction({ month: '2026-12', today: 'today' })).rejects.toThrow(
+      'not valid',
+    )
+    signIn(null)
+    await expect(
+      getMoneyOverviewAction({ month: '2026-12', today: '2026-12-14T10:00:00' }),
+    ).rejects.toThrow('sign in again')
   })
 })

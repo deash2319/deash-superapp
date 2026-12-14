@@ -10,7 +10,7 @@ Mini-apps (see `03-app-catalog.md`): LOCKD Fitness (workouts: lift + cardio), LO
 - `04` engineering standards — structure, naming, code/comment style, ADRs, SOLID/Clean, testing, UI/UX, Definition of Done
 - `05` porting playbook — the step-by-step for rebuilding each existing app (audit → UX relook → model → build → import → retire)
 - `CLAUDE.md` — the repo-level summary for Claude Code
-- `decisions/` — ADRs (0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0005 Gym data model, 0006 UI primitives, 0007 memory repositories, 0008 private rows, 0009 deploys on green light)
+- `decisions/` — ADRs (0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0005 Gym data model, 0006 UI primitives, 0007 memory repositories, 0008 private rows, 0009 deploys on green light, 0010 wedding invites and guests)
 
 ## The problem it solves
 - Supabase free tier pauses a project after ~7 days with no database activity, and allows only 2 active free projects. Apps we use rarely (travel planner, crochet stash) go dark and need manual restores.

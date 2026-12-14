@@ -1,10 +1,39 @@
-import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { lastScreen } from '@/lib/feedback/feedback-screen'
-import { MoneyShell, moneyViewOf } from './money-shell.component'
+import * as actions from '../../server/money.actions'
+import { createMockMoneyContainer } from '../../server/money.container'
+import { MONEY_SERVER_ACTIONS, MoneyShell, moneyViewOf } from './money-shell.component'
+
+const env = vi.fn((): { url: string; key: string } | null => null)
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/money/us' }))
-vi.mock('../../server/money.actions', () => ({ readReceiptAction: vi.fn() }))
+vi.mock('@/lib/supabase/env', () => ({ supabaseEnv: () => env() }))
+vi.mock('../../server/money.actions', () => {
+  const names = [
+    'addStarterCategoriesAction',
+    'addToPotAction',
+    'categoriseTransactionAction',
+    'deleteCategoryAction',
+    'deleteSharedExpenseAction',
+    'deleteTransactionAction',
+    'getMoneyOverviewAction',
+    'importStatementAction',
+    'readReceiptAction',
+    'saveCategoryAction',
+    'savePotAction',
+    'saveReceiptSplitAction',
+    'saveSharedExpenseAction',
+    'saveTransactionAction',
+    'settleUpAction',
+  ]
+  return Object.fromEntries(names.map((name) => [name, vi.fn()]))
+})
+
+afterEach(() => {
+  env.mockReturnValue(null)
+  vi.clearAllMocks()
+})
 
 describe('MoneyShell', () => {
   it('has a bottom bar with Mine, Us, Split and Settings, and marks the one open', async () => {
@@ -39,6 +68,51 @@ describe('MoneyShell', () => {
     )
     await screen.findByText('Screen')
     expect(lastScreen('money')).toBe('/money/us')
+  })
+})
+
+describe('MoneyShell data source', () => {
+  it('runs on sample data, with no server calls, before Supabase is set up', async () => {
+    render(
+      <MoneyShell>
+        <p>Screen</p>
+      </MoneyShell>,
+    )
+    await screen.findByText('Screen')
+    expect(actions.getMoneyOverviewAction).not.toHaveBeenCalled()
+  })
+
+  it('reads Supabase through the server actions once Supabase is set up', async () => {
+    env.mockReturnValue({ url: 'http://localhost', key: 'key' })
+    const today = new Date()
+    const overview = await createMockMoneyContainer('empty', today).getOverview({
+      month: '2026-12',
+      today,
+    })
+    vi.mocked(actions.addStarterCategoriesAction).mockResolvedValue({
+      ok: true,
+      value: { added: 0 },
+    })
+    vi.mocked(actions.getMoneyOverviewAction).mockResolvedValue(overview)
+    render(
+      <MoneyShell>
+        <p>Screen</p>
+      </MoneyShell>,
+    )
+    await screen.findByText('Screen')
+    expect(actions.addStarterCategoriesAction).toHaveBeenCalledTimes(1)
+    await waitFor(() =>
+      expect(actions.getMoneyOverviewAction).toHaveBeenCalledWith({
+        month: expect.stringMatching(/^\d{4}-\d{2}$/),
+        today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/),
+      }),
+    )
+  })
+
+  it('has a server action for every use case but reading a receipt', () => {
+    const container = createMockMoneyContainer('empty', new Date())
+    const useCases = Object.keys(container).filter((name) => name !== 'readReceipt')
+    expect(Object.keys(MONEY_SERVER_ACTIONS).sort()).toEqual(useCases.sort())
   })
 })
 

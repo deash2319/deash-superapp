@@ -63,16 +63,34 @@ The app assumes two people in the household: "the other person" on a bill is the
 
 ## Screens
 
-A bottom tab bar like Aligner's: Mine, Us, Split, Settings. For now every screen runs on sample data held in the browser (ADR-0007); nothing is saved to the database yet, and a reload starts the sample again.
+A bottom tab bar like Aligner's: Mine, Us, Split, Settings. Screens read and write the `money` tables in Supabase; without Supabase settings (local work, tests) they run on sample data held in the browser (ADR-0007).
 
 | Route             | Screen   | Holds                                                                                                                                                                                        |
 | ----------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/money`          | Mine     | the month's total with your share of Us, spending by category against budgets, "Worth a look" tips, your charges (tap one with no category to sort it), add a charge, upload a CSV statement |
 | `/money/us`       | Us       | who owes whom across all months, who paid what this month, shared spending by category, pots, shared bills, settle up, what was paid back                                                    |
 | `/money/split`    | Split    | who paid, scan a receipt (read by Gemini), items tagged Both or for one of you, service and GST, what the other person owes, add to Us                                                       |
-| `/money/settings` | Settings | categories and budgets for Mine and Us, merchants you sorted, feedback notes for Our Hub, reload or clear the sample data                                                                    |
+| `/money/settings` | Settings | categories and budgets for Mine and Us, merchants you sorted, feedback notes for Our Hub, and on sample data only, reload or clear it                                                                             |
 
 `ui/components/money-store.component.tsx` holds the data and runs the use cases through `server/money.container.ts`; screens read it with `useMoneyStore`. Every component, hook and screen has a test beside it.
+
+## How data reaches Supabase
+
+1. A screen calls `run` on the store (`ui/components/money-store.component.tsx`).
+2. The store calls a server action in `server/money.actions.ts`. The action checks the input's shape with zod, finds who is signed in and their household (`infrastructure/money-household.supabase-repository.ts`), and builds the use cases on Supabase repositories for that one request (`createSupabaseMoneyContainer`).
+3. The use case checks the rules and saves through a repository (`infrastructure/money-*.supabase-repository.ts`). Mappers (`infrastructure/money.mappers.ts`) turn rows into domain objects and back, checking each row with zod.
+4. Postgres applies RLS and grants: you see only your own Mine, and nobody can hard-delete.
+
+Details worth knowing:
+
+- The client always acts as the signed-in person, never the service role, so RLS keeps Mine private (ADR-0008).
+- "Save" updates the editable columns first and adds a full row only when none exists, so an edit never rewrites who added a row or its owner.
+- Lists are read in pages of 1,000, Supabase's limit per request.
+- Deleting a category clears it from transactions and bills that used it and stops its merchant rules, because the access rules only accept rows that point at a live category.
+- A new household gets starter categories once, on first open; deleted ones count, so they don't come back.
+- `today` is sent as the phone's wall-clock time, because the server runs in UTC.
+- If a change cannot reach the server, the screen says it did not save; if loading fails, Money offers to try again.
+- Tests use `infrastructure/money-supabase.fake.ts`, an in-memory stand-in for the client with no `delete`.
 
 ## AI
 

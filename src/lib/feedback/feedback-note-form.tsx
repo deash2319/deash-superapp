@@ -47,7 +47,11 @@ export const FeedbackNoteForm = ({
     const result = await getFeedbackStore().add({ appSlug, screen: screen || null, kind, body })
     setIsSaving(false)
     if (!result.ok) {
-      toast.error('Write a note first.')
+      toast.error(
+        result.error === 'unreachable'
+          ? 'Could not save the note. Check your connection and try again.'
+          : 'Write a note first.',
+      )
       return
     }
     toast('Saved to Feedback on Our Hub')

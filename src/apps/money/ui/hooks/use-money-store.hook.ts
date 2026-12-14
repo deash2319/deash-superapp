@@ -21,7 +21,9 @@ export type MoneyStore = {
   today: Date
   setMonth: (month: string) => void
   run: MoneyRun
-  /** Mock phase only: starts again from the sample data or from nothing. */
+  /** True while Money runs on sample data in the browser; false once it reads Supabase. */
+  isSample: boolean
+  /** Sample data only: starts again from the sample or from nothing. Does nothing otherwise. */
   restart: (start: MoneyMockStart) => void
 }
 

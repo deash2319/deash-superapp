@@ -10,8 +10,8 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8')
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'new-app-'))
-  // Only the sample app's folder, so the test still passes once real apps exist.
-  mkdirSync(join(root, 'src/apps/sample'), { recursive: true })
+  // One real app's folder, so the clash check has something to compare against.
+  mkdirSync(join(root, 'src/apps/aligner'), { recursive: true })
   for (const path of [
     'templates',
     'src/apps/registry.ts',
@@ -41,7 +41,7 @@ describe('createApp', () => {
     expect(written.filter((path) => path.includes('__') || path.endsWith('.tmpl'))).toEqual([])
   })
 
-  it.each(['Demo', 'my-app', 'login', 'sam', 'samples'])('refuses the slug %s', (slug) => {
+  it.each(['Demo', 'my-app', 'login', 'ali', 'aligners'])('refuses the slug %s', (slug) => {
     expect(() => createApp(root, slug)).toThrow()
   })
 })

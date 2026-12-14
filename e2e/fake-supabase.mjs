@@ -1,28 +1,13 @@
 // A stand-in for Supabase Auth and the profiles table, so the sign-in flow can be tested without a real project.
-import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
-import { createFakePostgrest } from './fake-postgrest.mjs'
+import { handlePostgrest, seedPostgrest } from './fake-postgrest.mjs'
+
+seedPostgrest({
+  userId: '11111111-1111-1111-1111-111111111111',
+  householdId: '33333333-3333-3333-3333-333333333333',
+})
 
 const part = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
-
-// Both fake people share one household, so the apps' tables have somewhere to save.
-const HOUSEHOLD_ID = '33333333-3333-3333-3333-333333333333'
-const member = (userId) => ({
-  id: randomUUID(),
-  household_id: HOUSEHOLD_ID,
-  user_id: userId,
-  created_at: '2026-01-01T00:00:00Z',
-  is_deleted: false,
-})
-const database = createFakePostgrest({
-  userId: '11111111-1111-1111-1111-111111111111',
-  seed: {
-    'core.household_members': [
-      member('11111111-1111-1111-1111-111111111111'),
-      member('22222222-2222-2222-2222-222222222222'),
-    ],
-  },
-})
 
 createServer((request, response) => {
   let body = ''
@@ -58,7 +43,7 @@ createServer((request, response) => {
         { id: '22222222-2222-2222-2222-222222222222', display_name: 'Ash' },
       ])
     }
-    if (database(request, body, send)) return
+    if (handlePostgrest(request, body, send)) return
     send(404, {})
   })
 }).listen(54999)

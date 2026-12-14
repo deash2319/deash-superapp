@@ -60,7 +60,7 @@ const AddButton = ({ label, onClick }: { label: string; onClick: () => void }) =
 
 /** Body weight, 3-rep maxes and injuries: what the coach and the calorie figures work from. */
 export const FitnessMeScreen = () => {
-  const { data, restart } = useFitnessStore()
+  const { data } = useFitnessStore()
   const now = useNow()
   const today = toDayKey(now)
   const [isWeighing, setIsWeighing] = useState(false)
@@ -204,21 +204,6 @@ export const FitnessMeScreen = () => {
       <NotMedicalAdvice />
 
       <FeedbackEntry appSlug="fitness" screens={FEEDBACK_SCREENS} />
-
-      <Section title="Sample data" action={null}>
-        <p className="type-caption">
-          The Gym app runs on made-up training in this browser until it is connected to the
-          database. Nothing here is saved.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => restart('sample')}>
-            Reset sample data
-          </Button>
-          <Button variant="ghost" onClick={() => restart('empty')}>
-            Start with nothing
-          </Button>
-        </div>
-      </Section>
 
       <BodyWeightSheet
         open={isWeighing}

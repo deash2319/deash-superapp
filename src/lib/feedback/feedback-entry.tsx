@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
+import { FeedbackAppNotes } from './feedback-app-notes'
 import { FeedbackNoteForm } from './feedback-note-form'
 import { closestScreen, lastScreen, type FeedbackScreen } from './feedback-screen'
 
@@ -24,8 +25,9 @@ const EntryForm = ({ appSlug, screens, onSaved }: FeedbackEntryProps & { onSaved
 )
 
 /**
- * The Feedback section of a mini-app's Settings. Notes go to the Feedback tab on Our Hub,
- * filed against the screen the person was on before opening Settings.
+ * The Feedback section of a mini-app's Settings: the app's open notes, both of yours, and a
+ * way to write one. Notes go to the Feedback tab on Our Hub, filed against the screen the
+ * person was on before opening Settings.
  * Needs `<FeedbackScreenTracker>` in the app's shell to know that screen.
  */
 export const FeedbackEntry = ({ appSlug, screens }: FeedbackEntryProps) => {
@@ -42,6 +44,7 @@ export const FeedbackEntry = ({ appSlug, screens }: FeedbackEntryProps) => {
         Note an idea or a bug. Every note shows in Feedback on Our Hub, so you can see what to work
         on next.
       </p>
+      <FeedbackAppNotes appSlug={appSlug} />
       <Sheet
         title="New note"
         open={isOpen}

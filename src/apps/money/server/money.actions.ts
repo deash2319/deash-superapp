@@ -5,6 +5,15 @@ import { generateObject, type AiError } from '@/integrations/ai/ai'
 import type { Result } from '@/lib/result'
 import { supabaseEnv } from '@/lib/supabase/env'
 import { createClient } from '@/lib/supabase/server'
+import type { PotMoveInput } from '../application/money-add-to-pot.use-case'
+import type { CategoriseInput } from '../application/money-categorise-transaction.use-case'
+import type { MoneyOverview } from '../application/money-get-overview.use-case'
+import type { CategoryDraft } from '../application/money-save-category.use-case'
+import type { PotDraft } from '../application/money-save-pot.use-case'
+import type { ReceiptSplitDraft } from '../application/money-save-receipt-split.use-case'
+import type { SharedExpenseDraft } from '../application/money-save-shared-expense.use-case'
+import type { TransactionDraft } from '../application/money-save-transaction.use-case'
+import type { SettleUpInput } from '../application/money-settle-up.use-case'
 import {
   RECEIPT_PHOTO_TYPES,
   type ReceiptDraft,
@@ -12,6 +21,15 @@ import {
   type ReceiptReader,
   type ReceiptReadError,
 } from '../application/money.ports'
+import { fromLocalDateTime } from '../domain/money-month.entity'
+import {
+  SPLIT_FOR,
+  SPLIT_MODES,
+  TRANSACTION_KINDS,
+  type MoneyError,
+} from '../domain/money.constants'
+import { loadMoneyHousehold } from '../infrastructure/money-household.supabase-repository'
+import { createSupabaseMoneyContainer, type MoneyContainer } from './money.container'
 
 const SYSTEM = `You read restaurant and shop receipts from Singapore for a bill-splitting app.
 List every item that was charged, with its line total in dollars as printed (quantity included).
@@ -99,3 +117,177 @@ export const readReceiptAction: ReceiptReader = async (photo) => {
   if (!(await isSignedIn())) return { ok: false, error: 'signed-out' }
   return geminiReadReceipt(parsed.data)
 }
+
+// Reading and writing Money's tables ---------------------------------------------------------
+//
+// Every action below runs on the server, as the person signed in on the phone. It checks the
+// input's shape with zod (the browser can send anything), builds the use cases on Supabase
+// repositories for this one request, and runs one use case. The use case still checks the
+// rules (a real day, a positive amount), and RLS still checks who may see and change each row.
+
+/**
+ * The use cases on Supabase for whoever is signed in, or null when nobody is or they belong to
+ * no household. The client acts as that person, never the service role (ADR-0008).
+ */
+const moneyForRequest = async (): Promise<MoneyContainer | null> => {
+  if (!supabaseEnv()) return null
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getClaims()
+  const userId = data?.claims.sub
+  if (!userId) return null
+  const household = await loadMoneyHousehold(supabase, userId)
+  return household ? createSupabaseMoneyContainer(supabase, household) : null
+}
+
+const withMoney = async <T>(
+  run: (app: MoneyContainer) => Promise<Result<T, MoneyError>>,
+): Promise<Result<T, MoneyError>> => {
+  const app = await moneyForRequest()
+  if (!app) return { ok: false, error: 'signed-out' }
+  return run(app)
+}
+
+/** Checks the input's shape, then runs the use case; a bad shape is just invalid input. */
+const parsed = async <S extends z.ZodType, T>(
+  schema: S,
+  input: unknown,
+  run: (app: MoneyContainer, value: z.output<S>) => Promise<Result<T, MoneyError>>,
+): Promise<Result<T, MoneyError>> => {
+  const result = schema.safeParse(input)
+  if (!result.success) return { ok: false, error: 'invalid-input' }
+  return withMoney((app) => run(app, result.data))
+}
+
+const id = z.string().min(1).max(100)
+const text = z.string().max(1_000)
+const note = text.nullable()
+const amount = z.number().finite()
+
+const transactionDraftSchema = z.object({
+  id: id.nullable(),
+  spentOn: text,
+  description: text,
+  amountCents: amount,
+  kind: z.enum(TRANSACTION_KINDS),
+  categoryId: id.nullable(),
+  note,
+}) satisfies z.ZodType<TransactionDraft>
+
+const categoriseSchema = z.object({
+  transactionId: id,
+  categoryId: id,
+  remember: z.boolean(),
+}) satisfies z.ZodType<CategoriseInput>
+
+const categoryDraftSchema = z.object({
+  id: id.nullable(),
+  scope: z.enum(['mine', 'us']),
+  name: text,
+  monthlyBudgetCents: amount.nullable(),
+}) satisfies z.ZodType<CategoryDraft>
+
+const sharedExpenseDraftSchema = z.object({
+  id: id.nullable(),
+  spentOn: text,
+  description: text,
+  amountCents: amount,
+  categoryId: id.nullable(),
+  paidBy: id,
+  splitMode: z.enum(SPLIT_MODES),
+  customCents: amount,
+  note,
+}) satisfies z.ZodType<SharedExpenseDraft>
+
+const receiptSplitDraftSchema = z.object({
+  spentOn: text,
+  description: text,
+  categoryId: id.nullable(),
+  paidBy: id,
+  lines: z
+    .array(z.object({ name: text, amountCents: amount, forWhom: z.enum(SPLIT_FOR) }))
+    .max(200),
+  servicePercent: amount,
+  gstPercent: amount,
+}) satisfies z.ZodType<ReceiptSplitDraft>
+
+const settleUpSchema = z.object({
+  amountCents: amount.nullable(),
+  settledOn: text,
+  note,
+}) satisfies z.ZodType<SettleUpInput>
+
+const potDraftSchema = z.object({
+  id: id.nullable(),
+  name: text,
+  targetCents: amount,
+  targetOn: text.nullable(),
+}) satisfies z.ZodType<PotDraft>
+
+const potMoveSchema = z.object({
+  potId: id,
+  amountCents: amount,
+  addedOn: text,
+  note,
+}) satisfies z.ZodType<PotMoveInput>
+
+/** A statement is read in the browser's upload; server actions take about 1 MB. */
+const statementSchema = z.string().max(1_000_000)
+
+const overviewSchema = z.object({
+  month: z.string().regex(/^\d{4}-\d{2}$/),
+  today: z.string().max(19),
+})
+
+/**
+ * Everything the screens show for a month. A failure throws rather than returning a Result,
+ * because there is nothing to show without it: the screen offers to try again.
+ */
+export const getMoneyOverviewAction = async (input: {
+  month: string
+  today: string
+}): Promise<MoneyOverview> => {
+  const shape = overviewSchema.safeParse(input)
+  const today = shape.success ? fromLocalDateTime(shape.data.today) : null
+  if (!shape.success || !today) throw new Error('money: the month or date to show is not valid')
+  const app = await moneyForRequest()
+  if (!app) throw new Error('money: sign in again to see Money')
+  return app.getOverview({ month: shape.data.month, today })
+}
+
+export const addStarterCategoriesAction = async () => withMoney((app) => app.addStarterCategories())
+
+export const saveTransactionAction = async (draft: TransactionDraft) =>
+  parsed(transactionDraftSchema, draft, (app, value) => app.saveTransaction(value))
+
+export const categoriseTransactionAction = async (input: CategoriseInput) =>
+  parsed(categoriseSchema, input, (app, value) => app.categoriseTransaction(value))
+
+export const deleteTransactionAction = async (transactionId: string) =>
+  parsed(id, transactionId, (app, value) => app.deleteTransaction(value))
+
+export const importStatementAction = async (csv: string) =>
+  parsed(statementSchema, csv, (app, value) => app.importStatement(value))
+
+export const saveCategoryAction = async (draft: CategoryDraft) =>
+  parsed(categoryDraftSchema, draft, (app, value) => app.saveCategory(value))
+
+export const deleteCategoryAction = async (categoryId: string) =>
+  parsed(id, categoryId, (app, value) => app.deleteCategory(value))
+
+export const saveSharedExpenseAction = async (draft: SharedExpenseDraft) =>
+  parsed(sharedExpenseDraftSchema, draft, (app, value) => app.saveSharedExpense(value))
+
+export const saveReceiptSplitAction = async (draft: ReceiptSplitDraft) =>
+  parsed(receiptSplitDraftSchema, draft, (app, value) => app.saveReceiptSplit(value))
+
+export const deleteSharedExpenseAction = async (expenseId: string) =>
+  parsed(id, expenseId, (app, value) => app.deleteSharedExpense(value))
+
+export const settleUpAction = async (input: SettleUpInput) =>
+  parsed(settleUpSchema, input, (app, value) => app.settleUp(value))
+
+export const savePotAction = async (draft: PotDraft) =>
+  parsed(potDraftSchema, draft, (app, value) => app.savePot(value))
+
+export const addToPotAction = async (input: PotMoveInput) =>
+  parsed(potMoveSchema, input, (app, value) => app.addToPot(value))

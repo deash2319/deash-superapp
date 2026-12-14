@@ -2,9 +2,10 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { rememberScreen } from '@/lib/feedback/feedback-screen'
-import { getFeedbackStore } from '@/lib/feedback/use-feedback.hook'
+import { getFeedbackStore, startSampleFeedback } from '@/lib/feedback/use-feedback.hook'
 import { toast } from '@/lib/ui/toast'
 import { MoneyStore } from '../components/money-store.component'
+import { createMockMoneyContainer } from '../../server/money.container'
 import { MoneySettingsScreen } from './money-settings.screen'
 
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
@@ -22,7 +23,7 @@ const renderSettings = async () => {
 
 beforeEach(async () => {
   sessionStorage.clear()
-  await getFeedbackStore().restart('empty')
+  await startSampleFeedback('empty').ready()
 })
 
 describe('MoneySettingsScreen', () => {
@@ -84,9 +85,28 @@ describe('MoneySettingsScreen', () => {
     await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Let me split by percent')
     await user.click(screen.getByRole('button', { name: 'Save note' }))
     await waitFor(() =>
-      expect(getFeedbackStore().getSnapshot()).toMatchObject([
+      expect(getFeedbackStore().getSnapshot().notes).toMatchObject([
         { appSlug: 'money', screen: '/money/split', body: 'Let me split by percent' },
       ]),
     )
+  })
+
+  it('hides the test-data buttons when Money keeps real data', async () => {
+    const app = createMockMoneyContainer('sample', today)
+    render(
+      <MoneyStore
+        start="sample"
+        today={today}
+        actions={{
+          ...app,
+          getOverview: ({ month }) => app.getOverview({ month, today }),
+        }}
+      >
+        <MoneySettingsScreen />
+      </MoneyStore>,
+    )
+    await screen.findByRole('heading', { level: 1, name: 'Settings' })
+    expect(screen.queryByRole('button', { name: 'Start empty' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reload sample data' })).not.toBeInTheDocument()
   })
 })

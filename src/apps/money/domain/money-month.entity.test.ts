@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   dayLabel,
   fromDayKey,
+  fromLocalDateTime,
   isDayKey,
   monthLabel,
   monthOf,
@@ -9,6 +10,7 @@ import {
   monthsBetween,
   shiftMonth,
   toDayKey,
+  toLocalDateTime,
 } from './money-month.entity'
 
 const today = new Date(2026, 11, 12)
@@ -55,5 +57,26 @@ describe('monthsBetween', () => {
     expect(monthsBetween('2026-12', '2027-11')).toBe(11)
     expect(monthsBetween('2026-12', '2026-12')).toBe(0)
     expect(monthsBetween('2027-01', '2026-12')).toBe(0)
+  })
+})
+
+describe('local date and time', () => {
+  it('round-trips the wall-clock time, whatever the time zone', () => {
+    const late = new Date(2026, 11, 31, 23, 5, 9)
+    expect(toLocalDateTime(late)).toBe('2026-12-31T23:05:09')
+    const back = fromLocalDateTime('2026-12-31T23:05:09')
+    expect(back?.getFullYear()).toBe(2026)
+    expect(back?.getMonth()).toBe(11)
+    expect(back?.getDate()).toBe(31)
+    expect(back?.getHours()).toBe(23)
+    expect(back?.getMinutes()).toBe(5)
+    expect(back?.getSeconds()).toBe(9)
+  })
+
+  it('refuses text that is not a real local time', () => {
+    expect(fromLocalDateTime('2026-02-30T10:00:00')).toBeNull()
+    expect(fromLocalDateTime('2026-12-31T24:00:00')).toBeNull()
+    expect(fromLocalDateTime('2026-12-31T10:00:00Z')).toBeNull()
+    expect(fromLocalDateTime('yesterday')).toBeNull()
   })
 })

@@ -1,93 +1,104 @@
-// A small in-memory stand-in for Supabase's database API (PostgREST), for end-to-end tests.
-// It understands what the apps' repositories send: select with eq/in/is filters, order and
-// limit; insert; and update. It ignores row-level security: everyone sees every row.
-import { randomUUID } from 'node:crypto'
+// A small in-memory stand-in for Supabase's REST API (PostgREST), so apps that read and write
+// their tables can be tested end to end. It understands only what the apps send: `eq.` and `in.`
+// filters, `order`, `limit` and `offset` on reads, upserts on `id`, and updates. Tables are named
+// by schema (the Accept-Profile or Content-Profile header) and table, and start empty, except that
+// the fake user is in one household.
 
-/** Rows per `schema.table`. Tests start from `seed` and add to it as the app saves. */
-const createTables = (seed) => new Map(Object.entries(seed).map(([key, rows]) => [key, [...rows]]))
+const rows = new Map()
+
+/** The fake signed-in person, who the database fills in as `created_by` on new rows. */
+let currentUserId = null
+
+/** `<schema>.<table>` → the rows stored there. */
+const tableOf = (name) => {
+  if (!rows.has(name)) rows.set(name, [])
+  return rows.get(name)
+}
+
+export const seedPostgrest = ({ userId, householdId }) => {
+  currentUserId = userId
+  tableOf('core.household_members').push({
+    household_id: householdId,
+    user_id: userId,
+    is_deleted: false,
+  })
+}
 
 const unquote = (value) => value.replace(/^"(.*)"$/, '$1')
 
-/** Turns `household_id=eq.h1` style parameters into a row test. */
-const matcher = (params) => {
-  const tests = []
-  for (const [column, condition] of params) {
-    if (['select', 'order', 'limit', 'offset', 'on_conflict', 'columns'].includes(column)) continue
-    const [operator, ...rest] = condition.split('.')
-    const value = rest.join('.')
-    if (operator === 'eq') tests.push((row) => String(row[column]) === value)
-    else if (operator === 'neq') tests.push((row) => String(row[column]) !== value)
-    else if (operator === 'in') {
-      const list = value
-        .replace(/^\((.*)\)$/, '$1')
-        .split(',')
-        .map(unquote)
-      tests.push((row) => list.includes(String(row[column])))
-    } else if (operator === 'is') {
-      tests.push((row) => String(row[column] ?? null) === value)
-    }
+/** Query parameters that are not filters. */
+const OPTIONS = ['select', 'order', 'limit', 'offset', 'on_conflict', 'columns']
+
+/** The `column=op.value` filters of a request, as tests on a row. */
+const filtersOf = (params) =>
+  [...params.entries()]
+    .filter(([key]) => !OPTIONS.includes(key))
+    .map(([column, filter]) => {
+      if (filter.startsWith('eq.')) {
+        const value = filter.slice(3)
+        return (row) => String(row[column]) === value
+      }
+      if (filter.startsWith('in.')) {
+        const values = filter.slice(4, -1).split(',').map(unquote)
+        return (row) => values.includes(String(row[column]))
+      }
+      throw new Error(`fake PostgREST does not understand ${column}=${filter}`)
+    })
+
+const matching = (table, params) => {
+  const filters = filtersOf(params)
+  return table.filter((row) => filters.every((test) => test(row)))
+}
+
+/** Answers a /rest/v1/ request; false when the path is not one. */
+export const handlePostgrest = (request, body, send) => {
+  const url = new URL(request.url, 'http://localhost')
+  if (!url.pathname.startsWith('/rest/v1/')) return false
+  try {
+    answer(request, url, body, send)
+  } catch (error) {
+    send(400, { message: String(error) })
   }
-  return (row) => tests.every((test) => test(row))
+  return true
 }
 
-const sortRows = (rows, order) => {
-  if (!order) return rows
-  const [column, direction] = order.split(',')[0].split('.')
-  const sign = direction === 'desc' ? -1 : 1
-  return [...rows].sort((a, b) =>
-    a[column] > b[column] ? sign : a[column] < b[column] ? -sign : 0,
-  )
-}
+const answer = (request, url, body, send) => {
+  const params = url.searchParams
+  const { headers } = request
+  const schema = headers['accept-profile'] ?? headers['content-profile'] ?? 'public'
+  const table = tableOf(`${schema}.${url.pathname.slice('/rest/v1/'.length)}`)
 
-/**
- * Handles `/rest/v1/<table>` for any schema the request names (Supabase sends it in the
- * Accept-Profile or Content-Profile header). Returns false for other paths.
- */
-export const createFakePostgrest = ({ seed = {}, userId }) => {
-  const tables = createTables(seed)
-  return (request, body, send) => {
-    const url = new URL(request.url, 'http://localhost')
-    const match = url.pathname.match(/^\/rest\/v1\/([a-z_]+)$/)
-    if (!match) return false
-    const schema =
-      request.headers['accept-profile'] ?? request.headers['content-profile'] ?? 'public'
-    const key = `${schema}.${match[1]}`
-    const rows = tables.get(key) ?? []
-    tables.set(key, rows)
-    const params = [...url.searchParams.entries()]
-    const wanted = matcher(params)
-    const wantsRows = (request.headers.prefer ?? '').includes('return=representation')
-
-    if (request.method === 'GET' || request.method === 'HEAD') {
-      const limit = Number(url.searchParams.get('limit') ?? Infinity)
-      send(200, sortRows(rows.filter(wanted), url.searchParams.get('order')).slice(0, limit))
-      return true
+  if (request.method === 'GET') {
+    let found = matching(table, params)
+    const order = params.get('order')
+    if (order) {
+      const [column, direction] = order.split('.')
+      const sign = direction === 'desc' ? -1 : 1
+      found = [...found].sort((a, b) => (String(a[column]) < String(b[column]) ? -sign : sign))
     }
-    if (request.method === 'POST') {
+    const offset = Number(params.get('offset') ?? 0)
+    const limit = params.has('limit') ? Number(params.get('limit')) : found.length
+    return send(200, found.slice(offset, offset + limit))
+  }
+
+  if (request.method === 'POST') {
+    const incoming = JSON.parse(body || '[]')
+    for (const row of Array.isArray(incoming) ? incoming : [incoming]) {
+      const index = table.findIndex((existing) => existing.id === row.id)
+      // Like the real tables' column defaults.
       const now = new Date().toISOString()
-      const added = [JSON.parse(body)].flat().map((row) => ({
-        id: randomUUID(),
-        created_at: now,
-        updated_at: now,
-        created_by: userId,
-        is_deleted: false,
-        deleted_at: null,
-        deleted_by: null,
-        ...row,
-      }))
-      rows.push(...added)
-      send(201, wantsRows ? added : null)
-      return true
+      const defaults = { is_deleted: false, created_at: now, updated_at: now }
+      if (index === -1) table.push({ ...defaults, created_by: currentUserId, ...row })
+      else table[index] = { ...table[index], ...row }
     }
-    if (request.method === 'PATCH') {
-      const change = { ...JSON.parse(body), updated_at: new Date().toISOString() }
-      const changed = rows.filter(wanted)
-      changed.forEach((row) => Object.assign(row, change))
-      send(wantsRows ? 200 : 204, wantsRows ? changed : null)
-      return true
-    }
-    // No DELETE: the apps only soft delete (ADR-0003).
-    send(405, { message: 'not supported by the fake' })
-    return true
+    return send(201, null)
   }
+
+  if (request.method === 'PATCH') {
+    const change = JSON.parse(body || '{}')
+    for (const row of matching(table, params)) Object.assign(row, change)
+    return send(204, null)
+  }
+
+  send(405, { message: `fake PostgREST does not handle ${request.method}` })
 }

@@ -21,6 +21,7 @@ export const addNote =
       status: 'open',
       createdAt: now(),
       doneAt: null,
+      authorName: null,
     }
     await notes.save(note)
     return { ok: true, value: note }

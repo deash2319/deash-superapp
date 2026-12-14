@@ -98,5 +98,6 @@ export const FITNESS_ERRORS = [
   'coach-unavailable',
   'coach-busy',
   'coach-failed',
+  'signed-out',
 ] as const
 export type FitnessError = (typeof FITNESS_ERRORS)[number]

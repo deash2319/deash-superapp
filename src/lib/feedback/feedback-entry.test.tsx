@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it } from 'vitest'
 import { FeedbackEntry } from './feedback-entry'
 import { rememberScreen } from './feedback-screen'
-import { getFeedbackStore } from './use-feedback.hook'
+import { getFeedbackStore, startSampleFeedback } from './use-feedback.hook'
 
 const screens = [
   { path: '/aligner', label: 'Today' },
@@ -11,7 +11,7 @@ const screens = [
 
 beforeEach(async () => {
   sessionStorage.clear()
-  await getFeedbackStore().restart('empty')
+  await startSampleFeedback('empty').ready()
 })
 
 it('files a note against the screen seen before Settings', async () => {
@@ -28,7 +28,7 @@ it('files a note against the screen seen before Settings', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
 
   await waitFor(() =>
-    expect(getFeedbackStore().getSnapshot()).toMatchObject([
+    expect(getFeedbackStore().getSnapshot().notes).toMatchObject([
       {
         appSlug: 'aligner',
         screen: '/aligner/photos',
@@ -38,6 +38,19 @@ it('files a note against the screen seen before Settings', async () => {
     ]),
   )
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(
+    within(screen.getByRole('list', { name: 'Open notes' })).getByText(
+      'Compare loses the second photo',
+    ),
+  ).toBeInTheDocument()
+})
+
+it("lists the app's open notes", async () => {
+  await startSampleFeedback('sample').ready()
+  render(<FeedbackEntry appSlug="calendar" screens={screens} />)
+  expect(
+    within(screen.getByRole('list', { name: 'Open notes' })).getAllByRole('listitem'),
+  ).toHaveLength(1)
 })
 
 it('only saves once something is written', () => {

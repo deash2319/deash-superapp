@@ -1,22 +1,34 @@
 import type { Result } from '@/lib/result'
 import {
-  markDone,
+  close,
+  feedbackStatusChangeSchema,
   reopen,
   type FeedbackError,
   type FeedbackNote,
-  type FeedbackStatus,
+  type FeedbackStatusChange,
 } from './feedback-note.entity'
 import type { FeedbackNoteRepository } from './feedback-note.repository'
 
 type SetStatusDeps = { notes: FeedbackNoteRepository; now: () => Date }
 
-/** Ticks a note off once it has been worked on, or opens it again. */
+/**
+ * Closes a note as done or won't do, with a remark on what was done or why not, or opens it
+ * again. Won't do without a remark is refused as invalid input.
+ */
 export const setStatus =
   ({ notes, now }: SetStatusDeps) =>
-  async (id: string, status: FeedbackStatus): Promise<Result<FeedbackNote, FeedbackError>> => {
+  async (
+    id: string,
+    change: FeedbackStatusChange,
+  ): Promise<Result<FeedbackNote, FeedbackError>> => {
+    const parsed = feedbackStatusChangeSchema.safeParse(change)
+    if (!parsed.success) return { ok: false, error: 'invalid-input' }
     const note = await notes.findById(id)
     if (!note) return { ok: false, error: 'not-found' }
-    const next = status === 'done' ? markDone(note, now()) : reopen(note)
+    const next =
+      parsed.data.status === 'open'
+        ? reopen(note)
+        : close(note, parsed.data.status, parsed.data.remark, now())
     await notes.save(next)
     return { ok: true, value: next }
   }

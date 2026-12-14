@@ -27,6 +27,17 @@ Feedback tab (`/feedback`). Each note keeps the app slug and the screen it is ab
   deleted) into `core.feedback`, then clears them from the browser. Moving twice adds nothing,
   and never brings back a note deleted since.
 
-## Settings
-`<FeedbackEntry>` lists the app's open notes, newest first (`feedback-app-notes.tsx`, first five;
-the rest are on the hub), with a button to write one and a link to every note.
+## Closing a note
+- Tap a note to open it in a sheet: the full text, who wrote it, when, and the app and screen.
+- Close it as **Done** (remark optional) or **Won't do** (remark needed), up to 1,000 characters.
+  The sheet then shows how it was closed, who closed it and when, with the remark.
+- Reopening keeps the remark, and the next close starts from it.
+- In the table: `status` is `open`, `done` or `wont_do`; `done_at` and `done_by` record when and
+  who closed it (for either way of closing); `close_remark` holds the remark.
+
+## Hub and Settings
+Both use `<FeedbackBoard>`: Open and Closed tabs with counts, Ideas and Bugs filters, and tap to
+open. The hub also filters by app. In an app's Settings, `<FeedbackEntry>` gives the board that
+app's notes only (`getFeedbackStore(appSlug)` reads them with `list({ appSlug })`, so other apps'
+notes never reach the page), shows the first five with a "Show all" button, and has no link to
+the hub.

@@ -23,6 +23,8 @@ const saved = {
   status: 'open',
   createdAt: '2026-12-12T10:00:00.000Z',
   doneAt: null,
+  closeRemark: null,
+  closedByName: null,
 }
 
 beforeEach(() => {
@@ -33,13 +35,16 @@ beforeEach(() => {
 describe('Feedback server actions', () => {
   it('pass valid input to the matching use case', async () => {
     expect(await listNotes()).toEqual(OK)
+    expect(await listNotes({ appSlug: 'aligner' })).toEqual(OK)
     expect(await addNote(draft)).toEqual(OK)
-    expect(await setStatus(ID, 'done')).toEqual(OK)
+    expect(await setStatus(ID, { status: 'wont_do', remark: ' Not needed ' })).toEqual(OK)
     expect(await remove(ID)).toEqual(OK)
     expect(await restore(ID)).toEqual(OK)
     expect(await importNotes([saved])).toEqual(OK)
     expect(app.add).toHaveBeenCalledWith(draft)
-    expect(app.setStatus).toHaveBeenCalledWith(ID, 'done')
+    expect(app.list).toHaveBeenNthCalledWith(1, {})
+    expect(app.list).toHaveBeenNthCalledWith(2, { appSlug: 'aligner' })
+    expect(app.setStatus).toHaveBeenCalledWith(ID, { status: 'wont_do', remark: 'Not needed' })
     expect(app.importNotes).toHaveBeenCalledWith([
       { ...saved, createdAt: new Date(saved.createdAt), authorName: null },
     ])
@@ -48,13 +53,19 @@ describe('Feedback server actions', () => {
   it('turn away bad input before it reaches the database', async () => {
     expect(await addNote({ ...draft, kind: 'question' })).toEqual(INVALID)
     expect(await addNote({ ...draft, body: '   ' })).toEqual(INVALID)
-    expect(await setStatus(ID, 'later')).toEqual(INVALID)
-    expect(await setStatus('not-a-uuid', 'done')).toEqual(INVALID)
+    expect(await setStatus(ID, 'done')).toEqual(INVALID)
+    expect(await setStatus(ID, { status: 'later' })).toEqual(INVALID)
+    expect(await setStatus(ID, { status: 'wont_do', remark: '' })).toEqual(INVALID)
+    expect(await setStatus('not-a-uuid', { status: 'done' })).toEqual(INVALID)
     expect(await remove('sample-1')).toEqual(INVALID)
     expect(await restore(42)).toEqual(INVALID)
     expect(await importNotes([{ ...saved, id: 'sample-1' }])).toEqual(INVALID)
     expect(await importNotes(Array.from({ length: 501 }, () => saved))).toEqual(INVALID)
     expect(queries.getSignedInFeedback).not.toHaveBeenCalled()
+  })
+
+  it('throw on a list scope that is not an app slug', async () => {
+    await expect(listNotes({ appSlug: 'Not A Slug' })).rejects.toThrow()
   })
 
   it('refuse to run for someone who is not signed in', async () => {

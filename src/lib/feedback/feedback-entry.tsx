@@ -1,12 +1,14 @@
 'use client'
 
-import Link from 'next/link'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
-import { FeedbackAppNotes } from './feedback-app-notes'
+import { FeedbackBoard } from './feedback-board'
 import { FeedbackNoteForm } from './feedback-note-form'
 import { closestScreen, lastScreen, type FeedbackScreen } from './feedback-screen'
+
+/** How many of the app's notes Settings shows before "Show all". */
+export const APP_NOTES_SHOWN = 5
 
 type FeedbackEntryProps = {
   appSlug: string
@@ -20,31 +22,30 @@ const EntryForm = ({ appSlug, screens, onSaved }: FeedbackEntryProps & { onSaved
     appSlug={appSlug}
     screens={screens}
     defaultScreen={closestScreen(screens, lastScreen(appSlug))}
+    storeAppSlug={appSlug}
     onSaved={onSaved}
   />
 )
 
 /**
- * The Feedback section of a mini-app's Settings: the app's open notes, both of yours, and a
- * way to write one. Notes go to the Feedback tab on Our Hub, filed against the screen the
- * person was on before opening Settings.
- * Needs `<FeedbackScreenTracker>` in the app's shell to know that screen.
+ * The Feedback section of a mini-app's Settings: this app's notes only, open and closed, both of
+ * yours, with a way to write one and to close one with a remark. Other apps' notes are never read
+ * here; Our Hub's Feedback tab shows every app.
+ * Needs `<FeedbackScreenTracker>` in the app's shell to know the screen a note is about.
  */
 export const FeedbackEntry = ({ appSlug, screens }: FeedbackEntryProps) => {
   const [isOpen, setIsOpen] = useState(false)
   return (
     <section
       aria-labelledby="feedback-heading"
-      className="flex flex-col gap-2 rounded-lg border p-4"
+      className="flex flex-col gap-3 rounded-lg border p-4"
     >
       <h2 id="feedback-heading" className="type-heading">
         Feedback
       </h2>
       <p className="type-caption">
-        Note an idea or a bug. Every note shows in Feedback on Our Hub, so you can see what to work
-        on next.
+        Note an idea or a bug about this app. Tap a note to close it with a remark on what was done.
       </p>
-      <FeedbackAppNotes appSlug={appSlug} />
       <Sheet
         title="New note"
         open={isOpen}
@@ -53,9 +54,7 @@ export const FeedbackEntry = ({ appSlug, screens }: FeedbackEntryProps) => {
       >
         <EntryForm appSlug={appSlug} screens={screens} onSaved={() => setIsOpen(false)} />
       </Sheet>
-      <Button asChild variant="ghost">
-        <Link href="/feedback">See all feedback</Link>
-      </Button>
+      <FeedbackBoard appSlug={appSlug} limit={APP_NOTES_SHOWN} />
     </section>
   )
 }

@@ -5,7 +5,7 @@ const DAY_MS = 86_400_000
 
 type SampleNote = Pick<FeedbackNote, 'id' | 'appSlug' | 'screen' | 'kind' | 'body'> & {
   age: number
-  isDone?: boolean
+  closed?: { status: 'done' | 'wont_do'; remark: string | null }
 }
 
 const SAMPLES: readonly SampleNote[] = [
@@ -32,18 +32,29 @@ const SAMPLES: readonly SampleNote[] = [
     kind: 'idea',
     body: 'Sample: a count of open feedback on the home screen.',
     age: 3,
-    isDone: true,
+    closed: { status: 'done', remark: 'Sample: added the count to the Feedback tab.' },
+  },
+  {
+    id: 'sample-4',
+    appSlug: 'aligner',
+    screen: null,
+    kind: 'idea',
+    body: 'Sample: let the other person log my trays too.',
+    age: 4,
+    closed: { status: 'wont_do', remark: 'Sample: only the wearer logs trays.' },
   },
 ]
 
 /** Sample notes for tests and for local work without Supabase settings (ADR-0007). */
 export const createFeedbackMocks = (now: Date): FeedbackRow[] =>
-  SAMPLES.map(({ age, isDone = false, ...note }) => ({
+  SAMPLES.map(({ age, closed, ...note }) => ({
     note: {
       ...note,
-      status: isDone ? 'done' : 'open',
+      status: closed?.status ?? 'open',
       createdAt: new Date(now.getTime() - age * DAY_MS),
-      doneAt: isDone ? new Date(now.getTime() - (age - 1) * DAY_MS) : null,
+      doneAt: closed ? new Date(now.getTime() - (age - 1) * DAY_MS) : null,
+      closeRemark: closed?.remark ?? null,
+      closedByName: null,
       authorName: null,
     },
     isDeleted: false,

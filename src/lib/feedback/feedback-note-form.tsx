@@ -24,6 +24,8 @@ export type FeedbackNoteFormProps = {
   /** Offers a choice of screen; without it the note is about the whole app. */
   screens?: readonly FeedbackScreen[]
   defaultScreen?: string | null
+  /** The list to save through, so it shows the note at once: an app's, or the hub's if left out. */
+  storeAppSlug?: string
   onSaved: () => void
 }
 
@@ -33,6 +35,7 @@ export const FeedbackNoteForm = ({
   apps,
   screens = [],
   defaultScreen = null,
+  storeAppSlug,
   onSaved,
 }: FeedbackNoteFormProps) => {
   const [kind, setKind] = useState<FeedbackKind>('idea')
@@ -44,7 +47,12 @@ export const FeedbackNoteForm = ({
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setIsSaving(true)
-    const result = await getFeedbackStore().add({ appSlug, screen: screen || null, kind, body })
+    const result = await getFeedbackStore(storeAppSlug).add({
+      appSlug,
+      screen: screen || null,
+      kind,
+      body,
+    })
     setIsSaving(false)
     if (!result.ok) {
       toast.error(

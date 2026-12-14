@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-14 — Feedback: open a note, close it with a remark
+
+- Tap a note on the hub or in an app's Settings to see it in full. Close it as Done (remark optional) or Won't do (remark needed); the note then shows who closed it, when, and the remark. Reopening keeps the remark for the next close.
+- The hub and each app's Settings share one board: Open and Closed tabs, Ideas and Bugs filters, and Idea and Bug badges with their own icon and colour. An app's Settings reads only that app's notes and shows five with "Show all".
+- Migration `core_feedback_close_remarks` adds `close_remark` and the `wont_do` status, with pgTAP `005-core-feedback-close`.
+
 ## 2026-12-14 — Calendar: daily summaries on the phone
 - Today's plans at 7:30 AM and the next 7 days at 9 PM (Singapore), to each member's Calendar phones; nothing is sent on an empty day. Turned on per phone in Calendar Settings, with a test button.
 - Migration `calendar_add_summaries`: `calendar.summary_sends` (one send per person, summary and day) and two pg_cron jobs calling `/api/cron/calendar-summary/[kind]`. pgTAP `002-calendar-summaries`.

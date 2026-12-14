@@ -3,10 +3,15 @@
  * Rows are checked with zod on the way in, so a changed column shows up as a clear error.
  */
 import { z } from 'zod'
-import { FEEDBACK_KINDS, FEEDBACK_STATUSES, type FeedbackNote } from './feedback-note.entity'
+import {
+  FEEDBACK_KINDS,
+  FEEDBACK_STATUSES,
+  isClosed,
+  type FeedbackNote,
+} from './feedback-note.entity'
 
 export const FEEDBACK_COLUMNS =
-  'id, app_slug, screen, kind, body, status, created_at, done_at, created_by'
+  'id, app_slug, screen, kind, body, status, created_at, done_at, done_by, close_remark, created_by'
 
 export const feedbackRowSchema = z.object({
   id: z.string(),
@@ -17,13 +22,19 @@ export const feedbackRowSchema = z.object({
   status: z.enum(FEEDBACK_STATUSES),
   created_at: z.string(),
   done_at: z.string().nullable(),
+  // Optional so a row read before the close columns existed still parses.
+  done_by: z.string().nullable().default(null),
+  close_remark: z.string().nullable().default(null),
   created_by: z.string().nullable(),
 })
 
 /** Who wrote what: user id → display name, from `core.profiles`. */
 export type AuthorNames = ReadonlyMap<string, string>
 
-/** A `core.feedback` row as a FeedbackNote, with the writer's name when it is known. */
+const nameOf = (names: AuthorNames, userId: string | null) =>
+  userId ? (names.get(userId) ?? null) : null
+
+/** A `core.feedback` row as a FeedbackNote, with the names of who wrote and closed it. */
 export const toFeedbackNote = (row: unknown, names: AuthorNames = new Map()): FeedbackNote => {
   const parsed = feedbackRowSchema.parse(row)
   return {
@@ -35,14 +46,16 @@ export const toFeedbackNote = (row: unknown, names: AuthorNames = new Map()): Fe
     status: parsed.status,
     createdAt: new Date(parsed.created_at),
     doneAt: parsed.done_at ? new Date(parsed.done_at) : null,
-    authorName: parsed.created_by ? (names.get(parsed.created_by) ?? null) : null,
+    closeRemark: parsed.close_remark,
+    closedByName: nameOf(names, parsed.done_by),
+    authorName: nameOf(names, parsed.created_by),
   }
 }
 
 /**
  * A note as the columns to write. `created_by` is left out: the database fills it in with the
  * signed-in person on insert and keeps it on update, so marking the other person's note done
- * never changes who wrote it. `done_by` records who ticked it off.
+ * never changes who wrote it. `done_by` records who closed it.
  */
 export const fromFeedbackNote = (note: FeedbackNote, householdId: string, userId: string) => ({
   id: note.id,
@@ -54,7 +67,8 @@ export const fromFeedbackNote = (note: FeedbackNote, householdId: string, userId
   status: note.status,
   created_at: note.createdAt.toISOString(),
   done_at: note.doneAt ? note.doneAt.toISOString() : null,
-  done_by: note.status === 'done' ? userId : null,
+  done_by: isClosed(note) ? userId : null,
+  close_remark: note.closeRemark,
 })
 
 /** The columns a soft delete sets (ADR-0003). */

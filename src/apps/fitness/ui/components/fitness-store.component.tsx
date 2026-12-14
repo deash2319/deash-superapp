@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { LoadingState } from '@/lib/ui/states'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ErrorState, LoadingState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
 import type { FitnessError } from '../../domain/fitness.constants'
 import {
   createMockFitnessContainer,
   type FitnessCoach,
+  type FitnessContainer,
   type FitnessMockStart,
   type FitnessOverview,
 } from '../../server/fitness.container'
@@ -26,43 +27,78 @@ const ERROR_COPY: Record<FitnessError, string> = {
   'no-body-weight': 'Add your body weight on Me first.',
   'no-routine': 'Set up a routine first.',
   'no-exercises': 'Add a few exercises first: start a workout and use Add exercise.',
-  'coach-unavailable':
-    'The coach is not available here. It works in the live app once you are signed in.',
+  'coach-unavailable': 'The coach is not available right now. Try again later.',
   'coach-busy': 'The coach is busy. Try again in a minute.',
   'coach-failed': 'The coach could not answer that. Try again.',
+  'signed-out': 'You are signed out. Sign in again to save this.',
 }
 
 type FitnessStoreProps = {
-  start: FitnessMockStart
-  /** The AI coach; without one every coach button says it is unavailable. */
-  coach?: FitnessCoach
   children: ReactNode
-}
+} & (
+  | {
+      /** The use cases to run: the live app, which saves to the database. */
+      app: FitnessContainer
+      start?: never
+      coach?: never
+    }
+  | {
+      app?: never
+      /** Tests: run on sample data, or on nothing, held in memory. */
+      start: FitnessMockStart
+      /** The AI coach for tests; without one every coach button says it is unavailable. */
+      coach?: FitnessCoach
+    }
+)
+
+type Ready = { state: 'ready'; data: FitnessOverview }
+type Load = { state: 'loading' } | { state: 'failed' } | Ready
 
 /** Holds the app's data for every screen and runs the use cases that change it. */
-export const FitnessStore = ({ start, coach, children }: FitnessStoreProps) => {
-  const [app, setApp] = useState(() => createMockFitnessContainer(start, readNow(), coach))
-  const [data, setData] = useState<FitnessOverview | null>(null)
+export const FitnessStore = ({ app: liveApp, start, coach, children }: FitnessStoreProps) => {
+  const [app] = useState(
+    () => liveApp ?? createMockFitnessContainer(start ?? 'sample', readNow(), coach),
+  )
+  const [load, setLoad] = useState<Load>({ state: 'loading' })
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let isCurrent = true
-    void app.getOverview().then((overview) => {
-      if (isCurrent) setData(overview)
-    })
+    app.getOverview().then(
+      (data) => {
+        if (isCurrent) setLoad({ state: 'ready', data })
+      },
+      () => {
+        if (isCurrent) setLoad({ state: 'failed' })
+      },
+    )
     return () => {
       isCurrent = false
     }
-  }, [app])
+  }, [app, attempt])
+
+  const retry = useCallback(() => {
+    setLoad({ state: 'loading' })
+    setAttempt((count) => count + 1)
+  }, [])
 
   const store = useMemo(() => {
-    if (!data) return null
+    if (load.state !== 'ready') return null
+    /** Reads the data again after a change; keeps what is on screen if that read fails. */
+    const refresh = async () => {
+      try {
+        setLoad({ state: 'ready', data: await app.getOverview() })
+      } catch {
+        toast.error('Saved, but the screen could not refresh. Pull down or reopen the app.')
+      }
+    }
     const ask: FitnessAsk = async (action) => {
       const result = await action(app)
       if (!result.ok) {
         toast.error(ERROR_COPY[result.error])
         return null
       }
-      setData(await app.getOverview())
+      await refresh()
       return result.value
     }
     const run: FitnessRun = async (action, success) => {
@@ -71,16 +107,23 @@ export const FitnessStore = ({ start, coach, children }: FitnessStoreProps) => {
         toast.error(ERROR_COPY[result.error])
         return false
       }
-      setData(await app.getOverview())
+      await refresh()
       const message = typeof success === 'function' ? success(result.value) : success
       if (message) toast(message)
       return true
     }
-    const restart = (next: FitnessMockStart) =>
-      setApp(createMockFitnessContainer(next, readNow(), coach))
-    return { data, run, ask, restart }
-  }, [app, data, coach])
+    return { data: load.data, run, ask }
+  }, [app, load])
 
+  if (load.state === 'failed') {
+    return (
+      <ErrorState
+        title="Could not load your training"
+        message="Check that you are signed in and online, then try again."
+        onRetry={retry}
+      />
+    )
+  }
   if (!store) return <LoadingState />
   return <FitnessStoreContext.Provider value={store}>{children}</FitnessStoreContext.Provider>
 }

@@ -43,7 +43,10 @@ export const unavailableCoach: FitnessCoach = {
   estimateCalories: async () => ({ ok: false, error: 'coach-unavailable' }),
 }
 
-/** Composition root: gives every use case the repositories it runs on. */
+/**
+ * Composition root: gives every use case the repositories it runs on. The live app builds it on
+ * the server per request, on the Supabase repositories; tests build it on memory ones.
+ */
 export const createFitnessContainer = (
   repositories: FitnessRepositories,
   {
@@ -79,12 +82,12 @@ export const createFitnessContainer = (
 
 export type FitnessContainer = ReturnType<typeof createFitnessContainer>
 
-/** What the mock phase starts from: the sample training, or nothing at all. */
+/** What a test starts from: the sample training, or nothing at all. */
 export type FitnessMockStart = 'sample' | 'empty'
 
 /**
- * The same use cases on memory repositories, built in the browser so nothing reaches the
- * database while the screens are reviewed. Supabase repositories replace these later.
+ * The same use cases on memory repositories, for tests of the screens. The live app runs them on
+ * the server against Supabase instead (see `fitness.actions.ts`).
  */
 export const createMockFitnessContainer = (
   start: FitnessMockStart,

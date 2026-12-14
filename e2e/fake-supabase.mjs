@@ -1,5 +1,11 @@
 // A stand-in for Supabase Auth and the profiles table, so the sign-in flow can be tested without a real project.
 import { createServer } from 'node:http'
+import { handlePostgrest, seedPostgrest } from './fake-postgrest.mjs'
+
+seedPostgrest({
+  userId: '11111111-1111-1111-1111-111111111111',
+  householdId: '33333333-3333-3333-3333-333333333333',
+})
 
 const part = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
 
@@ -9,7 +15,7 @@ createServer((request, response) => {
   request.on('end', () => {
     const send = (status, data) => {
       response.writeHead(status, { 'Content-Type': 'application/json' })
-      response.end(JSON.stringify(data))
+      response.end(data === null ? '' : JSON.stringify(data))
     }
     const now = Math.floor(Date.now() / 1000)
     const user = { id: '11111111-1111-1111-1111-111111111111', aud: 'authenticated' }
@@ -37,6 +43,7 @@ createServer((request, response) => {
         { id: '22222222-2222-2222-2222-222222222222', display_name: 'Ash' },
       ])
     }
+    if (handlePostgrest(request, body, send)) return
     send(404, {})
   })
 }).listen(54999)

@@ -56,7 +56,8 @@ export const AlignerProgressScreen = () => {
       </section>
 
       <section className={card} aria-label="This tray">
-        <h2 className="type-heading">This tray</h2>
+        {/* Smaller than the other headings, as Ash asked in feedback. */}
+        <h2 className="text-sm font-semibold">This tray</h2>
         <p className="type-caption">
           Day {tray.day} of {tray.plannedDays} · change on {formatDay(tray.nextChange)}
         </p>
@@ -67,7 +68,7 @@ export const AlignerProgressScreen = () => {
               className="flex-1"
               onClick={() => run((app) => app.keepTrayLonger())}
             >
-              Keep 1 more day
+              Keep 1 more week
             </Button>
             <Button className="flex-1" disabled={isLastTray} onClick={nextTray}>
               {isLastTray ? 'Last tray' : `Start tray ${treatment.currentTray + 1}`}

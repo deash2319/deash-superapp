@@ -16,12 +16,12 @@ const treatment: Treatment = {
 }
 
 describe('keepTrayLonger', () => {
-  it('keeps the tray one more day', async () => {
+  it('keeps the tray one more week', async () => {
     const treatments = createMemoryTreatmentRepository([treatment])
     const run = keepTrayLonger({ treatments })
     const result = await run()
-    expect(result.ok && result.value.extraDays).toBe(1)
-    expect((await treatments.findCurrent())?.extraDays).toBe(1)
+    expect(result.ok && result.value.extraDays).toBe(7)
+    expect((await treatments.findCurrent())?.extraDays).toBe(7)
   })
 
   it('needs a treatment', async () => {

@@ -24,11 +24,18 @@ it('shows how far through the treatment the wearer is', async () => {
   expect(screen.getByText('Week 9')).toBeInTheDocument()
 })
 
-it('keeps the tray one more day', async () => {
+it('keeps the tray one more week', async () => {
   renderProgress()
   expect(await screen.findByText(/^Day \d+ of 7 ·/)).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Keep 1 more day' }))
-  expect(await screen.findByText(/^Day \d+ of 8 ·/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Keep 1 more week' }))
+  expect(await screen.findByText(/^Day \d+ of 14 ·/)).toBeInTheDocument()
+})
+
+it('gives the tray section a smaller heading than the treatment', async () => {
+  renderProgress()
+  const heading = await screen.findByRole('heading', { name: 'This tray' })
+  expect(heading).toHaveClass('text-sm')
+  expect(heading).not.toHaveClass('type-heading')
 })
 
 it('starts the next tray after asking', async () => {

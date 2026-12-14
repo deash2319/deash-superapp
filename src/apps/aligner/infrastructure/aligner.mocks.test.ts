@@ -17,6 +17,15 @@ describe('aligner sample data', () => {
     expect(treatment).toMatchObject({ wearerId: MOCK_WEARER_ID, currentTray: 10, totalTrays: 23 })
   })
 
+  it('has a tray history from tray 1 at the start to the tray in use', () => {
+    const { treatment, trayChanges } = createAlignerMocks(now)
+    expect(trayChanges.map((change) => change.tray)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    expect(trayChanges[0]?.startedAt).toEqual(treatment.startedAt)
+    expect(trayChanges.at(-1)?.startedAt).toEqual(treatment.trayStartedAt)
+    const times = trayChanges.map((change) => change.startedAt.getTime())
+    expect(times).toEqual(times.toSorted((a, b) => a - b))
+  })
+
   it('opens with the aligners in: every break has ended, none in the future', () => {
     const { breaks } = createAlignerMocks(now)
     expect(breaks.length).toBeGreaterThan(0)

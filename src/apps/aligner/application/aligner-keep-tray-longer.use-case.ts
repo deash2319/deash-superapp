@@ -5,7 +5,7 @@ import type { TreatmentRepository } from './aligner-treatment.repository'
 
 type KeepTrayLongerDeps = { treatments: TreatmentRepository }
 
-/** Wears the tray in use one more day before the next change. */
+/** Wears the tray in use one more week before the next change. */
 export const keepTrayLonger =
   ({ treatments }: KeepTrayLongerDeps) =>
   async (): Promise<Result<Treatment, AlignerError>> => {

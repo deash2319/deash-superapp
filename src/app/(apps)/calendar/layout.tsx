@@ -2,6 +2,7 @@ import '@/apps/calendar/calendar.theme.css'
 import { Space_Grotesk } from 'next/font/google'
 import { calendarManifest, CalendarShell } from '@/apps/calendar'
 import { appMetadata } from '@/lib/app-metadata'
+import { supabaseEnv } from '@/lib/supabase/env'
 import { AppTheme } from '@/lib/ui/app-theme'
 
 export const metadata = appMetadata(calendarManifest)
@@ -12,11 +13,14 @@ const display = Space_Grotesk({
   variable: '--font-calendar-display',
 })
 
-/** The shell holds the app's data, so it lives here and stays put between views. */
+/**
+ * The shell holds the app's data, so it lives here and stays put between views. With Supabase
+ * set up it saves to the database; without it (a fresh clone) it runs on sample data.
+ */
 const CalendarLayout = ({ children }: LayoutProps<'/calendar'>) => (
   <div className={`${display.variable} flex flex-1 flex-col`}>
     <AppTheme slug="calendar">
-      <CalendarShell>{children}</CalendarShell>
+      <CalendarShell isLive={Boolean(supabaseEnv())}>{children}</CalendarShell>
     </AppTheme>
   </div>
 )

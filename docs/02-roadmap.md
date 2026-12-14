@@ -32,7 +32,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - 🟨 Gym (`fitness`, lift + cardio workout kinds): schema merged (ADR-0005 proposed), Today/History/Plan/Me on sample data with a bottom tab bar; AI coach for routines, form tips and calories. Left: read and write Supabase
 - 🟨 Aligner Tracker: ported on sample data (schema live in Supabase, Today/Photos/Progress/Compare/Settings, install icon, Feedback in Settings, a unit test for every file). Left: read and write Supabase (#13), then the real data migration
 - 🟨 Money (new, from Deon's design): Mine (private, ADR-0008), Us and Split on sample data with a bottom tab bar; receipt photos read with Gemini on Split. Left: read and write Supabase; PDF statements
-- 🟨 Calendar: ported on sample data (schema live in Supabase, agenda/week/month screens, quick add, bottom bar, Settings with Feedback, unit tests for every file, smart add with Gemini). Left: real data migration
+- 🟨 Calendar: ported and reading and saving Supabase (schema live in Supabase, agenda/week/month screens, quick add, bottom bar, Settings with Feedback, unit tests for every file, smart add with Gemini). Left: real data migration
 - ⬜ sleepyloops
 - ⬜ Pins, including visits/dishes (food diary) and links to trips
 - ⬜ **Telegram backfill:** dry run → review counts → import into inbox / travel / pins / calendar

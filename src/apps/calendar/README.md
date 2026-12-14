@@ -1,7 +1,7 @@
 # deashcal (`calendar`)
 
 Purpose: our shared calendar.
-Status: building. Domain rules, schema and screens are written; the screens run on sample data held in the browser until they read Supabase.
+Status: building. Domain rules, schema and screens are written, and the screens read and save the `calendar` tables in Supabase. Without Supabase set up (a fresh clone, unit tests) they run on sample data held in the browser.
 
 ## Current state (playbook step 1)
 
@@ -24,7 +24,9 @@ User feedback: not asked yet.
 
 Screens (`/calendar`, `/calendar/week`, `/calendar/month`): the header with badges (tap one to rename it or change its colour), a bottom bar with Agenda, Week and Month like the other apps, and the quick-add bar just above it with "add to" badges, a live preview, and the am/pm check. Tapping an event opens a sheet to view, edit or delete it ("Delete this one" for a single repeat). Deleting shows Undo. The "new since you were last here" sheet opens when the other person added something. The theme keeps the old paper-and-ink look and Space Grotesk headings; system light and dark replace the old toggle.
 
-Sample data: `infrastructure/calendar.mocks.ts`, built around today. The screens go through the real use cases (`application/`) on memory repositories (ADR-0007), built by `createMockCalendarContainer` in `server/calendar.container.ts`; the footer has Reset and Start empty.
+Live data: the calendar layout passes `isLive` when the Supabase settings are present. The shell then talks to `server/calendar-live.backend.ts`, which calls the server actions in `server/calendar-data.actions.ts` with the phone's time zone. Each action checks sign-in and the household, then runs the same use cases on the Supabase repositories in `infrastructure/` (`createLiveCalendarContainer`). Row-level security keeps each household to its own rows; the grants and policies are in the schema migration, so wiring up needed no new migration. `recurs_until` is a plain date, so the mappers turn it into midnight in the phone's time zone and back (`zonedDateKey`, `zonedMidnight`).
+
+Sample data: `infrastructure/calendar.mocks.ts`, built around today. Without Supabase the screens go through the same use cases (`application/`) on memory repositories (ADR-0007), built by `createMockCalendarContainer` in `server/calendar.container.ts`; the footer has Reset and Start empty.
 
 How a change is saved: `ui/components/calendar-store.component.tsx` shows a tap at once (the reducer in `use-calendar-store.hook.ts`), then `saveAction` sends the same change to the backend: the use cases `addEvent`, `saveEvent`, `deleteEvents`, `restoreEvents`, `skipDay`, `unskipDay`, `saveBadge` and `markSeen`. If saving fails, the store says so and reloads what was saved. Loading also runs `setUpBadges`, which gives every household member a badge and adds the shared "us" badge when they are missing.
 
@@ -66,6 +68,8 @@ Old to new columns:
 | `events.title`, `location`, `notes`, `link`, `created_by`, `created_at` | same names |
 | `event_acks.event_id`, `user_id` | `event_seen.event_id`, `user_id` |
 | `app_settings.*` | dropped (see above) |
+
+Badges are made on first open: each member gets one named after their profile, plus the shared one. The import should update those rows (match on `member_id`, and `member_id` null for the shared one) rather than add new badges, because only one live badge per member is allowed.
 
 Checks the import must respect: an all-day event has no am/pm; an event ends after it starts; only a repeating event has an end date; a link starts with `http://` or `https://`; a title is 1 to 200 characters. All-day and am/pm events sit at local midnight of their day (Singapore for us), as the old app stored them; copy those times as they are.
 

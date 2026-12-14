@@ -1,5 +1,5 @@
 # ADR-0012: Light or dark, chosen per person per app
-Date: 2026-12-14 · Status: proposed
+Date: 2026-12-14 · Status: accepted (Deon, 2026-12-14)
 
 Context: every app has light and dark colours, but until now they followed the phone's setting only. Deon wants each of us to pick light or dark per app (starting with Aligner Tracker), each app keeping its own colours for both. The apps are prerendered (Cache Components), so the server can't read the choice while building the page without making every app dynamic, and a choice applied after the page shows would flash the wrong colours.
 

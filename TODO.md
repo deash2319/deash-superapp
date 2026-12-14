@@ -17,7 +17,6 @@
 - [ ] Install two apps on both phones and sign in on each (remove and re-add any older icons)
 - [ ] Delete the Supabase secret key that was pasted into chat, if still active
 - [ ] Accept or reject ADR-0006
-- [ ] Accept or reject ADR-0012 (light or dark per person per app)
 - [ ] Accept or reject ADR-0007 (memory repositories for tests and mock data)
 - [ ] Approve the Settings and Integrations wireframes (then Claude builds them)
 - [ ] Restore one real backup into an empty database

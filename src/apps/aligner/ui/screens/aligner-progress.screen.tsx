@@ -13,7 +13,7 @@ const card = 'flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foregr
 
 /** The whole treatment, the tray in use, the last seven days and the trays left. */
 export const AlignerProgressScreen = () => {
-  const { treatment, breaks, run } = useAlignerTreatment()
+  const { treatment, breaks, run, isReadOnly } = useAlignerTreatment()
   const now = useAlignerNow()
   const progress = treatmentProgress(treatment)
   const tray = trayInfo(treatment, now)
@@ -27,7 +27,11 @@ export const AlignerProgressScreen = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      <AlignerTitle title="Progress" subtitle={`Week ${weekOfTreatment(treatment, now)}`} />
+      <AlignerTitle
+        title="Progress"
+        subtitle={`Week ${weekOfTreatment(treatment, now)}`}
+        canOpenSettings={!isReadOnly}
+      />
 
       <section className={card} aria-label="Treatment">
         <div className="flex items-baseline justify-between">
@@ -56,18 +60,20 @@ export const AlignerProgressScreen = () => {
         <p className="type-caption">
           Day {tray.day} of {tray.plannedDays} · change on {formatDay(tray.nextChange)}
         </p>
-        <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            className="flex-1"
-            onClick={() => run((app) => app.keepTrayLonger())}
-          >
-            Keep 1 more day
-          </Button>
-          <Button className="flex-1" disabled={isLastTray} onClick={nextTray}>
-            {isLastTray ? 'Last tray' : `Start tray ${treatment.currentTray + 1}`}
-          </Button>
-        </div>
+        {!isReadOnly && (
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              className="flex-1"
+              onClick={() => run((app) => app.keepTrayLonger())}
+            >
+              Keep 1 more day
+            </Button>
+            <Button className="flex-1" disabled={isLastTray} onClick={nextTray}>
+              {isLastTray ? 'Last tray' : `Start tray ${treatment.currentTray + 1}`}
+            </Button>
+          </div>
+        )}
       </section>
 
       <section className={card} aria-label="Last 7 days">
@@ -78,7 +84,7 @@ export const AlignerProgressScreen = () => {
       <section className={card} aria-label="Trays">
         <AlignerTrayCount
           treatment={treatment}
-          onChange={(by) => run((app) => app.changeTotalTrays(by))}
+          onChange={isReadOnly ? undefined : (by) => run((app) => app.changeTotalTrays(by))}
         />
       </section>
     </div>

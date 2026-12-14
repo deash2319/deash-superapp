@@ -55,3 +55,19 @@ it('opens a past time out to correct it', async () => {
   fireEvent.click(screen.getAllByRole('button', { name: /^Out/ })[0]!)
   expect(await screen.findByRole('dialog', { name: 'Edit time out' })).toBeInTheDocument()
 })
+
+it("shows someone else's day with nothing to change", async () => {
+  render(
+    <AlignerStore start="shared" view="shared">
+      <AlignerTodayScreen />
+    </AlignerStore>,
+  )
+  expect(await screen.findByText('Tray 10 of 23')).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Sessions' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Take aligners out' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Add missed time out' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument()
+  expect(screen.queryByText(/photos are still to take/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Out/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Previous day' })).toBeEnabled()
+})

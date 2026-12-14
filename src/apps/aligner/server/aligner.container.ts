@@ -1,6 +1,7 @@
 import { createMemoryOutBreakRepository } from '../application/aligner-out-break.memory-repository'
 import { createMemoryPhotoCheckinRepository } from '../application/aligner-photo-checkin.memory-repository'
 import { createMemoryPhotoRepository } from '../application/aligner-photo.memory-repository'
+import { createMemorySharedTreatmentRepository } from '../application/aligner-shared-treatment.memory-repository'
 import { createMemoryTreatmentRepository } from '../application/aligner-treatment.memory-repository'
 import { changeTotalTrays } from '../application/aligner-change-total-trays.use-case'
 import { deleteCheckin } from '../application/aligner-delete-checkin.use-case'
@@ -10,11 +11,13 @@ import {
   getOverview,
   type AlignerOverview,
 } from '../application/aligner-get-overview.use-case'
+import { getSharedOverview } from '../application/aligner-get-shared-overview.use-case'
 import { keepTrayLonger } from '../application/aligner-keep-tray-longer.use-case'
 import type { OutBreakRepository } from '../application/aligner-out-break.repository'
 import type { PhotoCheckinRepository } from '../application/aligner-photo-checkin.repository'
 import type { PhotoRepository } from '../application/aligner-photo.repository'
 import type { NewId } from '../application/aligner.ports'
+import type { SharedTreatmentRepository } from '../application/aligner-shared-treatment.repository'
 import { saveCheckin } from '../application/aligner-save-checkin.use-case'
 import { saveOutBreak } from '../application/aligner-save-out-break.use-case'
 import { startNextTray } from '../application/aligner-start-next-tray.use-case'
@@ -26,10 +29,16 @@ import type { AlignerDb } from '../infrastructure/aligner-household.supabase-rep
 import { createSupabaseOutBreakRepository } from '../infrastructure/aligner-out-break.supabase-repository'
 import { createSupabasePhotoCheckinRepository } from '../infrastructure/aligner-photo-checkin.supabase-repository'
 import { createSupabasePhotoRepository } from '../infrastructure/aligner-photo.supabase-repository'
+import { createSupabaseSharedTreatmentRepository } from '../infrastructure/aligner-shared-treatment.supabase-repository'
 import { createSupabaseTreatmentRepository } from '../infrastructure/aligner-treatment.supabase-repository'
-import { createAlignerMocks, MOCK_WEARER_ID } from '../infrastructure/aligner.mocks'
+import {
+  createAlignerMocks,
+  createSharedAlignerMocks,
+  MOCK_WEARER_ID,
+} from '../infrastructure/aligner.mocks'
 
 export type { AlignerOverview } from '../application/aligner-get-overview.use-case'
+export type { AlignerSharedOverview } from '../application/aligner-get-shared-overview.use-case'
 export type { CheckinDraft } from '../application/aligner-save-checkin.use-case'
 export type { OutBreakEntry } from '../application/aligner-save-out-break.use-case'
 
@@ -38,6 +47,8 @@ export type AlignerRepositories = {
   outBreaks: OutBreakRepository
   checkins: PhotoCheckinRepository
   photos: PhotoRepository
+  /** Other wearers' treatments, which can be read but never changed. */
+  shared: SharedTreatmentRepository
 }
 
 type AlignerContainerOptions = { wearerId: string; newId?: NewId }
@@ -47,9 +58,10 @@ export const createAlignerContainer = (
   repositories: AlignerRepositories,
   { wearerId, newId = () => crypto.randomUUID() }: AlignerContainerOptions,
 ) => {
-  const { treatments, outBreaks, checkins, photos } = repositories
+  const { treatments, outBreaks, checkins, photos, shared } = repositories
   return {
     getOverview: getOverview(repositories),
+    getSharedOverview: getSharedOverview({ shared, outBreaks, checkins, photos }),
     startTreatment: startTreatment({ treatments, newId, wearerId }),
     updateTreatment: updateTreatment({ treatments }),
     toggleAligners: toggleAligners({ treatments, outBreaks, newId }),
@@ -65,22 +77,33 @@ export const createAlignerContainer = (
 
 export type AlignerContainer = ReturnType<typeof createAlignerContainer>
 
-/** What the mock phase starts from: the sample treatment, or nothing so setup shows. */
-export type AlignerMockStart = 'sample' | 'empty'
+/**
+ * What the mock phase starts from: the sample treatment, nothing so setup shows, or no
+ * treatment of your own but someone else's sample to look at.
+ */
+export type AlignerMockStart = 'sample' | 'empty' | 'shared'
 
-const fromSeed = (seed: AlignerOverview) =>
-  createAlignerContainer(
+type SharedSeed = { wearerName: string | null; overview: AlignerOverview }
+
+const fromSeed = (own: AlignerOverview, other: SharedSeed | null = null) => {
+  const others = other?.overview ?? EMPTY_OVERVIEW
+  const shared = other?.overview.treatment
+    ? { treatment: other.overview.treatment, wearerName: other.wearerName }
+    : null
+  return createAlignerContainer(
     {
-      treatments: createMemoryTreatmentRepository(seed.treatment ? [seed.treatment] : []),
-      outBreaks: createMemoryOutBreakRepository(seed.breaks),
-      checkins: createMemoryPhotoCheckinRepository(seed.checkins),
+      treatments: createMemoryTreatmentRepository(own.treatment ? [own.treatment] : []),
+      outBreaks: createMemoryOutBreakRepository([...own.breaks, ...others.breaks]),
+      checkins: createMemoryPhotoCheckinRepository([...own.checkins, ...others.checkins]),
       photos: createMemoryPhotoRepository({
-        seed: seed.photoUrls,
+        seed: { ...own.photoUrls, ...others.photoUrls },
         toUrl: (photo) => URL.createObjectURL(photo),
       }),
+      shared: createMemorySharedTreatmentRepository(shared),
     },
     { wearerId: MOCK_WEARER_ID },
   )
+}
 
 /**
  * The real thing: the same use cases on the Supabase repositories, built on the server for one
@@ -93,6 +116,7 @@ export const createSupabaseAlignerContainer = (db: AlignerDb) =>
       outBreaks: createSupabaseOutBreakRepository(db),
       checkins: createSupabasePhotoCheckinRepository(db),
       photos: createSupabasePhotoRepository(db),
+      shared: createSupabaseSharedTreatmentRepository(db),
     },
     { wearerId: db.userId },
   )
@@ -101,5 +125,7 @@ export const createSupabaseAlignerContainer = (db: AlignerDb) =>
  * The same use cases on memory repositories, built in the browser from the sample data. Tests
  * use it, so the screens can be checked without a database (ADR-0007).
  */
-export const createMockAlignerContainer = (start: AlignerMockStart, now: Date) =>
-  fromSeed(start === 'sample' ? createAlignerMocks(now) : EMPTY_OVERVIEW)
+export const createMockAlignerContainer = (start: AlignerMockStart, now: Date) => {
+  if (start === 'shared') return fromSeed(EMPTY_OVERVIEW, createSharedAlignerMocks(now))
+  return fromSeed(start === 'sample' ? createAlignerMocks(now) : EMPTY_OVERVIEW)
+}

@@ -29,18 +29,19 @@ select throws_ok(
     values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '22222222-2222-2222-2222-222222222222',
       now(), now())$$,
   '42501', null, 'the wearer must be in the household');
+-- The partner starts their own: a treatment can only be started by its wearer (003 checks that).
+set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}';
 select throws_ok(
   $$insert into aligner.treatments
-      (household_id, wearer_id, started_at, tray_started_at, current_tray, total_trays)
-    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333',
-      now(), now(), 5, 4)$$,
+      (household_id, started_at, tray_started_at, current_tray, total_trays)
+    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', now(), now(), 5, 4)$$,
   '23514', null, 'the current tray cannot pass the total');
 select throws_ok(
   $$insert into aligner.treatments
-      (household_id, wearer_id, started_at, tray_started_at, source, source_ref)
-    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333',
-      now(), now(), 'aligner-tracker', 'old-1')$$,
+      (household_id, started_at, tray_started_at, source, source_ref)
+    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', now(), now(), 'aligner-tracker', 'old-1')$$,
   '23505', null, 'an imported row is added only once');
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
 
 select lives_ok(
   $$insert into aligner.out_breaks (id, household_id, treatment_id, started_at)

@@ -57,3 +57,15 @@ it('shows the last seven days', async () => {
   const week = await screen.findByRole('region', { name: 'Last 7 days' })
   expect(week.querySelectorAll('li[aria-label]')).toHaveLength(7)
 })
+
+it("shows someone else's progress with nothing to change", async () => {
+  render(
+    <AlignerStore start="shared" view="shared">
+      <AlignerProgressScreen />
+    </AlignerStore>,
+  )
+  expect(await screen.findByRole('heading', { name: 'Tray 10 of 23' })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Last 7 days' })).toBeInTheDocument()
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument()
+})

@@ -4,6 +4,7 @@ import {
   deleteCheckin,
   deleteOutBreak,
   getOverview,
+  getSharedOverview,
   keepTrayLonger,
   saveCheckin,
   saveOutBreak,
@@ -17,6 +18,7 @@ import {
 // Each action checks its input, then hands it to the use case of the signed-in person.
 const app = vi.hoisted(() => ({
   getOverview: vi.fn(),
+  getSharedOverview: vi.fn(),
   startTreatment: vi.fn(),
   updateTreatment: vi.fn(),
   toggleAligners: vi.fn(),
@@ -118,5 +120,13 @@ describe('sendTestReminder', () => {
     reminders.sendAlignerTestReminder.mockResolvedValue(true)
     expect(await sendTestReminder()).toBe(true)
     expect(reminders.sendAlignerTestReminder).toHaveBeenCalledOnce()
+  })
+})
+
+describe('getSharedOverview', () => {
+  it("reads the other wearer's treatment as the signed-in person", async () => {
+    expect(await getSharedOverview()).toEqual(OK)
+    expect(queries.getSignedInAligner).toHaveBeenCalledOnce()
+    expect(app.getSharedOverview).toHaveBeenCalledOnce()
   })
 })

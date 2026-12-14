@@ -4,7 +4,7 @@ import { createMemoryOutBreakRepository } from './aligner-out-break.memory-repos
 import { createMemoryPhotoCheckinRepository } from './aligner-photo-checkin.memory-repository'
 import { createMemoryPhotoRepository } from './aligner-photo.memory-repository'
 import { createMemoryTreatmentRepository } from './aligner-treatment.memory-repository'
-import { EMPTY_OVERVIEW, getOverview } from './aligner-get-overview.use-case'
+import { EMPTY_OVERVIEW, getOverview, overviewOf } from './aligner-get-overview.use-case'
 
 const treatment: Treatment = {
   id: 't1',
@@ -67,5 +67,22 @@ describe('getOverview', () => {
     const overview = await run()
     expect(overview.breaks).toEqual([])
     expect(overview.checkins.map((item) => item.id)).toEqual(['c2'])
+  })
+})
+
+describe('overviewOf', () => {
+  it("gathers a given treatment's breaks, check-ins and photo addresses", async () => {
+    const overview = await overviewOf({
+      outBreaks: createMemoryOutBreakRepository([
+        { id: 'b1', treatmentId: 't1', startedAt: new Date(), endedAt: null },
+        { id: 'b2', treatmentId: 'other', startedAt: new Date(), endedAt: null },
+      ]),
+      checkins: createMemoryPhotoCheckinRepository([checkin('c1', '2026-10-01')]),
+      photos: createMemoryPhotoRepository({ seed: { 'p/left.jpg': 'blob:left' }, toUrl: String }),
+    })(treatment)
+    expect(overview.treatment).toEqual(treatment)
+    expect(overview.breaks.map((item) => item.id)).toEqual(['b1'])
+    expect(overview.checkins.map((item) => item.id)).toEqual(['c1'])
+    expect(overview.photoUrls).toEqual({ 'p/left.jpg': 'blob:left' })
   })
 })

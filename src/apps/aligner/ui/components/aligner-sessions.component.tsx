@@ -10,7 +10,8 @@ import { ListRow } from '@/lib/ui/list-row'
 type AlignerSessionsProps = {
   segments: readonly WearSegment[]
   now: Date
-  onEdit: (segment: WearSegment) => void
+  /** Left out while viewing someone else's treatment, so nothing can be edited. */
+  onEdit?: (segment: WearSegment) => void
 }
 
 /** The day's worn and out stretches, newest first. A finished time out can be edited. */
@@ -26,7 +27,7 @@ export const AlignerSessions = ({ segments, now, onEdit }: AlignerSessionsProps)
         }`
         const duration = formatHoursMinutes(minutesBetween(segment.from, segment.to))
         const trailing = <span className="type-caption">{duration}</span>
-        const canEdit = segment.kind === 'out' && !segment.isLive
+        const canEdit = onEdit && segment.kind === 'out' && !segment.isLive
         return (
           <li key={`${segment.kind}-${segment.from.getTime()}`}>
             {canEdit ? (

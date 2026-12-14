@@ -290,12 +290,12 @@ export const toBodyWeight = (input: unknown): BodyWeight => {
   }
 }
 
-export const fromBodyWeight = (weight: BodyWeight, householdId: string): BodyWeightRow & Owned => ({
-  id: weight.id,
+export const fromBodyWeight = (entry: BodyWeight, householdId: string): BodyWeightRow & Owned => ({
+  id: entry.id,
   household_id: householdId,
-  person_id: weight.personId,
-  measured_on: weight.measuredOn,
-  weight_kg: weight.weightKg,
+  person_id: entry.personId,
+  measured_on: entry.measuredOn,
+  weight_kg: entry.weightKg,
 })
 
 // ----- routines: one routine is three tables (routines -> routine_days -> routine_exercises) -----
@@ -337,18 +337,37 @@ export type RoutineExerciseRow = z.infer<typeof routineExerciseRowSchema>
 
 const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position
 
+const toRoutineExercise = (row: RoutineExerciseRow): RoutineExercise => ({
+  id: row.id,
+  exerciseId: row.exercise_id,
+  sets: row.sets,
+  repsLow: row.reps_low,
+  repsHigh: row.reps_high,
+  targetKg: row.target_kg,
+  restSeconds: row.rest_seconds,
+  note: row.note,
+})
+
 /**
  * Puts one routine back together from its rows in the three tables. Days and exercises come in
  * the order they are stored (`position`), and rows that belong to other routines are ignored.
  */
-export const toRoutine = (input: unknown, dayInputs: unknown[], exerciseInputs: unknown[]) => {
+export const toRoutine = (
+  input: unknown,
+  dayInputs: unknown[],
+  exerciseInputs: unknown[],
+): Routine => {
   const row = routineRowSchema.parse(input)
-  const days = dayInputs
+  const dayRows = dayInputs
     .map((day) => routineDayRowSchema.parse(day))
     .filter((day) => day.routine_id === row.id)
     .sort(byPosition)
-  const exercises = exerciseInputs.map((exercise) => routineExerciseRowSchema.parse(exercise))
-  const routine: Routine = {
+  const exerciseRows = exerciseInputs.map((exercise) => routineExerciseRowSchema.parse(exercise))
+  const toDay = (day: RoutineDayRow): RoutineDay => {
+    const onDay = exerciseRows.filter((exercise) => exercise.routine_day_id === day.id)
+    return { id: day.id, name: day.name, exercises: onDay.sort(byPosition).map(toRoutineExercise) }
+  }
+  return {
     id: row.id,
     personId: row.person_id,
     name: row.name,
@@ -358,54 +377,27 @@ export const toRoutine = (input: unknown, dayInputs: unknown[], exerciseInputs: 
     madeBy: row.made_by,
     summary: row.summary,
     isActive: row.is_active,
-    days: days.map(
-      (day): RoutineDay => ({
-        id: day.id,
-        name: day.name,
-        exercises: exercises
-          .filter((exercise) => exercise.routine_day_id === day.id)
-          .sort(byPosition)
-          .map(
-            (exercise): RoutineExercise => ({
-              id: exercise.id,
-              exerciseId: exercise.exercise_id,
-              sets: exercise.sets,
-              repsLow: exercise.reps_low,
-              repsHigh: exercise.reps_high,
-              targetKg: exercise.target_kg,
-              restSeconds: exercise.rest_seconds,
-              note: exercise.note,
-            }),
-          ),
-      }),
-    ),
+    days: dayRows.map(toDay),
   }
-  return routine
+}
+
+type RoutineRows = {
+  routine: RoutineRow & Owned
+  days: (RoutineDayRow & Owned)[]
+  exercises: (RoutineExerciseRow & Owned)[]
 }
 
 /** Splits a routine into the rows for its three tables; list order becomes `position`. */
-export const fromRoutine = (routine: Routine, householdId: string) => ({
-  routine: {
-    id: routine.id,
-    household_id: householdId,
-    person_id: routine.personId,
-    name: routine.name,
-    goal: routine.goal,
-    days_per_week: routine.daysPerWeek,
-    started_on: routine.startedOn,
-    made_by: routine.madeBy,
-    summary: routine.summary,
-    is_active: routine.isActive,
-  } satisfies RoutineRow & Owned,
-  days: routine.days.map((day, position): RoutineDayRow & Owned => ({
+export const fromRoutine = (routine: Routine, householdId: string): RoutineRows => {
+  const toDayRow = (day: RoutineDay, position: number): RoutineDayRow & Owned => ({
     id: day.id,
     household_id: householdId,
     routine_id: routine.id,
     position,
     name: day.name,
-  })),
-  exercises: routine.days.flatMap((day) =>
-    day.exercises.map((exercise, position): RoutineExerciseRow & Owned => ({
+  })
+  const toExerciseRows = (day: RoutineDay) => {
+    const toRow = (exercise: RoutineExercise, position: number): RoutineExerciseRow & Owned => ({
       id: exercise.id,
       household_id: householdId,
       routine_day_id: day.id,
@@ -417,6 +409,23 @@ export const fromRoutine = (routine: Routine, householdId: string) => ({
       target_kg: exercise.targetKg,
       rest_seconds: exercise.restSeconds,
       note: exercise.note,
-    })),
-  ),
-})
+    })
+    return day.exercises.map(toRow)
+  }
+  return {
+    routine: {
+      id: routine.id,
+      household_id: householdId,
+      person_id: routine.personId,
+      name: routine.name,
+      goal: routine.goal,
+      days_per_week: routine.daysPerWeek,
+      started_on: routine.startedOn,
+      made_by: routine.madeBy,
+      summary: routine.summary,
+      is_active: routine.isActive,
+    },
+    days: routine.days.map(toDayRow),
+    exercises: routine.days.flatMap(toExerciseRows),
+  }
+}

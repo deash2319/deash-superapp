@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest'
+import { createMemorySummaryRepository } from './calendar-summary.memory-repository'
+
+const household = { id: 'h1', memberIds: ['a'], badges: [], events: [] }
+const send = { householdId: 'h1', userId: 'a', kind: 'today', forDate: '2026-12-15' } as const
+
+describe('createMemorySummaryRepository', () => {
+  it('lists the households it was given', async () => {
+    const repository = createMemorySummaryRepository([household])
+    expect(await repository.listHouseholds('2026-12-15', '2026-12-15')).toEqual([household])
+  })
+
+  it('records a send once', async () => {
+    const repository = createMemorySummaryRepository()
+    expect(await repository.claim(send)).toBe(true)
+    expect(await repository.claim(send)).toBe(false)
+    expect(repository.sent()).toEqual([send])
+  })
+
+  it('keeps sends for another day, kind or person apart', async () => {
+    const repository = createMemorySummaryRepository()
+    await repository.claim(send)
+    expect(await repository.claim({ ...send, forDate: '2026-12-16' })).toBe(true)
+    expect(await repository.claim({ ...send, kind: 'week' })).toBe(true)
+    expect(await repository.claim({ ...send, userId: 'b' })).toBe(true)
+  })
+})

@@ -5,6 +5,11 @@
 - New shared `PersonSwitch` in `src/lib/ui` for the other apps. ADR-0013 (proposed) sets who sees whose data in every app and in Hub Ask.
 - Sample data: the other wearer's rows now have their own ids, and a `both` start holds both treatments.
 
+## 2026-12-14 — Calendar: daily summaries on the phone
+- Today's plans at 7:30 AM and the next 7 days at 9 PM (Singapore), to each member's Calendar phones; nothing is sent on an empty day. Turned on per phone in Calendar Settings, with a test button.
+- Migration `calendar_add_summaries`: `calendar.summary_sends` (one send per person, summary and day) and two pg_cron jobs calling `/api/cron/calendar-summary/[kind]`. pgTAP `002-calendar-summaries`.
+- The old deashcal data import is a one-off SQL script kept outside the repo (event titles are personal); Deon runs it.
+
 ## 2026-12-14 — Aligner: AI compare of two weeks (Ash's idea)
 - Compare has "Compare with AI": one Gemini call reads both weeks' photos (every angle in both) and gives a summary, notes per angle marked clear, slight or hard to tell, and photo caveats. Observations only, with a fixed line to ask the orthodontist.
 - The server loads the photos itself from the two check-in ids. Results are saved in `aligner.photo_comparisons` (one per pair, "Run again" soft deletes the old one); any household member can run it, the viewer too.

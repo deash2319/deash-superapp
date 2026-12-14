@@ -12,6 +12,7 @@ import {
   type QuickTextError,
   type QuickTextRequest,
 } from '../domain/calendar-intent.entity'
+import { sendCalendarTestSummary } from './calendar.summaries'
 
 const systemFor = ({ today, weekday, time, badges, selectedBadge }: QuickTextRequest) =>
   `You read one line typed into a shared household calendar and turn it into one action.
@@ -78,3 +79,6 @@ export const interpretQuickTextAction = async (
   if (!(await isSignedIn())) return { ok: false, error: 'signed-out' }
   return interpretQuickText({ interpreter: geminiInterpret })(request)
 }
+
+/** Sends a test summary to the signed-in person's own Calendar phones, from Settings. */
+export const sendTestSummary = async () => sendCalendarTestSummary()

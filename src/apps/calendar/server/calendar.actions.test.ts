@@ -3,11 +3,13 @@ import { generateObject } from '@/integrations/ai/ai'
 import { supabaseEnv } from '@/lib/supabase/env'
 import { createClient } from '@/lib/supabase/server'
 import type { IntentProposal, QuickTextRequest } from '../domain/calendar-intent.entity'
-import { interpretQuickTextAction } from './calendar.actions'
+import { interpretQuickTextAction, sendTestSummary } from './calendar.actions'
+import { sendCalendarTestSummary } from './calendar.summaries'
 
 vi.mock('@/integrations/ai/ai', () => ({ generateObject: vi.fn() }))
 vi.mock('@/lib/supabase/env', () => ({ supabaseEnv: vi.fn() }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
+vi.mock('./calendar.summaries', () => ({ sendCalendarTestSummary: vi.fn() }))
 
 const signIn = (claims: object | null) => {
   vi.mocked(supabaseEnv).mockReturnValue({ url: 'https://x.supabase.co', key: 'k' } as never)
@@ -104,5 +106,12 @@ describe('interpretQuickTextAction', () => {
       error: 'invalid-input',
     })
     expect(generateObject).not.toHaveBeenCalled()
+  })
+})
+
+describe('sendTestSummary', () => {
+  it("passes on whether a test reached the person's phones", async () => {
+    vi.mocked(sendCalendarTestSummary).mockResolvedValue(true)
+    expect(await sendTestSummary()).toBe(true)
   })
 })

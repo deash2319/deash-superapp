@@ -1,0 +1,100 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { z } from 'zod'
+import type {
+  SummaryHousehold,
+  SummaryRepository,
+} from '../application/calendar-summary.repository'
+import { shiftDayKey } from '../domain/calendar-summary.entity'
+import { calendarDbError, UNIQUE_VIOLATION } from './calendar-household.supabase-repository'
+import { BADGE_COLUMNS, EVENT_COLUMNS, toBadge, toEvent, zonedMidnight } from './calendar.mappers'
+
+const householdOf = z.object({ household_id: z.string() })
+const memberRowSchema = z.object({ household_id: z.string(), user_id: z.string() })
+
+const group = <T>(rows: readonly { householdId: string; value: T }[]) => {
+  const byHousehold = new Map<string, T[]>()
+  for (const { householdId, value } of rows) {
+    byHousehold.set(householdId, [...(byHousehold.get(householdId) ?? []), value])
+  }
+  return byHousehold
+}
+
+/**
+ * Events, badges and members in every household, for the scheduled summary sender.
+ * DECISION: the service role, which skips RLS, because nobody is signed in when the schedule
+ * runs — ADR-0010. It reads only live rows and writes only the record of each send.
+ */
+export const createSupabaseSummaryRepository = (
+  admin: SupabaseClient,
+  timeZone: string,
+): SummaryRepository => ({
+  listHouseholds: async (firstDay, lastDay) => {
+    const from = zonedMidnight(firstDay, timeZone).toISOString()
+    const until = zonedMidnight(shiftDayKey(lastDay, 1), timeZone).toISOString()
+    // Started before the span ends, and either repeats or reaches into the span.
+    const { data: eventRows, error: eventError } = await admin
+      .schema('calendar')
+      .from('events')
+      .select(`household_id, ${EVENT_COLUMNS}`)
+      .eq('is_deleted', false)
+      .lt('starts_at', until)
+      .or(`recurrence.not.is.null,starts_at.gte.${from},ends_at.gte.${from}`)
+    if (eventError) throw calendarDbError('list events for summaries', eventError)
+
+    const events = (eventRows ?? []).map((row) => ({
+      householdId: householdOf.parse(row).household_id,
+      value: toEvent(row, timeZone),
+    }))
+    const ids = [...new Set(events.map((event) => event.householdId))]
+    if (ids.length === 0) return []
+
+    const [badgeResult, memberResult] = await Promise.all([
+      admin
+        .schema('calendar')
+        .from('badges')
+        .select(`household_id, ${BADGE_COLUMNS}`)
+        .in('household_id', ids)
+        .eq('is_deleted', false),
+      admin
+        .schema('core')
+        .from('household_members')
+        .select('household_id, user_id')
+        .in('household_id', ids)
+        .eq('is_deleted', false),
+    ])
+    if (badgeResult.error) throw calendarDbError('list badges for summaries', badgeResult.error)
+    if (memberResult.error) throw calendarDbError('list members for summaries', memberResult.error)
+
+    const eventsBy = group(events)
+    const badgesBy = group(
+      (badgeResult.data ?? []).map((row) => ({
+        householdId: householdOf.parse(row).household_id,
+        value: toBadge(row),
+      })),
+    )
+    const membersBy = group(
+      (memberResult.data ?? []).map((row) => {
+        const member = memberRowSchema.parse(row)
+        return { householdId: member.household_id, value: member.user_id }
+      }),
+    )
+    return ids.map((id): SummaryHousehold => ({
+      id,
+      memberIds: membersBy.get(id) ?? [],
+      badges: badgesBy.get(id) ?? [],
+      events: eventsBy.get(id) ?? [],
+    }))
+  },
+  claim: async ({ householdId, userId, kind, forDate }) => {
+    // A live row for the same person, summary and day already exists when a run repeats.
+    const { error } = await admin.schema('calendar').from('summary_sends').insert({
+      household_id: householdId,
+      user_id: userId,
+      kind,
+      for_date: forDate,
+    })
+    if (error?.code === UNIQUE_VIOLATION) return false
+    if (error) throw calendarDbError('record summary', error)
+    return true
+  },
+})

@@ -2,6 +2,7 @@ import { createMemoryOutBreakRepository } from '../application/aligner-out-break
 import { createMemoryPhotoCheckinRepository } from '../application/aligner-photo-checkin.memory-repository'
 import { createMemoryPhotoRepository } from '../application/aligner-photo.memory-repository'
 import { createMemorySharedTreatmentRepository } from '../application/aligner-shared-treatment.memory-repository'
+import { createMemoryTrayChangeRepository } from '../application/aligner-tray-change.memory-repository'
 import { createMemoryTreatmentRepository } from '../application/aligner-treatment.memory-repository'
 import { changeTotalTrays } from '../application/aligner-change-total-trays.use-case'
 import { deleteCheckin } from '../application/aligner-delete-checkin.use-case'
@@ -23,6 +24,7 @@ import { saveOutBreak } from '../application/aligner-save-out-break.use-case'
 import { startNextTray } from '../application/aligner-start-next-tray.use-case'
 import { startTreatment } from '../application/aligner-start-treatment.use-case'
 import { toggleAligners } from '../application/aligner-toggle-aligners.use-case'
+import type { TrayChangeRepository } from '../application/aligner-tray-change.repository'
 import type { TreatmentRepository } from '../application/aligner-treatment.repository'
 import { updateTreatment } from '../application/aligner-update-treatment.use-case'
 import type { AlignerDb } from '../infrastructure/aligner-household.supabase-repository'
@@ -30,6 +32,7 @@ import { createSupabaseOutBreakRepository } from '../infrastructure/aligner-out-
 import { createSupabasePhotoCheckinRepository } from '../infrastructure/aligner-photo-checkin.supabase-repository'
 import { createSupabasePhotoRepository } from '../infrastructure/aligner-photo.supabase-repository'
 import { createSupabaseSharedTreatmentRepository } from '../infrastructure/aligner-shared-treatment.supabase-repository'
+import { createSupabaseTrayChangeRepository } from '../infrastructure/aligner-tray-change.supabase-repository'
 import { createSupabaseTreatmentRepository } from '../infrastructure/aligner-treatment.supabase-repository'
 import {
   createAlignerMocks,
@@ -47,6 +50,8 @@ export type AlignerRepositories = {
   outBreaks: OutBreakRepository
   checkins: PhotoCheckinRepository
   photos: PhotoRepository
+  /** Every tray change, so past days show the tray worn then. */
+  trayChanges: TrayChangeRepository
   /** Other wearers' treatments, which can be read but never changed. */
   shared: SharedTreatmentRepository
 }
@@ -58,17 +63,17 @@ export const createAlignerContainer = (
   repositories: AlignerRepositories,
   { wearerId, newId = () => crypto.randomUUID() }: AlignerContainerOptions,
 ) => {
-  const { treatments, outBreaks, checkins, photos, shared } = repositories
+  const { treatments, outBreaks, checkins, photos, trayChanges, shared } = repositories
   return {
     getOverview: getOverview(repositories),
-    getSharedOverview: getSharedOverview({ shared, outBreaks, checkins, photos }),
-    startTreatment: startTreatment({ treatments, newId, wearerId }),
+    getSharedOverview: getSharedOverview({ shared, outBreaks, checkins, photos, trayChanges }),
+    startTreatment: startTreatment({ treatments, trayChanges, newId, wearerId }),
     updateTreatment: updateTreatment({ treatments }),
     toggleAligners: toggleAligners({ treatments, outBreaks, newId }),
     saveOutBreak: saveOutBreak({ treatments, outBreaks, newId }),
     deleteOutBreak: deleteOutBreak({ outBreaks }),
     keepTrayLonger: keepTrayLonger({ treatments }),
-    startNextTray: startNextTray({ treatments }),
+    startNextTray: startNextTray({ treatments, trayChanges, newId }),
     changeTotalTrays: changeTotalTrays({ treatments }),
     saveCheckin: saveCheckin({ treatments, checkins, photos, newId }),
     deleteCheckin: deleteCheckin({ checkins }),
@@ -95,6 +100,7 @@ const fromSeed = (own: AlignerOverview, other: SharedSeed | null = null) => {
       treatments: createMemoryTreatmentRepository(own.treatment ? [own.treatment] : []),
       outBreaks: createMemoryOutBreakRepository([...own.breaks, ...others.breaks]),
       checkins: createMemoryPhotoCheckinRepository([...own.checkins, ...others.checkins]),
+      trayChanges: createMemoryTrayChangeRepository([...own.trayChanges, ...others.trayChanges]),
       photos: createMemoryPhotoRepository({
         seed: { ...own.photoUrls, ...others.photoUrls },
         toUrl: (photo) => URL.createObjectURL(photo),
@@ -116,6 +122,7 @@ export const createSupabaseAlignerContainer = (db: AlignerDb) =>
       outBreaks: createSupabaseOutBreakRepository(db),
       checkins: createSupabasePhotoCheckinRepository(db),
       photos: createSupabasePhotoRepository(db),
+      trayChanges: createSupabaseTrayChangeRepository(db),
       shared: createSupabaseSharedTreatmentRepository(db),
     },
     { wearerId: db.userId },

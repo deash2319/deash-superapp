@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-14 — Aligner: tray history and Progress wording (Ash's feedback)
+- Past days showed today's tray under the date ("week 1, tray 2"). Each tray change is now kept in `aligner.tray_changes` (added at setup and on every "Start tray N", wearer-only writes), and a day shows the tray in at its end. Week still counts from the start.
+- Migration `aligner_add_tray_changes` backfills tray 1 from each treatment's start and the tray in use from its start. pgTAP `004-aligner-tray-changes`.
+- Progress: "This tray" heading is smaller; "Keep 1 more day" is now "Keep 1 more week" and adds 7 days.
+
 ## 2026-12-14 — Aligner: view the other wearer's progress, read only
 - With no treatment of your own, Aligner Tracker offers "Start your own" or "View <name>'s progress". Viewing shows Today, Photos and Progress with a "View only" banner and no way to change anything; Settings stays closed.
 - New `getSharedOverview` use case and `SharedTreatmentRepository` (another member's live treatment, name from `core.profiles`).

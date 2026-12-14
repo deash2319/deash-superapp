@@ -20,7 +20,13 @@ const wrapperFor = (store: ReturnType<typeof storeWith>) => {
   return Wrapper
 }
 
-const empty: AlignerOverview = { treatment: null, breaks: [], checkins: [], photoUrls: {} }
+const empty: AlignerOverview = {
+  treatment: null,
+  breaks: [],
+  trayChanges: [],
+  checkins: [],
+  photoUrls: {},
+}
 
 describe('aligner store hooks', () => {
   afterEach(() => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { OutBreak } from '../domain/aligner-out-break.entity'
 import type { PhotoCheckin } from '../domain/aligner-photo-checkin.entity'
+import type { TrayChange } from '../domain/aligner-tray-change.entity'
 import type { Treatment } from '../domain/aligner-treatment.entity'
 import {
   fromStoragePath,
@@ -10,6 +11,8 @@ import {
   toPhotoCheckin,
   toPhotoCheckinRow,
   toStoragePath,
+  toTrayChange,
+  toTrayChangeRow,
   toTreatment,
   toTreatmentRow,
 } from './aligner.mappers'
@@ -42,6 +45,30 @@ describe('treatment mapping', () => {
 
   it('throws on a row with a missing column', () => {
     expect(() => toTreatment({ id: 't1' })).toThrow()
+  })
+})
+
+describe('tray change mapping', () => {
+  it('round-trips a tray change through its row', () => {
+    const change: TrayChange = {
+      id: 'c1',
+      treatmentId: 't1',
+      tray: 2,
+      startedAt: new Date('2026-12-14T04:40:00.000Z'),
+    }
+    const row = toTrayChangeRow(change, HOUSEHOLD)
+    expect(row).toEqual({
+      id: 'c1',
+      household_id: HOUSEHOLD,
+      treatment_id: 't1',
+      tray: 2,
+      started_at: '2026-12-14T04:40:00.000Z',
+    })
+    expect(toTrayChange(row)).toEqual(change)
+  })
+
+  it('throws on a row with a missing column', () => {
+    expect(() => toTrayChange({ id: 'c1' })).toThrow()
   })
 })
 

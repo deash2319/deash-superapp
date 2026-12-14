@@ -94,7 +94,7 @@ describe('on sample data', () => {
   it('refreshes the data and says so after a change', async () => {
     renderStore('sample')
     fireEvent.click(await screen.findByRole('button', { name: 'Keep longer' }))
-    expect(await screen.findByText('Extra days 1')).toBeInTheDocument()
+    expect(await screen.findByText('Extra days 7')).toBeInTheDocument()
     expect(toast).toHaveBeenCalledWith('Kept')
   })
 

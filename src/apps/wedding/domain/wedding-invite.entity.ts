@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  DIETARY_LABELS,
   DIETARY_NEEDS,
   NAME_MAX_LENGTH,
   NOTES_MAX_LENGTH,
@@ -92,3 +93,12 @@ export const matchesFilter = (invite: Invite, filter: GuestFilter) => {
 /** An invite's guests in their order on it. */
 export const guestsOf = (inviteId: string, guests: readonly Guest[]) =>
   guests.filter((guest) => guest.inviteId === inviteId).sort((a, b) => a.position - b.position)
+
+/** "Vegetarian · No peanuts · Shellfish", or null with none. */
+export const dietaryText = (invite: Pick<Invite, 'dietary' | 'dietaryOther'>) => {
+  const needs = [
+    ...invite.dietary.map((need) => DIETARY_LABELS[need]),
+    ...(invite.dietaryOther ? [invite.dietaryOther] : []),
+  ]
+  return needs.length > 0 ? needs.join(' · ') : null
+}

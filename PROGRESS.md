@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-14 — Feedback: Generate prompt on the hub
+
+- "Generate prompt" opens a picker of every open note, grouped by app with Idea and Bug badges, all ticked, with Select all and Select none, a count and a preview. Copy prompt copies a prompt to paste into an IDE agent and changes no note.
+- The template is `buildFeedbackPrompt` in `src/lib/feedback/feedback-prompt.ts`: bugs first, then ideas, each with a ref to close it by, then the house rules and how to work.
+
 ## 2026-12-14 — Feedback: open a note, close it with a remark
 
 - Tap a note on the hub or in an app's Settings to see it in full. Close it as Done (remark optional) or Won't do (remark needed); the note then shows who closed it, when, and the remark. Reopening keeps the remark for the next close.

@@ -2,6 +2,7 @@
  * Sample data the app runs on in the browser while the screens are reviewed. It stands in for
  * the database, so it lives with the other outside-world code.
  */
+import type { PhotoComparer } from '../application/aligner.ports'
 import { PHOTO_ANGLES, TREATMENT_DEFAULTS } from '../domain/aligner.constants'
 import { addDays, startOfDay, toDateKey } from '../domain/aligner-day.entity'
 import type { OutBreak } from '../domain/aligner-out-break.entity'
@@ -131,3 +132,21 @@ export const createSharedAlignerMocks = (now: Date) => {
     },
   }
 }
+
+/**
+ * Stands in for the AI with the sample data: a fixed reading for the angles it was given, so
+ * the Compare screen can be tried and tested without Gemini.
+ */
+export const mockPhotoComparer: PhotoComparer = async ({ earlier, later }) => ({
+  ok: true,
+  value: {
+    summary: `Sample reading from ${earlier.takenOn} to ${later.takenOn}: the teeth look a little more even.`,
+    overall: 'more-aligned',
+    angles: later.photos.map(({ angle }) => ({
+      angle,
+      clarity: angle === 'front' ? 'clear' : 'slight',
+      changes: [`The ${angle} view looks a little more even.`],
+    })),
+    photoNotes: ['Sample photos, so this reading is made up.'],
+  },
+})

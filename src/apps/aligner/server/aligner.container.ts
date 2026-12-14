@@ -1,10 +1,12 @@
 import { createMemoryOutBreakRepository } from '../application/aligner-out-break.memory-repository'
 import { createMemoryPhotoCheckinRepository } from '../application/aligner-photo-checkin.memory-repository'
 import { createMemoryPhotoRepository } from '../application/aligner-photo.memory-repository'
+import { createMemoryPhotoComparisonRepository } from '../application/aligner-photo-comparison.memory-repository'
 import { createMemorySharedTreatmentRepository } from '../application/aligner-shared-treatment.memory-repository'
 import { createMemoryTrayChangeRepository } from '../application/aligner-tray-change.memory-repository'
 import { createMemoryTreatmentRepository } from '../application/aligner-treatment.memory-repository'
 import { changeTotalTrays } from '../application/aligner-change-total-trays.use-case'
+import { compareCheckins, getComparison } from '../application/aligner-compare-checkins.use-case'
 import { deleteCheckin } from '../application/aligner-delete-checkin.use-case'
 import { deleteOutBreak } from '../application/aligner-delete-out-break.use-case'
 import {
@@ -16,8 +18,9 @@ import { getSharedOverview } from '../application/aligner-get-shared-overview.us
 import { keepTrayLonger } from '../application/aligner-keep-tray-longer.use-case'
 import type { OutBreakRepository } from '../application/aligner-out-break.repository'
 import type { PhotoCheckinRepository } from '../application/aligner-photo-checkin.repository'
+import type { PhotoComparisonRepository } from '../application/aligner-photo-comparison.repository'
 import type { PhotoRepository } from '../application/aligner-photo.repository'
-import type { NewId } from '../application/aligner.ports'
+import type { NewId, PhotoComparer } from '../application/aligner.ports'
 import type { SharedTreatmentRepository } from '../application/aligner-shared-treatment.repository'
 import { saveCheckin } from '../application/aligner-save-checkin.use-case'
 import { saveOutBreak } from '../application/aligner-save-out-break.use-case'
@@ -31,6 +34,7 @@ import type { AlignerDb } from '../infrastructure/aligner-household.supabase-rep
 import { createSupabaseOutBreakRepository } from '../infrastructure/aligner-out-break.supabase-repository'
 import { createSupabasePhotoCheckinRepository } from '../infrastructure/aligner-photo-checkin.supabase-repository'
 import { createSupabasePhotoRepository } from '../infrastructure/aligner-photo.supabase-repository'
+import { createSupabasePhotoComparisonRepository } from '../infrastructure/aligner-photo-comparison.supabase-repository'
 import { createSupabaseSharedTreatmentRepository } from '../infrastructure/aligner-shared-treatment.supabase-repository'
 import { createSupabaseTrayChangeRepository } from '../infrastructure/aligner-tray-change.supabase-repository'
 import { createSupabaseTreatmentRepository } from '../infrastructure/aligner-treatment.supabase-repository'
@@ -38,11 +42,13 @@ import {
   createAlignerMocks,
   createSharedAlignerMocks,
   MOCK_WEARER_ID,
+  mockPhotoComparer,
 } from '../infrastructure/aligner.mocks'
 
 export type { AlignerOverview } from '../application/aligner-get-overview.use-case'
 export type { AlignerSharedOverview } from '../application/aligner-get-shared-overview.use-case'
 export type { CheckinDraft } from '../application/aligner-save-checkin.use-case'
+export type { ComparePair, CompareRequest } from '../application/aligner-compare-checkins.use-case'
 export type { OutBreakEntry } from '../application/aligner-save-out-break.use-case'
 
 export type AlignerRepositories = {
@@ -54,16 +60,25 @@ export type AlignerRepositories = {
   trayChanges: TrayChangeRepository
   /** Other wearers' treatments, which can be read but never changed. */
   shared: SharedTreatmentRepository
+  /** Saved AI comparisons of two weeks' photos. */
+  comparisons: PhotoComparisonRepository
 }
 
-type AlignerContainerOptions = { wearerId: string; newId?: NewId }
+type AlignerContainerOptions = {
+  wearerId: string
+  newId?: NewId
+  /** Reads two weeks' photos; without one, comparing says the AI is unavailable. */
+  comparer?: PhotoComparer
+}
+
+const noComparer: PhotoComparer = async () => ({ ok: false, error: 'ai-unavailable' })
 
 /** Composition root: gives every use case the repositories it runs on. */
 export const createAlignerContainer = (
   repositories: AlignerRepositories,
-  { wearerId, newId = () => crypto.randomUUID() }: AlignerContainerOptions,
+  { wearerId, newId = () => crypto.randomUUID(), comparer = noComparer }: AlignerContainerOptions,
 ) => {
-  const { treatments, outBreaks, checkins, photos, trayChanges, shared } = repositories
+  const { treatments, outBreaks, checkins, photos, trayChanges, shared, comparisons } = repositories
   return {
     getOverview: getOverview(repositories),
     getSharedOverview: getSharedOverview({ shared, outBreaks, checkins, photos, trayChanges }),
@@ -77,6 +92,8 @@ export const createAlignerContainer = (
     changeTotalTrays: changeTotalTrays({ treatments }),
     saveCheckin: saveCheckin({ treatments, checkins, photos, newId }),
     deleteCheckin: deleteCheckin({ checkins }),
+    getComparison: getComparison({ checkins, comparisons }),
+    compareCheckins: compareCheckins({ checkins, photos, comparisons, comparer, newId }),
   }
 }
 
@@ -106,16 +123,18 @@ const fromSeed = (own: AlignerOverview, other: SharedSeed | null = null) => {
         toUrl: (photo) => URL.createObjectURL(photo),
       }),
       shared: createMemorySharedTreatmentRepository(shared),
+      comparisons: createMemoryPhotoComparisonRepository(),
     },
-    { wearerId: MOCK_WEARER_ID },
+    { wearerId: MOCK_WEARER_ID, comparer: mockPhotoComparer },
   )
 }
 
 /**
  * The real thing: the same use cases on the Supabase repositories, built on the server for one
  * request, acting as the signed-in person so row-level security decides what they can touch.
+ * The comparer is passed in so this file stays free of server-only code (the mocks use it too).
  */
-export const createSupabaseAlignerContainer = (db: AlignerDb) =>
+export const createSupabaseAlignerContainer = (db: AlignerDb, comparer?: PhotoComparer) =>
   createAlignerContainer(
     {
       treatments: createSupabaseTreatmentRepository(db),
@@ -124,8 +143,9 @@ export const createSupabaseAlignerContainer = (db: AlignerDb) =>
       photos: createSupabasePhotoRepository(db),
       trayChanges: createSupabaseTrayChangeRepository(db),
       shared: createSupabaseSharedTreatmentRepository(db),
+      comparisons: createSupabasePhotoComparisonRepository(db),
     },
-    { wearerId: db.userId },
+    { wearerId: db.userId, comparer },
   )
 
 /**

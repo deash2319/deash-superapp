@@ -68,13 +68,13 @@ const connect = async (): Promise<FitnessContainer | null> => {
 const run = async <Input, Output>(
   schema: z.ZodType<Input>,
   input: unknown,
-  use: (app: FitnessContainer, input: Input) => Promise<Result<Output, FitnessError>>,
+  perform: (app: FitnessContainer, input: Input) => Promise<Result<Output, FitnessError>>,
 ): Promise<Result<Output, FitnessError>> => {
   const parsed = schema.safeParse(input)
   if (!parsed.success) return { ok: false, error: 'invalid-input' }
   const app = await connect()
   if (!app) return { ok: false, error: 'signed-out' }
-  return use(app, parsed.data)
+  return perform(app, parsed.data)
 }
 
 /** Everything the screens show, read from the database. */

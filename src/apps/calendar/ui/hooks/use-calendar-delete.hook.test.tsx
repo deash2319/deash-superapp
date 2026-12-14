@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createCalendarMocks } from '../calendar-mock.constants'
+import { createCalendarMocks } from '../../server/calendar.container'
 import { CalendarTestStore } from '../calendar-test-store.component'
 import { useCalendarDelete } from './use-calendar-delete.hook'
 import { useCalendarStore } from './use-calendar-store.hook'

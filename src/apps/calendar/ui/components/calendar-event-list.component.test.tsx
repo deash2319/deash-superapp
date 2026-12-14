@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { eventsOnDay } from '../../domain/calendar-event.entity'
-import { createCalendarMocks } from '../calendar-mock.constants'
+import { createCalendarMocks } from '../../server/calendar.container'
 import { CalendarTestStore } from '../calendar-test-store.component'
 import { CalendarEventList } from './calendar-event-list.component'
 

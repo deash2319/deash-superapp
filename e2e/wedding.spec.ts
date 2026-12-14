@@ -1,37 +1,42 @@
 import { expect, test } from '@playwright/test'
 
-test('the Wedding Planner saves guests and seats to the database', async ({ page }) => {
+test('the Wedding Planner saves guests and seats to the database', async ({ page }, testInfo) => {
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  // The fake database is shared by every project and retry, so each run uses its own names.
+  const run = `${testInfo.project.name} ${testInfo.retry}`
+  const guestName = `Guest ${run}`
+  const tableName = `Table ${run}`
+
   await page.goto('/wedding')
   await page.getByLabel('Email').fill('one@test.local')
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel(/Code sent to/).fill('123456')
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByText('No guests yet')).toBeVisible()
-
   const tabs = page.getByRole('navigation', { name: 'Wedding Planner' })
+  await expect(tabs).toBeVisible()
   await tabs.getByRole('link', { name: 'Guests' }).click()
   await page.getByRole('link', { name: '+ Add guest' }).click()
-  await page.getByLabel('Name', { exact: true }).fill('Sample Guest')
+  await page.getByLabel('Name', { exact: true }).fill(guestName)
   await page.getByRole('button', { name: 'Save guest' }).click()
-  await expect(page.getByRole('heading', { name: 'Guests', level: 1 })).toBeVisible()
-  await expect(page.getByText('Sample Guest')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Guest list', level: 1 })).toBeVisible()
+  await expect(page.getByText(guestName).first()).toBeVisible()
 
   await tabs.getByRole('link', { name: 'Seating' }).click()
   await page.getByRole('link', { name: '+ Add table' }).click()
+  await page.getByLabel('Table name').fill(tableName)
   await page.getByRole('button', { name: 'Save table' }).click()
-  await expect(page.getByRole('heading', { name: 'Table 1', level: 2 })).toBeVisible()
-  await page.getByRole('button', { name: 'Sample Guest' }).click()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /Table 1/ })
-    .click()
-  await expect(page.getByRole('heading', { name: /Not seated yet/ })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: tableName, level: 2 })).toBeVisible()
+  await page.getByRole('button', { name: guestName, exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: tableName }).click()
+  await expect(page.getByRole('button', { name: guestName, exact: true })).toHaveCount(0)
 
   // A fresh load reads the guest and the seat back from the database, not from the browser.
   await page.reload()
-  const table = page.getByRole('list', { name: 'Tables' }).getByRole('listitem')
-  await expect(table).toContainText('Sample Guest')
+  const table = page
+    .getByRole('list', { name: 'Tables' })
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name: tableName }) })
+  await expect(table).toContainText(guestName)
   await expect(table).toContainText('1 of 6 seats')
 })
 

@@ -5,6 +5,7 @@
 - [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
 - [ ] Money: read PDF statements with the AI helper
+- [ ] Light and dark: move Calendar, Fitness, Macros, Money and Wedding Planner to `light-dark()` pairs and add `<ThemeEntry />` to their Settings (ADR-0012)
 
 ## Deon (in this order)
 - [ ] After the next deploy: Ashleigh opens Aligner from its Home Screen icon, Settings, Turn on reminders, then Send a test
@@ -15,6 +16,7 @@
 - [ ] Install two apps on both phones and sign in on each (remove and re-add any older icons)
 - [ ] Delete the Supabase secret key that was pasted into chat, if still active
 - [ ] Accept or reject ADR-0006
+- [ ] Accept or reject ADR-0012 (light or dark per person per app)
 - [ ] Accept or reject ADR-0007 (memory repositories for tests and mock data)
 - [ ] Approve the Settings and Integrations wireframes (then Claude builds them)
 - [ ] Restore one real backup into an empty database

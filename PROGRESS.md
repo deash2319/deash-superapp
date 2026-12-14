@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-14 — Money: reads and writes Supabase
+- Supabase repositories and mappers for all eight Money tables; a household lookup; the container builds them per request for the signed-in person, so RLS keeps Mine private.
+- Server actions for the overview and every change: zod-checked input, signed-out and no-household answers; the store calls them, says when a save fails and offers a retry when loading fails. New households get starter categories once.
+- Sample data stays for tests and for local work without Supabase settings. No new migration: the schema's grants and RLS already cover it.
+
 ## 2026-12-14 — Aligner Tracker: real data (#13)
 - Screens now read and write Supabase: server actions check input, find the signed-in member's household and run the use cases on Supabase repositories (PRs #44 and this one).
 - Photos are shrunk in the browser, stored in the private `aligner-photos` bucket and shown through signed addresses; server actions accept up to 4 MB.

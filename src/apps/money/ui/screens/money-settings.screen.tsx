@@ -60,9 +60,12 @@ const CategoryGroup = ({ title, caption, categories, onOpen, scope }: CategoryGr
   </section>
 )
 
-/** Categories and budgets for Mine and Us, the merchants you have taught it, and test data. */
+/**
+ * Categories and budgets for Mine and Us, the merchants you have taught it, and, on sample data
+ * only, a way to reload or clear it.
+ */
 export const MoneySettingsScreen = () => {
-  const { data, restart } = useMoneyStore()
+  const { data, isSample, restart } = useMoneyStore()
   const [target, setTarget] = useState<CategorySheetTarget>(null)
   const categoryName = (id: string) =>
     data.mineCategories.find((category) => category.id === id)?.name ?? 'a deleted category'
@@ -111,25 +114,27 @@ export const MoneySettingsScreen = () => {
         )}
       </section>
 
-      <section className="flex flex-col gap-2 rounded-lg border border-dashed p-4">
-        <h2 className="type-heading">Test data</h2>
-        <p className="type-caption">
-          Money runs on sample data in this browser for now. Nothing is saved to the database, and a
-          reload starts the sample again.
-        </p>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            restart('sample')
-            toast('Sample data loaded')
-          }}
-        >
-          Reload sample data
-        </Button>
-        <Button variant="ghost" className="text-destructive" onClick={startEmpty}>
-          Start empty
-        </Button>
-      </section>
+      {isSample && (
+        <section className="flex flex-col gap-2 rounded-lg border border-dashed p-4">
+          <h2 className="type-heading">Test data</h2>
+          <p className="type-caption">
+            Money runs on sample data in this browser for now. Nothing is saved to the database, and
+            a reload starts the sample again.
+          </p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              restart('sample')
+              toast('Sample data loaded')
+            }}
+          >
+            Reload sample data
+          </Button>
+          <Button variant="ghost" className="text-destructive" onClick={startEmpty}>
+            Start empty
+          </Button>
+        </section>
+      )}
 
       <FeedbackEntry appSlug="money" screens={MONEY_FEEDBACK_SCREENS} />
 

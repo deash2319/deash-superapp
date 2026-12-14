@@ -1,10 +1,14 @@
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { toast } from '@/lib/ui/toast'
+import { fromLocalDateTime } from '../../domain/money-month.entity'
 import { MONEY_ERRORS } from '../../domain/money.constants'
-import { createMockMoneyContainer } from '../../server/money.container'
+import { createMockMoneyContainer, type MoneyServerActions } from '../../server/money.container'
 import { useMoneyStore } from '../hooks/use-money-store.hook'
 import { ERROR_COPY, MoneyStore } from './money-store.component'
+
+vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
 const today = new Date(2026, 11, 20, 12)
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -109,5 +113,92 @@ describe('MoneyStore', () => {
     expect(read).toEqual({ ok: true, value: draft })
     expect(reader).toHaveBeenCalledTimes(2)
     expect(reader).toHaveBeenCalledWith(photo)
+  })
+})
+
+describe('MoneyStore on the database', () => {
+  /** Server actions that behave like the real ones, on an in-browser container. */
+  const actionsOn = (app = createMockMoneyContainer('empty', today)) => {
+    // The container's readReceipt rides along unused: receipts are read in the browser.
+    const actions: MoneyServerActions = {
+      ...app,
+      addStarterCategories: vi.fn(app.addStarterCategories),
+      getOverview: vi.fn(({ month, today: sent }) =>
+        app.getOverview({ month, today: fromLocalDateTime(sent) ?? today }),
+      ),
+    }
+    return actions
+  }
+
+  const renderOn = (actions: MoneyServerActions) =>
+    renderHook(() => useMoneyStore(), {
+      wrapper: ({ children }) => (
+        <MoneyStore start="sample" today={today} actions={actions}>
+          {children}
+        </MoneyStore>
+      ),
+    })
+
+  it('adds starter categories first, then loads, and is not sample data', async () => {
+    const actions = actionsOn()
+    const hook = renderOn(actions)
+    await waitFor(() => expect(hook.result.current).toBeTruthy())
+    expect(actions.addStarterCategories).toHaveBeenCalledTimes(1)
+    expect(actions.getOverview).toHaveBeenCalledWith({
+      month: '2026-12',
+      today: '2026-12-20T12:00:00',
+    })
+    expect(hook.result.current.isSample).toBe(false)
+    expect(hook.result.current.data.mineCategories.length).toBeGreaterThan(0)
+  })
+
+  it('never wipes real data when asked to restart', async () => {
+    const actions = actionsOn()
+    const hook = renderOn(actions)
+    await waitFor(() => expect(hook.result.current).toBeTruthy())
+    act(() => hook.result.current.restart('empty'))
+    expect(actions.addStarterCategories).toHaveBeenCalledTimes(1)
+  })
+
+  it('says it could not load, and tries again on request', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const actions = actionsOn()
+    vi.mocked(actions.getOverview).mockRejectedValueOnce(new Error('offline'))
+    render(
+      <MoneyStore start="sample" today={today} actions={actions}>
+        <p>Loaded</p>
+      </MoneyStore>,
+    )
+    const retry = await screen.findByRole('button', { name: /try again/i })
+    expect(screen.getByText(/could not load/)).toBeInTheDocument()
+    act(() => retry.click())
+    expect(await screen.findByText('Loaded')).toBeInTheDocument()
+  })
+
+  it('says the save failed when the server could not be reached', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const actions = actionsOn()
+    const hook = renderOn(actions)
+    await waitFor(() => expect(hook.result.current).toBeTruthy())
+    let result: unknown
+    await act(async () => {
+      result = await hook.result.current.run(async () => {
+        throw new Error('network')
+      })
+    })
+    expect(result).toEqual({ ok: false, error: 'save-failed' })
+    expect(toast.error).toHaveBeenCalledWith(ERROR_COPY['save-failed'])
+  })
+
+  it('says receipt reading is not set up when no reader is given', async () => {
+    const hook = renderOn(actionsOn())
+    await waitFor(() => expect(hook.result.current).toBeTruthy())
+    let result: unknown
+    await act(async () => {
+      result = await hook.result.current.run((app) =>
+        app.readReceipt({ mimeType: 'image/jpeg', base64: 'abcd' }),
+      )
+    })
+    expect(result).toMatchObject({ ok: false })
   })
 })

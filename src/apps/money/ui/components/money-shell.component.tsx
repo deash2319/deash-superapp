@@ -6,9 +6,45 @@ import { usePathname } from 'next/navigation'
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
+import { supabaseEnv } from '@/lib/supabase/env'
 import { LoadingState } from '@/lib/ui/states'
-import { readReceiptAction } from '../../server/money.actions'
+import {
+  addStarterCategoriesAction,
+  addToPotAction,
+  categoriseTransactionAction,
+  deleteCategoryAction,
+  deleteSharedExpenseAction,
+  deleteTransactionAction,
+  getMoneyOverviewAction,
+  importStatementAction,
+  readReceiptAction,
+  saveCategoryAction,
+  savePotAction,
+  saveReceiptSplitAction,
+  saveSharedExpenseAction,
+  saveTransactionAction,
+  settleUpAction,
+} from '../../server/money.actions'
+import type { MoneyServerActions } from '../../server/money.container'
 import { MoneyStore } from './money-store.component'
+
+/** Each use case as a server action: the browser asks, the server reads and writes Supabase. */
+export const MONEY_SERVER_ACTIONS: MoneyServerActions = {
+  addStarterCategories: addStarterCategoriesAction,
+  getOverview: getMoneyOverviewAction,
+  saveTransaction: saveTransactionAction,
+  categoriseTransaction: categoriseTransactionAction,
+  deleteTransaction: deleteTransactionAction,
+  importStatement: importStatementAction,
+  saveCategory: saveCategoryAction,
+  deleteCategory: deleteCategoryAction,
+  saveSharedExpense: saveSharedExpenseAction,
+  saveReceiptSplit: saveReceiptSplitAction,
+  deleteSharedExpense: deleteSharedExpenseAction,
+  settleUp: settleUpAction,
+  savePot: savePotAction,
+  addToPot: addToPotAction,
+}
 
 export const MONEY_TABS = [
   { href: '/money', label: 'Mine', Icon: UserIcon },
@@ -54,16 +90,21 @@ export const MoneyNav = () => {
 }
 
 /**
- * Holds Money's data for every screen and shows the tab bar. Receipts are read by Gemini on
- * the server, even while the rest runs on sample data. Dates depend on the phone's time
- * zone, so nothing below renders on the server.
+ * Holds Money's data for every screen and shows the tab bar. With Supabase set up (the live
+ * app), every change goes through a server action to the database; without it (a laptop with
+ * no keys), Money runs on sample data in the browser. Receipts are read by Gemini on the server
+ * either way. Dates depend on the phone's time zone, so nothing below renders on the server.
  */
 export const MoneyShell = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname()
   const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
   if (!isInBrowser) return <LoadingState />
   return (
-    <MoneyStore start="sample" reader={readReceiptAction}>
+    <MoneyStore
+      start="sample"
+      reader={readReceiptAction}
+      actions={supabaseEnv() ? MONEY_SERVER_ACTIONS : undefined}
+    >
       <FeedbackScreenTracker appSlug="money" />
       <div
         data-money-view={moneyViewOf(pathname)}

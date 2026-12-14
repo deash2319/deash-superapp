@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { AskInSessionValue } from '@/lib/assistant/assistant-ask-in-session.use-case'
 import type { AssistantHistoryError } from '@/lib/assistant/assistant-session.entity'
 import { askRequestSchema } from '@/lib/assistant/assistant.types'
+import { getHubProfile } from '@/lib/auth/hub-profile'
 import type { Result } from '@/lib/result'
 import { getSignedInAskHistory } from './hub-ask.queries'
 
@@ -16,7 +17,8 @@ export type ChatError = AssistantHistoryError | 'signed-out'
 
 /**
  * Answers one question from the Ask screen and saves it in the person's own chat. Reads app
- * data as the signed-in person; the only writes are to their chat history.
+ * data as the signed-in person, who the AI is told by name; the only writes are to their chat
+ * history.
  */
 export const askHubAssistant = async (
   input: unknown,
@@ -26,8 +28,13 @@ export const askHubAssistant = async (
   const app = await getSignedInAskHistory()
   if (!app) return { ok: false, error: 'signed-out' }
 
+  // Names tell the AI who "you" is, so answers can say whose data is whose (ADR-0013).
+  const { name, partner } = await getHubProfile()
   const { timeZone, ...request } = parsed.data
-  return app.ask({ ...request, context: { now: new Date(), timeZone } })
+  return app.ask({
+    ...request,
+    context: { now: new Date(), timeZone, people: { asker: name, partner } },
+  })
 }
 
 const withChat = async <I>(

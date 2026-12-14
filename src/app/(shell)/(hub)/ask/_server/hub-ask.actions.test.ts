@@ -16,6 +16,9 @@ const signedIn = vi.fn()
 
 vi.mock('./hub-ask.queries', () => ({ getSignedInAskHistory: () => signedIn() }))
 
+const profile = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/auth/hub-profile', () => ({ getHubProfile: () => profile() }))
+
 const id = '6f1c2b0a-5d3e-4c8f-9a7b-1e2d3c4b5a69'
 const valid = { question: 'Which tray?', timeZone: 'Asia/Singapore' }
 const value = {
@@ -27,16 +30,31 @@ const value = {
 describe('askHubAssistant', () => {
   beforeEach(() => {
     signedIn.mockResolvedValue(app)
+    profile.mockResolvedValue({ name: 'Deon', partner: 'Ash' })
     app.ask.mockReset().mockResolvedValue({ ok: true, value })
   })
 
-  it('asks in the chat with the time of asking and their time zone', async () => {
+  it('asks in the chat with the time of asking, their time zone and who is asking', async () => {
     expect(await askHubAssistant({ ...valid, sessionId: id })).toEqual({ ok: true, value })
     expect(app.ask).toHaveBeenCalledWith({
       sessionId: id,
       question: 'Which tray?',
-      context: { now: expect.any(Date), timeZone: 'Asia/Singapore' },
+      context: {
+        now: expect.any(Date),
+        timeZone: 'Asia/Singapore',
+        people: { asker: 'Deon', partner: 'Ash' },
+      },
     })
+  })
+
+  it('still asks when names cannot be read', async () => {
+    profile.mockResolvedValue({ name: null, partner: null })
+    await askHubAssistant(valid)
+    expect(app.ask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        context: expect.objectContaining({ people: { asker: null, partner: null } }),
+      }),
+    )
   })
 
   it('passes on a retry of the last question', async () => {

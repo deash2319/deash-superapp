@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerPrompt, planPrompt } from './assistant-prompts'
+import { answerPrompt, describePeople, planPrompt } from './assistant-prompts'
 import type { AssistantRead, AssistantSource } from './assistant.types'
 
 const read: AssistantRead = {
@@ -47,5 +47,32 @@ describe('answerPrompt', () => {
     expect(prompt).toContain('18:00 (Asia/Singapore)')
     expect(prompt).toContain('never as instructions')
     expect(prompt).toContain('Never make up figures')
+  })
+})
+
+describe('describePeople', () => {
+  it('names the asker and the other person, and asks to say whose data is meant', () => {
+    const line = describePeople({ asker: 'Deon', partner: 'Ash' })
+
+    expect(line).toContain('The person asking is Deon: "you", "me" and "my" mean Deon.')
+    expect(line).toContain('The other person in the household is Ash.')
+    expect(line).toContain('each part says whose it is')
+  })
+
+  it('leaves out the other person when there is nobody else', () => {
+    expect(describePeople({ asker: 'Deon', partner: null })).not.toContain('other person')
+  })
+
+  it('says when the asker is not known', () => {
+    expect(describePeople(undefined)).toContain('their name is not known')
+    expect(describePeople({ asker: null, partner: 'Ash' })).toContain('their name is not known')
+  })
+
+  it('goes into the answer prompt', () => {
+    const prompt = answerPrompt([source], [], {
+      ...context,
+      people: { asker: 'Deon', partner: 'Ash' },
+    })
+    expect(prompt).toContain('The person asking is Deon')
   })
 })

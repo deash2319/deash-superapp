@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AlignerOverview } from '../application/aligner-get-overview.use-case'
-import { createAlignerAssistantSource, summariseRecent, summariseToday } from './aligner.assistant'
+import {
+  createAlignerAssistantSource,
+  forBoth,
+  summariseRecent,
+  summariseToday,
+} from './aligner.assistant'
 
 // The assistant reads the asker's saved data; here the database answers with `overview`.
 const queries = vi.hoisted(() => ({ getSignedInAligner: vi.fn() }))
@@ -107,15 +112,33 @@ describe('aligner assistant reads', () => {
     for (const id of ids) expect(id.startsWith('aligner.')).toBe(true)
   })
 
-  it("reads the asker's saved data", async () => {
-    queries.getSignedInAligner.mockResolvedValue({ getOverview: async () => overview })
+  it("labels the asker's treatment and the other person's with their name", () => {
+    const breaks = (o: AlignerOverview) => ({ breaks: o.breaks.length })
+
+    expect(
+      forBoth({ own: overview, other: { wearerName: 'Ash', overview: empty } }, breaks),
+    ).toEqual({
+      asker: { breaks: 2 },
+      otherPerson: { name: 'Ash', breaks: 0 },
+    })
+    expect(forBoth({ own: overview, other: null }, breaks)).toEqual({
+      asker: { breaks: 2 },
+      otherPerson: null,
+    })
+  })
+
+  it("reads both people's saved data as the asker", async () => {
+    queries.getSignedInAligner.mockResolvedValue({
+      getOverview: async () => empty,
+      getSharedOverview: async () => ({ wearerName: 'Ash', overview }),
+    })
     const [today, recent] = alignerAssistantSource.reads
     expect(await today?.run({ now, timeZone: 'Asia/Singapore' })).toMatchObject({
-      hasTreatment: true,
-      trayInUse: 5,
+      asker: { hasTreatment: false },
+      otherPerson: { name: 'Ash', hasTreatment: true, trayInUse: 5 },
     })
     expect(await recent?.run({ now, timeZone: 'Asia/Singapore' })).toMatchObject({
-      photoCheckins: { count: 1 },
+      otherPerson: { name: 'Ash', photoCheckins: { count: 1 } },
     })
   })
 })

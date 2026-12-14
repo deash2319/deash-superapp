@@ -6,6 +6,9 @@
 
 const rows = new Map()
 
+/** The fake signed-in person, who the database fills in as `created_by` on new rows. */
+let currentUserId = null
+
 /** `<schema>.<table>` → the rows stored there. */
 const tableOf = (name) => {
   if (!rows.has(name)) rows.set(name, [])
@@ -13,6 +16,7 @@ const tableOf = (name) => {
 }
 
 export const seedPostgrest = ({ userId, householdId }) => {
+  currentUserId = userId
   tableOf('core.household_members').push({
     household_id: householdId,
     user_id: userId,
@@ -81,7 +85,10 @@ const answer = (request, url, body, send) => {
     const incoming = JSON.parse(body || '[]')
     for (const row of Array.isArray(incoming) ? incoming : [incoming]) {
       const index = table.findIndex((existing) => existing.id === row.id)
-      if (index === -1) table.push({ is_deleted: false, ...row })
+      // Like the real tables' column defaults.
+      const now = new Date().toISOString()
+      const defaults = { is_deleted: false, created_at: now, updated_at: now }
+      if (index === -1) table.push({ ...defaults, created_by: currentUserId, ...row })
       else table[index] = { ...table[index], ...row }
     }
     return send(201, null)

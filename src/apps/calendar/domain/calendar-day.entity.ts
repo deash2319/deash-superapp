@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 // Calendar days follow the phone's local time, as in the old app: an all-day event is stored at local midnight.
 
 const DAY_MS = 86_400_000
@@ -52,3 +54,17 @@ export const shiftMonth = ({ year, month }: { year: number; month: number }, by:
   const moved = new Date(year, month + by, 1)
   return { year: moved.getFullYear(), month: moved.getMonth() }
 }
+
+const isTimeZone = (value: string) => {
+  try {
+    return Boolean(new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions().timeZone)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The phone's time zone, like "Asia/Singapore". The server needs it to turn a day the phone
+ * means ("repeat until 31 December") into a database date, because the server runs in UTC.
+ */
+export const timeZoneSchema = z.string().min(1).max(64).refine(isTimeZone)

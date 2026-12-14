@@ -8,6 +8,7 @@ import {
   monthMatrix,
   shiftMonth,
   startOfDay,
+  timeZoneSchema,
 } from './calendar-day.entity'
 
 describe('calendar days', () => {
@@ -41,5 +42,18 @@ describe('calendar days', () => {
   it('moves between months across the year', () => {
     expect(shiftMonth({ year: 2026, month: 0 }, -1)).toEqual({ year: 2025, month: 11 })
     expect(shiftMonth({ year: 2026, month: 11 }, 1)).toEqual({ year: 2027, month: 0 })
+  })
+})
+
+describe('the phone time zone', () => {
+  it('accepts real zone names', () => {
+    expect(timeZoneSchema.safeParse('Asia/Singapore').success).toBe(true)
+    expect(timeZoneSchema.safeParse('UTC').success).toBe(true)
+  })
+
+  it('refuses anything else', () => {
+    expect(timeZoneSchema.safeParse('Mars/Olympus').success).toBe(false)
+    expect(timeZoneSchema.safeParse('').success).toBe(false)
+    expect(timeZoneSchema.safeParse(8).success).toBe(false)
   })
 })

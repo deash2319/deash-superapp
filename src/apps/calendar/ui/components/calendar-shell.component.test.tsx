@@ -1,11 +1,19 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { createLiveCalendarBackend } from '../../server/calendar-live.backend'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { CalendarShell } from './calendar-shell.component'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/calendar' }))
 vi.mock('@/lib/ui/toast', () => ({ toast: vi.fn() }))
+// Live mode talks to the server; here it gets an empty calendar held in memory instead.
+vi.mock('../../server/calendar-live.backend', async () => {
+  const { createMockCalendarContainer } = await import('../../server/calendar.container')
+  return {
+    createLiveCalendarBackend: vi.fn(() => createMockCalendarContainer('empty', new Date())),
+  }
+})
 
 const EventCount = () => {
   const { data } = useCalendarStore()
@@ -20,6 +28,17 @@ const renderShell = () =>
   )
 
 describe('CalendarShell', () => {
+  it('saves to the database when live, with no sample controls', async () => {
+    render(
+      <CalendarShell isLive>
+        <EventCount />
+      </CalendarShell>,
+    )
+    expect(await screen.findByLabelText('events')).toHaveTextContent('0')
+    expect(createLiveCalendarBackend).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('button', { name: 'Start empty' })).not.toBeInTheDocument()
+  })
+
   it('frames every view with the title, badges, quick add and the bottom bar', async () => {
     const user = userEvent.setup()
     renderShell()

@@ -6,6 +6,7 @@ import { PHOTO_ANGLES, type AlignerError } from '../domain/aligner.constants'
 import type { PhotoAngle } from '../domain/aligner-photo-checkin.entity'
 import type { AlignerContainer } from './aligner.container'
 import { getSignedInAligner } from './aligner.queries'
+import { sendAlignerTestReminder } from './aligner.reminders'
 
 // Each action is a door from the phone into the server. Anyone can knock on it directly, so
 // every one checks who is signed in and checks its input with zod before a use case runs.
@@ -102,3 +103,6 @@ export const saveCheckin = async (form: FormData) => {
   }
   return withInput(checkinFormSchema, draft, (app, value) => app.saveCheckin(value))
 }
+
+/** Sends a test reminder to the signed-in person's phones; true when one went out. */
+export const sendTestReminder = async () => sendAlignerTestReminder()

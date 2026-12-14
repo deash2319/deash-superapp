@@ -14,7 +14,7 @@ Everything belongs to the household, except private rows like Money's Mine (ADR-
 | pins | Place pins | to port | weekly | Next.js + Supabase | TikTok/IG saves **+ what we ate there** (absorbs food diary and "foodtotry"). |
 | inbox | Notes / quick capture | new | daily | Telegram supergroup | One tagged notes feed replaces the too-specific Telegram topics. |
 | aligner | Aligner Tracker | on sample data | several times a day | HTML/JS + Supabase | Wear time against a daily goal, trays, weekly left/front/right photos. One treatment per wearer. Schema live; screens read sample data until #13. |
-| money | Money (Mine, Us, Split) | on sample data | daily | new | Your own spending (private to you, ADR-0008), shared spending and who owes whom, item-by-item bill splits, pots, CSV statement import. |
+| money | Money (Mine, Us, Split) | on Supabase, not yet deployed | daily | new | Your own spending (private to you, ADR-0008), shared spending and who owes whom, item-by-item bill splits, pots, CSV statement import. |
 
 Display names for Fitness/Macros are placeholders — keep the LOCKD brand family (shared logo mark, different accent colour per app). Slugs, schema names and file prefixes are fixed by ADR-0001; file names by ADR-0004.
 

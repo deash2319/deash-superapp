@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest'
-import { createMockMoneyContainer } from './money.container'
+import { describe, expect, it, vi } from 'vitest'
+import { createFakeSupabase } from '../infrastructure/money-supabase.fake'
+import {
+  createDatabaseMoneyContainer,
+  createMockMoneyContainer,
+  createSupabaseMoneyContainer,
+  type MoneyServerActions,
+} from './money.container'
 
 const today = new Date(2026, 11, 20)
 
@@ -30,5 +36,37 @@ describe('createMockMoneyContainer', () => {
     const app = createMockMoneyContainer('sample', today)
     const result = await app.readReceipt({ mimeType: 'image/jpeg', base64: 'abcd' })
     expect(result.ok && result.value.lines).toHaveLength(5)
+  })
+})
+
+describe('createSupabaseMoneyContainer', () => {
+  it('runs the use cases on Supabase repositories for this household', async () => {
+    const fake = createFakeSupabase()
+    const app = createSupabaseMoneyContainer(fake.client, {
+      householdId: 'household-1',
+      people: { me: { id: 'user-me', name: 'Deon' }, partner: null },
+    })
+    await app.savePot({ id: null, name: 'Japan', targetCents: 100000, targetOn: null })
+    expect(fake.rows('money.pots')).toEqual([
+      expect.objectContaining({
+        name: 'Japan',
+        household_id: 'household-1',
+        created_by: 'user-me',
+      }),
+    ])
+  })
+})
+
+describe('createDatabaseMoneyContainer', () => {
+  it('sends today as the phone’s wall-clock time and reads receipts in the browser first', async () => {
+    const getOverview = vi.fn().mockResolvedValue('overview')
+    const reader = vi.fn()
+    const actions = { getOverview } as unknown as MoneyServerActions
+    const app = createDatabaseMoneyContainer(actions, reader)
+    expect(await app.getOverview({ month: '2026-12', today })).toBe('overview')
+    expect(getOverview).toHaveBeenCalledWith({ month: '2026-12', today: '2026-12-20T00:00:00' })
+    const result = await app.readReceipt({ mimeType: 'image/gif' as never, base64: 'x' })
+    expect(result.ok).toBe(false)
+    expect(reader).not.toHaveBeenCalled()
   })
 })

@@ -1,3 +1,4 @@
+import { addStarterCategories } from '../application/money-add-starter-categories.use-case'
 import { addToPot } from '../application/money-add-to-pot.use-case'
 import { categoriseTransaction } from '../application/money-categorise-transaction.use-case'
 import { createMemoryCategoryRepository } from '../application/money-category.memory-repository'
@@ -5,7 +6,7 @@ import type { CategoryRepository } from '../application/money-category.repositor
 import { deleteCategory } from '../application/money-delete-category.use-case'
 import { deleteSharedExpense } from '../application/money-delete-shared-expense.use-case'
 import { deleteTransaction } from '../application/money-delete-transaction.use-case'
-import { getOverview } from '../application/money-get-overview.use-case'
+import { getOverview, type MoneyOverview } from '../application/money-get-overview.use-case'
 import { importStatement } from '../application/money-import-statement.use-case'
 import { createMemoryMerchantRuleRepository } from '../application/money-merchant-rule.memory-repository'
 import type { MerchantRuleRepository } from '../application/money-merchant-rule.repository'
@@ -25,6 +26,15 @@ import type { SharedExpenseRepository } from '../application/money-shared-expens
 import { createMemoryTransactionRepository } from '../application/money-transaction.memory-repository'
 import type { TransactionRepository } from '../application/money-transaction.repository'
 import type { Clock, MoneyPeople, NewId, ReceiptReader } from '../application/money.ports'
+import { toLocalDateTime } from '../domain/money-month.entity'
+import { createSupabaseCategoryRepository } from '../infrastructure/money-category.supabase-repository'
+import type { MoneyHousehold } from '../infrastructure/money-household.supabase-repository'
+import { createSupabaseMerchantRuleRepository } from '../infrastructure/money-merchant-rule.supabase-repository'
+import { createSupabasePotRepository } from '../infrastructure/money-pot.supabase-repository'
+import type { MoneyDb } from '../infrastructure/money-rows.supabase-repository'
+import { createSupabaseSettlementRepository } from '../infrastructure/money-settlement.supabase-repository'
+import { createSupabaseSharedExpenseRepository } from '../infrastructure/money-shared-expense.supabase-repository'
+import { createSupabaseTransactionRepository } from '../infrastructure/money-transaction.supabase-repository'
 import {
   createEmptyMoneySeed,
   createMoneyMocks,
@@ -77,6 +87,7 @@ export const createMoneyContainer = (
 ) => {
   const { categories, transactions, rules, expenses, settlements, pots } = repositories
   return {
+    addStarterCategories: addStarterCategories({ people, categories, newId }),
     getOverview: getOverview({ people, ...repositories }),
     saveTransaction: saveTransaction({ people, transactions, categories, rules, newId, now }),
     categoriseTransaction: categoriseTransaction({
@@ -132,3 +143,47 @@ export const createMockMoneyContainer = (
   const seed = start === 'sample' ? createMoneyMocks(now) : createEmptyMoneySeed()
   return fromSeed(seed, reader)
 }
+
+/**
+ * The same use cases on Supabase repositories, built on the server for one request. `client`
+ * must act as the signed-in person, so RLS decides what they can see (ADR-0008).
+ */
+export const createSupabaseMoneyContainer = (
+  client: MoneyDb['client'],
+  { householdId, people }: MoneyHousehold,
+) => {
+  const db: MoneyDb = { client, householdId, userId: people.me.id }
+  return createMoneyContainer(
+    {
+      categories: createSupabaseCategoryRepository(db),
+      transactions: createSupabaseTransactionRepository(db),
+      rules: createSupabaseMerchantRuleRepository(db),
+      expenses: createSupabaseSharedExpenseRepository(db),
+      settlements: createSupabaseSettlementRepository(db),
+      pots: createSupabasePotRepository(db),
+    },
+    { people },
+  )
+}
+
+/**
+ * What the browser calls to reach the database: one server action per use case. `today` goes as
+ * the phone's wall-clock time, because the server runs in another time zone.
+ */
+export type MoneyServerActions = Omit<MoneyContainer, 'getOverview' | 'readReceipt'> & {
+  getOverview: (input: { month: string; today: string }) => Promise<MoneyOverview>
+}
+
+/**
+ * The container the screens use once Money keeps its data in Supabase. It has the same shape as
+ * the mock one, so the screens don't change: each use case is a server action instead of a
+ * function in the browser. Reading a receipt still checks the photo here before sending it.
+ */
+export const createDatabaseMoneyContainer = (
+  actions: MoneyServerActions,
+  reader: ReceiptReader,
+): MoneyContainer => ({
+  ...actions,
+  getOverview: ({ month, today }) => actions.getOverview({ month, today: toLocalDateTime(today) }),
+  readReceipt: readReceipt({ reader }),
+})

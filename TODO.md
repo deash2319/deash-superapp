@@ -7,7 +7,7 @@
 - [ ] Gym: read and write Supabase once the screens are approved
 - [ ] Settings and Integrations screens (after wireframe approval)
 - [ ] Feedback: keep notes in `core.feedback` instead of the browser (#24)
-- [ ] Money: Supabase wiring once the screens are approved; read PDF statements with the AI helper
+- [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
 - [ ] Give the green light to deploy production when you want the merged apps live; everything merged ships in one deploy (ADR-0009)

@@ -44,3 +44,23 @@ export const monthsBetween = (from: MonthKey, to: MonthKey) => {
   const [toYear = 0, toIndex = 1] = to.split('-').map(Number)
   return Math.max(0, (toYear - fromYear) * 12 + (toIndex - fromIndex))
 }
+
+/**
+ * The phone's wall-clock time as `YYYY-MM-DDTHH:mm:ss`, with no time zone. The server runs in
+ * another zone, so "today" crosses to it as the time the person sees, not as an instant.
+ */
+export const toLocalDateTime = (date: Date) =>
+  `${toDayKey(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+
+/** Reads `toLocalDateTime` back into a Date whose local fields match it; null if malformed. */
+export const fromLocalDateTime = (text: string): Date | null => {
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})$/.exec(text)
+  if (!match) return null
+  const [, day = '', hours = '0', minutes = '0', seconds = '0'] = match
+  if (!isDayKey(day) || Number(hours) > 23 || Number(minutes) > 59 || Number(seconds) > 59) {
+    return null
+  }
+  const date = fromDayKey(day)
+  date.setHours(Number(hours), Number(minutes), Number(seconds))
+  return date
+}

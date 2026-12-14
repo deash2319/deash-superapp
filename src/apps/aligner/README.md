@@ -58,6 +58,8 @@ Viewing the other wearer: with no treatment of your own while another household 
 
 Compare (`/aligner/photos/compare`, from the Compare link in the Past weeks heading): two check-ins side by side, earlier on the left, one row per angle (left, front, right) so each pair lines up; it starts on the first and latest week, and a tap opens a photo full size. `AlignerPhoto` has no width or growth of its own, because `flex-1` inside a column squashed it to no height (the blank Compare of 14 Dec); callers size it.
 
+Settings also has Appearance (Light, Dark or Match phone), saved per person for Aligner only; colours for both modes are `light-dark()` pairs in `aligner.theme.css` (ADR-0012).
+
 `AlignerShell` sits in the route layout and holds the data for every screen, so it stays put between tabs. Screens never change data themselves: they call use cases through `run`, which shows a toast and refreshes the data.
 
 How a change flows (standards §1):

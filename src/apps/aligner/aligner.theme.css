@@ -1,67 +1,35 @@
-/* Lilac and peach from the old Aligner Tracker. `--aligner-*` tokens are this app's own. */
+/* Lilac and peach from the old Aligner Tracker, as light-dark(light, dark) pairs (ADR-0012). `--aligner-*` tokens are this app's own. */
 [data-app='aligner'] {
   --radius: 1rem;
   /* The hub tile: its fill in light mode, its icon chip in dark mode. */
-  --app-tile: #eadffb;
-  --overlay: rgb(45 35 71 / 45%);
-  --background: #f8f5fe;
-  --foreground: #2d2347;
-  --card: #ffffff;
-  --card-foreground: #2d2347;
-  --popover: #ffffff;
-  --popover-foreground: #2d2347;
-  --primary: #b79bea;
+  --app-tile: light-dark(#eadffb, #b79bea);
+  --overlay: light-dark(rgb(45 35 71 / 45%), rgb(0 0 0 / 55%));
+  --background: light-dark(#f8f5fe, #1c1629);
+  --foreground: light-dark(#2d2347, #f3eefc);
+  --card: light-dark(#ffffff, #2a2140);
+  --card-foreground: light-dark(#2d2347, #f3eefc);
+  --popover: light-dark(#ffffff, #2a2140);
+  --popover-foreground: light-dark(#2d2347, #f3eefc);
+  --primary: light-dark(#b79bea, #c9b2f2);
   --primary-foreground: #2d1b5c;
-  --secondary: #eadffb;
-  --secondary-foreground: #5b3fa8;
-  --muted: #eadffb;
-  --muted-foreground: #5e5578;
-  --accent: #eadffb;
-  --accent-foreground: #2d2347;
-  --destructive: #a32b2b;
-  --border: #e6ddf5;
-  --input: #e6ddf5;
-  --ring: #5b3fa8;
+  --secondary: light-dark(#eadffb, #3a2e57);
+  --secondary-foreground: light-dark(#5b3fa8, #e2d6fa);
+  --muted: light-dark(#eadffb, #3a2e57);
+  --muted-foreground: light-dark(#5e5578, #b8adcf);
+  --accent: light-dark(#eadffb, #3a2e57);
+  --accent-foreground: light-dark(#2d2347, #f3eefc);
+  --destructive: light-dark(#a32b2b, #f08a8a);
+  --border: light-dark(#e6ddf5, #3a2e57);
+  --input: light-dark(#e6ddf5, #4a3c6b);
+  --ring: light-dark(#5b3fa8, #c9b2f2);
   /* Today, the current tray and anything still running. */
   --aligner-highlight: #f2a98c;
   --aligner-on-highlight: #5c2810;
-  --aligner-highlight-soft: #fdeadf;
-  --aligner-highlight-text: #8a4021;
+  --aligner-highlight-soft: light-dark(#fdeadf, #4a2a1f);
+  --aligner-highlight-text: light-dark(#8a4021, #f6c3ad);
   /* The empty part of the wear ring and of progress bars. */
-  --aligner-track: #eadffb;
+  --aligner-track: light-dark(#eadffb, #3a2e57);
   /* Days that missed the goal in the week chart. */
-  --aligner-short: #d3c2f2;
-  --aligner-link: #5b3fa8;
-}
-
-@media (prefers-color-scheme: dark) {
-  [data-app='aligner'] {
-    --app-tile: #b79bea;
-    --overlay: rgb(0 0 0 / 55%);
-    --background: #1c1629;
-    --foreground: #f3eefc;
-    --card: #2a2140;
-    --card-foreground: #f3eefc;
-    --popover: #2a2140;
-    --popover-foreground: #f3eefc;
-    --primary: #c9b2f2;
-    --primary-foreground: #2d1b5c;
-    --secondary: #3a2e57;
-    --secondary-foreground: #e2d6fa;
-    --muted: #3a2e57;
-    --muted-foreground: #b8adcf;
-    --accent: #3a2e57;
-    --accent-foreground: #f3eefc;
-    --destructive: #f08a8a;
-    --border: #3a2e57;
-    --input: #4a3c6b;
-    --ring: #c9b2f2;
-    --aligner-highlight: #f2a98c;
-    --aligner-on-highlight: #5c2810;
-    --aligner-highlight-soft: #4a2a1f;
-    --aligner-highlight-text: #f6c3ad;
-    --aligner-track: #3a2e57;
-    --aligner-short: #5a4a82;
-    --aligner-link: #d3c2f2;
-  }
+  --aligner-short: light-dark(#d3c2f2, #5a4a82);
+  --aligner-link: light-dark(#5b3fa8, #d3c2f2);
 }

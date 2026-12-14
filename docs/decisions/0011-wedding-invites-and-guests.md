@@ -1,5 +1,5 @@
 # ADR-0011: Wedding invites and guests
-Date: 2026-12-14 · Status: proposed
+Date: 2026-12-14 · Status: accepted
 
 Context: Deon's Wedding Planner design lists guests as rows like "the Tan family", each invited to the church, the dinner or both, with one RSVP and dietary needs. Seating, though, is per person: a table holds six people, not six families, and a family can sit at two tables. Counts on Home ("85 guests") are people too.
 

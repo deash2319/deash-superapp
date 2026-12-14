@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-14 — Aligner: your own tracker first, with a switch to the other wearer's
+- Aligner opens on your own treatment and, when the other person has one too, shows a You / <name> switch at the top; theirs is view only (banner, changes hidden, Settings closed). With none of your own, the start-or-view choice stays.
+- New shared `PersonSwitch` in `src/lib/ui` for the other apps. ADR-0013 (proposed) sets who sees whose data in every app and in Hub Ask.
+- Sample data: the other wearer's rows now have their own ids, and a `both` start holds both treatments.
+
 ## 2026-12-14 — Feedback: open a note, close it with a remark
 
 - Tap a note on the hub or in an app's Settings to see it in full. Close it as Done (remark optional) or Won't do (remark needed); the note then shows who closed it, when, and the remark. Reopening keeps the remark for the next close.

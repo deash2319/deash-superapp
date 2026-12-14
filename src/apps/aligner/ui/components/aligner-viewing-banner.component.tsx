@@ -1,13 +1,12 @@
 'use client'
 
 import { EyeIcon } from 'lucide-react'
-import { Button } from '@/lib/ui/button'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
 import { sharedProgressLabel } from '../screens/aligner-choose.screen'
 
-/** Says whose treatment is showing and that it is view only, with the way back to the choice. */
+/** Says whose treatment is showing and that it is view only; the person switch goes back. */
 export const AlignerViewingBanner = () => {
-  const { shared, setView } = useAlignerStore()
+  const { shared } = useAlignerStore()
   return (
     <div
       role="status"
@@ -18,9 +17,6 @@ export const AlignerViewingBanner = () => {
         <span className="font-bold">Viewing {sharedProgressLabel(shared?.wearerName ?? null)}</span>
         <span className="block">View only</span>
       </p>
-      <Button variant="ghost" onClick={() => setView('choose')}>
-        Switch
-      </Button>
     </div>
   )
 }

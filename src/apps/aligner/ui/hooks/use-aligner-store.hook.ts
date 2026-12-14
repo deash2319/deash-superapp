@@ -18,10 +18,11 @@ export type AlignerAsk = <T>(
 ) => Promise<T | null>
 
 /**
- * Which part of the app shows when you have no treatment of your own: the choice between
- * starting your own and viewing someone else's, the setup form, or their progress.
+ * Whose treatment shows (ADR-0013): your own, or someone else's in the household ('shared').
+ * With no treatment of your own, 'choose' and 'setup' pick between the choice of starting your
+ * own or viewing theirs, and the setup form.
  */
-export type AlignerView = 'choose' | 'setup' | 'shared'
+export type AlignerView = 'own' | 'choose' | 'setup' | 'shared'
 
 type AlignerStore = {
   /** What the screens show: your treatment, or the one you are viewing. */
@@ -30,7 +31,9 @@ type AlignerStore = {
   ask: AlignerAsk
   /** True while viewing someone else's treatment; nothing on it can be changed. */
   isReadOnly: boolean
-  /** Another household member's treatment you can view, when you have none of your own. */
+  /** True when you have a treatment of your own, even while viewing someone else's. */
+  hasOwnTreatment: boolean
+  /** Another household member's treatment you can view, or null when nobody else has one. */
   shared: { wearerName: string | null } | null
   view: AlignerView
   setView: (view: AlignerView) => void

@@ -100,10 +100,10 @@ export const createAlignerContainer = (
 export type AlignerContainer = ReturnType<typeof createAlignerContainer>
 
 /**
- * What the mock phase starts from: the sample treatment, nothing so setup shows, or no
- * treatment of your own but someone else's sample to look at.
+ * What the mock phase starts from: the sample treatment, nothing so setup shows, no treatment
+ * of your own but someone else's sample to look at, or both your own and theirs.
  */
-export type AlignerMockStart = 'sample' | 'empty' | 'shared'
+export type AlignerMockStart = 'sample' | 'empty' | 'shared' | 'both'
 
 type SharedSeed = { wearerName: string | null; overview: AlignerOverview }
 
@@ -154,5 +154,6 @@ export const createSupabaseAlignerContainer = (db: AlignerDb, comparer?: PhotoCo
  */
 export const createMockAlignerContainer = (start: AlignerMockStart, now: Date) => {
   if (start === 'shared') return fromSeed(EMPTY_OVERVIEW, createSharedAlignerMocks(now))
+  if (start === 'both') return fromSeed(createAlignerMocks(now), createSharedAlignerMocks(now))
   return fromSeed(start === 'sample' ? createAlignerMocks(now) : EMPTY_OVERVIEW)
 }

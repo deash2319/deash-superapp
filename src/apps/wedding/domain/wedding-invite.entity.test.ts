@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   GUEST_FILTER_LABELS,
+  dietaryText,
   guestsOf,
   inviteDraftSchema,
   isNotInviting,
@@ -83,5 +84,15 @@ describe('invite rules', () => {
   it('lists an invite’s people in order', () => {
     const guests = [guest('b', 'i1', 1), guest('x', 'i2', 0), guest('a', 'i1', 0)]
     expect(guestsOf('i1', guests).map((each) => each.id)).toEqual(['a', 'b'])
+  })
+
+  it('writes dietary needs as one line', () => {
+    expect(dietaryText(invite({ dietary: ['vegetarian', 'no_peanuts'] }))).toBe(
+      'Vegetarian · No peanuts',
+    )
+    expect(dietaryText(invite({ dietary: ['halal'], dietaryOther: 'No shellfish' }))).toBe(
+      'Halal · No shellfish',
+    )
+    expect(dietaryText(invite())).toBeNull()
   })
 })

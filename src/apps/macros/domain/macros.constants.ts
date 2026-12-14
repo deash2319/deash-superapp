@@ -55,6 +55,7 @@ export const MACROS_ERRORS = [
   'ai-unsure',
   'ai-failed',
   'signed-out',
+  'no-household',
 ] as const
 
 export type MacrosError = (typeof MACROS_ERRORS)[number]

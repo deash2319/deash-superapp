@@ -1,11 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
+import { getMacrosOverviewAction } from '../../server/macros.actions'
 import { MacrosStore } from '../components/macros-store.component'
 import { MacrosTodayScreen } from './macros-today.screen'
 import { MacrosSettingsScreen } from './macros-settings.screen'
 
-vi.mock('../../server/macros.actions', () => ({ estimateMealAction: vi.fn() }))
+vi.mock('../../server/macros.actions', () => ({
+  estimateMealAction: vi.fn(),
+  getMacrosOverviewAction: vi.fn(),
+}))
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
 beforeEach(() => vi.clearAllMocks())
@@ -59,4 +63,22 @@ it('offers feedback about each Macros screen from Settings', async () => {
     'Week',
     'Settings',
   ])
+})
+
+it('hides the sample data controls when the app is on the database', async () => {
+  vi.mocked(getMacrosOverviewAction).mockResolvedValue({
+    ok: true,
+    value: {
+      targets: { calories: 2200, proteinG: 130, carbsG: 250, fatG: 70 },
+      usesDefaultTargets: true,
+      entries: [],
+    },
+  })
+  render(
+    <MacrosStore start="database">
+      <MacrosSettingsScreen />
+    </MacrosStore>,
+  )
+  expect(await screen.findByLabelText('Calories (kcal)')).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Sample data' })).not.toBeInTheDocument()
 })

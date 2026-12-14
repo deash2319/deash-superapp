@@ -1,7 +1,7 @@
 # Macros (`macros`)
 
 Purpose: log what each of us eats, with calories, protein, carbs and fat, against a daily target. Food can be counted by AI from a photo or a few words.
-Status: building
+Status: building (on Supabase, not yet deployed)
 
 ## Current state (playbook step 1)
 
@@ -38,7 +38,18 @@ Photos are sent to the AI for the estimate and not kept, so there is no bucket y
 
 Three tabs in a bottom bar, like Aligner Tracker: Today (day by day, with "Snap a meal"), Week (calories against the target, averages over the days logged) and Settings (daily targets, sample data, and Feedback, which files notes on Our Hub against the screen you came from).
 
-The screens run on sample data in the browser (`infrastructure/macros.mocks.ts`): two weeks of Singapore meals, with today matching the design. Nothing reaches the database yet; Supabase repositories replace the memory ones next. Every screen, component and hook has a test beside it.
+The screens read and write the `macros` tables (see "How data flows" below). Without Supabase settings (local work), they fall back to sample data in the browser (`infrastructure/macros.mocks.ts`): two weeks of Singapore meals, with today matching the design, and Settings offers Reset sample and Start empty. Every screen, component and hook has a test beside it.
+
+## How data flows
+
+1. A screen asks the store (`ui/components/macros-store.component.tsx`) to do something, like save a food.
+2. On the database, the store calls a server action in `server/macros.actions.ts`. The browser never talks to Supabase itself.
+3. The action checks the input with zod, finds who is signed in and their household (`core.household_members`), and builds the use cases on Supabase repositories (`server/macros.container.ts`).
+4. The use case applies the app's rules and calls a repository (`infrastructure/macros-*.supabase-repository.ts`), which turns the entry into table columns with `infrastructure/macros.mappers.ts` and runs the query as the signed-in person.
+5. Row-level security checks every query again: only members of the household see or change its rows, and nobody can `DELETE` (a delete sets `is_deleted`; Undo clears it).
+6. The store reads the last 60 days again and the screens update.
+
+The memory repositories (`application/`) run the same use cases for the tests and for the sample data, so the rules are tested once for both.
 
 ## AI (ADR-0002)
 

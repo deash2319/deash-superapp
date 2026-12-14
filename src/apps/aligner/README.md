@@ -56,12 +56,13 @@ Routes: `/aligner` (Today), `/aligner/photos`, `/aligner/photos/compare`, `/alig
 `AlignerShell` sits in the route layout and holds the data for every screen, so it stays put between tabs. Screens never change data themselves: they call use cases through `run`, which shows a toast and refreshes the data.
 
 How a change flows (standards §1):
-- `ui/` calls a use case from `server/aligner.container.ts`.
+- `ui/` calls the store's `liveAligner`, which calls the server actions in `server/aligner.actions.ts` (one per use case, same names). Photos are shrunk in the browser to at most 1600 px and sent as form data.
+- Each action checks its input with zod, then `getSignedInAligner()` (`server/aligner.queries.ts`) finds the signed-in user and their household and builds the container on the server.
 - `application/` holds one use case per file (`toggleAligners`, `saveOutBreak`, `saveCheckin` and the rest), each returning a `Result`, plus the repository ports.
-- For now the container wires those use cases to memory repositories (`application/*.memory-repository.ts`, ADR-0007), filled from the sample data in `infrastructure/aligner.mocks.ts`. Nothing reaches Supabase, deletes only mark rows deleted, and a reload starts the sample again.
-- Settings has a "Test data" card to reload the sample or start empty.
+- `infrastructure/` holds the Supabase repositories: `aligner.mappers.ts` turns `snake_case` rows into domain objects and back, deletes only mark rows deleted, photos go to the private `aligner-photos` bucket and come back as signed addresses that last an hour.
+- Row rules (RLS) and grants are in the `aligner_init` migration: only members of the household can read or change its rows and photos.
+- The memory repositories (`application/*.memory-repository.ts`, ADR-0007) and the sample data in `infrastructure/aligner.mocks.ts` stay for tests (`createMockAlignerContainer`); the app itself no longer shows sample data.
 - Settings has a Feedback section (`src/lib/feedback`): notes go to the Feedback tab on Our Hub, filed against the last screen seen before Settings.
-- #13 adds the Supabase repositories and builds the container on the server instead; the use cases and screens stay as they are.
 
 Everything renders in the browser only, because days and times follow the phone's time zone.
 

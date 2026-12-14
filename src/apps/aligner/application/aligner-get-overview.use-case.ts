@@ -48,12 +48,6 @@ export const getOverview =
       checkins.listForTreatment(treatment.id),
     ])
     const sorted = found.toSorted((a, b) => b.takenOn.localeCompare(a.takenOn))
-    const urls = await Promise.all(
-      photoPaths(sorted).map(async (path) => [path, await photos.urlFor(path)] as const),
-    )
-    const photoUrls = Object.fromEntries(urls.filter(([, url]) => url !== null)) as Record<
-      string,
-      string
-    >
+    const photoUrls = await photos.urlsFor(photoPaths(sorted))
     return { treatment, breaks, checkins: sorted, photoUrls }
   }

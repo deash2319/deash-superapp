@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { AlignerOverview } from '../application/aligner-get-overview.use-case'
 import { createAlignerAssistantSource, summariseRecent, summariseToday } from './aligner.assistant'
+
+// The assistant reads the asker's saved data; here the database answers with `overview`.
+const queries = vi.hoisted(() => ({ getSignedInAligner: vi.fn() }))
+vi.mock('./aligner.queries', () => queries)
 
 const alignerAssistantSource = createAlignerAssistantSource({
   slug: 'aligner',
@@ -96,9 +100,15 @@ describe('aligner assistant reads', () => {
     for (const id of ids) expect(id.startsWith('aligner.')).toBe(true)
   })
 
-  it('reads the sample data', async () => {
-    const [today] = alignerAssistantSource.reads
-    const data = await today?.run({ now, timeZone: 'Asia/Singapore' })
-    expect(data).toMatchObject({ hasTreatment: true })
+  it("reads the asker's saved data", async () => {
+    queries.getSignedInAligner.mockResolvedValue({ getOverview: async () => overview })
+    const [today, recent] = alignerAssistantSource.reads
+    expect(await today?.run({ now, timeZone: 'Asia/Singapore' })).toMatchObject({
+      hasTreatment: true,
+      trayInUse: 5,
+    })
+    expect(await recent?.run({ now, timeZone: 'Asia/Singapore' })).toMatchObject({
+      photoCheckins: { count: 1 },
+    })
   })
 })

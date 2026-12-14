@@ -1,11 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { Result } from '@/lib/result'
 import type { AlignerError } from '../../domain/aligner.constants'
-import type {
-  AlignerContainer,
-  AlignerMockStart,
-  AlignerOverview,
-} from '../../server/aligner.container'
+import type { AlignerContainer, AlignerOverview } from '../../server/aligner.container'
 
 /** Runs one use case, tells the wearer how it went and refreshes the data; true when it worked. */
 export type AlignerRun = <T>(
@@ -16,8 +12,6 @@ export type AlignerRun = <T>(
 type AlignerStore = {
   data: AlignerOverview
   run: AlignerRun
-  /** Mock phase only: starts again from the sample data or from nothing. */
-  restart: (start: AlignerMockStart) => void
 }
 
 export const AlignerStoreContext = createContext<AlignerStore | null>(null)

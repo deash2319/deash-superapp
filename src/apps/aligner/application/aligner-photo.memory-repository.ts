@@ -17,6 +17,12 @@ export const createMemoryPhotoRepository = ({
     save: async (path, photo) => {
       urls.set(path, toUrl(photo))
     },
-    urlFor: async (path) => urls.get(path) ?? null,
+    urlsFor: async (paths) =>
+      Object.fromEntries(
+        paths.flatMap((path) => {
+          const url = urls.get(path)
+          return url === undefined ? [] : [[path, url] as const]
+        }),
+      ),
   }
 }

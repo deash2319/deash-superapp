@@ -22,7 +22,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 
 ## Phase 1 — AI helper + pilots (each app via `05-porting-playbook.md`)
 - ✅ **`ai` helper + Gemini key** (`src/integrations/ai`: `generateObject` with zod-checked output and `generateText`, a second model when the first is rate limited, a per-task guard; `GEMINI_API_KEY` set in Vercel) (ADR-0002)
-- 🟨 Pilot A (daily): Macros (calories), built new from Deon's design: schema merged, Today/Week/Settings on sample data, meal estimate from a photo or a few words with Gemini. Left: read and write Supabase
+- 🟨 Pilot A (daily): Macros (calories), built new from Deon's design: schema merged, Today/Week/Settings read and write Supabase through server actions, meal estimate from a photo or a few words with Gemini. Left: try it on both phones after the next deploy
 - 🟨 Our Hub assistant (`/ask`): a chat that answers from the apps' data with Gemini; Aligner Tracker is its first source. Left: Calendar, Money, Macros and Gym as sources
 - ⬜ Pilot B (rare): travel planner
 - ⬜ Inbox (new, small): tagged notes + photos; replaces Telegram day-to-day
@@ -30,7 +30,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 
 ## Phase 2 — Port the rest (playbook each)
 - 🟨 Gym (`fitness`, lift + cardio workout kinds): schema merged (ADR-0005 proposed), Today/History/Plan/Me on sample data with a bottom tab bar; AI coach for routines, form tips and calories. Left: read and write Supabase
-- 🟨 Aligner Tracker: ported on sample data (schema live in Supabase, Today/Photos/Progress/Compare/Settings, install icon, Feedback in Settings, a unit test for every file). Left: read and write Supabase (#13), then the real data migration
+- 🟨 Aligner Tracker: ported on sample data (schema live in Supabase, Today/Photos/Progress/Compare/Settings, install icon, Feedback in Settings, a unit test for every file). Reads and writes Supabase (#13). Left: the real data migration
 - 🟨 Money (new, from Deon's design): Mine (private, ADR-0008), Us and Split on sample data with a bottom tab bar; receipt photos read with Gemini on Split. Left: read and write Supabase; PDF statements
 - 🟨 Calendar: ported and reading and saving Supabase (schema live in Supabase, agenda/week/month screens, quick add, bottom bar, Settings with Feedback, unit tests for every file, smart add with Gemini). Left: real data migration
 - ⬜ sleepyloops

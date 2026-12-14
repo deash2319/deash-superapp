@@ -3,7 +3,7 @@
 ## 2026-12-14 — Wedding Planner: saved to Supabase
 
 - The screens read and save the household's planner through server actions when Supabase is set up, and keep using sample data in the browser otherwise. Rows map to the `wedding` schema; removing anything only marks it deleted.
-- The hosted project needs `wedding` added to the exposed schemas (Supabase Data API settings) before the app can read it.
+- Deon added `wedding` to the exposed schemas (Supabase Data API settings) on 2026-12-14, so the hosted app can read it once deployed.
 
 ## 2026-12-14 — Wedding Planner: Seating, Expenses, Vendors and Settings
 

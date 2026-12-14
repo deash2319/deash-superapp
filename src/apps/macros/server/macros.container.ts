@@ -7,6 +7,11 @@ import { saveFoodEntry } from '../application/macros-save-food-entry.use-case'
 import { saveTargets } from '../application/macros-save-targets.use-case'
 import type { TargetRepository } from '../application/macros-target.repository'
 import { createMemoryTargetRepository } from '../application/macros-target.memory-repository'
+import {
+  createSupabaseFoodEntryRepository,
+  type MacrosSupabaseContext,
+} from '../infrastructure/macros-food-entry.supabase-repository'
+import { createSupabaseTargetRepository } from '../infrastructure/macros-target.supabase-repository'
 import { createMacrosMocks, MOCK_PERSON_ID } from '../infrastructure/macros.mocks'
 
 export type { MacrosOverview } from '../application/macros-get-overview.use-case'
@@ -42,8 +47,8 @@ export type MacrosContainer = ReturnType<typeof createMacrosContainer>
 export type MacrosMockStart = 'sample' | 'empty'
 
 /**
- * The same use cases on memory repositories, built in the browser so nothing reaches the
- * database while the screens are reviewed. Supabase repositories replace these next.
+ * The same use cases on memory repositories, built in the browser. Used by the tests, and by
+ * the screens when the app has no database set up (local work without Supabase settings).
  */
 export const createMockMacrosContainer = (start: MacrosMockStart, now: Date) =>
   createMacrosContainer(
@@ -52,4 +57,17 @@ export const createMockMacrosContainer = (start: MacrosMockStart, now: Date) =>
       targets: createMemoryTargetRepository(),
     },
     { personId: MOCK_PERSON_ID },
+  )
+
+/**
+ * The real thing: the same use cases on Supabase repositories, for the signed-in person in
+ * their household. Built on the server, once per request, by the server actions.
+ */
+export const createSupabaseMacrosContainer = (context: MacrosSupabaseContext) =>
+  createMacrosContainer(
+    {
+      entries: createSupabaseFoodEntryRepository(context),
+      targets: createSupabaseTargetRepository(context),
+    },
+    { personId: context.userId },
   )

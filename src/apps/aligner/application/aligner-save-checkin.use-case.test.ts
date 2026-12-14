@@ -53,7 +53,7 @@ describe('saveCheckin', () => {
         photos: { left: null, front: path, right: null },
       },
     })
-    expect(await photos.urlFor(path)).toBe('blob:picked')
+    expect(await photos.urlsFor([path])).toEqual({ [path]: 'blob:picked' })
     expect(await checkins.findById('id1')).toEqual(result.ok && result.value)
   })
 

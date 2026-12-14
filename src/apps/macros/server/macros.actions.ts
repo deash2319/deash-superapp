@@ -6,6 +6,8 @@ import type { Result } from '@/lib/result'
 import { supabaseEnv } from '@/lib/supabase/env'
 import { createClient } from '@/lib/supabase/server'
 import { estimateMeal } from '../application/macros-estimate-meal.use-case'
+import type { MacrosOverview } from '../application/macros-get-overview.use-case'
+import type { FoodEntryInput } from '../application/macros-save-food-entry.use-case'
 import {
   MEAL_PHOTO_TYPES,
   type EstimateMealError,
@@ -13,7 +15,12 @@ import {
   type MealDescription,
 } from '../application/macros.ports'
 import { AI_CONFIDENCES, type MacrosError } from '../domain/macros.constants'
+import { isDateKey } from '../domain/macros-day.entity'
+import { foodEntryDraftSchema, type FoodEntry } from '../domain/macros-food-entry.entity'
 import type { MealEstimate } from '../domain/macros-meal-estimate.entity'
+import { targetsSchema, type Targets, type TargetsInput } from '../domain/macros-target.entity'
+import { findHouseholdId } from '../infrastructure/macros-household.supabase-repository'
+import { createSupabaseMacrosContainer, type MacrosContainer } from './macros.container'
 
 const SYSTEM = `You estimate the calories and macros of food for a food log in Singapore.
 You get a description, a photo, or both. Estimate one regular portion of everything shown or described.
@@ -117,4 +124,70 @@ export const estimateMealAction = async (
   if (!parsed.success) return { ok: false, error: 'invalid-input' }
   if (!(await isSignedIn())) return { ok: false, error: 'signed-out' }
   return estimateMeal({ estimator: geminiEstimateMeal })(parsed.data)
+}
+
+/**
+ * Every data action starts here: who is signed in, and which household they are in. Then it
+ * builds the use cases on Supabase for that person. The browser never talks to the database
+ * itself; it calls these actions, and row-level security checks every query again.
+ */
+const openMacros = async (): Promise<Result<MacrosContainer, MacrosError>> => {
+  if (!supabaseEnv()) return { ok: false, error: 'signed-out' }
+  const client = await createClient()
+  const { data } = await client.auth.getClaims()
+  const userId = data?.claims.sub
+  if (!userId) return { ok: false, error: 'signed-out' }
+  const householdId = await findHouseholdId(client, userId)
+  if (!householdId) return { ok: false, error: 'no-household' }
+  return { ok: true, value: createSupabaseMacrosContainer({ client, householdId, userId }) }
+}
+
+const dateKeySchema = z.string().refine(isDateKey)
+const idSchema = z.uuid()
+const entryInputSchema = z.object({ id: idSchema.nullable(), draft: foodEntryDraftSchema })
+
+/** The person's targets and the foods they logged since `since`, from the database. */
+export const getMacrosOverviewAction = async (
+  since: string,
+): Promise<Result<MacrosOverview, MacrosError>> => {
+  if (!dateKeySchema.safeParse(since).success) return { ok: false, error: 'invalid-input' }
+  const app = await openMacros()
+  if (!app.ok) return app
+  return { ok: true, value: await app.value.getOverview(since) }
+}
+
+/** Logs a food, or corrects one already logged. */
+export const saveFoodEntryAction = async (
+  input: FoodEntryInput,
+): Promise<Result<FoodEntry, MacrosError>> => {
+  if (!entryInputSchema.safeParse(input).success) return { ok: false, error: 'invalid-input' }
+  const app = await openMacros()
+  if (!app.ok) return app
+  return app.value.saveFoodEntry(input)
+}
+
+/** Takes a food off the day; the row is only marked deleted (ADR-0003). */
+export const deleteFoodEntryAction = async (id: string): Promise<Result<void, MacrosError>> => {
+  if (!idSchema.safeParse(id).success) return { ok: false, error: 'invalid-input' }
+  const app = await openMacros()
+  if (!app.ok) return app
+  return app.value.deleteFoodEntry(id)
+}
+
+/** Puts back a food deleted by mistake (the Undo button). */
+export const restoreFoodEntryAction = async (id: string): Promise<Result<void, MacrosError>> => {
+  if (!idSchema.safeParse(id).success) return { ok: false, error: 'invalid-input' }
+  const app = await openMacros()
+  if (!app.ok) return app
+  return app.value.restoreFoodEntry(id)
+}
+
+/** Sets the signed-in person's daily calories and macros. */
+export const saveTargetsAction = async (
+  input: TargetsInput,
+): Promise<Result<Targets, MacrosError>> => {
+  if (!targetsSchema.safeParse(input).success) return { ok: false, error: 'invalid-input' }
+  const app = await openMacros()
+  if (!app.ok) return app
+  return app.value.saveTargets(input)
 }

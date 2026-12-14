@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { createMemoryFoodEntryRepository } from '../application/macros-food-entry.memory-repository'
 import { createMemoryTargetRepository } from '../application/macros-target.memory-repository'
 import { DEFAULT_TARGETS } from '../domain/macros.constants'
-import { createMacrosContainer, createMockMacrosContainer } from './macros.container'
+import {
+  createMacrosContainer,
+  createMockMacrosContainer,
+  createSupabaseMacrosContainer,
+} from './macros.container'
 
 const NOW = new Date(2026, 11, 12, 20)
 
@@ -57,5 +61,35 @@ describe('createMacrosContainer', () => {
     const overview = await app.getOverview('2026-12-12')
     expect(overview.usesDefaultTargets).toBe(false)
     expect(overview.targets.calories).toBe(1900)
+  })
+})
+
+describe('createSupabaseMacrosContainer', () => {
+  it("reads the signed-in person's own foods and targets from the macros schema", async () => {
+    const tables: string[] = []
+    const filters: unknown[][] = []
+    const query: Record<string, unknown> = {}
+    for (const method of ['select', 'eq', 'gte', 'maybeSingle']) {
+      query[method] = (...args: unknown[]) => {
+        if (method === 'eq') filters.push(args)
+        return query
+      }
+    }
+    query.then = (resolve: (reply: object) => unknown) => resolve({ data: null, error: null })
+    const client = {
+      schema: (schema: string) => ({
+        from: (table: string) => {
+          tables.push(`${schema}.${table}`)
+          return query
+        },
+      }),
+    } as unknown as Parameters<typeof createSupabaseMacrosContainer>[0]['client']
+
+    const app = createSupabaseMacrosContainer({ client, householdId: 'h1', userId: 'u1' })
+    const overview = await app.getOverview('2026-12-01')
+    expect(overview).toMatchObject({ entries: [], usesDefaultTargets: true })
+    expect(tables.toSorted()).toEqual(['macros.food_entries', 'macros.targets'])
+    expect(filters).toContainEqual(['person_id', 'u1'])
+    expect(filters).toContainEqual(['household_id', 'h1'])
   })
 })

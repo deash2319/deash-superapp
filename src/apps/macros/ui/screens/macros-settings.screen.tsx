@@ -24,7 +24,7 @@ const FEEDBACK_SCREENS = [
   { path: '/macros/settings', label: 'Settings' },
 ] as const
 
-/** Daily targets, feedback, and in the mock phase a way to start again from sample data. */
+/** Daily targets, feedback, and, on sample data only, a way to start the sample again. */
 export const MacrosSettingsScreen = () => {
   const id = useId()
   const { data, run, restart } = useMacrosStore()
@@ -93,21 +93,23 @@ export const MacrosSettingsScreen = () => {
 
       <FeedbackEntry appSlug="macros" screens={FEEDBACK_SCREENS} />
 
-      <section className="flex flex-col gap-3">
-        <h2 className="type-heading">Sample data</h2>
-        <p className="type-caption">
-          The app runs on made-up meals until it is connected to the database. Nothing here is
-          saved.
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={() => restart('sample')}>
-            Reset sample
-          </Button>
-          <Button variant="secondary" onClick={() => restart('empty')}>
-            Start empty
-          </Button>
-        </div>
-      </section>
+      {restart && (
+        <section className="flex flex-col gap-3">
+          <h2 className="type-heading">Sample data</h2>
+          <p className="type-caption">
+            The app is running on made-up meals because no database is set up here. Nothing here is
+            saved.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" onClick={() => restart('sample')}>
+              Reset sample
+            </Button>
+            <Button variant="secondary" onClick={() => restart('empty')}>
+              Start empty
+            </Button>
+          </div>
+        </section>
+      )}
     </main>
   )
 }

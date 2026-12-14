@@ -2,11 +2,29 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateObject } from '@/integrations/ai/ai'
 import { supabaseEnv } from '@/lib/supabase/env'
 import { createClient } from '@/lib/supabase/server'
-import { estimateMealAction } from './macros.actions'
+import { createMemoryFoodEntryRepository } from '../application/macros-food-entry.memory-repository'
+import { createMemoryTargetRepository } from '../application/macros-target.memory-repository'
+import { findHouseholdId } from '../infrastructure/macros-household.supabase-repository'
+import {
+  deleteFoodEntryAction,
+  estimateMealAction,
+  getMacrosOverviewAction,
+  restoreFoodEntryAction,
+  saveFoodEntryAction,
+  saveTargetsAction,
+} from './macros.actions'
+import { createMacrosContainer, createSupabaseMacrosContainer } from './macros.container'
 
 vi.mock('@/integrations/ai/ai', () => ({ generateObject: vi.fn() }))
 vi.mock('@/lib/supabase/env', () => ({ supabaseEnv: vi.fn() }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
+vi.mock('../infrastructure/macros-household.supabase-repository', () => ({
+  findHouseholdId: vi.fn(),
+}))
+vi.mock('./macros.container', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./macros.container')>()),
+  createSupabaseMacrosContainer: vi.fn(),
+}))
 
 const signIn = (claims: object | null) => {
   vi.mocked(supabaseEnv).mockReturnValue({ url: 'https://x.supabase.co', key: 'k' } as never)
@@ -115,5 +133,96 @@ describe('estimateMealAction', () => {
       ok: false,
       error: 'invalid-input',
     })
+  })
+})
+
+// The data actions on memory repositories, so these tests check the plumbing around them:
+// who is signed in, which household, and what input gets through.
+const ID = 'c0ffee00-0000-4000-8000-000000000001'
+const DRAFT = {
+  eatenOn: '2026-12-14',
+  eatenAt: new Date(2026, 11, 14, 13),
+  meal: 'lunch' as const,
+  name: 'Laksa',
+  portion: null,
+  nutrition: { calories: 600, proteinG: 25, carbsG: 60, fatG: 30 },
+  estimateSource: 'manual' as const,
+  aiConfidence: null,
+  note: null,
+}
+
+describe('data actions', () => {
+  beforeEach(() => {
+    vi.mocked(findHouseholdId).mockResolvedValue('h1')
+    vi.mocked(createSupabaseMacrosContainer).mockImplementation(({ userId }) =>
+      createMacrosContainer(
+        { entries: createMemoryFoodEntryRepository(), targets: createMemoryTargetRepository() },
+        { personId: userId, newId: () => ID },
+      ),
+    )
+  })
+
+  it('builds the use cases for the signed-in person in their household', async () => {
+    const result = await getMacrosOverviewAction('2026-12-01')
+    expect(result).toMatchObject({ ok: true, value: { entries: [], usesDefaultTargets: true } })
+    expect(findHouseholdId).toHaveBeenCalledWith(expect.anything(), 'user-1')
+    expect(createSupabaseMacrosContainer).toHaveBeenCalledWith(
+      expect.objectContaining({ householdId: 'h1', userId: 'user-1' }),
+    )
+  })
+
+  it('saves a food for the signed-in person', async () => {
+    expect(await saveFoodEntryAction({ id: null, draft: DRAFT })).toMatchObject({
+      ok: true,
+      value: { id: ID, personId: 'user-1', name: 'Laksa' },
+    })
+  })
+
+  it('deletes and restores through the use cases', async () => {
+    expect(await deleteFoodEntryAction(ID)).toEqual({ ok: false, error: 'not-found' })
+    expect(await restoreFoodEntryAction(ID)).toEqual({ ok: false, error: 'not-found' })
+  })
+
+  it('saves targets', async () => {
+    const targets = { calories: 1900, proteinG: 140, carbsG: 200, fatG: 60 }
+    expect(await saveTargetsAction(targets)).toEqual({
+      ok: true,
+      value: { ...targets, personId: 'user-1' },
+    })
+  })
+
+  it('refuses when nobody is signed in, before touching the database', async () => {
+    signIn(null)
+    expect(await getMacrosOverviewAction('2026-12-01')).toEqual({ ok: false, error: 'signed-out' })
+    expect(findHouseholdId).not.toHaveBeenCalled()
+  })
+
+  it('refuses when Supabase is not set up', async () => {
+    vi.mocked(supabaseEnv).mockReturnValue(null as never)
+    expect(await saveTargetsAction({ calories: 1900, proteinG: 1, carbsG: 1, fatG: 1 })).toEqual({
+      ok: false,
+      error: 'signed-out',
+    })
+  })
+
+  it('says when the person is in no household', async () => {
+    vi.mocked(findHouseholdId).mockResolvedValue(null)
+    expect(await deleteFoodEntryAction(ID)).toEqual({ ok: false, error: 'no-household' })
+    expect(createSupabaseMacrosContainer).not.toHaveBeenCalled()
+  })
+
+  it('refuses input it was not built for, before touching the database', async () => {
+    expect(await getMacrosOverviewAction('14 Dec')).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await deleteFoodEntryAction('mock-1')).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await restoreFoodEntryAction('')).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await saveFoodEntryAction({ id: null, draft: { ...DRAFT, name: '' } })).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
+    expect(await saveTargetsAction({ calories: 100, proteinG: 1, carbsG: 1, fatG: 1 })).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
+    expect(findHouseholdId).not.toHaveBeenCalled()
   })
 })

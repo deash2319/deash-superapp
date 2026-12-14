@@ -1,13 +1,19 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { supabaseEnv } from '@/lib/supabase/env'
+import { getMacrosOverviewAction } from '../../server/macros.actions'
 import { MacrosShell } from './macros-shell.component'
 
 const navigation = vi.hoisted(() => ({ pathname: '/macros' }))
 vi.mock('next/navigation', () => ({ usePathname: () => navigation.pathname }))
+vi.mock('@/lib/supabase/env', () => ({ supabaseEnv: vi.fn(() => null) }))
+vi.mock('../../server/macros.actions', () => ({ getMacrosOverviewAction: vi.fn() }))
 
 beforeEach(() => {
   navigation.pathname = '/macros'
   sessionStorage.clear()
+  vi.mocked(supabaseEnv).mockReturnValue(null)
+  vi.mocked(getMacrosOverviewAction).mockReset()
 })
 
 it('shows the screen with a tab bar at the bottom', async () => {
@@ -49,4 +55,33 @@ it('remembers the last screen, so feedback from Settings knows what it is about'
   )
   await screen.findByText('Screen')
   expect(sessionStorage.getItem('feedback-last-screen:macros')).toBe('/macros/week')
+})
+
+it('reads from the database when Supabase is set up', async () => {
+  vi.mocked(supabaseEnv).mockReturnValue({ url: 'https://x.supabase.co', key: 'k' })
+  vi.mocked(getMacrosOverviewAction).mockResolvedValue({
+    ok: true,
+    value: {
+      targets: { calories: 2200, proteinG: 130, carbsG: 250, fatG: 70 },
+      usesDefaultTargets: true,
+      entries: [],
+    },
+  })
+  render(
+    <MacrosShell>
+      <p>Screen</p>
+    </MacrosShell>,
+  )
+  expect(await screen.findByText('Screen')).toBeInTheDocument()
+  expect(getMacrosOverviewAction).toHaveBeenCalled()
+})
+
+it('uses sample data when Supabase is not set up', async () => {
+  render(
+    <MacrosShell>
+      <p>Screen</p>
+    </MacrosShell>,
+  )
+  expect(await screen.findByText('Screen')).toBeInTheDocument()
+  expect(getMacrosOverviewAction).not.toHaveBeenCalled()
 })

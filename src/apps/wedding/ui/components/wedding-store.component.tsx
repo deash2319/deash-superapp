@@ -7,6 +7,22 @@ import { toast } from '@/lib/ui/toast'
 import type { WeddingError } from '../../domain/wedding.constants'
 import { toDateKey } from '../../domain/wedding-day.entity'
 import {
+  deleteExpenseAction,
+  deleteInviteAction,
+  deleteTableAction,
+  deleteTodoAction,
+  deleteVendorAction,
+  getWeddingOverviewAction,
+  saveExpenseAction,
+  saveInviteAction,
+  saveSettingsAction,
+  saveTableAction,
+  saveTodoAction,
+  saveVendorAction,
+  seatGuestAction,
+  setTodoDoneAction,
+} from '../../server/wedding.actions'
+import {
   createMockWeddingContainer,
   type WeddingMockStart,
   type WeddingOverview,
@@ -19,14 +35,35 @@ import {
   type WeddingRun,
 } from '../hooks/use-wedding-store.hook'
 
-/** Where the data comes from. Sample data kept in the browser until the app is connected. */
-export type WeddingStart = WeddingMockStart
+/** Where the data comes from: the real database, or sample data kept in the browser. */
+export type WeddingStart = 'database' | WeddingMockStart
+
+/** The real one: each call is a server action, so the database is only reached from the server. */
+const DATABASE_CLIENT: WeddingClient = {
+  getOverview: () => getWeddingOverviewAction(),
+  saveSettings: (settings) => saveSettingsAction(settings),
+  saveInvite: (input) => saveInviteAction(input),
+  deleteInvite: (id) => deleteInviteAction(id),
+  seatGuest: (input) => seatGuestAction(input),
+  saveTable: (input) => saveTableAction(input),
+  deleteTable: (id) => deleteTableAction(id),
+  saveVendor: (input) => saveVendorAction(input),
+  deleteVendor: (id) => deleteVendorAction(id),
+  saveExpense: (input) => saveExpenseAction(input),
+  deleteExpense: (id) => deleteExpenseAction(id),
+  saveTodo: (input) => saveTodoAction(input),
+  setTodoDone: (input) => setTodoDoneAction(input),
+  deleteTodo: (id) => deleteTodoAction(id),
+}
 
 /** The use cases on sample data in the browser; nothing is saved. */
 export const createMockWeddingClient = (start: WeddingMockStart): WeddingClient => {
   const app = createMockWeddingContainer(start, new Date())
   return { ...app, getOverview: async () => ({ ok: true, value: await app.getOverview() }) }
 }
+
+const clientFor = (start: WeddingStart) =>
+  start === 'database' ? DATABASE_CLIENT : createMockWeddingClient(start)
 
 /** A dropped connection or a database error rejects instead of returning a Result. */
 const attempt = async <T,>(
@@ -47,7 +84,7 @@ type WeddingStoreProps = { start: WeddingStart; children: ReactNode }
 
 /** Holds the planner for every screen and runs the use cases that change it. */
 export const WeddingStore = ({ start, children }: WeddingStoreProps) => {
-  const [app, setApp] = useState(() => createMockWeddingClient(start))
+  const [app, setApp] = useState(() => clientFor(start))
   const [data, setData] = useState<WeddingOverview | null>(null)
   const [today, setToday] = useState(() => toDateKey(new Date()))
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -86,9 +123,12 @@ export const WeddingStore = ({ start, children }: WeddingStoreProps) => {
       if (success) toast(success)
       return true
     }
-    const restart = (next: WeddingMockStart) => setApp(createMockWeddingClient(next))
+    const restart =
+      start === 'database'
+        ? null
+        : (next: WeddingMockStart) => setApp(createMockWeddingClient(next))
     return { data, today, run, restart }
-  }, [app, data, load, today])
+  }, [app, data, load, start, today])
 
   if (loadError && !data) {
     return (

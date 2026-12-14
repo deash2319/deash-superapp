@@ -13,6 +13,7 @@ import { usePathname } from 'next/navigation'
 import { Suspense, useSyncExternalStore, type ReactNode } from 'react'
 import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
+import { supabaseEnv } from '@/lib/supabase/env'
 import { LoadingState } from '@/lib/ui/states'
 import { WeddingStore } from './wedding-store.component'
 
@@ -57,8 +58,8 @@ const CurrentNav = () => <WeddingNav pathname={usePathname()} />
 
 /**
  * Every screen of the app, with the six-tab bar at the bottom like Aligner Tracker's. Countdowns
- * and due dates depend on the phone's day, so the screens only render in the browser. For now
- * they run on sample data kept in the browser; nothing is saved.
+ * and due dates depend on the phone's day, so the screens only render in the browser. The data
+ * comes from the database when Supabase is set up, and from sample data otherwise (local work).
  */
 export const WeddingShell = ({ children }: { children: ReactNode }) => {
   const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
@@ -66,7 +67,7 @@ export const WeddingShell = ({ children }: { children: ReactNode }) => {
     <>
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-[calc(6rem+env(safe-area-inset-bottom))]">
         {isInBrowser ? (
-          <WeddingStore start="sample">
+          <WeddingStore start={supabaseEnv() ? 'database' : 'sample'}>
             {children}
             <AllAppsLink />
           </WeddingStore>

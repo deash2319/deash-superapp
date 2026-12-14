@@ -1,10 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
+import { getWeddingOverviewAction, setTodoDoneAction } from '../../server/wedding.actions'
+import { createMockWeddingContainer } from '../../server/wedding.container'
 import { useWeddingStore } from '../hooks/use-wedding-store.hook'
 import { createMockWeddingClient, WeddingStore } from './wedding-store.component'
 
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
+vi.mock('../../server/wedding.actions', () => ({
+  getWeddingOverviewAction: vi.fn(),
+  setTodoDoneAction: vi.fn(),
+}))
 
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -81,4 +87,47 @@ it('runs the same use cases on sample data', async () => {
   const client = createMockWeddingClient('sample')
   const overview = await client.getOverview()
   expect(overview.ok && overview.value.invites).toHaveLength(12)
+})
+
+it('reads and changes the planner through the server on the database', async () => {
+  const overview = await createMockWeddingContainer('sample', new Date()).getOverview()
+  vi.mocked(getWeddingOverviewAction).mockResolvedValue({ ok: true, value: overview })
+  vi.mocked(setTodoDoneAction).mockResolvedValue({ ok: false, error: 'signed-out' })
+  const Done = () => {
+    const { data, run, restart } = useWeddingStore()
+    return (
+      <>
+        <p>{`${data.todos.length} to-dos`}</p>
+        <p>{restart ? 'Can restart' : 'Saved for real'}</p>
+        <button onClick={() => void run((app) => app.setTodoDone({ id: 'todo-4', isDone: true }))}>
+          Tick
+        </button>
+      </>
+    )
+  }
+  render(
+    <WeddingStore start="database">
+      <Done />
+    </WeddingStore>,
+  )
+  expect(await screen.findByText('7 to-dos')).toBeInTheDocument()
+  expect(screen.getByText('Saved for real')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Tick' }))
+  await vi.waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith('Sign in again to keep planning.'),
+  )
+  expect(setTodoDoneAction).toHaveBeenCalledWith({ id: 'todo-4', isDone: true })
+})
+
+it('says why the planner could not load from the database', async () => {
+  vi.mocked(getWeddingOverviewAction).mockResolvedValue({ ok: false, error: 'no-household' })
+  render(
+    <WeddingStore start="database">
+      <Probe />
+    </WeddingStore>,
+  )
+  expect(await screen.findByText('The planner could not load')).toBeInTheDocument()
+  expect(
+    screen.getByText('Your account is not in a household yet, so nothing can be saved.'),
+  ).toBeInTheDocument()
 })

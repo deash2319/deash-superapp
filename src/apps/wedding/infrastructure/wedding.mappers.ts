@@ -1,0 +1,245 @@
+/**
+ * Mappers turn a database row (snake_case, dates as text) into the shapes the app uses
+ * (camelCase, Dates), and back. Rows are checked with zod on the way in, so a changed column
+ * shows up as a clear error instead of a wrong number on screen.
+ */
+import { z } from 'zod'
+import { CATEGORIES, DIETARY_NEEDS, RSVPS } from '../domain/wedding.constants'
+import type { Expense } from '../domain/wedding-expense.entity'
+import type { Guest, Invite } from '../domain/wedding-invite.entity'
+import type { WeddingSettings } from '../domain/wedding-settings.entity'
+import type { Table } from '../domain/wedding-table.entity'
+import type { Todo } from '../domain/wedding-todo.entity'
+import type { Vendor } from '../domain/wedding-vendor.entity'
+
+// `bigint` columns can come back as text, so amounts are coerced.
+const cents = z.coerce.number().int()
+const time = z.string().nullable()
+const toDate = (value: string | null) => (value === null ? null : new Date(value))
+const toIso = (value: Date | null) => (value === null ? null : value.toISOString())
+
+/** How one kind of row is read from and written to its table. */
+export type RowMapper<T> = {
+  table: string
+  columns: string
+  toRow: (row: unknown) => T
+  /** The columns to write; the household is added by the repository. */
+  fromRow: (value: T) => Record<string, unknown>
+}
+
+export const SETTINGS_COLUMNS = 'id, wedding_date, budget_cents, default_table_seats'
+
+const settingsRowSchema = z.object({
+  id: z.string(),
+  wedding_date: z.string().nullable(),
+  budget_cents: cents.nullable(),
+  default_table_seats: z.number().int(),
+})
+
+export const toSettings = (row: unknown): WeddingSettings => {
+  const parsed = settingsRowSchema.parse(row)
+  return {
+    weddingDate: parsed.wedding_date,
+    budgetCents: parsed.budget_cents,
+    defaultTableSeats: parsed.default_table_seats,
+  }
+}
+
+export const fromSettings = (settings: WeddingSettings) => ({
+  wedding_date: settings.weddingDate,
+  budget_cents: settings.budgetCents,
+  default_table_seats: settings.defaultTableSeats,
+})
+
+const inviteRowSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  attends_church: z.boolean(),
+  attends_dinner: z.boolean(),
+  rsvp: z.enum(RSVPS),
+  dietary: z.array(z.enum(DIETARY_NEEDS)),
+  dietary_other: z.string().nullable(),
+  notes: z.string().nullable(),
+})
+
+export const INVITE_ROWS: RowMapper<Invite> = {
+  table: 'invites',
+  columns: 'id, name, attends_church, attends_dinner, rsvp, dietary, dietary_other, notes',
+  toRow: (row) => {
+    const parsed = inviteRowSchema.parse(row)
+    return {
+      id: parsed.id,
+      name: parsed.name,
+      attendsChurch: parsed.attends_church,
+      attendsDinner: parsed.attends_dinner,
+      rsvp: parsed.rsvp,
+      dietary: parsed.dietary,
+      dietaryOther: parsed.dietary_other,
+      notes: parsed.notes,
+    }
+  },
+  fromRow: (invite) => ({
+    id: invite.id,
+    name: invite.name,
+    attends_church: invite.attendsChurch,
+    attends_dinner: invite.attendsDinner,
+    rsvp: invite.rsvp,
+    dietary: invite.dietary,
+    dietary_other: invite.dietaryOther,
+    notes: invite.notes,
+  }),
+}
+
+const guestRowSchema = z.object({
+  id: z.string(),
+  invite_id: z.string(),
+  name: z.string(),
+  position: z.number().int(),
+  table_id: z.string().nullable(),
+  seated_at: time,
+})
+
+export const GUEST_ROWS: RowMapper<Guest> = {
+  table: 'guests',
+  columns: 'id, invite_id, name, position, table_id, seated_at',
+  toRow: (row) => {
+    const parsed = guestRowSchema.parse(row)
+    return {
+      id: parsed.id,
+      inviteId: parsed.invite_id,
+      name: parsed.name,
+      position: parsed.position,
+      tableId: parsed.table_id,
+      seatedAt: toDate(parsed.seated_at),
+    }
+  },
+  fromRow: (guest) => ({
+    id: guest.id,
+    invite_id: guest.inviteId,
+    name: guest.name,
+    position: guest.position,
+    table_id: guest.tableId,
+    seated_at: toIso(guest.seatedAt),
+  }),
+}
+
+const tableRowSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  seats: z.number().int(),
+  position: z.number().int(),
+})
+
+export const TABLE_ROWS: RowMapper<Table> = {
+  table: 'tables',
+  columns: 'id, name, seats, position',
+  toRow: (row) => tableRowSchema.parse(row),
+  fromRow: (table) => ({
+    id: table.id,
+    name: table.name,
+    seats: table.seats,
+    position: table.position,
+  }),
+}
+
+const vendorRowSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  category: z.enum(CATEGORIES),
+  contact_name: z.string().nullable(),
+  phone: z.string().nullable(),
+  notes: z.string().nullable(),
+})
+
+export const VENDOR_ROWS: RowMapper<Vendor> = {
+  table: 'vendors',
+  columns: 'id, name, category, contact_name, phone, notes',
+  toRow: (row) => {
+    const parsed = vendorRowSchema.parse(row)
+    return {
+      id: parsed.id,
+      name: parsed.name,
+      category: parsed.category,
+      contactName: parsed.contact_name,
+      phone: parsed.phone,
+      notes: parsed.notes,
+    }
+  },
+  fromRow: (vendor) => ({
+    id: vendor.id,
+    name: vendor.name,
+    category: vendor.category,
+    contact_name: vendor.contactName,
+    phone: vendor.phone,
+    notes: vendor.notes,
+  }),
+}
+
+const expenseRowSchema = z.object({
+  id: z.string(),
+  description: z.string(),
+  category: z.enum(CATEGORIES),
+  amount_cents: cents,
+  due_on: z.string().nullable(),
+  paid_on: z.string().nullable(),
+  vendor_id: z.string().nullable(),
+  remind: z.boolean(),
+})
+
+export const EXPENSE_ROWS: RowMapper<Expense> = {
+  table: 'expenses',
+  columns: 'id, description, category, amount_cents, due_on, paid_on, vendor_id, remind',
+  toRow: (row) => {
+    const parsed = expenseRowSchema.parse(row)
+    return {
+      id: parsed.id,
+      description: parsed.description,
+      category: parsed.category,
+      amountCents: parsed.amount_cents,
+      dueOn: parsed.due_on,
+      paidOn: parsed.paid_on,
+      vendorId: parsed.vendor_id,
+      remind: parsed.remind,
+    }
+  },
+  fromRow: (expense) => ({
+    id: expense.id,
+    description: expense.description,
+    category: expense.category,
+    amount_cents: expense.amountCents,
+    due_on: expense.dueOn,
+    paid_on: expense.paidOn,
+    vendor_id: expense.vendorId,
+    remind: expense.remind,
+  }),
+}
+
+const todoRowSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  is_done: z.boolean(),
+  done_at: time,
+  position: z.number().int(),
+})
+
+export const TODO_ROWS: RowMapper<Todo> = {
+  table: 'todos',
+  columns: 'id, title, is_done, done_at, position',
+  toRow: (row) => {
+    const parsed = todoRowSchema.parse(row)
+    return {
+      id: parsed.id,
+      title: parsed.title,
+      isDone: parsed.is_done,
+      doneAt: toDate(parsed.done_at),
+      position: parsed.position,
+    }
+  },
+  fromRow: (todo) => ({
+    id: todo.id,
+    title: todo.title,
+    is_done: todo.isDone,
+    done_at: toIso(todo.doneAt),
+    position: todo.position,
+  }),
+}

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { supabaseEnv } from '@/lib/supabase/env'
 import { getMacrosOverviewAction } from '../../server/macros.actions'
@@ -54,7 +54,10 @@ it('remembers the last screen, so feedback from Settings knows what it is about'
     </MacrosShell>,
   )
   await screen.findByText('Screen')
-  expect(sessionStorage.getItem('feedback-last-screen:macros')).toBe('/macros/week')
+  // The tracker writes in an effect, which can run just after the screen shows.
+  await waitFor(() =>
+    expect(sessionStorage.getItem('feedback-last-screen:macros')).toBe('/macros/week'),
+  )
 })
 
 it('reads from the database when Supabase is set up', async () => {

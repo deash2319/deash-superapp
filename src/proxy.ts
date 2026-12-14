@@ -19,6 +19,7 @@ export const proxy = async (request: NextRequest) => {
 }
 
 export const config = {
-  // Public: build assets, install files (manifests, icons) and cron routes, which check their own secret.
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|manifests/|icons/|api/cron/).*)'],
+  // Public: build assets, install files (manifests, icons), the push worker (a browser fetches it
+  // without the session) and cron routes, which check their own secret.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|push-sw.js|manifests/|icons/|api/cron/).*)'],
 }

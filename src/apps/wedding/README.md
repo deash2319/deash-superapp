@@ -34,7 +34,21 @@ Sage green, cream and warm grey from the design, light and dark, in `wedding.the
 
 ## Data model
 
-Schema `wedding`, added in the next step with ADR-0010.
+Schema `wedding` (ADR-0011). Every table is household-owned, with soft delete and `source` / `source_ref` for imports. Amounts are whole cents in SGD.
+
+| Table      | Holds                                                                                                 |
+| ---------- | ----------------------------------------------------------------------------------------------------- |
+| `settings` | one live row per household: wedding date, budget, seats a new table gets (6)                          |
+| `invites`  | a person, couple or family: church and dinner on or off, RSVP (waiting, yes, no), dietary needs, notes |
+| `guests`   | each person on an invite, and the dinner table they sit at                                            |
+| `tables`   | a dinner table's name, its seats and its order                                                        |
+| `vendors`  | name, category, contact, phone, notes                                                                 |
+| `expenses` | a payment: category, amount, due date, paid date, its vendor, and whether it shows under "due soon"   |
+| `todos`    | a to-do, done or not, in order                                                                        |
+
+Categories for vendors and payments: venue, attire, flowers, photo, church, food, rings, other.
+
+The database checks names, amounts, RSVP, dietary values and categories, and that a guest's invite and table are in the same household. Seat limits are kept by the app (ADR-0011).
 
 ## Decisions
 

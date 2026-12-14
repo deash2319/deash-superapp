@@ -1,5 +1,5 @@
 # ADR-0010: Web push reminders, sent by a Supabase schedule
-Date: 2026-12-14 · Status: proposed
+Date: 2026-12-14 · Status: accepted (Deon, 2026-12-14)
 
 Context: Aligner Tracker's old app sent phone reminders when the aligners had been out for 30 and 60 minutes. Ashleigh uses the app as an installed home-screen app on her iPhone, where web push works (iOS 16.4+). A reminder has to go out within a minute or so of the 30 and 60-minute marks, but Vercel's Hobby plan runs a cron job at most once a day. Sending a push also needs a signing library and keys (VAPID), and the sender has to read subscriptions of a person who is not signed in at that moment.
 

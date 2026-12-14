@@ -1,0 +1,62 @@
+'use client'
+
+import {
+  BriefcaseIcon,
+  CircleCheckIcon,
+  HouseIcon,
+  UsersIcon,
+  UtensilsIcon,
+  WalletIcon,
+} from 'lucide-react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import type { ReactNode } from 'react'
+import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
+import { AllAppsLink } from '@/lib/ui/all-apps-link'
+
+/** The six main screens, in the order of the design's tab bar. Settings sits behind Home's gear. */
+export const WEDDING_TABS = [
+  { href: '/wedding', label: 'Home', Icon: HouseIcon },
+  { href: '/wedding/guests', label: 'Guests', Icon: UsersIcon },
+  { href: '/wedding/seating', label: 'Seating', Icon: UtensilsIcon },
+  { href: '/wedding/expenses', label: 'Expenses', Icon: WalletIcon },
+  { href: '/wedding/vendors', label: 'Vendors', Icon: BriefcaseIcon },
+  { href: '/wedding/todo', label: 'To-do', Icon: CircleCheckIcon },
+] as const
+
+const isCurrent = (pathname: string, href: string) =>
+  href === '/wedding' ? pathname === href : pathname.startsWith(href)
+
+const WeddingNav = () => {
+  const pathname = usePathname()
+  return (
+    <nav
+      aria-label="Wedding Planner"
+      className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-lg border-t bg-(--wedding-bar) pb-[env(safe-area-inset-bottom)]"
+    >
+      {WEDDING_TABS.map(({ href, label, Icon }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={isCurrent(pathname, href) ? 'page' : undefined}
+          className="flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground aria-[current=page]:font-bold aria-[current=page]:text-(--wedding-link)"
+        >
+          <Icon aria-hidden className="size-5" />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+/** Every screen of the app, with the six-tab bar at the bottom like Aligner Tracker's. */
+export const WeddingShell = ({ children }: { children: ReactNode }) => (
+  <>
+    <div className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      {children}
+      <AllAppsLink />
+    </div>
+    <WeddingNav />
+    <FeedbackScreenTracker appSlug="wedding" />
+  </>
+)

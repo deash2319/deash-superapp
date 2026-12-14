@@ -1,6 +1,17 @@
 import { SettingsIcon } from 'lucide-react'
 import Link from 'next/link'
-import { WEDDING_TABS } from '../components/wedding-shell.component'
+
+/**
+ * Kept here rather than read from the shell's tab list: the shell is a client module, and a
+ * server screen that imports a value from it gets a client reference, not the array.
+ */
+const SECTIONS = [
+  { href: '/wedding/guests', label: 'Guests' },
+  { href: '/wedding/seating', label: 'Seating' },
+  { href: '/wedding/expenses', label: 'Expenses' },
+  { href: '/wedding/vendors', label: 'Vendors' },
+  { href: '/wedding/todo', label: 'To-do' },
+] as const
 
 /** The countdown header and a card for each part of the planner. */
 export const WeddingHomeScreen = () => (
@@ -19,7 +30,7 @@ export const WeddingHomeScreen = () => (
       <h1 className="wedding-display mt-3 text-3xl font-medium">Wedding Planner</h1>
     </header>
     <nav aria-label="Planner" className="flex flex-col px-6 pt-3">
-      {WEDDING_TABS.filter((tab) => tab.href !== '/wedding').map(({ href, label }) => (
+      {SECTIONS.map(({ href, label }) => (
         <Link key={href} href={href} className="flex min-h-[76px] items-center border-b">
           <span className="wedding-display text-[22px] font-semibold">{label}</span>
         </Link>

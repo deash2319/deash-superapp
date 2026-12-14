@@ -12,6 +12,8 @@ const note = (id: string): FeedbackNote => ({
   status: 'open',
   createdAt: new Date('2026-12-12T10:00:00Z'),
   doneAt: null,
+  closeRemark: null,
+  closedByName: null,
   authorName: null,
 })
 

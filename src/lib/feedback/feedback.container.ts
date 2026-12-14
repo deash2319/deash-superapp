@@ -2,7 +2,7 @@ import { addNote } from './feedback-add-note.use-case'
 import { deleteNote } from './feedback-delete-note.use-case'
 import { importNotes } from './feedback-import-notes.use-case'
 import { createMemoryFeedbackNoteRepository } from './feedback-note.memory-repository'
-import type { FeedbackNoteRepository } from './feedback-note.repository'
+import type { FeedbackNoteRepository, FeedbackScope } from './feedback-note.repository'
 import {
   createSupabaseFeedbackNoteRepository,
   type FeedbackDb,
@@ -18,8 +18,8 @@ export const createFeedbackContainer = (
   notes: FeedbackNoteRepository,
   { newId = () => crypto.randomUUID(), now = () => new Date() }: FeedbackContainerOptions = {},
 ) => ({
-  /** Every live note of the household. */
-  list: () => notes.list(),
+  /** The household's live notes: one app's, or every app's when no app is given. */
+  list: (scope?: FeedbackScope) => notes.list(scope),
   add: addNote({ notes, newId, now }),
   setStatus: setStatus({ notes, now }),
   remove: deleteNote({ notes }),

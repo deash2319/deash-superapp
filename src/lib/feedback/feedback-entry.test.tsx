@@ -28,7 +28,7 @@ it('files a note against the screen seen before Settings', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
 
   await waitFor(() =>
-    expect(getFeedbackStore().getSnapshot().notes).toMatchObject([
+    expect(getFeedbackStore('aligner').getSnapshot().notes).toMatchObject([
       {
         appSlug: 'aligner',
         screen: '/aligner/photos',
@@ -39,18 +39,18 @@ it('files a note against the screen seen before Settings', async () => {
   )
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   expect(
-    within(screen.getByRole('list', { name: 'Open notes' })).getByText(
-      'Compare loses the second photo',
-    ),
+    within(screen.getByRole('list', { name: 'Notes' })).getByText('Compare loses the second photo'),
   ).toBeInTheDocument()
 })
 
-it("lists the app's open notes", async () => {
+it("lists only this app's notes", async () => {
   await startSampleFeedback('sample').ready()
   render(<FeedbackEntry appSlug="calendar" screens={screens} />)
-  expect(
-    within(screen.getByRole('list', { name: 'Open notes' })).getAllByRole('listitem'),
-  ).toHaveLength(1)
+  expect(await screen.findByRole('radio', { name: 'Open (1)' })).toBeInTheDocument()
+  expect(within(screen.getByRole('list', { name: 'Notes' })).getAllByRole('listitem')).toHaveLength(
+    1,
+  )
+  expect(screen.queryByText(/compare view/)).not.toBeInTheDocument()
 })
 
 it('only saves once something is written', () => {
@@ -60,10 +60,7 @@ it('only saves once something is written', () => {
   expect(screen.getByRole('button', { name: 'Save note' })).toBeDisabled()
 })
 
-it('links to every note on the hub', () => {
+it('has no way to other apps’ feedback', () => {
   render(<FeedbackEntry appSlug="aligner" screens={screens} />)
-  expect(screen.getByRole('link', { name: 'See all feedback' })).toHaveAttribute(
-    'href',
-    '/feedback',
-  )
+  expect(screen.queryByRole('link', { name: /feedback/i })).not.toBeInTheDocument()
 })

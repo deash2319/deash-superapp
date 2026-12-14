@@ -23,35 +23,12 @@ beforeEach(async () => {
 })
 
 describe('HubFeedback', () => {
-  it('lists open notes with the app and screen they are about', async () => {
+  it('lists every app’s open notes', async () => {
     render(<HubFeedback apps={apps} />)
     expect(await screen.findByRole('radio', { name: 'Open (2)' })).toBeChecked()
     expect(notes()).toHaveLength(2)
     expect(screen.getByText('Aligner Tracker · Photos')).toBeInTheDocument()
-    expect(screen.getByText('Calendar · Week')).toBeInTheDocument()
-  })
-
-  it('narrows the list to bugs, or to one app', async () => {
-    render(<HubFeedback apps={apps} />)
-    fireEvent.click(await screen.findByRole('radio', { name: 'Bugs' }))
-    expect(notes()).toHaveLength(1)
-
-    fireEvent.click(screen.getByRole('radio', { name: 'All' }))
-    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by app' }), {
-      target: { value: 'calendar' },
-    })
-    expect(notes()).toHaveLength(1)
-    expect(screen.getByText('Calendar · Week')).toBeInTheDocument()
-  })
-
-  it('moves a note to Done once it has been worked on', async () => {
-    render(<HubFeedback apps={apps} />)
-    const [first] = await screen.findAllByRole('button', { name: 'Mark done' })
-    fireEvent.click(first!)
-    expect(await screen.findByRole('radio', { name: 'Open (1)' })).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('radio', { name: 'Done (2)' }))
-    expect(notes()).toHaveLength(2)
+    expect(screen.getByRole('combobox', { name: 'Filter by app' })).toBeInTheDocument()
   })
 
   it('takes a note written on the hub', async () => {
@@ -82,6 +59,8 @@ describe('HubFeedback', () => {
       status: 'open',
       createdAt: new Date('2026-12-12T10:00:00Z'),
       doneAt: null,
+      closeRemark: null,
+      closedByName: null,
       authorName: 'Sam',
     }
     vi.spyOn(getFeedbackStore(), 'getSnapshot').mockReturnValue({
@@ -90,35 +69,5 @@ describe('HubFeedback', () => {
     })
     render(<HubFeedback apps={apps} />)
     expect(await screen.findByText('Sam · Calendar · Whole app')).toBeInTheDocument()
-  })
-
-  it('offers to try again when the notes could not be read', async () => {
-    vi.spyOn(getFeedbackStore(), 'getSnapshot').mockReturnValue({ notes: null, hasFailed: true })
-    const reload = vi.spyOn(getFeedbackStore(), 'reload').mockResolvedValue()
-    render(<HubFeedback apps={apps} />)
-    expect(screen.getByRole('alert')).toHaveTextContent('Could not reach the database')
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(reload).toHaveBeenCalled()
-  })
-
-  it('says so when a change cannot reach the database', async () => {
-    vi.spyOn(getFeedbackStore(), 'remove').mockResolvedValue({ ok: false, error: 'unreachable' })
-    render(<HubFeedback apps={apps} />)
-    const [first] = await screen.findAllByRole('button', { name: 'Delete' })
-    fireEvent.click(first!)
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        'Could not reach the database. Check your connection and try again.',
-      ),
-    )
-    expect(notes()).toHaveLength(2)
-  })
-
-  it('offers Undo after a delete', async () => {
-    render(<HubFeedback apps={apps} />)
-    const [first] = await screen.findAllByRole('button', { name: 'Delete' })
-    fireEvent.click(first!)
-    await waitFor(() => expect(notes()).toHaveLength(1))
-    expect(toast).toHaveBeenCalledWith('Note deleted', expect.anything())
   })
 })

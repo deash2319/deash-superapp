@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-14 — Feedback: open a note, close it with a remark
+
+- Tap a note on the hub or in an app's Settings to see it in full. Close it as Done (remark optional) or Won't do (remark needed); the note then shows who closed it, when, and the remark. Reopening keeps the remark for the next close.
+- The hub and each app's Settings share one board: Open and Closed tabs, Ideas and Bugs filters, and Idea and Bug badges with their own icon and colour. An app's Settings reads only that app's notes and shows five with "Show all".
+- Migration `core_feedback_close_remarks` adds `close_remark` and the `wont_do` status, with pgTAP `005-core-feedback-close`.
+
 ## 2026-12-14 — Shell: light, dark or match phone, per person per app
 
 - New `src/lib/theme`: each person picks Light, Dark or Match phone for each app (`<ThemeEntry />` in an app's Settings). Saved in a new `theme` column on `core.user_app_prefs` (migration `core_add_theme_choice`, pgTAP `004-core-theme-choice`), with a copy on the phone so the page paints in the right colours (boot script in the root layout).

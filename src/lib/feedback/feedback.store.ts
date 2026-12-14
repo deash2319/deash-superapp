@@ -3,8 +3,9 @@ import type {
   FeedbackDraft,
   FeedbackError,
   FeedbackNote,
-  FeedbackStatus,
+  FeedbackStatusChange,
 } from './feedback-note.entity'
+import type { FeedbackScope } from './feedback-note.repository'
 import type { FeedbackContainer } from './feedback.container'
 
 /** Where the notes come from: the server actions, or the use cases on sample notes. */
@@ -20,17 +21,20 @@ export type FeedbackState = { notes: FeedbackNote[] | null; hasFailed: boolean }
 export type FeedbackStoreError = FeedbackError | 'unreachable'
 
 type FeedbackStoreOptions = {
+  /** Which notes the store holds: one app's, or every app's when no app is given. */
+  scope?: FeedbackScope
   /** Runs once before the first read, such as moving notes kept in this browser. */
   beforeFirstLoad?: () => Promise<unknown>
 }
 
 /**
- * The household's notes for every screen on the page: the hub list and each app's Settings.
- * Every change runs a use case, then reads the notes again, so both of you see the same list.
+ * The household's notes for the screens that show them: every app's for the hub, or one app's
+ * for its Settings. Every change runs a use case, then reads the notes again, so both of you
+ * see the same list.
  */
 export const createFeedbackStore = (
   source: FeedbackSource,
-  { beforeFirstLoad }: FeedbackStoreOptions = {},
+  { scope = {}, beforeFirstLoad }: FeedbackStoreOptions = {},
 ) => {
   const listeners = new Set<() => void>()
   let state: FeedbackState = { notes: null, hasFailed: false }
@@ -42,7 +46,7 @@ export const createFeedbackStore = (
 
   const load = async () => {
     try {
-      set({ notes: await source.list(), hasFailed: false })
+      set({ notes: await source.list(scope), hasFailed: false })
     } catch (error) {
       console.error('feedback: loading failed', error)
       // Notes already on screen stay there; a first read that fails shows a retry.
@@ -83,8 +87,9 @@ export const createFeedbackStore = (
     /** Settles once the first read has finished, for tests. */
     ready: () => firstLoad,
     add: (draft: FeedbackDraft) => run((current) => current.add(draft)),
-    setStatus: (id: string, status: FeedbackStatus) =>
-      run((current) => current.setStatus(id, status)),
+    /** Closes a note as done or won't do, with a remark, or opens it again. */
+    setStatus: (id: string, change: FeedbackStatusChange) =>
+      run((current) => current.setStatus(id, change)),
     remove: (id: string) => run((current) => current.remove(id)),
     restore: (id: string) => run((current) => current.restore(id)),
     /** Reads the notes again, to pick up ones written on another device. */

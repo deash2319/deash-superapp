@@ -21,7 +21,16 @@ describe('createFeedbackStore', () => {
       'sample-1',
       'sample-2',
       'sample-3',
+      'sample-4',
     ])
+  })
+
+  it("holds one app's notes when given that app", async () => {
+    const store = createFeedbackStore(createMockFeedbackContainer('sample', now), {
+      scope: { appSlug: 'aligner' },
+    })
+    await store.ready()
+    expect(store.getSnapshot().notes?.map((note) => note.appSlug)).toEqual(['aligner', 'aligner'])
   })
 
   it('reads the notes again after each change and tells subscribers', async () => {
@@ -29,9 +38,12 @@ describe('createFeedbackStore', () => {
     await store.ready()
     let calls = 0
     store.subscribe(() => (calls += 1))
-    await store.setStatus('sample-1', 'done')
+    await store.setStatus('sample-1', { status: 'done', remark: 'Remembered now' })
     expect(calls).toBe(1)
-    expect(store.getSnapshot().notes?.find((note) => note.id === 'sample-1')?.status).toBe('done')
+    expect(store.getSnapshot().notes?.find((note) => note.id === 'sample-1')).toMatchObject({
+      status: 'done',
+      closeRemark: 'Remembered now',
+    })
   })
 
   it('hides a deleted note until Undo brings it back', async () => {

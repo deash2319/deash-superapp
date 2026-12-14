@@ -98,7 +98,7 @@ it('files a feedback note against the screen seen before Settings', async () => 
   await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Let me drag guests')
   await user.click(screen.getByRole('button', { name: 'Save note' }))
   await waitFor(() =>
-    expect(getFeedbackStore().getSnapshot().notes).toMatchObject([
+    expect(getFeedbackStore('wedding').getSnapshot().notes).toMatchObject([
       { appSlug: 'wedding', screen: '/wedding/seating', body: 'Let me drag guests' },
     ]),
   )

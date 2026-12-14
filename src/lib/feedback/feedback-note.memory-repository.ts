@@ -26,7 +26,8 @@ export const createMemoryFeedbackNoteRepository = ({
     if (row) write(id, { ...row, isDeleted })
   }
   return {
-    list: async () => visible(),
+    list: async ({ appSlug } = {}) =>
+      visible().filter((note) => !appSlug || note.appSlug === appSlug),
     findById: async (id) => visible().find((note) => note.id === id) ?? null,
     save: async (note) => write(note.id, { note, isDeleted: false }),
     saveIfNew: async (note) => {

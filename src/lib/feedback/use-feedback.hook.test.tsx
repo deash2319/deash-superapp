@@ -27,6 +27,29 @@ describe('useFeedback', () => {
     expect(getFeedbackStore()).toBe(getFeedbackStore())
   })
 
+  it("keeps each app's notes in its own store, apart from the hub's", async () => {
+    expect(getFeedbackStore('aligner')).toBe(getFeedbackStore('aligner'))
+    expect(getFeedbackStore('aligner')).not.toBe(getFeedbackStore())
+
+    await getFeedbackStore().add({
+      appSlug: 'calendar',
+      screen: null,
+      kind: 'idea',
+      body: 'Holidays',
+    })
+    await getFeedbackStore('aligner').add({
+      appSlug: 'aligner',
+      screen: null,
+      kind: 'bug',
+      body: 'Ring',
+    })
+
+    const { result } = renderHook(() => useFeedback('aligner'))
+    await waitFor(() => expect(result.current.notes).toMatchObject([{ body: 'Ring' }]))
+    await getFeedbackStore().reload()
+    expect(getFeedbackStore().getSnapshot().notes).toHaveLength(2)
+  })
+
   it('shows notes as they are added', async () => {
     const { result } = renderHook(() => useFeedback())
     expect(result.current).toEqual({ notes: [], hasFailed: false })

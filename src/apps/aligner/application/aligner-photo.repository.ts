@@ -4,6 +4,9 @@
  */
 export type PhotoRepository = {
   save: (path: string, photo: Blob) => Promise<void>
-  /** An address the photo can be shown from, or null when the file is missing. */
-  urlFor: (path: string) => Promise<string | null>
+  /**
+   * Addresses the photos can be shown from, by path, asked for all at once so the database is
+   * called once per screen load. Missing files are left out.
+   */
+  urlsFor: (paths: readonly string[]) => Promise<Record<string, string>>
 }

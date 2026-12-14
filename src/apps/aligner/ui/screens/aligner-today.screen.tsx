@@ -12,6 +12,7 @@ import {
 } from '../../domain/aligner-day.entity'
 import { findOpenBreak } from '../../domain/aligner-out-break.entity'
 import { fromTakenOn } from '../../domain/aligner-photo-checkin.entity'
+import { trayOnDay } from '../../domain/aligner-tray-change.entity'
 import { trayInfo, weekOfTreatment } from '../../domain/aligner-treatment.entity'
 import { wearDay, type WearSegment } from '../../domain/aligner-wear-day.entity'
 import { Button } from '@/lib/ui/button'
@@ -36,7 +37,7 @@ const suggestedBreak = (day: Date, now: Date, isToday: boolean): BreakSheetTarge
 
 /** The wear for one day, the button to take aligners out or put them back, and the tray. */
 export const AlignerTodayScreen = () => {
-  const { treatment, breaks, checkins, run, isReadOnly } = useAlignerTreatment()
+  const { treatment, breaks, trayChanges, checkins, run, isReadOnly } = useAlignerTreatment()
   const now = useAlignerNow()
   const [daysBack, setDaysBack] = useState(0)
   const [sheet, setSheet] = useState<BreakSheetTarget | null>(null)
@@ -62,7 +63,7 @@ export const AlignerTodayScreen = () => {
     <div className="flex flex-col gap-6">
       <AlignerTitle
         title={isToday ? 'Today' : formatDay(day)}
-        subtitle={`Week ${weekOfTreatment(treatment, day)} · Tray ${treatment.currentTray}`}
+        subtitle={`Week ${weekOfTreatment(treatment, day)} · Tray ${trayOnDay(treatment, trayChanges, day, now)}`}
         canOpenSettings={!isReadOnly}
       />
 

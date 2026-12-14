@@ -24,6 +24,16 @@ it('shows the tray in use', async () => {
   expect(await screen.findByText('Tray 10 of 23')).toBeInTheDocument()
 })
 
+it('shows under the date the tray worn on that day, not the tray in use', async () => {
+  renderToday()
+  // The sample is on tray 10, started three days ago; tray 9 was in before that.
+  expect(await screen.findByText(/· Tray 10$/)).toBeInTheDocument()
+  for (let day = 0; day < 4; day += 1) {
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+  }
+  expect(await screen.findByText(/· Tray 9$/)).toBeInTheDocument()
+})
+
 it('only offers the toggle on today', async () => {
   renderToday()
   fireEvent.click(await screen.findByRole('button', { name: 'Previous day' }))

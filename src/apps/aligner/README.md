@@ -24,7 +24,7 @@ User feedback: not asked yet.
 
 ## Domain and data (step 3)
 
-Rules live in `domain/`: a day's worn and out stretches (`aligner-wear-day.entity.ts`), tray day and next change, tray changes, and week numbers (`aligner-treatment.entity.ts`).
+Rules live in `domain/`: a day's worn and out stretches (`aligner-wear-day.entity.ts`), tray day and next change, tray changes, and week numbers (`aligner-treatment.entity.ts`); the tray worn on a given day (`aligner-tray-change.entity.ts`).
 
 Tables in schema `aligner` (all household-owned, soft delete, `source` and `source_ref` for the import):
 
@@ -33,6 +33,7 @@ Tables in schema `aligner` (all household-owned, soft delete, `source` and `sour
 | `treatments` | one live row per wearer: start, current tray and its start, totals, extra days, daily goal |
 | `out_breaks` | times the aligners were out; `ended_at` is null while they are out, and only one can be open; `reminded_30_at` and `reminded_60_at` mark reminders sent |
 | `photo_checkins` | a week's left, front and right photo paths and a note; at least one photo |
+| `tray_changes` | each tray put in and when: added at setup and on every "Start tray N", so a past day shows the tray worn then; only the wearer adds them |
 
 Storage: private bucket `aligner-photos`, paths `<household_id>/<treatment_id>/<file>.jpg`.
 
@@ -79,3 +80,5 @@ Phone reminders (web push, `src/lib/push`, ADR-0010):
 ## Done when
 
 Definition of Done (standards §10), plus: wear time on the Today screen matches the old app for the same breaks.
+
+Tray history (from Ash's feedback, 14 Dec): the tray changes only when the wearer presses "Start tray N" (it asks first), and each change is recorded in `tray_changes`. The line under a day's date shows the tray in at the end of that day (now, for today); the week still counts from the treatment's start. From the current tray's start the treatment's own `current_tray` wins, so a fix in Settings shows at once. Migration `aligner_add_tray_changes` backfilled tray 1 from each treatment's start and the tray in use from its start; trays in between were never stored. "Keep 1 more week" on Progress adds 7 extra days.

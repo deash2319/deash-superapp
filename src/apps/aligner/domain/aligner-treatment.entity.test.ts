@@ -64,8 +64,10 @@ describe('tray changes', () => {
     expect(advanceTray(last, new Date()).currentTray).toBe(23)
   })
 
-  it('keeps a tray one more day', () => {
-    expect(extendTray(treatment).extraDays).toBe(1)
+  it('keeps a tray one more week, or the days asked for', () => {
+    expect(extendTray(treatment).extraDays).toBe(7)
+    expect(extendTray({ ...treatment, extraDays: 7 }).extraDays).toBe(14)
+    expect(extendTray(treatment, 2).extraDays).toBe(2)
   })
 
   it('never removes the tray in use', () => {

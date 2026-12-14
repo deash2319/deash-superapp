@@ -5,6 +5,11 @@
 - The server loads the photos itself from the two check-in ids. Results are saved in `aligner.photo_comparisons` (one per pair, "Run again" soft deletes the old one); any household member can run it, the viewer too.
 - Migration `aligner_add_photo_comparisons`, pgTAP `005-aligner-photo-comparisons`. Side-by-side layout and the blank-Compare fix went in first (#67).
 
+## 2026-12-14 — Shell: light, dark or match phone, per person per app
+
+- New `src/lib/theme`: each person picks Light, Dark or Match phone for each app (`<ThemeEntry />` in an app's Settings). Saved in a new `theme` column on `core.user_app_prefs` (migration `core_add_theme_choice`, pgTAP `004-core-theme-choice`), with a copy on the phone so the page paints in the right colours (boot script in the root layout).
+- Shared tokens and the Hub's theme now use `light-dark()` pairs; `data-theme` on `<html>` forces one mode. Other apps still follow the phone until they move to pairs. ADR-0012 (proposed).
+
 ## 2026-12-14 — Wedding Planner: saved to Supabase
 
 - The screens read and save the household's planner through server actions when Supabase is set up, and keep using sample data in the browser otherwise. Rows map to the `wedding` schema; removing anything only marks it deleted.

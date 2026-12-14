@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
+import { appRegistry } from '@/apps/registry'
+import { themeBootScript } from '@/lib/theme/theme-browser'
 import { Toaster } from '@/lib/ui/toast'
 import './globals.css'
 
@@ -23,8 +25,19 @@ export const metadata: Metadata = {
   icons: { apple: '/icons/shell/180' },
 }
 
+// Applies this phone's light/dark choice for the app being opened before the first paint (ADR-0012).
+const THEME_BOOT = themeBootScript(appRegistry.map((app) => app.slug))
+
+// suppressHydrationWarning: the boot script sets data-theme on <html> before React hydrates it.
 const RootLayout = ({ children }: LayoutProps<'/'>) => (
-  <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+  <html
+    lang="en"
+    className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    suppressHydrationWarning
+  >
+    <head>
+      <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+    </head>
     <body className="flex min-h-full flex-col">
       {children}
       <Toaster />

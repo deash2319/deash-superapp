@@ -57,9 +57,20 @@ describe('hubAssistantAi', () => {
     ['blocked', 'failed'],
     ['invalid-output', 'failed'],
     ['failed', 'failed'],
-  ])('turns a %s error into %s', async (kind, failure) => {
+  ])('turns a %s error into %s, keeping the reason', async (kind, failure) => {
     generateText.mockResolvedValue({ ok: false, error: { kind, detail: 'why' } })
 
-    expect(await hubAssistantAi.generateText(prompt)).toEqual({ ok: false, error: failure })
+    expect(await hubAssistantAi.generateText(prompt)).toEqual({
+      ok: false,
+      error: { kind: failure, detail: `${kind}: why` },
+    })
+  })
+
+  it('names only the kind when the helper gave no reason', async () => {
+    generateObject.mockResolvedValue({ ok: false, error: { kind: 'rate-limited' } })
+
+    const result = await hubAssistantAi.generateObject({ ...prompt, schema: z.object({}) })
+
+    expect(result).toEqual({ ok: false, error: { kind: 'rate-limited', detail: 'rate-limited' } })
   })
 })

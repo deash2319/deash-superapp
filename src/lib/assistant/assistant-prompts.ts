@@ -7,6 +7,12 @@ const SETTING =
 const appList = (sources: readonly AssistantSource[]) =>
   sources.length === 0 ? 'none yet.' : `${sources.map((source) => source.name).join(', ')}.`
 
+/**
+ * Which wording of the prompts below answered a question. Saved with each attempt, so answers
+ * can be compared after the prompts change. Change it whenever a prompt's wording changes.
+ */
+export const PROMPT_VERSION = '2026-12-14'
+
 /** Asks the AI which reads the latest question needs, so no other data is sent. */
 export const planPrompt = (sources: readonly AssistantSource[]) =>
   [

@@ -1,7 +1,10 @@
 import { LoaderCircleIcon } from 'lucide-react'
+import { isUnanswered, type AssistantMessage } from '@/lib/assistant/assistant-session.entity'
 import { cn } from '@/lib/utils'
 
 export type HubAskMessage = {
+  /** The saved message's id; a question has one once the server has kept it. */
+  id?: string
   role: 'user' | 'assistant'
   text: string
   /** Where the answer looked, shown under it. */
@@ -9,6 +12,16 @@ export type HubAskMessage = {
   /** An error reply, or a question that never got an answer: neither goes back to the AI. */
   isFailed?: boolean
 }
+
+/** A saved chat as the screen shows it: questions that never got an answer are marked. */
+export const toHubAskMessages = (messages: readonly AssistantMessage[]): HubAskMessage[] =>
+  messages.map((message) => ({
+    id: message.id,
+    role: message.role,
+    text: message.text,
+    looked: message.looked,
+    isFailed: isUnanswered(message, messages),
+  }))
 
 type HubAskThreadProps = { messages: readonly HubAskMessage[]; isPending: boolean }
 
@@ -39,7 +52,7 @@ const Bubble = ({ message }: { message: HubAskMessage }) => {
 export const HubAskThread = ({ messages, isPending }: HubAskThreadProps) => (
   <ol role="log" aria-live="polite" aria-label="Conversation" className="flex flex-col gap-3">
     {messages.map((message, index) => (
-      <Bubble key={index} message={message} />
+      <Bubble key={message.id ?? index} message={message} />
     ))}
     {isPending && (
       <li role="status" className="flex items-center gap-2 px-2 text-sm text-(--hub-muted)">

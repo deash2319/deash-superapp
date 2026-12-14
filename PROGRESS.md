@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-14 — Wedding Planner: Seating, Expenses, Vendors and Settings
+
+- Seating seats guests at tables and edits a table; Expenses shows the budget, payments due soon and every payment by category; Vendors shows what each has been paid and what is next; Settings sets the date, budget and seats per table, and can reset the sample.
+- All on the sample planner in the browser, with a test for each screen and helper.
+
 ## 2026-12-14 — Wedding Planner: Home, Guests and To-do
 - Home counts down to the day and says where guests, seating, expenses, vendors and to-dos stand. Guests lists invites with filters, RSVP totals and a quick editor; Add guest takes each person on an invite. To-do adds, ticks off, renames and removes tasks.
 - The screens run on the sample planner in the browser through a store like Macros'; nothing is saved until the app is connected to Supabase.

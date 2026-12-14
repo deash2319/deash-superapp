@@ -1,12 +1,10 @@
 'use client'
 
-import { ChevronLeftIcon, XIcon } from 'lucide-react'
-import Link from 'next/link'
+import { XIcon } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
-import { EmptyState } from '@/lib/ui/states'
 import {
   DIETARY_LABELS,
   DIETARY_NEEDS,
@@ -23,11 +21,18 @@ import {
   type InviteDraft,
 } from '../../domain/wedding-invite.entity'
 import { WeddingChoice, WeddingChoiceGroup } from '../components/wedding-choice.component'
+import {
+  FIELD_INPUT,
+  FIELD_LABEL,
+  WeddingBackHeader,
+  WeddingFormFooter,
+  WeddingMissing,
+  WeddingRemove,
+} from '../components/wedding-form-parts.component'
 import { useWeddingStore } from '../hooks/use-wedding-store.hook'
 
 const BACK = '/wedding/guests'
 const RSVP_ORDER: readonly Rsvp[] = ['yes', 'no', 'waiting']
-const LABEL = 'mt-4 mb-1.5 block text-[11px] tracking-[0.12em] text-muted-foreground uppercase'
 
 type FormValues = {
   name: string
@@ -124,7 +129,7 @@ const GuestForm = ({ invite, people }: GuestFormProps) => {
   return (
     <form onSubmit={submit} noValidate className="flex flex-1 flex-col">
       <div className="flex flex-col px-6 pt-2">
-        <label htmlFor={`${id}-name`} className={LABEL}>
+        <label htmlFor={`${id}-name`} className={FIELD_LABEL}>
           Name
         </label>
         <Input
@@ -134,11 +139,11 @@ const GuestForm = ({ invite, people }: GuestFormProps) => {
           placeholder="Guest or couple’s name"
           autoComplete="off"
           onChange={(event) => set({ name: event.target.value })}
-          className="rounded-xl bg-card"
+          className={FIELD_INPUT}
         />
 
         <fieldset className="flex flex-col">
-          <legend className={LABEL}>Who’s coming</legend>
+          <legend className={FIELD_LABEL}>Who’s coming</legend>
           <ul className="flex flex-col gap-2">
             {values.people.map((person, index) => (
               <li key={index} className="flex items-center gap-2">
@@ -149,7 +154,7 @@ const GuestForm = ({ invite, people }: GuestFormProps) => {
                   placeholder={index === 0 ? values.name.trim() || 'Their name' : 'Their name'}
                   autoComplete="off"
                   onChange={(event) => setPerson(index, event.target.value)}
-                  className="rounded-xl bg-card"
+                  className={FIELD_INPUT}
                 />
                 {values.people.length > 1 && (
                   <Button
@@ -231,11 +236,11 @@ const GuestForm = ({ invite, people }: GuestFormProps) => {
             maxLength={NAME_MAX_LENGTH}
             placeholder="Like no shellfish"
             onChange={(event) => set({ dietaryOther: event.target.value })}
-            className="mt-2 rounded-xl bg-card"
+            className={`mt-2 ${FIELD_INPUT}`}
           />
         )}
 
-        <label htmlFor={`${id}-notes`} className={LABEL}>
+        <label htmlFor={`${id}-notes`} className={FIELD_LABEL}>
           Notes (optional)
         </label>
         <Input
@@ -244,51 +249,27 @@ const GuestForm = ({ invite, people }: GuestFormProps) => {
           maxLength={NOTES_MAX_LENGTH}
           placeholder="Phone number, plus-one, anything else"
           onChange={(event) => set({ notes: event.target.value })}
-          className="rounded-xl bg-card"
+          className={FIELD_INPUT}
         />
 
-        {invite &&
-          (isConfirmingRemove ? (
-            <div role="alert" className="mt-6 flex flex-col gap-2 rounded-xl border p-3">
-              <p className="text-sm">
-                {`Take ${invite.name} off the list? Anyone seated loses their seat.`}
-              </p>
-              <div className="flex gap-2">
-                <Button type="button" variant="destructive" onClick={() => void remove()}>
-                  Remove
-                </Button>
-                <Button type="button" variant="ghost" onClick={() => setIsConfirmingRemove(false)}>
-                  Keep
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setIsConfirmingRemove(true)}
-              className="mt-6 h-11 self-start text-sm font-semibold text-destructive"
-            >
-              Remove from the list
-            </button>
-          ))}
+        {invite && (
+          <WeddingRemove
+            label="Remove from the list"
+            question={`Take ${invite.name} off the list? Anyone seated loses their seat.`}
+            isConfirming={isConfirmingRemove}
+            onAsk={() => setIsConfirmingRemove(true)}
+            onKeep={() => setIsConfirmingRemove(false)}
+            onRemove={() => void remove()}
+          />
+        )}
       </div>
 
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] mt-auto border-t bg-card px-6 pt-3 pb-4">
-        {error && (
-          <p role="alert" className="mb-2 text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        <Button type="submit" size="block" disabled={isSaving} className="h-13 rounded-full">
-          Save guest
-        </Button>
-        <Link
-          href={BACK}
-          className="mt-1 flex h-11 items-center justify-center text-sm font-medium text-muted-foreground"
-        >
-          Cancel
-        </Link>
-      </div>
+      <WeddingFormFooter
+        saveLabel="Save guest"
+        cancelHref={BACK}
+        error={error}
+        isSaving={isSaving}
+      />
     </form>
   )
 }
@@ -300,30 +281,16 @@ export const WeddingGuestFormScreen = ({ inviteId }: { inviteId: string | null }
   const people = invite ? guestsOf(invite.id, data.guests).map((guest) => guest.name) : []
   return (
     <main className="flex flex-1 flex-col">
-      <header className="flex items-center gap-1 px-3 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-1">
-        <Link
-          href={BACK}
-          aria-label="Back"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full"
-        >
-          <ChevronLeftIcon aria-hidden className="size-6" />
-        </Link>
-        <div className="min-w-0">
-          <p className="text-xs tracking-[0.16em] text-muted-foreground uppercase">Guest list</p>
-          <h1 className="wedding-display truncate text-4xl leading-tight font-medium">
-            {inviteId ? (invite?.name ?? 'Guest') : 'Add guest'}
-          </h1>
-        </div>
-      </header>
+      <WeddingBackHeader
+        kicker="Guest list"
+        title={inviteId ? (invite?.name ?? 'Guest') : 'Add guest'}
+        backHref={BACK}
+      />
       {inviteId && !invite ? (
-        <EmptyState
+        <WeddingMissing
           title="That guest is not on the list"
-          message="They may have been removed."
-          action={
-            <Link href={BACK} className="text-sm font-semibold text-(--wedding-link) underline">
-              Back to the guest list
-            </Link>
-          }
+          backHref={BACK}
+          backLabel="Back to the guest list"
         />
       ) : (
         <GuestForm key={invite?.id ?? 'new'} invite={invite} people={people} />

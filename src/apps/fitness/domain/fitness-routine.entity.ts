@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   NOTE_MAX_LENGTH,
+  ROUTINE_AUTHORS,
   ROUTINE_GOAL_KEYS,
   type RoutineAuthor,
   type RoutineGoal,
@@ -37,6 +38,42 @@ export type Routine = {
   isActive: boolean
   days: RoutineDay[]
 }
+
+const routineExerciseSchema = z
+  .object({
+    id: z.uuid(),
+    exerciseId: z.uuid(),
+    sets: z.number().int().min(1).max(10),
+    repsLow: z.number().int().min(1).max(50),
+    repsHigh: z.number().int().min(1).max(50),
+    targetKg: z.number().min(0).max(9999).nullable(),
+    restSeconds: z.number().int().min(0).max(600),
+    note: z.string().max(NOTE_MAX_LENGTH),
+  })
+  .refine((exercise) => exercise.repsHigh >= exercise.repsLow, { path: ['repsHigh'] })
+
+const routineDaySchema = z.object({
+  id: z.uuid(),
+  name: z.string().trim().min(1).max(40),
+  exercises: z.array(routineExerciseSchema).max(20),
+})
+
+/**
+ * A whole routine as the server receives it back from the screen, such as a coach preview the
+ * person chose to use. Limits match the database's checks.
+ */
+export const routineSchema = z.object({
+  id: z.uuid(),
+  personId: z.string().min(1),
+  name: z.string().trim().min(1).max(60),
+  goal: z.enum(ROUTINE_GOAL_KEYS as [RoutineGoal, ...RoutineGoal[]]),
+  daysPerWeek: z.number().int().min(1).max(7),
+  startedOn: z.iso.date(),
+  madeBy: z.enum(ROUTINE_AUTHORS),
+  summary: z.string().max(600),
+  isActive: z.boolean(),
+  days: z.array(routineDaySchema).max(7),
+}) satisfies z.ZodType<Routine>
 
 export const routineRequestSchema = z.object({
   goal: z.enum(ROUTINE_GOAL_KEYS as [RoutineGoal, ...RoutineGoal[]]),

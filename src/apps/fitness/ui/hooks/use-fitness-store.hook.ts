@@ -1,11 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { Result } from '@/lib/result'
 import type { FitnessError } from '../../domain/fitness.constants'
-import type {
-  FitnessContainer,
-  FitnessMockStart,
-  FitnessOverview,
-} from '../../server/fitness.container'
+import type { FitnessContainer, FitnessOverview } from '../../server/fitness.container'
 
 /** Runs one use case, tells the person how it went and refreshes the data; true when it worked. */
 export type FitnessRun = <T>(
@@ -25,8 +21,6 @@ export type FitnessStore = {
   data: FitnessOverview
   run: FitnessRun
   ask: FitnessAsk
-  /** Mock phase only: starts again from the sample data or from nothing. */
-  restart: (start: FitnessMockStart) => void
 }
 
 export const FitnessStoreContext = createContext<FitnessStore | null>(null)

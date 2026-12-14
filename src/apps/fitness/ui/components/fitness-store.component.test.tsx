@@ -2,13 +2,14 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
+import { createMockFitnessContainer } from '../../server/fitness.container'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 import { FitnessStore } from './fitness-store.component'
 
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
 const Probe = () => {
-  const { data, run, restart } = useFitnessStore()
+  const { data, run } = useFitnessStore()
   return (
     <>
       <p>{data.workouts.length} workouts</p>
@@ -18,14 +19,13 @@ const Probe = () => {
         Start
       </button>
       <button onClick={() => void run((app) => app.deleteSet('missing'), 'Gone')}>Delete</button>
-      <button onClick={() => restart('empty')}>Empty</button>
     </>
   )
 }
 
-const renderProbe = () =>
+const renderProbe = (start: 'sample' | 'empty' = 'sample') =>
   render(
-    <FitnessStore start="sample">
+    <FitnessStore start={start}>
       <Probe />
     </FitnessStore>,
   )
@@ -45,8 +45,7 @@ it('turns a failed use case into words', async () => {
 })
 
 it('says so when it worked', async () => {
-  renderProbe()
-  fireEvent.click(await screen.findByRole('button', { name: 'Empty' }))
+  renderProbe('empty')
   expect(await screen.findByText('0 workouts')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Start' }))
   expect(await screen.findByText('1 workouts')).toBeInTheDocument()
@@ -101,7 +100,71 @@ it('says the coach is unavailable when there is none, and hands back nothing', a
   )
   fireEvent.click(await screen.findByRole('button', { name: 'Ask' }))
   expect(await screen.findByText('no answer')).toBeInTheDocument()
-  expect(toast.error).toHaveBeenCalledWith(
-    'The coach is not available here. It works in the live app once you are signed in.',
+  const unavailable = 'The coach is not available right now. Try again later.'
+  expect(toast.error).toHaveBeenCalledWith(unavailable)
+})
+
+const NOW = new Date(2026, 11, 14, 9, 0)
+
+it('runs on the app it is given, such as the live one', async () => {
+  const app = createMockFitnessContainer('empty', NOW)
+  render(
+    <FitnessStore app={app}>
+      <Probe />
+    </FitnessStore>,
   )
+  expect(await screen.findByText('0 workouts')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+  expect(await screen.findByText('1 workouts')).toBeInTheDocument()
+  expect((await app.getOverview()).workouts).toHaveLength(1)
+})
+
+it('offers a retry when the data cannot be loaded', async () => {
+  const app = createMockFitnessContainer('empty', NOW)
+  const getOverview = vi
+    .fn<typeof app.getOverview>()
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockImplementation(app.getOverview)
+  render(
+    <FitnessStore app={{ ...app, getOverview }}>
+      <Probe />
+    </FitnessStore>,
+  )
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load your training')
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByText('0 workouts')).toBeInTheDocument()
+})
+
+it('says so when the person has been signed out', async () => {
+  const app = createMockFitnessContainer('empty', NOW)
+  const startWorkout = vi.fn(async () => ({ ok: false as const, error: 'signed-out' as const }))
+  render(
+    <FitnessStore app={{ ...app, startWorkout }}>
+      <Probe />
+    </FitnessStore>,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Start' }))
+  await vi.waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith('You are signed out. Sign in again to save this.'),
+  )
+})
+
+it('keeps the screen and says so when it cannot refresh after a change', async () => {
+  const app = createMockFitnessContainer('empty', NOW)
+  const getOverview = vi
+    .fn<typeof app.getOverview>()
+    .mockImplementationOnce(app.getOverview)
+    .mockRejectedValue(new Error('offline'))
+  render(
+    <FitnessStore app={{ ...app, getOverview }}>
+      <Probe />
+    </FitnessStore>,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Start' }))
+  await vi.waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith(
+      'Saved, but the screen could not refresh. Pull down or reopen the app.',
+    ),
+  )
+  expect(screen.getByText('0 workouts')).toBeInTheDocument()
 })

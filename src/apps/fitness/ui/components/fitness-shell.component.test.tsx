@@ -3,9 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { FitnessNav, FitnessShell } from './fitness-shell.component'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/fitness/plan' }))
-vi.mock('../../server/fitness-coach.client', () => ({
-  actionsCoach: { draftRoutine: vi.fn(), formTips: vi.fn(), estimateCalories: vi.fn() },
-}))
+vi.mock('../../server/fitness.client', async () => {
+  const { createMockFitnessContainer } = await import('../../server/fitness.container')
+  return { liveFitness: createMockFitnessContainer('empty', new Date(2026, 11, 14, 9, 0)) }
+})
 
 describe('FitnessNav', () => {
   it('lists the four tabs and marks the one on screen', () => {

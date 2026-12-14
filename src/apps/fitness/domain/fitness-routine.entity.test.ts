@@ -3,6 +3,7 @@ import {
   findRoutineDay,
   nextRoutineDay,
   routineRequestSchema,
+  routineSchema,
   routineWeek,
   type Routine,
 } from './fitness-routine.entity'
@@ -85,5 +86,31 @@ describe('routineRequestSchema', () => {
     expect(routineRequestSchema.safeParse(request).success).toBe(true)
     expect(routineRequestSchema.safeParse({ ...request, daysPerWeek: 9 }).success).toBe(false)
     expect(routineRequestSchema.safeParse({ ...request, goal: 'bulk' }).success).toBe(false)
+  })
+})
+
+describe('routineSchema', () => {
+  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+  const lift = {
+    id: uuid(3),
+    exerciseId: uuid(4),
+    sets: 3,
+    repsLow: 6,
+    repsHigh: 8,
+    targetKg: 57.5,
+    restSeconds: 150,
+    note: '',
+  }
+  const day = { id: uuid(2), name: 'Push day', exercises: [lift] }
+  const saved: Routine = { ...routine, id: uuid(1), days: [day] }
+
+  it('accepts a routine the database can hold', () => {
+    expect(routineSchema.parse(saved)).toEqual(saved)
+  })
+
+  it('refuses ids that are not database ids, and reps that run backwards', () => {
+    expect(routineSchema.safeParse({ ...saved, id: 'r1' }).success).toBe(false)
+    const backwards = { ...day, exercises: [{ ...lift, repsLow: 10, repsHigh: 8 }] }
+    expect(routineSchema.safeParse({ ...saved, days: [backwards] }).success).toBe(false)
   })
 })

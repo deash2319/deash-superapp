@@ -6,7 +6,7 @@ Everything belongs to the household, except private rows like Money's Mine (ADR-
 ## Index
 | Slug | Name | Status | Usage | Old home | Notes |
 |---|---|---|---|---|---|
-| fitness | Gym (workouts: lift + cardio) | on sample data | at the gym / on a run | LOCKD (Next.js + Supabase) | Strong-style lifting plus cardio as a second workout kind: routines, sets/reps/weight, duration/distance, history, PRs, body weight. AI coach: calories burnt, form tips, routines from 3-rep maxes around injuries (ADR-0005). |
+| fitness | Gym (workouts: lift + cardio) | on Supabase, not yet deployed | at the gym / on a run | LOCKD (Next.js + Supabase) | Strong-style lifting plus cardio as a second workout kind: routines, sets/reps/weight, duration/distance, history, PRs, body weight. AI coach: calories burnt, form tips, routines from 3-rep maxes around injuries (ADR-0005). |
 | macros | Macros (calories) | on Supabase, not yet deployed | every meal | LOCKD (Next.js + Supabase); first version built new from Deon's design | Log food + calories/macros, daily target. **First AI consumer:** a photo or a few words → calorie and macro estimate (ADR-0002). |
 | calendar | Shared calendar (deashcal) | on sample data | daily | Next.js + Supabase | Agenda, week and month; quick add in plain words; who it is for shown by colour badges. Bottom bar for the three views; Feedback in Settings. Real data not migrated yet. |
 | crochet | sleepyloops (yarn/crochet stash) | to port | rare | Next.js + Supabase | photos; has its own brand/logo |

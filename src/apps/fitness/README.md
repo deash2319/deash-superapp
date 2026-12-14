@@ -7,7 +7,18 @@ Status: building
 
 New build from Deon's design board ("Gym · lifts and cardio"); the catalog's old LOCKD app was not used. Rows have `source` and `source_ref`, so old LOCKD data can be imported later.
 
-Screens run on sample data held in the browser (`infrastructure/fitness.mocks.ts`): six weeks into push, pull, legs, part-way through today's push day, with a careful left shoulder. Me has buttons to reset the sample or start from nothing. The AI coach is live (it calls Gemini on the server). Supabase repositories and mappers are in `infrastructure/` (`fitness-rows.supabase-repository.ts`, `fitness.mappers.ts`); the screens switch to them next.
+Screens read and write the `fitness` tables in Supabase, for the signed-in person in their household; the live app starts empty. The AI coach calls Gemini on the server. The sample data (`infrastructure/fitness.mocks.ts`: six weeks into push, pull, legs, part-way through today's push day, with a careful left shoulder) is kept for tests only.
+
+## How data flows
+
+1. A screen calls `run` or `ask` on the store (`ui/components/fitness-store.component.tsx`).
+2. The store calls the browser's `liveFitness` (`server/fitness.client.ts`), which has the same methods as the container but sends each call to a server action.
+3. The server action (`server/fitness.actions.ts`) checks the input with zod, finds the signed-in person and their household, and builds the container for them on the Supabase repositories, with the Gemini coach.
+4. The use case (`application/`) applies the rules and asks a repository to read or save rows.
+5. The repository (`infrastructure/fitness-rows.supabase-repository.ts`) turns objects into rows with the mappers (`infrastructure/fitness.mappers.ts`) and talks to Supabase with the person's own session, so RLS only lets them reach their household's rows. Deleting is a soft delete (`is_deleted`).
+6. The store reads the overview again, and the screens show the new data.
+
+Tests build the same container on memory repositories (`createMockFitnessContainer`), so screens and use cases are tested without a database.
 
 ## Top tasks
 
@@ -21,7 +32,7 @@ Bottom tab bar like Aligner's: Today, History, Plan, Me.
 - Today: routine week, this week's workouts, sets and kcal, then either the workout in progress (a card per exercise with last time's sets, a suggested weight, an injury warning, set chips, weight and reps steppers, Log set starting the rest timer, Undo; Add exercise, Finish, Discard) or the next routine day to start. Log cardio is always there.
 - History: the top-set chart for any lift, and past workouts; a workout opens to its sets or cardio, editable calories and Delete.
 - Plan: the active routine day by day, with injury warnings. Build (or Rebuild) with the coach: goal, days a week, minutes and an optional note give a preview that says what it left out and why; Use this routine makes it the plan and keeps the old one switched off.
-- Me: body weight, 3-rep maxes and injuries (add, edit, delete), the not-medical-advice note, Feedback (notes about any tab, shown on Our Hub), and the sample-data buttons.
+- Me: body weight, 3-rep maxes and injuries (add, edit, delete), the not-medical-advice note, and Feedback (notes about any tab, shown on Our Hub).
 - Form tips on each exercise card: the coach's cues, common mistakes and how to work the lift around your injuries.
 - Workout sheet: Estimate with the coach replaces the calorie figure with one from the sets or cardio actually done, marked as the coach's.
 
@@ -50,13 +61,13 @@ Schema `fitness` (ADR-0005). All tables have the household columns and soft dele
 
 ## AI coach
 
-Calls go through the shared Gemini helper (`src/integrations/ai`) from `server/` only, as server actions (`server/fitness-coach.actions.ts`) that check the caller is signed in. The browser holds `actionsCoach`, which only calls those actions, so the key never leaves the server.
+Calls go through the shared Gemini helper (`src/integrations/ai`) from `server/` only: the coach use cases run inside the server actions (`server/fitness.actions.ts`), which check the caller is signed in, so the key never leaves the server.
 
 - What is sent is built in `domain/fitness-coach.entity.ts` (`routineAsk`, `formTipsAsk`, `calorieAsk`) and checked again by zod on the server, which drops any field it does not list: lift names and the body areas they load, maxes, injury area, side and level (never the note), body weight, session length and a summary of sets or cardio.
 - Gemini's replies are tidied into range (`server/fitness-coach.gemini.ts`), then the domain decides: lifts not in the person's list and lifts that load an `avoid` area are removed, `careful` lifts are capped at 70%, and starting weights come from the person's own maxes.
 - Tasks for the per-task rate guard: `fitness-routine`, `fitness-form`, `fitness-calories`.
 - The app says the coach is not medical advice, and that on the free Gemini plan Google may keep what is sent.
-- In the mock phase the coach reads and writes the sample data in the browser; on a deployment without `GEMINI_API_KEY`, or when signed out, every coach button says it is unavailable.
+- On a deployment without `GEMINI_API_KEY` every coach button says it is unavailable; when signed out, the app asks the person to sign in again.
 
 ## Decisions
 

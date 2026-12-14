@@ -1,0 +1,97 @@
+// A small in-memory stand-in for Supabase's REST API (PostgREST), so apps that read and write
+// their tables can be tested end to end. It understands only what the apps send: `eq.` and `in.`
+// filters, `order`, `limit` and `offset` on reads, upserts on `id`, and updates. Tables are named
+// by schema (the Accept-Profile or Content-Profile header) and table, and start empty, except that
+// the fake user is in one household.
+
+const rows = new Map()
+
+/** `<schema>.<table>` → the rows stored there. */
+const tableOf = (name) => {
+  if (!rows.has(name)) rows.set(name, [])
+  return rows.get(name)
+}
+
+export const seedPostgrest = ({ userId, householdId }) => {
+  tableOf('core.household_members').push({
+    household_id: householdId,
+    user_id: userId,
+    is_deleted: false,
+  })
+}
+
+const unquote = (value) => value.replace(/^"(.*)"$/, '$1')
+
+/** Query parameters that are not filters. */
+const OPTIONS = ['select', 'order', 'limit', 'offset', 'on_conflict', 'columns']
+
+/** The `column=op.value` filters of a request, as tests on a row. */
+const filtersOf = (params) =>
+  [...params.entries()]
+    .filter(([key]) => !OPTIONS.includes(key))
+    .map(([column, filter]) => {
+      if (filter.startsWith('eq.')) {
+        const value = filter.slice(3)
+        return (row) => String(row[column]) === value
+      }
+      if (filter.startsWith('in.')) {
+        const values = filter.slice(4, -1).split(',').map(unquote)
+        return (row) => values.includes(String(row[column]))
+      }
+      throw new Error(`fake PostgREST does not understand ${column}=${filter}`)
+    })
+
+const matching = (table, params) => {
+  const filters = filtersOf(params)
+  return table.filter((row) => filters.every((test) => test(row)))
+}
+
+/** Answers a /rest/v1/ request; false when the path is not one. */
+export const handlePostgrest = (request, body, send) => {
+  const url = new URL(request.url, 'http://localhost')
+  if (!url.pathname.startsWith('/rest/v1/')) return false
+  try {
+    answer(request, url, body, send)
+  } catch (error) {
+    send(400, { message: String(error) })
+  }
+  return true
+}
+
+const answer = (request, url, body, send) => {
+  const params = url.searchParams
+  const { headers } = request
+  const schema = headers['accept-profile'] ?? headers['content-profile'] ?? 'public'
+  const table = tableOf(`${schema}.${url.pathname.slice('/rest/v1/'.length)}`)
+
+  if (request.method === 'GET') {
+    let found = matching(table, params)
+    const order = params.get('order')
+    if (order) {
+      const [column, direction] = order.split('.')
+      const sign = direction === 'desc' ? -1 : 1
+      found = [...found].sort((a, b) => (String(a[column]) < String(b[column]) ? -sign : sign))
+    }
+    const offset = Number(params.get('offset') ?? 0)
+    const limit = params.has('limit') ? Number(params.get('limit')) : found.length
+    return send(200, found.slice(offset, offset + limit))
+  }
+
+  if (request.method === 'POST') {
+    const incoming = JSON.parse(body || '[]')
+    for (const row of Array.isArray(incoming) ? incoming : [incoming]) {
+      const index = table.findIndex((existing) => existing.id === row.id)
+      if (index === -1) table.push({ is_deleted: false, ...row })
+      else table[index] = { ...table[index], ...row }
+    }
+    return send(201, null)
+  }
+
+  if (request.method === 'PATCH') {
+    const change = JSON.parse(body || '{}')
+    for (const row of matching(table, params)) Object.assign(row, change)
+    return send(204, null)
+  }
+
+  send(405, { message: `fake PostgREST does not handle ${request.method}` })
+}

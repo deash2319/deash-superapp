@@ -46,11 +46,15 @@ describe('FitnessMeScreen', () => {
     expect(await screen.findByRole('dialog', { name: 'Add an injury' })).toBeInTheDocument()
   })
 
-  it('starts again with nothing', async () => {
-    renderMe()
-    fireEvent.click(await screen.findByRole('button', { name: 'Start with nothing' }))
+  it('says what is missing when nothing is recorded yet', async () => {
+    render(
+      <FitnessStore start="empty">
+        <FitnessMeScreen />
+      </FitnessStore>,
+    )
     expect(await screen.findByText('None recorded.')).toBeInTheDocument()
     expect(screen.getByText('Add your weight so calories can be estimated.')).toBeInTheDocument()
+    expect(screen.queryByText('Sample data')).not.toBeInTheDocument()
   })
 })
 

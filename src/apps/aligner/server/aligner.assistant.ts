@@ -1,19 +1,17 @@
 import 'server-only'
-import type { AssistantContext, AssistantSource } from '@/lib/assistant/assistant.types'
+import type { AssistantSource } from '@/lib/assistant/assistant.types'
 import type { AlignerOverview } from '../application/aligner-get-overview.use-case'
 import { addDays, minutesBetween, startOfDay, toDateKey } from '../domain/aligner-day.entity'
 import { findOpenBreak } from '../domain/aligner-out-break.entity'
 import { trayInfo, treatmentProgress } from '../domain/aligner-treatment.entity'
 import { wearDay } from '../domain/aligner-wear-day.entity'
-import { createMockAlignerContainer } from './aligner.container'
+import { getSignedInAligner } from './aligner.queries'
 
 const RECENT_DAYS = 7
 const RECENT_CHECKINS = 3
 
-// TODO(aligner): read through the signed-in person's Supabase session, so row-level security
-// decides what the assistant sees, once the screens are wired to Supabase — #13
-const loadOverview = ({ now }: AssistantContext) =>
-  createMockAlignerContainer('sample', now).getOverview()
+// Reads as the person asking, so row-level security decides what the assistant sees.
+const loadOverview = async () => (await getSignedInAligner()).getOverview()
 
 /** Hours to one decimal place: 125 minutes → 2.1. */
 const hours = (minutes: number) => Math.round(minutes / 6) / 10
@@ -86,7 +84,7 @@ export const createAlignerAssistantSource = ({ slug, name }: AppNames): Assistan
         'Aligner treatment right now: tray in use out of the total, day on this tray, date of ' +
         'the next tray change, trays done, hours worn today against the daily goal, and ' +
         'whether the aligners are out at the moment.',
-      run: async (context) => summariseToday(await loadOverview(context), context.now),
+      run: async (context) => summariseToday(await loadOverview(), context.now),
     },
     {
       id: 'aligner.recent',
@@ -94,7 +92,7 @@ export const createAlignerAssistantSource = ({ slug, name }: AppNames): Assistan
       description:
         'Aligner wear for each of the last 7 days (hours worn, whether the daily goal was met) ' +
         'and the latest progress photo check-ins with their notes.',
-      run: async (context) => summariseRecent(await loadOverview(context), context.now),
+      run: async (context) => summariseRecent(await loadOverview(), context.now),
     },
   ],
   suggestions: ['Which aligner tray am I on?', 'Did I hit my aligner wear goal this week?'],

@@ -28,9 +28,3 @@ it('refuses a current tray past the total', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Start tracking' }))
   expect(screen.getByRole('alert')).toHaveTextContent('The current tray cannot be past the total.')
 })
-
-it('can load the sample data instead', async () => {
-  renderSetup()
-  fireEvent.click(await screen.findByRole('button', { name: 'Load sample data instead' }))
-  expect(await screen.findByText('Tray 10')).toBeInTheDocument()
-})

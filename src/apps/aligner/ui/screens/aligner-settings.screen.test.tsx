@@ -41,28 +41,10 @@ it('saves the treatment numbers', async () => {
   expect(toast).toHaveBeenCalledWith('Saved')
 })
 
-it('starts empty after asking, which brings back setup', async () => {
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
+it('no longer offers sample data, since it saves to the database', async () => {
   renderSettings()
-  fireEvent.click(await screen.findByRole('button', { name: 'Start empty' }))
-  expect(await screen.findByText('Setup')).toBeInTheDocument()
-})
-
-it('keeps the data when the wearer says no to starting empty', async () => {
-  vi.spyOn(window, 'confirm').mockReturnValue(false)
-  renderSettings()
-  fireEvent.click(await screen.findByRole('button', { name: 'Start empty' }))
-  expect(screen.getByText('Saved goal 22h')).toBeInTheDocument()
-})
-
-it('reloads the sample data', async () => {
-  renderSettings()
-  fireEvent.change(await screen.findByLabelText('Daily goal (hours)'), { target: { value: '20' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
-  await screen.findByText('Saved goal 20h')
-  fireEvent.click(screen.getByRole('button', { name: 'Reload sample data' }))
-  expect(await screen.findByText('Saved goal 22h')).toBeInTheDocument()
-  expect(toast).toHaveBeenCalledWith('Sample data loaded')
+  await screen.findByRole('button', { name: 'Save settings' })
+  expect(screen.queryByText('Test data')).not.toBeInTheDocument()
 })
 
 it('links back to Today', async () => {

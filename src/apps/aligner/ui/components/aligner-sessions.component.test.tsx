@@ -45,3 +45,10 @@ it('shows a stretch still going on as ending now, and does not offer to edit it'
   expect(screen.getByText(/– now$/)).toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
 })
+
+it('offers no edits when there is nothing to edit with, as when viewing only', () => {
+  const out = segment('out', 8, 9, { breakId: 'b1' })
+  render(<AlignerSessions segments={[segment('in', 0, 8), out]} now={now} />)
+  expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+})

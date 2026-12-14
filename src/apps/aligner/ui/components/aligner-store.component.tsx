@@ -10,10 +10,15 @@ import {
   type AlignerContainer,
   type AlignerMockStart,
   type AlignerOverview,
+  type AlignerSharedOverview,
   type CheckinDraft,
 } from '../../server/aligner.container'
 import { readNow } from '../hooks/use-aligner-now.hook'
-import { AlignerStoreContext, type AlignerRun } from '../hooks/use-aligner-store.hook'
+import {
+  AlignerStoreContext,
+  type AlignerRun,
+  type AlignerView,
+} from '../hooks/use-aligner-store.hook'
 
 const ERROR_COPY: Record<AlignerError, string> = {
   'no-treatment': 'Set up your treatment first.',
@@ -23,6 +28,42 @@ const ERROR_COPY: Record<AlignerError, string> = {
 }
 
 const OFFLINE_COPY = 'Could not reach the database. Check your connection and try again.'
+
+const VIEW_ONLY_COPY = 'This is view only, so nothing here can be changed.'
+
+/** Remembers on this phone that you chose to view someone else's progress. */
+export const VIEW_STORAGE_KEY = 'aligner:view'
+
+/** The view to open with: someone else's progress if you chose that last time, else the choice. */
+export const readSavedView = (): AlignerView => {
+  try {
+    return window.localStorage.getItem(VIEW_STORAGE_KEY) === 'shared' ? 'shared' : 'choose'
+  } catch {
+    return 'choose'
+  }
+}
+
+const saveView = (view: AlignerView) => {
+  try {
+    if (view === 'shared') window.localStorage.setItem(VIEW_STORAGE_KEY, 'shared')
+    else window.localStorage.removeItem(VIEW_STORAGE_KEY)
+  } catch {
+    // Private browsing can refuse storage; the choice then lasts until the app closes.
+  }
+}
+
+/** Your data, and someone else's to view only when you have no treatment of your own. */
+const loadOverviews = async (app: AlignerContainer) => {
+  const own = await app.getOverview()
+  if (own.treatment) return { own, shared: null }
+  try {
+    return { own, shared: await app.getSharedOverview() }
+  } catch (error) {
+    // Viewing is extra: if it fails, setting up your own treatment still works.
+    console.error('aligner: loading shared treatment failed', error)
+    return { own, shared: null }
+  }
+}
 
 /** Phone photos are several MB; this keeps a check-in small enough to send and quick to load. */
 const PHOTO_MAX_SIDE = 1600
@@ -71,24 +112,35 @@ export const liveAligner: AlignerContainer = {
 /** Where the data comes from: your saved data, or sample data in this browser (tests). */
 export type AlignerSource = 'live' | AlignerMockStart
 
-type AlignerStoreProps = { start: AlignerSource; children: ReactNode }
+type AlignerStoreProps = {
+  start: AlignerSource
+  /** Where to open when you have no treatment; tests set it, the app reads the saved choice. */
+  view?: AlignerView
+  children: ReactNode
+}
 
 const containerFor = (start: AlignerSource): AlignerContainer =>
   start === 'live' ? liveAligner : createMockAlignerContainer(start, readNow())
 
-/** Holds the app's data for every screen and runs the use cases that change it. */
-export const AlignerStore = ({ start, children }: AlignerStoreProps) => {
+/**
+ * Holds the app's data for every screen and runs the use cases that change it. With no
+ * treatment of your own, it can hold someone else's instead, which the screens only show.
+ */
+export const AlignerStore = ({ start, view: initialView, children }: AlignerStoreProps) => {
   const [app] = useState(() => containerFor(start))
   const [data, setData] = useState<AlignerOverview | null>(null)
+  const [shared, setShared] = useState<AlignerSharedOverview | null>(null)
+  const [view, setViewState] = useState<AlignerView>(() => initialView ?? readSavedView())
   const [hasFailed, setHasFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let isCurrent = true
-    app
-      .getOverview()
-      .then((overview) => {
-        if (isCurrent) setData(overview)
+    loadOverviews(app)
+      .then((loaded) => {
+        if (!isCurrent) return
+        setData(loaded.own)
+        setShared(loaded.shared)
       })
       .catch((error: unknown) => {
         console.error('aligner: loading failed', error)
@@ -106,7 +158,18 @@ export const AlignerStore = ({ start, children }: AlignerStoreProps) => {
 
   const store = useMemo(() => {
     if (!data) return null
+    const setView = (next: AlignerView) => {
+      saveView(next)
+      setViewState(next)
+    }
+    const viewed = !data.treatment && view === 'shared' ? shared : null
     const run: AlignerRun = async (action, success) => {
+      // The screens hide every change while viewing; this stops any that slips through, and the
+      // database refuses changes to someone else's treatment anyway.
+      if (viewed) {
+        toast.error(VIEW_ONLY_COPY)
+        return false
+      }
       try {
         const result = await action(app)
         if (!result.ok) {
@@ -122,8 +185,15 @@ export const AlignerStore = ({ start, children }: AlignerStoreProps) => {
         return false
       }
     }
-    return { data, run }
-  }, [app, data])
+    return {
+      data: viewed ? viewed.overview : data,
+      run,
+      isReadOnly: viewed !== null,
+      shared: shared && { wearerName: shared.wearerName },
+      view,
+      setView,
+    }
+  }, [app, data, shared, view])
 
   if (hasFailed && !data) {
     return <ErrorState message={OFFLINE_COPY} onRetry={retry} />

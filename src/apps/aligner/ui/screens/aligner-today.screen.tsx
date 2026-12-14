@@ -12,6 +12,7 @@ import {
 } from '../../domain/aligner-day.entity'
 import { findOpenBreak } from '../../domain/aligner-out-break.entity'
 import { fromTakenOn } from '../../domain/aligner-photo-checkin.entity'
+import { trayOnDay } from '../../domain/aligner-tray-change.entity'
 import { trayInfo, weekOfTreatment } from '../../domain/aligner-treatment.entity'
 import { wearDay, type WearSegment } from '../../domain/aligner-wear-day.entity'
 import { Button } from '@/lib/ui/button'
@@ -36,7 +37,7 @@ const suggestedBreak = (day: Date, now: Date, isToday: boolean): BreakSheetTarge
 
 /** The wear for one day, the button to take aligners out or put them back, and the tray. */
 export const AlignerTodayScreen = () => {
-  const { treatment, breaks, checkins, run } = useAlignerTreatment()
+  const { treatment, breaks, trayChanges, checkins, run, isReadOnly } = useAlignerTreatment()
   const now = useAlignerNow()
   const [daysBack, setDaysBack] = useState(0)
   const [sheet, setSheet] = useState<BreakSheetTarget | null>(null)
@@ -62,7 +63,8 @@ export const AlignerTodayScreen = () => {
     <div className="flex flex-col gap-6">
       <AlignerTitle
         title={isToday ? 'Today' : formatDay(day)}
-        subtitle={`Week ${weekOfTreatment(treatment, day)} · Tray ${treatment.currentTray}`}
+        subtitle={`Week ${weekOfTreatment(treatment, day)} · Tray ${trayOnDay(treatment, trayChanges, day, now)}`}
+        canOpenSettings={!isReadOnly}
       />
 
       <div className="flex items-center justify-between">
@@ -88,7 +90,7 @@ export const AlignerTodayScreen = () => {
       </div>
 
       <div className="flex flex-col gap-2">
-        {isToday && (
+        {isToday && !isReadOnly && (
           <Button
             size="block"
             variant={openBreak ? 'primary' : 'secondary'}
@@ -102,12 +104,14 @@ export const AlignerTodayScreen = () => {
             Out for {formatHoursMinutes(minutesBetween(openBreak.startedAt, now))}
           </p>
         )}
-        <Button variant="ghost" onClick={() => setSheet(suggestedBreak(day, now, isToday))}>
-          Add missed time out
-        </Button>
+        {!isReadOnly && (
+          <Button variant="ghost" onClick={() => setSheet(suggestedBreak(day, now, isToday))}>
+            Add missed time out
+          </Button>
+        )}
       </div>
 
-      {isToday && !hasPhotosThisWeek && (
+      {isToday && !hasPhotosThisWeek && !isReadOnly && (
         <Link
           href="/aligner/photos"
           className="flex items-center gap-3 rounded-lg bg-(--aligner-highlight-soft) p-4 text-(--aligner-highlight-text)"
@@ -126,9 +130,13 @@ export const AlignerTodayScreen = () => {
         </p>
       </section>
 
-      <AlignerSessions segments={wear.segments} now={now} onEdit={editSegment} />
+      <AlignerSessions
+        segments={wear.segments}
+        now={now}
+        onEdit={isReadOnly ? undefined : editSegment}
+      />
 
-      <AlignerBreakSheet target={sheet} onClose={() => setSheet(null)} />
+      {!isReadOnly && <AlignerBreakSheet target={sheet} onClose={() => setSheet(null)} />}
     </div>
   )
 }

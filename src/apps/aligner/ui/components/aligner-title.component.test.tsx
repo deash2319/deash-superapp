@@ -20,3 +20,8 @@ it('links to Settings', () => {
     '/aligner/settings',
   )
 })
+
+it("hides Settings while viewing someone else's treatment", () => {
+  render(<AlignerTitle title="Today" canOpenSettings={false} />)
+  expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument()
+})

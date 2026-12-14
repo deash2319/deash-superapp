@@ -28,3 +28,23 @@ it('refuses a current tray past the total', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Start tracking' }))
   expect(screen.getByRole('alert')).toHaveTextContent('The current tray cannot be past the total.')
 })
+
+it('has no way back when there is nothing else to choose', async () => {
+  renderSetup()
+  await screen.findByRole('button', { name: 'Start tracking' })
+  expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
+})
+
+it('goes back to the choice when someone else has a treatment to view', async () => {
+  const ViewProbe = () => {
+    const { view } = useAlignerStore()
+    return view === 'setup' ? <AlignerSetupScreen /> : <p>View {view}</p>
+  }
+  render(
+    <AlignerStore start="shared" view="setup">
+      <ViewProbe />
+    </AlignerStore>,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Back' }))
+  expect(await screen.findByText('View choose')).toBeInTheDocument()
+})

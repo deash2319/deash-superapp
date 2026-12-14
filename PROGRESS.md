@@ -10,6 +10,16 @@
 - Seating seats guests at tables and edits a table; Expenses shows the budget, payments due soon and every payment by category; Vendors shows what each has been paid and what is next; Settings sets the date, budget and seats per table, and can reset the sample.
 - All on the sample planner in the browser, with a test for each screen and helper.
 
+## 2026-12-14 — Aligner: tray history and Progress wording (Ash's feedback)
+- Past days showed today's tray under the date ("week 1, tray 2"). Each tray change is now kept in `aligner.tray_changes` (added at setup and on every "Start tray N", wearer-only writes), and a day shows the tray in at its end. Week still counts from the start.
+- Migration `aligner_add_tray_changes` backfills tray 1 from each treatment's start and the tray in use from its start. pgTAP `004-aligner-tray-changes`.
+- Progress: "This tray" heading is smaller; "Keep 1 more day" is now "Keep 1 more week" and adds 7 days.
+
+## 2026-12-14 — Aligner: view the other wearer's progress, read only
+- With no treatment of your own, Aligner Tracker offers "Start your own" or "View <name>'s progress". Viewing shows Today, Photos and Progress with a "View only" banner and no way to change anything; Settings stays closed.
+- New `getSharedOverview` use case and `SharedTreatmentRepository` (another member's live treatment, name from `core.profiles`).
+- Migration `aligner_wearer_only_writes`: only a treatment's wearer can add, change or soft delete it, its breaks, check-ins and photo uploads. Before this any household member could. pgTAP `003-aligner-view-only`.
+
 ## 2026-12-14 — Wedding Planner: Home, Guests and To-do
 - Home counts down to the day and says where guests, seating, expenses, vendors and to-dos stand. Guests lists invites with filters, RSVP totals and a quick editor; Add guest takes each person on an invite. To-do adds, ticks off, renames and removes tasks.
 - The screens run on the sample planner in the browser through a store like Macros'; nothing is saved until the app is connected to Supabase.
@@ -25,6 +35,11 @@
 ## 2026-12-14 — Wedding Planner: first step
 - New app `wedding` from Deon's design: its sage and cream look (light and dark), its fonts, install icons, and a bottom tab bar for Home, Guests, Seating, Expenses, Vendors and To-do.
 - Settings opens from the gear on Home and holds the Feedback note for Our Hub. The other screens say "Coming soon" until their steps land. No database yet: the `wedding` schema comes next.
+
+## 2026-12-14 — Aligner reminders at 30 and 60 minutes
+- Aligner Settings has a Reminders section: the wearer turns on notifications for the phone (from the Home Screen icon on iPhone) and can send a test.
+- Supabase checks every minute (`pg_cron`, `aligner.has_due_reminder()`) and only calls `/api/cron/aligner-reminders` when a break needs one. The route claims each reminder in `out_breaks` (`reminded_30_at`, `reminded_60_at`) before sending, so none goes twice.
+- Works once the VAPID keys are in Vercel, the Vault secrets are saved and the app is deployed.
 
 ## 2026-12-14 — Shared phone notifications (web push)
 - `src/lib/push` lets any app sign a phone up for notifications from its Settings (`<PushEntry>`), keeps one row per phone in `core.push_subscriptions` (private to its owner, soft delete), and sends to a person's phones, dropping ones the push service says are gone.

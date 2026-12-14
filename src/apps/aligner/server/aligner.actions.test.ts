@@ -4,9 +4,11 @@ import {
   deleteCheckin,
   deleteOutBreak,
   getOverview,
+  getSharedOverview,
   keepTrayLonger,
   saveCheckin,
   saveOutBreak,
+  sendTestReminder,
   startNextTray,
   startTreatment,
   toggleAligners,
@@ -16,6 +18,7 @@ import {
 // Each action checks its input, then hands it to the use case of the signed-in person.
 const app = vi.hoisted(() => ({
   getOverview: vi.fn(),
+  getSharedOverview: vi.fn(),
   startTreatment: vi.fn(),
   updateTreatment: vi.fn(),
   toggleAligners: vi.fn(),
@@ -29,6 +32,8 @@ const app = vi.hoisted(() => ({
 }))
 const queries = vi.hoisted(() => ({ getSignedInAligner: vi.fn() }))
 vi.mock('./aligner.queries', () => queries)
+const reminders = vi.hoisted(() => ({ sendAlignerTestReminder: vi.fn() }))
+vi.mock('./aligner.reminders', () => reminders)
 
 const ID = '7f9c1c3e-5f43-4f0b-9a7e-2a0d4b1c6e11'
 const OK = { ok: true, value: 'done' }
@@ -107,5 +112,21 @@ describe('saveCheckin', () => {
     expect(await saveCheckin(form({ takenOn: '2026-12-14', 'photo-left': text }))).toEqual(INVALID)
     expect(await saveCheckin(form({ takenOn: '2026-12-14', 'photo-left': huge }))).toEqual(INVALID)
     expect(app.saveCheckin).not.toHaveBeenCalled()
+  })
+})
+
+describe('sendTestReminder', () => {
+  it("sends a test to the signed-in person's phones", async () => {
+    reminders.sendAlignerTestReminder.mockResolvedValue(true)
+    expect(await sendTestReminder()).toBe(true)
+    expect(reminders.sendAlignerTestReminder).toHaveBeenCalledOnce()
+  })
+})
+
+describe('getSharedOverview', () => {
+  it("reads the other wearer's treatment as the signed-in person", async () => {
+    expect(await getSharedOverview()).toEqual(OK)
+    expect(queries.getSignedInAligner).toHaveBeenCalledOnce()
+    expect(app.getSharedOverview).toHaveBeenCalledOnce()
   })
 })

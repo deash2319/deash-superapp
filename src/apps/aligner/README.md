@@ -12,7 +12,7 @@ The old `supabase.sql` is older than the app: it lacks `photo_checkins`, `push_s
 
 - Keep: aligners count as worn unless a break is logged; one tap to take them out or put them back in; past entries by hand; tray day and next change; keep tray longer and next tray; weekly left, front and right photos with a note; compare two weeks; the lilac and peach look and the app icon.
 - Change: data belongs to the household, so both of us can see it, with one treatment per wearer; sign-in moves to the shell's email code; photo paths start with the household.
-- Drop for now: push reminders when aligners are out for 30 minutes and 1 hour. The old app saved device subscriptions, but the sender is not in the repo files, and a subscription only works for the site that made it, so old ones cannot move. They come back when the superapp has notifications.
+- Rebuilt: push reminders when aligners are out for 30 minutes and 1 hour (see Integrations). The old sender was not in the repo files, and a subscription only works for the site that made it, so old phone sign-ups could not move: the wearer turns reminders on again from Settings.
 
 User feedback: not asked yet.
 
@@ -24,15 +24,16 @@ User feedback: not asked yet.
 
 ## Domain and data (step 3)
 
-Rules live in `domain/`: a day's worn and out stretches (`aligner-wear-day.entity.ts`), tray day and next change, tray changes, and week numbers (`aligner-treatment.entity.ts`).
+Rules live in `domain/`: a day's worn and out stretches (`aligner-wear-day.entity.ts`), tray day and next change, tray changes, and week numbers (`aligner-treatment.entity.ts`); the tray worn on a given day (`aligner-tray-change.entity.ts`).
 
 Tables in schema `aligner` (all household-owned, soft delete, `source` and `source_ref` for the import):
 
 | Table | Holds |
 |---|---|
 | `treatments` | one live row per wearer: start, current tray and its start, totals, extra days, daily goal |
-| `out_breaks` | times the aligners were out; `ended_at` is null while they are out, and only one can be open |
+| `out_breaks` | times the aligners were out; `ended_at` is null while they are out, and only one can be open; `reminded_30_at` and `reminded_60_at` mark reminders sent |
 | `photo_checkins` | a week's left, front and right photo paths and a note; at least one photo |
+| `tray_changes` | each tray put in and when: added at setup and on every "Start tray N", so a past day shows the tray worn then; only the wearer adds them |
 
 Storage: private bucket `aligner-photos`, paths `<household_id>/<treatment_id>/<file>.jpg`.
 
@@ -45,13 +46,15 @@ Old to new columns:
 | `out_breaks.id`, `started_at`, `ended_at`, `is_deleted` | `out_breaks.source_ref`, `started_at`, `ended_at`, `is_deleted` |
 | `out_breaks.user_id` | `out_breaks.treatment_id` (that user's treatment) |
 | `photo_checkins.id`, `taken_on`, `note`, `left_path`, `front_path`, `right_path` | same, with `source_ref` = old id; photos copied to the new bucket path |
-| `push_subscriptions.*` | dropped (see above) |
+| `push_subscriptions.*` | not imported; phones sign up again into `core.push_subscriptions` |
 
 Checks the import must respect: the current tray cannot be past the total, a break must end after it starts, and a check-in needs at least one photo.
 
 ## Screens (step 4)
 
 Routes: `/aligner` (Today), `/aligner/photos`, `/aligner/photos/compare`, `/aligner/progress`, `/aligner/settings`. First-time setup shows in place of any screen until a treatment exists.
+
+Viewing the other wearer: with no treatment of your own while another household member has one, the app first offers two cards, "Start your own" (setup) and "View <name>'s progress" (name from `core.profiles`). Viewing shows their Today, Photos and Progress with a "View only" banner and every change hidden; Settings stays closed. The phone remembers the choice (`localStorage` key `aligner:view`) until you press Switch. `getSharedOverview` reads it; the store refuses any change while viewing, and the database refuses it too: since `aligner_wearer_only_writes`, only a treatment's wearer can add to, change or soft delete it, its breaks, check-ins and photo uploads, while the household can still read everything.
 
 `AlignerShell` sits in the route layout and holds the data for every screen, so it stays put between tabs. Screens never change data themselves: they call use cases through `run`, which shows a toast and refreshes the data.
 
@@ -60,7 +63,7 @@ How a change flows (standards §1):
 - Each action checks its input with zod, then `getSignedInAligner()` (`server/aligner.queries.ts`) finds the signed-in user and their household and builds the container on the server.
 - `application/` holds one use case per file (`toggleAligners`, `saveOutBreak`, `saveCheckin` and the rest), each returning a `Result`, plus the repository ports.
 - `infrastructure/` holds the Supabase repositories: `aligner.mappers.ts` turns `snake_case` rows into domain objects and back, deletes only mark rows deleted, photos go to the private `aligner-photos` bucket and come back as signed addresses that last an hour.
-- Row rules (RLS) and grants are in the `aligner_init` migration: only members of the household can read or change its rows and photos.
+- Row rules (RLS) and grants are in the `aligner_init` migration: only members of the household can read its rows and photos. `aligner_wearer_only_writes` narrows changes to the treatment's own wearer.
 - The memory repositories (`application/*.memory-repository.ts`, ADR-0007) and the sample data in `infrastructure/aligner.mocks.ts` stay for tests (`createMockAlignerContainer`); the app itself no longer shows sample data.
 - Settings has a Feedback section (`src/lib/feedback`): notes go to the Feedback tab on Our Hub, filed against the last screen seen before Settings.
 
@@ -68,8 +71,14 @@ Everything renders in the browser only, because days and times follow the phone'
 
 ## Integrations
 
-None yet. Notifications later, for reminders.
+Phone reminders (web push, `src/lib/push`, ADR-0010):
+- Settings has a Reminders section (`<PushEntry>`). The wearer turns it on from the app opened from the Home Screen icon (iPhone needs that), and can send a test.
+- Every minute, Supabase's `pg_cron` job `aligner-reminders` runs `aligner.has_due_reminder()`. Only when a break has been open 30 or 60 minutes without its reminder does it call `/api/cron/aligner-reminders` (through `core.call_cron_route`).
+- That route runs `sendReminders` (`application/aligner-send-reminders.use-case.ts`): for each due break it first claims the mark in the database, then sends to the wearer's phones, so a reminder goes at most once. If both are due, only the 60-minute one goes. Breaks open more than 3 hours are skipped as a forgotten tap.
+- The sender reads breaks and phones with the service role, because nobody is signed in (ADR-0010). The test button uses the person's own session.
 
 ## Done when
 
 Definition of Done (standards §10), plus: wear time on the Today screen matches the old app for the same breaks.
+
+Tray history (from Ash's feedback, 14 Dec): the tray changes only when the wearer presses "Start tray N" (it asks first), and each change is recorded in `tray_changes`. The line under a day's date shows the tray in at the end of that day (now, for today); the week still counts from the treatment's start. From the current tray's start the treatment's own `current_tray` wins, so a fix in Settings shows at once. Migration `aligner_add_tray_changes` backfilled tray 1 from each treatment's start and the tray in use from its start; trays in between were never stored. "Keep 1 more week" on Progress adds 7 extra days.

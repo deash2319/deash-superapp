@@ -9,9 +9,22 @@ export type AlignerRun = <T>(
   success?: string,
 ) => Promise<boolean>
 
+/**
+ * Which part of the app shows when you have no treatment of your own: the choice between
+ * starting your own and viewing someone else's, the setup form, or their progress.
+ */
+export type AlignerView = 'choose' | 'setup' | 'shared'
+
 type AlignerStore = {
+  /** What the screens show: your treatment, or the one you are viewing. */
   data: AlignerOverview
   run: AlignerRun
+  /** True while viewing someone else's treatment; nothing on it can be changed. */
+  isReadOnly: boolean
+  /** Another household member's treatment you can view, when you have none of your own. */
+  shared: { wearerName: string | null } | null
+  view: AlignerView
+  setView: (view: AlignerView) => void
 }
 
 export const AlignerStoreContext = createContext<AlignerStore | null>(null)

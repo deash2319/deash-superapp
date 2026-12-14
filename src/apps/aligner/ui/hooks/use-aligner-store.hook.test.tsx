@@ -4,7 +4,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMockAlignerContainer, type AlignerOverview } from '../../server/aligner.container'
 import { AlignerStoreContext, useAlignerStore, useAlignerTreatment } from './use-aligner-store.hook'
 
-const storeWith = (data: AlignerOverview) => ({ data, run: vi.fn(), restart: vi.fn() })
+const storeWith = (data: AlignerOverview) => ({
+  data,
+  run: vi.fn(),
+  isReadOnly: false,
+  shared: null,
+  view: 'choose' as const,
+  setView: vi.fn(),
+})
 
 const wrapperFor = (store: ReturnType<typeof storeWith>) => {
   const Wrapper = ({ children }: { children: ReactNode }) => (
@@ -13,7 +20,13 @@ const wrapperFor = (store: ReturnType<typeof storeWith>) => {
   return Wrapper
 }
 
-const empty: AlignerOverview = { treatment: null, breaks: [], checkins: [], photoUrls: {} }
+const empty: AlignerOverview = {
+  treatment: null,
+  breaks: [],
+  trayChanges: [],
+  checkins: [],
+  photoUrls: {},
+}
 
 describe('aligner store hooks', () => {
   afterEach(() => {

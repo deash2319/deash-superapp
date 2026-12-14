@@ -61,10 +61,13 @@ export const advanceTray = (treatment: Treatment, now: Date): Treatment => ({
   extraDays: 0,
 })
 
-/** One more day on the tray in use. */
-export const extendTray = (treatment: Treatment): Treatment => ({
+/** How long "Keep 1 more week" keeps the tray in use. */
+export const EXTEND_TRAY_DAYS = 7
+
+/** More days on the tray in use, a week unless told otherwise. */
+export const extendTray = (treatment: Treatment, days = EXTEND_TRAY_DAYS): Treatment => ({
   ...treatment,
-  extraDays: treatment.extraDays + 1,
+  extraDays: treatment.extraDays + days,
 })
 
 /** Adds or removes trays, but never below the tray in use. */

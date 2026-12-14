@@ -31,6 +31,7 @@ const overview: AlignerOverview = {
     { id: 'b1', treatmentId: 't1', startedAt: at(12, 12), endedAt: at(12, 13) },
     { id: 'b2', treatmentId: 't1', startedAt: at(12, 19, 30), endedAt: null },
   ],
+  trayChanges: [],
   checkins: [
     {
       id: 'c1',
@@ -43,7 +44,13 @@ const overview: AlignerOverview = {
   photoUrls: { a: 'blob:secret' },
 }
 
-const empty: AlignerOverview = { treatment: null, breaks: [], checkins: [], photoUrls: {} }
+const empty: AlignerOverview = {
+  treatment: null,
+  breaks: [],
+  trayChanges: [],
+  checkins: [],
+  photoUrls: {},
+}
 
 describe('aligner assistant reads', () => {
   it('summarises today without ids or photos', () => {

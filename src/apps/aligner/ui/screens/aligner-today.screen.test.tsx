@@ -24,6 +24,16 @@ it('shows the tray in use', async () => {
   expect(await screen.findByText('Tray 10 of 23')).toBeInTheDocument()
 })
 
+it('shows under the date the tray worn on that day, not the tray in use', async () => {
+  renderToday()
+  // The sample is on tray 10, started three days ago; tray 9 was in before that.
+  expect(await screen.findByText(/· Tray 10$/)).toBeInTheDocument()
+  for (let day = 0; day < 4; day += 1) {
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+  }
+  expect(await screen.findByText(/· Tray 9$/)).toBeInTheDocument()
+})
+
 it('only offers the toggle on today', async () => {
   renderToday()
   fireEvent.click(await screen.findByRole('button', { name: 'Previous day' }))
@@ -54,4 +64,20 @@ it('opens a past time out to correct it', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Previous day' }))
   fireEvent.click(screen.getAllByRole('button', { name: /^Out/ })[0]!)
   expect(await screen.findByRole('dialog', { name: 'Edit time out' })).toBeInTheDocument()
+})
+
+it("shows someone else's day with nothing to change", async () => {
+  render(
+    <AlignerStore start="shared" view="shared">
+      <AlignerTodayScreen />
+    </AlignerStore>,
+  )
+  expect(await screen.findByText('Tray 10 of 23')).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Sessions' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Take aligners out' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Add missed time out' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument()
+  expect(screen.queryByText(/photos are still to take/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Out/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Previous day' })).toBeEnabled()
 })

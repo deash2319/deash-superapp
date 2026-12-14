@@ -3,7 +3,9 @@
 import { ChevronLeftIcon } from 'lucide-react'
 import Link from 'next/link'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
+import { PushEntry } from '@/lib/push/push-entry'
 import { Button } from '@/lib/ui/button'
+import { sendTestReminder } from '../../server/aligner.actions'
 import { AlignerSettingsForm } from '../components/aligner-settings-form.component'
 import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 
@@ -14,7 +16,7 @@ const FEEDBACK_SCREENS = [
   { path: '/aligner/progress', label: 'Progress' },
 ] as const
 
-/** The treatment's numbers and feedback. */
+/** The treatment's numbers, phone reminders and feedback. */
 export const AlignerSettingsScreen = () => {
   const { treatment, run } = useAlignerTreatment()
 
@@ -33,6 +35,12 @@ export const AlignerSettingsScreen = () => {
         initial={treatment}
         submitLabel="Save settings"
         onSave={(settings) => run((app) => app.updateTreatment(settings), 'Saved')}
+      />
+
+      <PushEntry
+        appSlug="aligner"
+        description="Get a buzz on this phone when the aligners have been out for 30 minutes, and again at an hour."
+        onSendTest={sendTestReminder}
       />
 
       <FeedbackEntry appSlug="aligner" screens={FEEDBACK_SCREENS} />

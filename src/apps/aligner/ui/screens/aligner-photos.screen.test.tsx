@@ -42,3 +42,19 @@ it('links to the comparison once there are two weeks', async () => {
     '/aligner/photos/compare',
   )
 })
+
+it("shows someone else's photos with nothing to take, edit or open", async () => {
+  render(
+    <AlignerStore start="shared" view="shared">
+      <AlignerPhotosScreen />
+    </AlignerStore>,
+  )
+  const thisWeek = await screen.findByRole('region', { name: 'This week' })
+  expect(within(thisWeek).getByText('No photos yet this week.')).toBeInTheDocument()
+  expect(within(thisWeek).queryByRole('button')).not.toBeInTheDocument()
+  const past = screen.getByRole('region', { name: 'Past weeks' })
+  expect(within(past).queryByRole('button')).not.toBeInTheDocument()
+  expect(within(past).getAllByRole('article')).toHaveLength(7)
+  expect(within(past).getAllByRole('img').length).toBeGreaterThan(0)
+  expect(screen.getByRole('link', { name: 'Compare two weeks' })).toBeInTheDocument()
+})

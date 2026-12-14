@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { PHOTO_ANGLES } from '../domain/aligner.constants'
 import type { OutBreak } from '../domain/aligner-out-break.entity'
 import type { PhotoCheckin } from '../domain/aligner-photo-checkin.entity'
+import type { TrayChange } from '../domain/aligner-tray-change.entity'
 import type { Treatment } from '../domain/aligner-treatment.entity'
 
 // Rows come back as snake_case JSON from the database; the app works in camelCase with real
@@ -51,6 +52,28 @@ export const toTreatmentRow = (treatment: Treatment, householdId: string) => ({
   days_per_tray: treatment.daysPerTray,
   extra_days: treatment.extraDays,
   goal_hours: treatment.goalHours,
+})
+
+export const TRAY_CHANGE_COLUMNS = 'id, treatment_id, tray, started_at'
+
+const trayChangeRowSchema = z.object({
+  id: z.string(),
+  treatment_id: z.string(),
+  tray: z.number().int(),
+  started_at: when,
+})
+
+export const toTrayChange = (row: unknown): TrayChange => {
+  const r = trayChangeRowSchema.parse(row)
+  return { id: r.id, treatmentId: r.treatment_id, tray: r.tray, startedAt: r.started_at }
+}
+
+export const toTrayChangeRow = (change: TrayChange, householdId: string) => ({
+  id: change.id,
+  household_id: householdId,
+  treatment_id: change.treatmentId,
+  tray: change.tray,
+  started_at: change.startedAt.toISOString(),
 })
 
 export const OUT_BREAK_COLUMNS = 'id, treatment_id, started_at, ended_at'

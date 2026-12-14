@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { PHOTO_ANGLES } from '../domain/aligner.constants'
 import { findOpenBreak } from '../domain/aligner-out-break.entity'
-import { createAlignerMocks, MOCK_WEARER_ID } from './aligner.mocks'
+import {
+  createAlignerMocks,
+  createSharedAlignerMocks,
+  MOCK_SHARED_WEARER_ID,
+  MOCK_SHARED_WEARER_NAME,
+  MOCK_WEARER_ID,
+} from './aligner.mocks'
 
 const now = new Date(2026, 11, 12, 14, 0)
 
@@ -9,6 +15,15 @@ describe('aligner sample data', () => {
   it('is nine weeks into a 23-tray treatment, on tray 10', () => {
     const { treatment } = createAlignerMocks(now)
     expect(treatment).toMatchObject({ wearerId: MOCK_WEARER_ID, currentTray: 10, totalTrays: 23 })
+  })
+
+  it('has a tray history from tray 1 at the start to the tray in use', () => {
+    const { treatment, trayChanges } = createAlignerMocks(now)
+    expect(trayChanges.map((change) => change.tray)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    expect(trayChanges[0]?.startedAt).toEqual(treatment.startedAt)
+    expect(trayChanges.at(-1)?.startedAt).toEqual(treatment.trayStartedAt)
+    const times = trayChanges.map((change) => change.startedAt.getTime())
+    expect(times).toEqual(times.toSorted((a, b) => a - b))
   })
 
   it('opens with the aligners in: every break has ended, none in the future', () => {
@@ -50,5 +65,15 @@ describe('aligner sample data', () => {
       PHOTO_ANGLES.map((angle) => checkin.photos[angle]).filter((path) => path !== null),
     )
     expect(paths.every((path) => photoUrls[path]?.startsWith('data:image/svg+xml'))).toBe(true)
+  })
+})
+
+describe('shared aligner sample data', () => {
+  it("is the same sample, as another household member's treatment", () => {
+    const { wearerName, overview } = createSharedAlignerMocks(now)
+    expect(wearerName).toBe(MOCK_SHARED_WEARER_NAME)
+    expect(overview.treatment.wearerId).toBe(MOCK_SHARED_WEARER_ID)
+    expect(overview.treatment.wearerId).not.toBe(MOCK_WEARER_ID)
+    expect(overview.breaks).toEqual(createAlignerMocks(now).breaks)
   })
 })

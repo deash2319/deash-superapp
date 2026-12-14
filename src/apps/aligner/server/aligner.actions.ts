@@ -6,6 +6,7 @@ import { PHOTO_ANGLES, type AlignerError } from '../domain/aligner.constants'
 import type { PhotoAngle } from '../domain/aligner-photo-checkin.entity'
 import type { AlignerContainer } from './aligner.container'
 import { getSignedInAligner } from './aligner.queries'
+import { sendAlignerTestReminder } from './aligner.reminders'
 
 // Each action is a door from the phone into the server. Anyone can knock on it directly, so
 // every one checks who is signed in and checks its input with zod before a use case runs.
@@ -46,6 +47,9 @@ const outBreakEntrySchema = z.object({
 
 /** Everything the screens show: treatment, breaks, check-ins and photo addresses. */
 export const getOverview = async () => (await getSignedInAligner()).getOverview()
+
+/** Another household member's treatment to look at; only reads, so it changes nothing. */
+export const getSharedOverview = async () => (await getSignedInAligner()).getSharedOverview()
 
 export const startTreatment = async (settings: unknown) =>
   withInput(settingsSchema, settings, (app, value) => app.startTreatment(value))
@@ -102,3 +106,6 @@ export const saveCheckin = async (form: FormData) => {
   }
   return withInput(checkinFormSchema, draft, (app, value) => app.saveCheckin(value))
 }
+
+/** Sends a test reminder to the signed-in person's phones; true when one went out. */
+export const sendTestReminder = async () => sendAlignerTestReminder()

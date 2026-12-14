@@ -24,11 +24,18 @@ it('shows how far through the treatment the wearer is', async () => {
   expect(screen.getByText('Week 9')).toBeInTheDocument()
 })
 
-it('keeps the tray one more day', async () => {
+it('keeps the tray one more week', async () => {
   renderProgress()
   expect(await screen.findByText(/^Day \d+ of 7 ·/)).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Keep 1 more day' }))
-  expect(await screen.findByText(/^Day \d+ of 8 ·/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Keep 1 more week' }))
+  expect(await screen.findByText(/^Day \d+ of 14 ·/)).toBeInTheDocument()
+})
+
+it('gives the tray section a smaller heading than the treatment', async () => {
+  renderProgress()
+  const heading = await screen.findByRole('heading', { name: 'This tray' })
+  expect(heading).toHaveClass('text-sm')
+  expect(heading).not.toHaveClass('type-heading')
 })
 
 it('starts the next tray after asking', async () => {
@@ -56,4 +63,16 @@ it('shows the last seven days', async () => {
   renderProgress()
   const week = await screen.findByRole('region', { name: 'Last 7 days' })
   expect(week.querySelectorAll('li[aria-label]')).toHaveLength(7)
+})
+
+it("shows someone else's progress with nothing to change", async () => {
+  render(
+    <AlignerStore start="shared" view="shared">
+      <AlignerProgressScreen />
+    </AlignerStore>,
+  )
+  expect(await screen.findByRole('heading', { name: 'Tray 10 of 23' })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Last 7 days' })).toBeInTheDocument()
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument()
 })

@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-14 — Wedding Planner: first step
+- New app `wedding` from Deon's design: its sage and cream look (light and dark), its fonts, install icons, and a bottom tab bar for Home, Guests, Seating, Expenses, Vendors and To-do.
+- Settings opens from the gear on Home and holds the Feedback note for Our Hub. The other screens say "Coming soon" until their steps land. No database yet: the `wedding` schema comes next.
+
 ## 2026-12-14 — AI failures now say why
 - Deon saw no AI replies. Both model names were checked against Google's model and pricing pages: they are current, stable and free, so they were not the cause. `gemini-3.1-flash-lite` is added as a third fallback.
 - A failed call's `detail` now names each model tried, its HTTP status and Google's own reason (key masked), and a refused key (401/403) stops at the first model. Every app already logs `detail`, so the next failure shows its cause in Vercel's Logs.

@@ -1,0 +1,43 @@
+# Wedding Planner (`wedding`)
+
+Purpose: plan our wedding in one place: who is invited, where they sit at dinner, what it costs, who the vendors are and what is left to do.
+Status: building
+
+Wedding Planner is a new app, not a port: it is built from Deon's design (`Wedding planner - screens.html`, eight screens).
+
+## Top tasks
+
+1. Add a guest and say whether they come to the church, the dinner, both or neither, with RSVP and dietary needs.
+2. Seat dinner guests at tables and see who is not seated yet.
+3. See what has been paid against the budget and what falls due soon.
+4. Tick off the to-do list.
+
+## Screens
+
+A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do. Settings (with the Feedback note for Our Hub) opens from the gear on Home.
+
+| Route                | Screen   | Holds                                                                       |
+| -------------------- | -------- | --------------------------------------------------------------------------- |
+| `/wedding`           | Home     | the countdown, and a card for each part of the planner                      |
+| `/wedding/guests`    | Guests   | invites with Church and Dinner, RSVP and dietary needs; add and edit        |
+| `/wedding/seating`   | Seating  | dinner tables with their guests, "Not seated yet", add and edit a table     |
+| `/wedding/expenses`  | Expenses | the budget bar, payments due soon, payments by category                     |
+| `/wedding/vendors`   | Vendors  | each vendor's contact, deposit and balance, reminders                       |
+| `/wedding/todo`      | To-do    | things to do and things done                                                |
+| `/wedding/settings`  | Settings | wedding date, budget, seats per table, and Feedback                         |
+
+Built in steps: this first step has the look, the tab bar and Settings with Feedback; the other screens say "Coming soon" until their step lands.
+
+## Look
+
+Sage green, cream and warm grey from the design, light and dark, in `wedding.theme.css`. Headings use Cormorant Garamond (`.wedding-display`), body text DM Sans; both load in the route layout through `next/font`.
+
+## Data model
+
+Schema `wedding`, added in the next step with ADR-0010.
+
+## Decisions
+
+- Guests are invites: one invite can hold several people, and seats and counts are people (plan approved by Deon, 2026-12-14).
+- Reminders for payments due are shown in the app only, no push.
+- No AI. Money and Calendar stay separate apps; nothing is shared with them.

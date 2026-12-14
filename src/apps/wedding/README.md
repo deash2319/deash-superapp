@@ -28,6 +28,12 @@ A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do
 
 Built in steps: this first step has the look, the tab bar and Settings with Feedback; the other screens say "Coming soon" until their step lands.
 
+## Rules and sample data
+
+Rules live in `domain/`, each with tests beside it: dates and the countdown, amounts, invites and their guests, tables and seats, payments and what is due soon (14 days), vendors' paid and to-pay totals, to-dos, and the counts Home shows (people, not invites). Use cases in `application/` add, change and remove each kind of row, seat and unseat guests, and keep seats within each table's limit.
+
+Until the screens use Supabase, `server/wedding.container.ts` runs the same use cases on memory repositories filled from `infrastructure/wedding.mocks.ts` (ADR-0007). Every name in the sample data is made up.
+
 ## Look
 
 Sage green, cream and warm grey from the design, light and dark, in `wedding.theme.css`. Headings use Cormorant Garamond (`.wedding-display`), body text DM Sans; both load in the route layout through `next/font`.

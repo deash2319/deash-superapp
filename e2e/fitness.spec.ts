@@ -31,9 +31,9 @@ test('the Gym app saves to the database and moves between its tabs', async ({ pa
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
 })
 
-test('the Gym app installs with its own icons', async ({ request }) => {
+test('the Fitness app installs with its own icons', async ({ request }) => {
   const manifest = await (await request.get('/manifests/fitness')).json()
-  expect(manifest).toMatchObject({ id: '/fitness', start_url: '/fitness', name: 'Gym' })
+  expect(manifest).toMatchObject({ id: '/fitness', start_url: '/fitness', name: 'Fitness' })
   const icon = await request.get('/icons/fitness/512.png')
   expect(icon.headers()['content-type']).toBe('image/png')
 })

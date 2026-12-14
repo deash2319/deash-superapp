@@ -6,8 +6,8 @@ describe('calendarManifest', () => {
     expect(calendarManifest.slug).toBe('calendar')
   })
 
-  it('keeps the old app’s name for the install icon', () => {
-    expect(calendarManifest.name).toBe('deashcal')
-    expect(calendarManifest.shortName).toBe('deashcal')
+  it('shows as Calendar on the hub and under the install icon', () => {
+    expect(calendarManifest.name).toBe('Calendar')
+    expect(calendarManifest.shortName).toBe('Calendar')
   })
 })

@@ -5,7 +5,7 @@ export const alignerManifest = {
   slug: 'aligner',
   name: 'Aligner Tracker',
   shortName: 'Aligners',
-  description: 'Wear time, trays and weekly photos',
+  description: 'Your teeth getting back in shape',
   icon: SmileIcon,
   installIcons: 'files',
   theme: { accent: '#b79bea', background: '#f8f5fe' },

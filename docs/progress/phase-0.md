@@ -2,6 +2,9 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-12 — Gym: screens on sample data
+- Today, History, Plan and Me behind a bottom tab bar, with set logging, a rest timer, weight suggestions, injury warnings, cardio, maxes, injuries and body weight; all on browser-held sample data. Lime dumbbell install icon. Not yet viewed on a phone.
+
 ## 2026-12-12 — Aligner Tracker: unit tests
 - Every Aligner function, hook, component and screen now has a colocated test: memory repositories, sample data, container, both hooks, all 12 components and all 6 screens.
 - Standards §8 and CLAUDE.md now say every function and component gets a test next to it in `src/apps/<slug>/`.

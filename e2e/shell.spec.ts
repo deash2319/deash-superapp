@@ -53,6 +53,9 @@ test('an app opened from its own icon hides the way back to the hub', async ({ p
   await expect(page.getByRole('link', { name: 'All apps' })).toHaveCount(0)
 
   await page.goto('/')
-  await page.getByRole('link', { name: /^Gym/ }).first().click()
+  await page
+    .getByRole('link', { name: /^Fitness/ })
+    .first()
+    .click()
   await expect(page.getByRole('link', { name: 'All apps' })).toBeVisible()
 })

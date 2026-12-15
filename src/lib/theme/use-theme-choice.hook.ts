@@ -49,7 +49,19 @@ const keep = (slug: string, choice: ThemeChoice) => {
  * in the right colours (the root layout's boot script reads it); the server keeps the choice
  * across their devices, and wins when the two differ, unless they just picked here.
  */
-export const useThemeChoice = ({ slug, server }: { slug: string; server: ThemeServer }) => {
+export const useThemeChoice = ({
+  slug,
+  server,
+  initial,
+}: {
+  slug: string
+  server: ThemeServer
+  /**
+   * The saved choice, already read on the server (`AppFrame`, ADR-0015): no load call is made.
+   * null means nothing is saved, so this phone's copy stands; leave it out to load as before.
+   */
+  initial?: ThemeChoice | null
+}) => {
   const choice = useSyncExternalStore(
     subscribe,
     () => readStoredTheme(phoneStorage(), slug),
@@ -66,6 +78,10 @@ export const useThemeChoice = ({ slug, server }: { slug: string; server: ThemeSe
   useEffect(() => {
     let cancelled = false
     picked.current = false
+    if (initial !== undefined) {
+      if (initial !== null && initial !== readStoredTheme(phoneStorage(), slug)) keep(slug, initial)
+      return
+    }
     server
       .load(slug)
       .then((result) => {
@@ -78,7 +94,7 @@ export const useThemeChoice = ({ slug, server }: { slug: string; server: ThemeSe
     return () => {
       cancelled = true
     }
-  }, [slug, server])
+  }, [slug, server, initial])
 
   const choose = useCallback(
     async (next: ThemeChoice) => {

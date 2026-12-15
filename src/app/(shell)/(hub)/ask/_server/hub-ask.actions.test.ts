@@ -17,7 +17,7 @@ const signedIn = vi.fn()
 vi.mock('./hub-ask.queries', () => ({ getSignedInAskHistory: () => signedIn() }))
 
 const profile = vi.hoisted(() => vi.fn())
-vi.mock('@/lib/auth/hub-profile', () => ({ getHubProfile: () => profile() }))
+vi.mock('@/lib/hub-context/hub-context.queries', () => ({ getHubGreeting: () => profile() }))
 
 const id = '6f1c2b0a-5d3e-4c8f-9a7b-1e2d3c4b5a69'
 const valid = { question: 'Which tray?', timeZone: 'Asia/Singapore' }

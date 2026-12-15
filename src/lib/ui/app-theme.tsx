@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import type { ThemeChoice } from '@/lib/theme/theme.entity'
 import { ThemePill } from '@/lib/theme/theme-pill'
 import { loadThemeChoice, saveThemeChoice } from '@/lib/theme/theme.actions'
 import { useThemeChoice, type ThemeServer } from '@/lib/theme/use-theme-choice.hook'
@@ -38,6 +39,11 @@ type AppThemeProps = {
   pill?: 'corner' | 'inline'
   /** Where the choice is loaded and saved; tests pass a stand-in. */
   themeServer?: ThemeServer
+  /**
+   * The saved choice read on the server by `AppFrame` (null: nothing saved). When given, the
+   * choice is not loaded again from the browser.
+   */
+  initialChoice?: ThemeChoice | null
 }
 
 /**
@@ -49,9 +55,14 @@ export const AppTheme = ({
   children,
   pill = 'corner',
   themeServer = SERVER,
+  initialChoice,
 }: AppThemeProps) => {
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
-  const { choice, choose, error } = useThemeChoice({ slug, server: themeServer })
+  const { choice, choose, error } = useThemeChoice({
+    slug,
+    server: themeServer,
+    initial: initialChoice,
+  })
   const theme = useMemo(() => ({ choice, choose, error }), [choice, choose, error])
   return (
     <div

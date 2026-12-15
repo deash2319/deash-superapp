@@ -80,4 +80,24 @@ describe('useThemeChoice', () => {
     const { result } = renderHook(() => useThemeChoice({ slug: 'aligner', server: server() }))
     expect(result.current.choice).toBe('system')
   })
+  it('does not ask the server when an initial choice is given', async () => {
+    const fake = server('light')
+    const { result } = renderHook(() =>
+      useThemeChoice({ slug: 'aligner', server: fake, initial: 'dark' }),
+    )
+    await waitFor(() => expect(result.current.choice).toBe('dark'))
+    expect(attribute()).toBe('dark')
+    expect(localStorage.getItem('theme:aligner')).toBe('dark')
+    expect(fake.load).not.toHaveBeenCalled()
+  })
+
+  it("keeps this phone's copy when the server is known to have no choice saved", async () => {
+    localStorage.setItem('theme:aligner', 'light')
+    const fake = server()
+    const { result } = renderHook(() =>
+      useThemeChoice({ slug: 'aligner', server: fake, initial: null }),
+    )
+    expect(result.current.choice).toBe('light')
+    expect(fake.load).not.toHaveBeenCalled()
+  })
 })

@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type { AskInSessionValue } from '@/lib/assistant/assistant-ask-in-session.use-case'
 import type { AssistantHistoryError } from '@/lib/assistant/assistant-session.entity'
 import { askRequestSchema } from '@/lib/assistant/assistant.types'
-import { getHubProfile } from '@/lib/auth/hub-profile'
+import { getHubGreeting } from '@/lib/hub-context/hub-context.queries'
 import type { Result } from '@/lib/result'
 import { getSignedInAskHistory } from './hub-ask.queries'
 
@@ -29,7 +29,7 @@ export const askHubAssistant = async (
   if (!app) return { ok: false, error: 'signed-out' }
 
   // Names tell the AI who "you" is, so answers can say whose data is whose (ADR-0013).
-  const { name, partner } = await getHubProfile()
+  const { name, partner } = await getHubGreeting()
   const { timeZone, ...request } = parsed.data
   return app.ask({
     ...request,

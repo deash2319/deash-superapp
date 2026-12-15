@@ -39,8 +39,8 @@ createServer((request, response) => {
     if (path === '/auth/v1/user') return send(200, user)
     if (path === '/rest/v1/profiles') {
       return send(200, [
-        { id: user.id, display_name: 'Deon' },
-        { id: '22222222-2222-2222-2222-222222222222', display_name: 'Ash' },
+        { id: user.id, display_name: 'Deon', colour: '#5B5FEF' },
+        { id: '22222222-2222-2222-2222-222222222222', display_name: 'Ash', colour: '#ffd3ea' },
       ])
     }
     if (handlePostgrest(request, body, send)) return

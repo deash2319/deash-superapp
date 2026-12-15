@@ -2,175 +2,105 @@
  * Money from Deon's design: teal for Mine, plum for Us, blue for Split.
  * The shell sets `data-money-view`; `:has()` lets the whole app, sheets included, take that
  * view's colours. Mine's colours are the default.
- * `--money-*` tokens are this app's own.
+ * Each colour is a light-dark(light, dark) pair (ADR-0012). `--money-*` tokens are this app's own.
  */
 [data-app='money'] {
   --radius: 1rem;
   /* The hub tile: its fill in light mode, its icon chip in dark mode. */
-  --app-tile: #dcebe9;
-  --overlay: rgb(16 38 42 / 45%);
-  --background: #eef4f3;
-  --foreground: #10262a;
-  --card: #ffffff;
-  --card-foreground: #10262a;
-  --popover: #ffffff;
-  --popover-foreground: #10262a;
-  --primary: #0b5f5f;
-  --primary-foreground: #ffffff;
-  --secondary: #dcebe9;
-  --secondary-foreground: #0b5f5f;
-  --muted: #dcebe9;
-  --muted-foreground: #47605f;
-  --accent: #dcebe9;
-  --accent-foreground: #10262a;
-  --destructive: #a32b2b;
-  --border: #d3e3e1;
-  --input: #c4d8d6;
-  --ring: #0b5f5f;
+  --app-tile: light-dark(#dcebe9, #4fb3ab);
+  --overlay: light-dark(rgb(16 38 42 / 45%), rgb(0 0 0 / 55%));
+  --background: light-dark(#eef4f3, #0d1c1e);
+  --foreground: light-dark(#10262a, #e3f0ee);
+  --card: light-dark(#ffffff, #15292b);
+  --card-foreground: light-dark(#10262a, #e3f0ee);
+  --popover: light-dark(#ffffff, #15292b);
+  --popover-foreground: light-dark(#10262a, #e3f0ee);
+  --primary: light-dark(#0b5f5f, #5cc2b9);
+  --primary-foreground: light-dark(#ffffff, #06302f);
+  --secondary: light-dark(#dcebe9, #1f3a3b);
+  --secondary-foreground: light-dark(#0b5f5f, #bfe3df);
+  --muted: light-dark(#dcebe9, #1f3a3b);
+  --muted-foreground: light-dark(#47605f, #9db8b6);
+  --accent: light-dark(#dcebe9, #1f3a3b);
+  --accent-foreground: light-dark(#10262a, #e3f0ee);
+  --destructive: light-dark(#a32b2b, #f08a8a);
+  --border: light-dark(#d3e3e1, #23403f);
+  --input: light-dark(#c4d8d6, #2e4f4e);
+  --ring: light-dark(#0b5f5f, #5cc2b9);
   /* Category bars: the filled part and the empty track. */
-  --money-bar: #0b7a75;
-  --money-track: #dcebe9;
+  --money-bar: light-dark(#0b7a75, #4fb3ab);
+  --money-track: light-dark(#dcebe9, #1f3a3b);
   /* Past a budget. */
-  --money-over: #b4412f;
+  --money-over: light-dark(#b4412f, #f2937f);
   /* The dark "Worth a look" and pot cards. */
-  --money-feature: #10262a;
-  --money-feature-foreground: #ffffff;
-  --money-feature-muted: #a9c4c2;
+  --money-feature: light-dark(#10262a, #1a3436);
+  --money-feature-foreground: light-dark(#ffffff, #e3f0ee);
+  --money-feature-muted: light-dark(#a9c4c2, #9db8b6);
   --money-feature-bar: #7fd3c9;
   --money-feature-track: #2b4448;
+  /* The sun and moon pill: darker than the page in light, lighter in dark. */
+  --theme-pill-track: light-dark(#bcd3d0, #3f5f60);
+  --theme-pill-ring: light-dark(#9cc3bf, transparent);
 }
 
 [data-app='money']:has([data-money-view='us']) {
-  --overlay: rgb(43 24 48 / 45%);
-  --background: #f6f0f5;
-  --foreground: #2b1830;
-  --card-foreground: #2b1830;
-  --popover-foreground: #2b1830;
-  --primary: #6e2f6b;
-  --secondary: #eedfec;
-  --secondary-foreground: #6e2f6b;
-  --muted: #eedfec;
-  --muted-foreground: #6a5470;
-  --accent: #eedfec;
-  --accent-foreground: #2b1830;
-  --border: #e8d8e6;
-  --input: #dcc6d9;
-  --ring: #6e2f6b;
-  --money-bar: #8e3e8a;
-  --money-track: #eedfec;
-  --money-feature: #2b1830;
-  --money-feature-muted: #cdb3cf;
+  --overlay: light-dark(rgb(43 24 48 / 45%), rgb(0 0 0 / 55%));
+  --background: light-dark(#f6f0f5, #1d1320);
+  --foreground: light-dark(#2b1830, #f5e9f3);
+  --card-foreground: light-dark(#2b1830, #f5e9f3);
+  --popover-foreground: light-dark(#2b1830, #f5e9f3);
+  --primary: light-dark(#6e2f6b, #d79bd2);
+  --secondary: light-dark(#eedfec, #3b2840);
+  --secondary-foreground: light-dark(#6e2f6b, #f0d4ec);
+  --muted: light-dark(#eedfec, #3b2840);
+  --muted-foreground: light-dark(#6a5470, #bfa6c3);
+  --accent: light-dark(#eedfec, #3b2840);
+  --accent-foreground: light-dark(#2b1830, #f5e9f3);
+  --border: light-dark(#e8d8e6, #3b2840);
+  --input: light-dark(#dcc6d9, #4c3552);
+  --ring: light-dark(#6e2f6b, #d79bd2);
+  --money-bar: light-dark(#8e3e8a, #c77fc2);
+  --money-track: light-dark(#eedfec, #3b2840);
+  --money-feature: light-dark(#2b1830, #33213a);
+  --money-feature-muted: light-dark(#cdb3cf, #bfa6c3);
   --money-feature-bar: #f0b6e8;
   --money-feature-track: #5a3c60;
+  --card: light-dark(#ffffff, #2a1c2e);
+  --popover: light-dark(#ffffff, #2a1c2e);
+  --primary-foreground: light-dark(#ffffff, #3a1238);
+  --money-feature-foreground: light-dark(#ffffff, #f5e9f3);
+  /* The pill in this view's colours. */
+  --theme-pill-track: light-dark(#d6bdd3, #5a3c60);
+  --theme-pill-ring: light-dark(#c9a6c5, transparent);
 }
 
 [data-app='money']:has([data-money-view='split']) {
-  --overlay: rgb(21 33 82 / 45%);
-  --background: #e9edfb;
-  --foreground: #152152;
-  --card-foreground: #152152;
-  --popover-foreground: #152152;
-  --primary: #2745b8;
-  --secondary: #d6ddf7;
-  --secondary-foreground: #2745b8;
-  --muted: #d6ddf7;
-  --muted-foreground: #4b5684;
-  --accent: #d6ddf7;
-  --accent-foreground: #152152;
-  --border: #d3daf4;
-  --input: #c3cdf0;
-  --ring: #2745b8;
-  --money-bar: #2745b8;
-  --money-track: #d6ddf7;
-  --money-feature: #152152;
-  --money-feature-muted: #b4bfe8;
+  --overlay: light-dark(rgb(21 33 82 / 45%), rgb(0 0 0 / 55%));
+  --background: light-dark(#e9edfb, #11162b);
+  --foreground: light-dark(#152152, #e6eafc);
+  --card-foreground: light-dark(#152152, #e6eafc);
+  --popover-foreground: light-dark(#152152, #e6eafc);
+  --primary: light-dark(#2745b8, #9fb2f5);
+  --secondary: light-dark(#d6ddf7, #2a3358);
+  --secondary-foreground: light-dark(#2745b8, #d3dbfb);
+  --muted: light-dark(#d6ddf7, #2a3358);
+  --muted-foreground: light-dark(#4b5684, #a8b1d6);
+  --accent: light-dark(#d6ddf7, #2a3358);
+  --accent-foreground: light-dark(#152152, #e6eafc);
+  --border: light-dark(#d3daf4, #2a3358);
+  --input: light-dark(#c3cdf0, #36406a);
+  --ring: light-dark(#2745b8, #9fb2f5);
+  --money-bar: light-dark(#2745b8, #9fb2f5);
+  --money-track: light-dark(#d6ddf7, #2a3358);
+  --money-feature: light-dark(#152152, #222b4f);
+  --money-feature-muted: light-dark(#b4bfe8, #a8b1d6);
   --money-feature-bar: #9fb2f5;
-  --money-feature-track: #2f3c74;
-}
-
-@media (prefers-color-scheme: dark) {
-  [data-app='money'] {
-    --app-tile: #4fb3ab;
-    --overlay: rgb(0 0 0 / 55%);
-    --background: #0d1c1e;
-    --foreground: #e3f0ee;
-    --card: #15292b;
-    --card-foreground: #e3f0ee;
-    --popover: #15292b;
-    --popover-foreground: #e3f0ee;
-    --primary: #5cc2b9;
-    --primary-foreground: #06302f;
-    --secondary: #1f3a3b;
-    --secondary-foreground: #bfe3df;
-    --muted: #1f3a3b;
-    --muted-foreground: #9db8b6;
-    --accent: #1f3a3b;
-    --accent-foreground: #e3f0ee;
-    --destructive: #f08a8a;
-    --border: #23403f;
-    --input: #2e4f4e;
-    --ring: #5cc2b9;
-    --money-bar: #4fb3ab;
-    --money-track: #1f3a3b;
-    --money-over: #f2937f;
-    --money-feature: #1a3436;
-    --money-feature-foreground: #e3f0ee;
-    --money-feature-muted: #9db8b6;
-    --money-feature-bar: #7fd3c9;
-    --money-feature-track: #2b4448;
-  }
-
-  [data-app='money']:has([data-money-view='us']) {
-    --background: #1d1320;
-    --foreground: #f5e9f3;
-    --card: #2a1c2e;
-    --card-foreground: #f5e9f3;
-    --popover: #2a1c2e;
-    --popover-foreground: #f5e9f3;
-    --primary: #d79bd2;
-    --primary-foreground: #3a1238;
-    --secondary: #3b2840;
-    --secondary-foreground: #f0d4ec;
-    --muted: #3b2840;
-    --muted-foreground: #bfa6c3;
-    --accent: #3b2840;
-    --accent-foreground: #f5e9f3;
-    --border: #3b2840;
-    --input: #4c3552;
-    --ring: #d79bd2;
-    --money-bar: #c77fc2;
-    --money-track: #3b2840;
-    --money-feature: #33213a;
-    --money-feature-foreground: #f5e9f3;
-    --money-feature-muted: #bfa6c3;
-    --money-feature-bar: #f0b6e8;
-    --money-feature-track: #5a3c60;
-  }
-
-  [data-app='money']:has([data-money-view='split']) {
-    --background: #11162b;
-    --foreground: #e6eafc;
-    --card: #1b2240;
-    --card-foreground: #e6eafc;
-    --popover: #1b2240;
-    --popover-foreground: #e6eafc;
-    --primary: #9fb2f5;
-    --primary-foreground: #0f1a4a;
-    --secondary: #2a3358;
-    --secondary-foreground: #d3dbfb;
-    --muted: #2a3358;
-    --muted-foreground: #a8b1d6;
-    --accent: #2a3358;
-    --accent-foreground: #e6eafc;
-    --border: #2a3358;
-    --input: #36406a;
-    --ring: #9fb2f5;
-    --money-bar: #9fb2f5;
-    --money-track: #2a3358;
-    --money-feature: #222b4f;
-    --money-feature-foreground: #e6eafc;
-    --money-feature-muted: #a8b1d6;
-    --money-feature-bar: #9fb2f5;
-    --money-feature-track: #36406a;
-  }
+  --money-feature-track: light-dark(#2f3c74, #36406a);
+  --card: light-dark(#ffffff, #1b2240);
+  --popover: light-dark(#ffffff, #1b2240);
+  --primary-foreground: light-dark(#ffffff, #0f1a4a);
+  --money-feature-foreground: light-dark(#ffffff, #e6eafc);
+  /* The pill in this view's colours. */
+  --theme-pill-track: light-dark(#bfc9ef, #3f4a7a);
+  --theme-pill-ring: light-dark(#a4b3ea, transparent);
 }

@@ -72,6 +72,8 @@ A bottom tab bar like Aligner's: Mine, Us, Split, Settings. Screens read and wri
 | `/money/split`    | Split    | who paid, scan a receipt (read by Gemini), items tagged Both or for one of you, service and GST, what the other person owes, add to Us                                                       |
 | `/money/settings` | Settings | categories and budgets for Mine and Us, merchants you sorted, feedback notes for Our Hub, and on sample data only, reload or clear it                                                                             |
 
+Light and dark: each view keeps its colours (teal Mine, plum Us, blue Split) in both, as `light-dark()` pairs in `money.theme.css`, picked with the sun and moon pill or following the phone (ADR-0012). Settings has the "Follow my phone" switch.
+
 `ui/components/money-store.component.tsx` holds the data and runs the use cases through `server/money.container.ts`; screens read it with `useMoneyStore`. Every component, hook and screen has a test beside it.
 
 ## How data reaches Supabase

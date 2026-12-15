@@ -8,6 +8,7 @@ import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { supabaseEnv } from '@/lib/supabase/env'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { LoadingState } from '@/lib/ui/states'
+import type { MacrosOverview } from '../../server/macros.container'
 import { MacrosStore } from './macros-store.component'
 
 const TABS = [
@@ -48,13 +49,20 @@ const MacrosNav = () => {
 /**
  * Holds the app's data for every screen, with the tab bar at the bottom like Aligner Tracker.
  * Days depend on the phone's time zone, so nothing below renders on the server. Data comes
- * from the database when Supabase is set up, and from sample data otherwise (local work).
+ * from the database when Supabase is set up, and from sample data otherwise (local work); the
+ * foods the layout read on the server (`initial`, ADR-0015) show at once, with no load.
  */
-export const MacrosShell = ({ children }: { children: ReactNode }) => {
+export const MacrosShell = ({
+  children,
+  initial,
+}: {
+  children: ReactNode
+  initial?: MacrosOverview | null
+}) => {
   const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
   if (!isInBrowser) return <LoadingState />
   return (
-    <MacrosStore start={supabaseEnv() ? 'database' : 'sample'}>
+    <MacrosStore start={supabaseEnv() ? 'database' : 'sample'} initial={initial}>
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
         {children}
         <AllAppsLink />

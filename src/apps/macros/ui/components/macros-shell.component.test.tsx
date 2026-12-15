@@ -88,3 +88,20 @@ it('uses sample data when Supabase is not set up', async () => {
   expect(await screen.findByText('Screen')).toBeInTheDocument()
   expect(getMacrosOverviewAction).not.toHaveBeenCalled()
 })
+
+it('shows the foods the server read straight away, without loading them again', async () => {
+  vi.mocked(supabaseEnv).mockReturnValue({ url: 'https://x.supabase.co', key: 'k' } as never)
+  const initial = {
+    targets: { calories: 2200, proteinG: 130, carbsG: 250, fatG: 70 },
+    entries: [],
+    usesDefaultTargets: true,
+  }
+  render(
+    <MacrosShell initial={initial}>
+      <p>Screen</p>
+    </MacrosShell>,
+  )
+  expect(screen.getByText('Screen')).toBeInTheDocument()
+  await waitFor(() => expect(sessionStorage.length).toBeGreaterThan(0))
+  expect(getMacrosOverviewAction).not.toHaveBeenCalled()
+})

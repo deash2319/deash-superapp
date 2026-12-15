@@ -59,3 +59,6 @@ export const MACROS_ERRORS = [
 ] as const
 
 export type MacrosError = (typeof MACROS_ERRORS)[number]
+
+/** How far back the screens can look, in days, today included. */
+export const MACROS_DAYS_LOADED = 60

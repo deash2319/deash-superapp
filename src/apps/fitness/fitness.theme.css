@@ -1,40 +1,40 @@
-/* Dark gym look with a lime accent, from Deon's design, in both light and dark mode.
-   `--fitness-*` tokens are this app's own. */
+/* Deon's gym look with a lime accent: a light version with a white page, and the original dark
+   one. Each colour is a light-dark(light, dark) pair (ADR-0012). `--fitness-*` tokens are this
+   app's own. */
 [data-app='fitness'] {
   --radius: 1rem;
   /* The hub tile: its fill in light mode, its icon chip in dark mode. */
-  --app-tile: #e4f7b8;
-  --overlay: rgb(0 0 0 / 60%);
-  --background: #101312;
-  --foreground: #f2f5ef;
-  --card: #1b201e;
-  --card-foreground: #f2f5ef;
-  --popover: #1b201e;
-  --popover-foreground: #f2f5ef;
+  --app-tile: light-dark(#e4f7b8, #c8f250);
+  --overlay: light-dark(rgb(21 26 18 / 45%), rgb(0 0 0 / 60%));
+  --background: light-dark(#f5f7f1, #101312);
+  --foreground: light-dark(#151a12, #f2f5ef);
+  --card: light-dark(#ffffff, #1b201e);
+  --card-foreground: light-dark(#151a12, #f2f5ef);
+  --popover: light-dark(#ffffff, #1b201e);
+  --popover-foreground: light-dark(#151a12, #f2f5ef);
   --primary: #c8f250;
   --primary-foreground: #141a05;
-  --secondary: #252b28;
-  --secondary-foreground: #f2f5ef;
-  --muted: #252b28;
-  --muted-foreground: #aab5ae;
-  --accent: #252b28;
-  --accent-foreground: #f2f5ef;
-  --destructive: #ff8a7a;
-  --border: #2c3330;
-  --input: #3a423e;
-  --ring: #c8f250;
+  --secondary: light-dark(#e6eadf, #252b28);
+  --secondary-foreground: light-dark(#151a12, #f2f5ef);
+  --muted: light-dark(#e6eadf, #252b28);
+  --muted-foreground: light-dark(#59625a, #aab5ae);
+  --accent: light-dark(#e6eadf, #252b28);
+  --accent-foreground: light-dark(#151a12, #f2f5ef);
+  --destructive: light-dark(#b3261e, #ff8a7a);
+  --border: light-dark(#dde3d5, #2c3330);
+  --input: light-dark(#cfd7c4, #3a423e);
+  --ring: light-dark(#4a6b00, #c8f250);
+  /* Lime as text and icons: the selected tab, the rest timer, workout icons. */
+  --fitness-accent-text: light-dark(#4a6b00, #c8f250);
   /* Sets that are done, and the latest bar in charts. */
   --fitness-done: #c8f250;
   --fitness-on-done: #141a05;
   /* Planned sets and older chart bars. */
-  --fitness-planned: #2c3330;
-  --fitness-chart: #4b5a3a;
+  --fitness-planned: light-dark(#e3e8dc, #2c3330);
+  --fitness-chart: light-dark(#b9c79f, #4b5a3a);
   /* Injury warnings. */
-  --fitness-warn: #f5c46b;
-}
-
-@media (prefers-color-scheme: dark) {
-  [data-app='fitness'] {
-    --app-tile: #c8f250;
-  }
+  --fitness-warn: light-dark(#8a5a00, #f5c46b);
+  /* The sun and moon pill: darker than the page in light, lighter in dark. */
+  --theme-pill-track: light-dark(#c9d3bb, #4a5650);
+  --theme-pill-ring: light-dark(#b9c79f, transparent);
 }

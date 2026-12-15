@@ -15,7 +15,7 @@ export const RestBanner = ({ timer }: { timer: RestTimer }) => {
     >
       <span className="flex flex-1 flex-col">
         <span className="type-caption">Rest</span>
-        <span className="text-2xl font-bold text-primary tabular-nums">
+        <span className="text-2xl font-bold text-(--fitness-accent-text) tabular-nums">
           {formatDuration(timer.remaining)}
         </span>
       </span>

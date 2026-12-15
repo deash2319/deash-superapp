@@ -33,7 +33,7 @@ export const FitnessNav = () => {
           key={href}
           href={href}
           aria-current={isCurrent(pathname, href) ? 'page' : undefined}
-          className="flex h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground aria-[current=page]:font-bold aria-[current=page]:text-primary"
+          className="flex h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground aria-[current=page]:font-bold aria-[current=page]:text-(--fitness-accent-text)"
         >
           <Icon aria-hidden className="size-5" />
           {label}

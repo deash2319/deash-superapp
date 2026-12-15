@@ -7,6 +7,8 @@ Status: building
 
 New build from Deon's design board ("Gym · lifts and cardio"); the catalog's old LOCKD app was not used. Rows have `source` and `source_ref`, so old LOCKD data can be imported later.
 
+Light and dark: the original dark gym look and a light one (white cards on a pale green page, lime buttons, dark lime `--fitness-accent-text` for lime text and icons), picked with the sun and moon pill or following the phone (ADR-0012). Me has the "Follow my phone" switch.
+
 Screens read and write the `fitness` tables in Supabase, for the signed-in person in their household; the live app starts empty. The AI coach calls Gemini on the server. The sample data (`infrastructure/fitness.mocks.ts`: six weeks into push, pull, legs, part-way through today's push day, with a careful left shoulder) is kept for tests only.
 
 ## How data flows

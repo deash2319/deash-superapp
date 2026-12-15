@@ -85,9 +85,9 @@ export const FitnessHistoryScreen = () => {
                 subtitle={summary(workout)}
                 leading={
                   workout.kind === 'cardio' ? (
-                    <HeartPulseIcon aria-hidden className="size-5 text-primary" />
+                    <HeartPulseIcon aria-hidden className="size-5 text-(--fitness-accent-text)" />
                   ) : (
-                    <DumbbellIcon aria-hidden className="size-5 text-primary" />
+                    <DumbbellIcon aria-hidden className="size-5 text-(--fitness-accent-text)" />
                   )
                 }
               >

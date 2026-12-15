@@ -4,6 +4,7 @@ import { PlusIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
 import type { FeedbackScreen } from '@/lib/feedback/feedback-screen'
+import { ThemeEntry } from '@/lib/theme/theme-entry'
 import { Button } from '@/lib/ui/button'
 import { ListRow } from '@/lib/ui/list-row'
 import { latestBodyWeight } from '../../domain/fitness-body-weight.entity'
@@ -202,6 +203,8 @@ export const FitnessMeScreen = () => {
       </Section>
 
       <NotMedicalAdvice />
+
+      <ThemeEntry />
 
       <FeedbackEntry appSlug="fitness" screens={FEEDBACK_SCREENS} />
 

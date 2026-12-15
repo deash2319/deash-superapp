@@ -1,81 +1,48 @@
-/* Sage and cream from Deon's design. `--wedding-*` tokens are this app's own. */
+/* Sage and cream from Deon's design, with sand cards in light, as light-dark(light, dark) pairs
+   (ADR-0012). `--wedding-*` tokens are this app's own. */
 [data-app='wedding'] {
   --radius: 0.75rem;
   /* The hub tile: its fill in light mode, its icon chip in dark mode. */
-  --app-tile: #e4ebe2;
-  --overlay: rgb(43 42 40 / 45%);
-  --background: #f7f3ea;
-  --foreground: #2b2a28;
-  --card: #fbf8f1;
-  --card-foreground: #2b2a28;
-  --popover: #fbf8f1;
-  --popover-foreground: #2b2a28;
-  --primary: #4e6b58;
-  --primary-foreground: #ffffff;
-  --secondary: #e4ebe2;
-  --secondary-foreground: #2b2a28;
-  --muted: #efe9dc;
-  --muted-foreground: #6b6860;
-  --accent: #efe9dc;
-  --accent-foreground: #2b2a28;
-  --destructive: #a33a2b;
-  --border: #e3dccb;
-  --input: #d8cfba;
-  --ring: #4e6b58;
+  --app-tile: light-dark(#e4ebe2, #9bb8a2);
+  --overlay: light-dark(rgb(43 42 40 / 45%), rgb(0 0 0 / 55%));
+  --background: light-dark(#f7f3ea, #171c19);
+  --foreground: light-dark(#2b2a28, #f1ede4);
+  --card: light-dark(#ebe2cf, #2a342d);
+  --card-foreground: light-dark(#2b2a28, #f1ede4);
+  --popover: light-dark(#fbf8f1, #2a342d);
+  --popover-foreground: light-dark(#2b2a28, #f1ede4);
+  --primary: light-dark(#4e6b58, #9bb8a2);
+  --primary-foreground: light-dark(#ffffff, #142019);
+  --secondary: light-dark(#e4ebe2, #2f3a32);
+  --secondary-foreground: light-dark(#2b2a28, #f1ede4);
+  --muted: light-dark(#efe9dc, #2f3a32);
+  --muted-foreground: light-dark(#6b6860, #b9b3a6);
+  --accent: light-dark(#efe9dc, #2f3a32);
+  --accent-foreground: light-dark(#2b2a28, #f1ede4);
+  --destructive: light-dark(#a33a2b, #f0907e);
+  --border: light-dark(#ddd1b8, #3a463d);
+  --input: light-dark(#d8cfba, #46524a);
+  --ring: light-dark(#4e6b58, #9bb8a2);
   /* The countdown header on Home. */
-  --wedding-hero: #4e6b58;
-  --wedding-on-hero: #ffffff;
-  --wedding-on-hero-muted: #e4ebe2;
+  --wedding-hero: light-dark(#4e6b58, #2f4537);
+  --wedding-on-hero: light-dark(#ffffff, #f7f3ea);
+  --wedding-on-hero-muted: light-dark(#e4ebe2, #c9d6c7);
   /* The tab bar, and the selected tab. */
-  --wedding-bar: #fbf8f1;
-  --wedding-link: #4e6b58;
+  --wedding-bar: light-dark(#fbf8f1, #202722);
+  --wedding-link: light-dark(#4e6b58, #b5d0bb);
   /* RSVP pills and payment states. */
-  --wedding-yes: #3f6b4a;
-  --wedding-yes-soft: #e1ecdf;
-  --wedding-no: #a33a2b;
-  --wedding-no-soft: #f6e1dc;
-  --wedding-due: #9a5a12;
-  --wedding-due-soft: #f6e8d2;
+  --wedding-yes: light-dark(#3f6b4a, #9fd0a8);
+  --wedding-yes-soft: light-dark(#e1ecdf, #263a2b);
+  --wedding-no: light-dark(#a33a2b, #f0907e);
+  --wedding-no-soft: light-dark(#f6e1dc, #43271f);
+  --wedding-due: light-dark(#9a5a12, #f0b86a);
+  --wedding-due-soft: light-dark(#f6e8d2, #3f3020);
   /* Dietary needs and a No answer, in the design's warm brown. */
-  --wedding-earth: #8a5a3c;
+  --wedding-earth: light-dark(#8a5a3c, #d9a47f);
+  /* The sun and moon pill: darker than the page in light, lighter in dark. */
+  --theme-pill-track: light-dark(#d9cdb2, #4a5a4e);
+  --theme-pill-ring: light-dark(#c9b994, transparent);
   font-family: var(--font-wedding-body), var(--font-sans), sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  [data-app='wedding'] {
-    --app-tile: #9bb8a2;
-    --overlay: rgb(0 0 0 / 55%);
-    --background: #1b211d;
-    --foreground: #f1ede4;
-    --card: #242c26;
-    --card-foreground: #f1ede4;
-    --popover: #242c26;
-    --popover-foreground: #f1ede4;
-    --primary: #9bb8a2;
-    --primary-foreground: #142019;
-    --secondary: #2f3a32;
-    --secondary-foreground: #f1ede4;
-    --muted: #2f3a32;
-    --muted-foreground: #b9b3a6;
-    --accent: #2f3a32;
-    --accent-foreground: #f1ede4;
-    --destructive: #f0907e;
-    --border: #343d36;
-    --input: #46524a;
-    --ring: #9bb8a2;
-    --wedding-hero: #2f4537;
-    --wedding-on-hero: #f7f3ea;
-    --wedding-on-hero-muted: #c9d6c7;
-    --wedding-bar: #202722;
-    --wedding-link: #b5d0bb;
-    --wedding-yes: #9fd0a8;
-    --wedding-yes-soft: #263a2b;
-    --wedding-no: #f0907e;
-    --wedding-no-soft: #43271f;
-    --wedding-due: #f0b86a;
-    --wedding-due-soft: #3f3020;
-    --wedding-earth: #d9a47f;
-  }
 }
 
 /* Headings and big numbers in the serif from the design. */

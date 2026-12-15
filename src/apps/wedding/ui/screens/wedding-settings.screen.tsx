@@ -2,6 +2,7 @@
 
 import { useId, useState, type FormEvent } from 'react'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
+import { ThemeEntry } from '@/lib/theme/theme-entry'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { MAX_TABLE_SEATS } from '../../domain/wedding.constants'
@@ -106,7 +107,7 @@ const PlannerForm = () => {
   )
 }
 
-/** The date, budget and table size, the shared Feedback section, and the sample-data switch. */
+/** The date, budget and table size, Appearance, the shared Feedback section, and the sample-data switch. */
 export const WeddingSettingsScreen = () => {
   const { data, restart } = useWeddingStore()
   return (
@@ -115,6 +116,8 @@ export const WeddingSettingsScreen = () => {
       <div className="flex flex-col gap-8 px-6">
         {/* Starts again from the saved values when the sample is reset. */}
         <PlannerForm key={JSON.stringify(data.settings)} />
+        <ThemeEntry />
+
         <FeedbackEntry appSlug="wedding" screens={FEEDBACK_SCREENS} />
         {restart && (
           <section aria-label="Sample data" className="flex flex-col gap-3">

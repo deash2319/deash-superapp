@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
+import { AppTheme } from '@/lib/ui/app-theme'
 import { rememberScreen } from '@/lib/feedback/feedback-screen'
 import { getFeedbackStore, startSampleFeedback } from '@/lib/feedback/use-feedback.hook'
 import { toast } from '@/lib/ui/toast'
@@ -102,4 +104,26 @@ it('files a feedback note against the screen seen before Settings', async () => 
       { appSlug: 'wedding', screen: '/wedding/seating', body: 'Let me drag guests' },
     ]),
   )
+})
+
+it('lets each person go back to following the phone from Settings', async () => {
+  localStorage.setItem('theme:wedding', 'dark')
+  const themeServer: ThemeServer = {
+    load: vi.fn(async () => ({ ok: true as const, value: null })),
+    save: vi.fn(async () => ({ ok: true as const, value: null })),
+  }
+  render(
+    <AppTheme slug="wedding" themeServer={themeServer}>
+      <WeddingStore start="sample">
+        <WeddingSettingsScreen />
+      </WeddingStore>
+    </AppTheme>,
+  )
+  expect(await screen.findByRole('heading', { name: 'Appearance' })).toBeInTheDocument()
+  const follow = screen.getByRole('switch', { name: 'Follow my phone' })
+  expect(follow).not.toBeChecked()
+  await userEvent.click(follow)
+  expect(document.documentElement).not.toHaveAttribute('data-theme')
+  expect(themeServer.save).toHaveBeenCalledWith('wedding', 'system')
+  localStorage.clear()
 })

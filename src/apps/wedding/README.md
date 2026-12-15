@@ -44,7 +44,7 @@ Rules live in `domain/`, each with tests beside it: dates and the countdown, amo
 
 ## Look
 
-Sage green, cream and warm grey from the design, light and dark, in `wedding.theme.css`. Headings use Cormorant Garamond (`.wedding-display`), body text DM Sans; both load in the route layout through `next/font`.
+Sage green, cream and warm grey from the design, with sand cards in light mode, as `light-dark()` pairs in `wedding.theme.css`, picked with the sun and moon pill or following the phone (ADR-0012); Settings has the "Follow my phone" switch. Headings use Cormorant Garamond (`.wedding-display`), body text DM Sans; both load in the route layout through `next/font`.
 
 ## Data model
 

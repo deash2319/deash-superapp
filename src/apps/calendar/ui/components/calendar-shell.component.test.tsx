@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
+import { AppTheme } from '@/lib/ui/app-theme'
 import { createLiveCalendarBackend } from '../../server/calendar-live.backend'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { CalendarShell } from './calendar-shell.component'
@@ -84,4 +86,26 @@ describe('CalendarShell', () => {
       expect(sessionStorage.getItem('feedback-last-screen:calendar')).toBe('/calendar'),
     )
   })
+})
+
+it('puts the sun and moon pill in the header row, before the badges and Settings', async () => {
+  const themeServer: ThemeServer = {
+    load: vi.fn(async () => ({ ok: true as const, value: null })),
+    save: vi.fn(async () => ({ ok: true as const, value: null })),
+  }
+  render(
+    <AppTheme slug="calendar" pill="inline" themeServer={themeServer}>
+      <CalendarShell>
+        <EventCount />
+      </CalendarShell>
+    </AppTheme>,
+  )
+  await screen.findByLabelText('events')
+  // The sample opens the "new since you were last here" sheet, which hides the page behind it.
+  const pill = screen.getByRole('switch', { name: 'Dark mode', hidden: true })
+  const header = pill.closest('header')
+  expect(header).toHaveTextContent("deash's cal!")
+  const settings = screen.getByRole('link', { name: 'Settings', hidden: true })
+  expect(pill.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.getAllByRole('switch', { name: 'Dark mode', hidden: true })).toHaveLength(1)
 })

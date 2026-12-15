@@ -1,61 +1,40 @@
 /*
- * The old deashcal look: paper and ink, with Space Grotesk for headings and times.
+ * The old deashcal look: paper and ink, with Space Grotesk for headings and times, and the pink
+ * of its hub tile for main buttons. Each colour is a light-dark(light, dark) pair (ADR-0012).
  * Muted text and the "kiv" green are a little darker than the old app so small text passes AA.
  * `--calendar-*` tokens are this app's own.
  */
 [data-app='calendar'] {
   --radius: 0.875rem;
   /* The hub tile: its fill in light mode, its icon chip in dark mode. */
-  --app-tile: #fbd9dd;
-  --overlay: rgb(27 29 30 / 40%);
-  --background: #f5f6f4;
-  --foreground: #1b1d1e;
-  --card: #ffffff;
-  --card-foreground: #1b1d1e;
-  --popover: #ffffff;
-  --popover-foreground: #1b1d1e;
-  --primary: #1b1d1e;
-  --primary-foreground: #f5f6f4;
-  --secondary: #eaebe7;
-  --secondary-foreground: #1b1d1e;
-  --muted: #eaebe7;
-  --muted-foreground: #646961;
-  --accent: #eaebe7;
-  --accent-foreground: #1b1d1e;
-  --destructive: #c0432f;
-  --border: #dcdfda;
-  --input: #dcdfda;
-  --ring: #1b1d1e;
+  --app-tile: light-dark(#fbd9dd, #f28ba6);
+  --overlay: light-dark(rgb(27 29 30 / 40%), rgb(0 0 0 / 55%));
+  --background: light-dark(#f5f6f4, #17181a);
+  --foreground: light-dark(#1b1d1e, #f2f3f1);
+  --card: light-dark(#ffffff, #1f2123);
+  --card-foreground: light-dark(#1b1d1e, #f2f3f1);
+  --popover: light-dark(#ffffff, #1f2123);
+  --popover-foreground: light-dark(#1b1d1e, #f2f3f1);
+  /* Soft pink buttons with ink text in both modes (7.3:1). */
+  --primary: #f28ba6;
+  --primary-foreground: #1b1d1e;
+  --secondary: light-dark(#eaebe7, #212325);
+  --secondary-foreground: light-dark(#1b1d1e, #f2f3f1);
+  --muted: light-dark(#eaebe7, #212325);
+  --muted-foreground: light-dark(#646961, #9a9f98);
+  --accent: light-dark(#eaebe7, #2c2e2e);
+  --accent-foreground: light-dark(#1b1d1e, #f2f3f1);
+  --destructive: light-dark(#c0432f, #e8735e);
+  --border: light-dark(#dcdfda, #2c2e2e);
+  --input: light-dark(#dcdfda, #2c2e2e);
+  --ring: light-dark(#1b1d1e, #f2f3f1);
   /* Titles with "kiv" (keep in view), shown in italics. */
-  --calendar-kiv: #3d7f57;
+  --calendar-kiv: light-dark(#3d7f57, #7cc496);
   /* Text on a badge's own colour (badge colours are chosen by us, so they stay as they are). */
   --calendar-on-badge: #ffffff;
-}
-
-@media (prefers-color-scheme: dark) {
-  [data-app='calendar'] {
-    --app-tile: #f28ba6;
-    --overlay: rgb(0 0 0 / 55%);
-    --background: #17181a;
-    --foreground: #f2f3f1;
-    --card: #1f2123;
-    --card-foreground: #f2f3f1;
-    --popover: #1f2123;
-    --popover-foreground: #f2f3f1;
-    --primary: #f2f3f1;
-    --primary-foreground: #17181a;
-    --secondary: #212325;
-    --secondary-foreground: #f2f3f1;
-    --muted: #212325;
-    --muted-foreground: #9a9f98;
-    --accent: #2c2e2e;
-    --accent-foreground: #f2f3f1;
-    --destructive: #e8735e;
-    --border: #2c2e2e;
-    --input: #2c2e2e;
-    --ring: #f2f3f1;
-    --calendar-kiv: #7cc496;
-  }
+  /* The sun and moon pill: darker than the page in light, lighter in dark. */
+  --theme-pill-track: light-dark(#cfd2cc, #4a4d4f);
+  --theme-pill-ring: light-dark(#b8bcb4, transparent);
 }
 
 [data-app='calendar'] .calendar-display {

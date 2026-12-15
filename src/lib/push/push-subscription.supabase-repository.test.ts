@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { argsOf, createSupabaseFake, type FakeAnswer } from '../../../test/supabase-fake'
-import {
-  createSupabasePushSubscriptionRepository,
-  findPushHouseholdId,
-} from './push-subscription.supabase-repository'
+import { createSupabasePushSubscriptionRepository } from './push-subscription.supabase-repository'
 
 const draft = {
   appSlug: 'aligner',
@@ -72,22 +69,5 @@ describe('Supabase push subscription repository', () => {
     ])
     expect(query?.calls).toContainEqual({ method: 'eq', args: ['endpoint', draft.endpoint] })
     expect(query?.calls.some((call) => call.method === 'delete')).toBe(false)
-  })
-})
-
-describe('findPushHouseholdId', () => {
-  it("returns the person's household", async () => {
-    const fake = createSupabaseFake({ 'core.household_members': { data: { household_id: 'h1' } } })
-    expect(await findPushHouseholdId(fake.client, 'u1')).toBe('h1')
-  })
-
-  it('returns null for someone in no household', async () => {
-    const fake = createSupabaseFake({ 'core.household_members': { data: null } })
-    expect(await findPushHouseholdId(fake.client, 'u1')).toBeNull()
-  })
-
-  it('throws when the read fails', async () => {
-    const fake = createSupabaseFake({ 'core.household_members': { error: { message: 'x' } } })
-    await expect(findPushHouseholdId(fake.client, 'u1')).rejects.toThrow('find household')
   })
 })

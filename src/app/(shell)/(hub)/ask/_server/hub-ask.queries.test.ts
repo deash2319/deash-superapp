@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSupabaseFake } from '../../../../../../test/supabase-fake'
 import { getSignedInAskHistory, listHubAskSessions, openHubAskSession } from './hub-ask.queries'
 
-const auth = vi.hoisted(() => ({ getSignedInUserId: vi.fn() }))
-vi.mock('@/lib/auth/signed-in-user', () => auth)
+const viewer = vi.hoisted(() => ({ getViewer: vi.fn() }))
+vi.mock('@/lib/auth/viewer', () => viewer)
 
-const supabase = vi.hoisted(() => ({ createClient: vi.fn() }))
-vi.mock('@/lib/supabase/server', () => supabase)
+const signedOut = { ok: false, error: 'signed-out' } as const
+const noHousehold = { ok: false, error: 'no-household' } as const
+const signedInAs = (client: unknown) =>
+  ({ ok: true, value: { userId: 'u1', householdId: 'h1', client } }) as const
 
 vi.mock('@/apps/assistant-sources', () => ({ assistantSources: [] }))
 vi.mock('./hub-assistant.ai', () => ({ hubAssistantAi: {} }))
@@ -19,32 +21,25 @@ const sessionRow = {
 }
 
 const signIn = (answers: Parameters<typeof createSupabaseFake>[0]) => {
-  auth.getSignedInUserId.mockResolvedValue('u1')
   const fake = createSupabaseFake({
-    'core.household_members': { data: { household_id: 'h1' } },
     ...answers,
   })
-  supabase.createClient.mockResolvedValue(fake.client)
+  viewer.getViewer.mockResolvedValue(signedInAs(fake.client))
   return fake
 }
 
 beforeEach(() => {
-  auth.getSignedInUserId.mockReset()
-  supabase.createClient.mockReset()
+  viewer.getViewer.mockReset()
 })
 
 describe('getSignedInAskHistory', () => {
   it('is null when nobody is signed in', async () => {
-    auth.getSignedInUserId.mockResolvedValue(null)
+    viewer.getViewer.mockResolvedValue(signedOut)
     expect(await getSignedInAskHistory()).toBeNull()
-    expect(supabase.createClient).not.toHaveBeenCalled()
   })
 
   it('is null for someone in no household', async () => {
-    auth.getSignedInUserId.mockResolvedValue('u1')
-    supabase.createClient.mockResolvedValue(
-      createSupabaseFake({ 'core.household_members': { data: null } }).client,
-    )
+    viewer.getViewer.mockResolvedValue(noHousehold)
     expect(await getSignedInAskHistory()).toBeNull()
   })
 })
@@ -57,7 +52,7 @@ describe('listHubAskSessions', () => {
   })
 
   it('is empty when nobody is signed in', async () => {
-    auth.getSignedInUserId.mockResolvedValue(null)
+    viewer.getViewer.mockResolvedValue(signedOut)
     expect(await listHubAskSessions()).toEqual([])
   })
 })
@@ -72,7 +67,7 @@ describe('openHubAskSession', () => {
   })
 
   it('reads as not found when nobody is signed in', async () => {
-    auth.getSignedInUserId.mockResolvedValue(null)
+    viewer.getViewer.mockResolvedValue(signedOut)
     expect(await openHubAskSession('s1')).toEqual({ ok: false, error: 'not-found' })
   })
 })

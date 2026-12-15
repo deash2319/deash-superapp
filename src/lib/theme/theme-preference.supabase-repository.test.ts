@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { argsOf, createSupabaseFake, type FakeAnswer } from '../../../test/supabase-fake'
-import {
-  createSupabaseThemeRepository,
-  findThemeHouseholdId,
-} from './theme-preference.supabase-repository'
+import { createSupabaseThemeRepository } from './theme-preference.supabase-repository'
 
 const setup = (answer: FakeAnswer = {}) => {
   const fake = createSupabaseFake({ 'core.user_app_prefs': answer })
@@ -90,24 +87,5 @@ describe('Supabase theme repository', () => {
     expect(
       fake.queries.flatMap((query) => query.calls).some((call) => call.method === 'delete'),
     ).toBe(false)
-  })
-})
-
-describe('findThemeHouseholdId', () => {
-  it("returns the person's household", async () => {
-    const fake = createSupabaseFake({ 'core.household_members': { data: { household_id: 'h1' } } })
-    expect(await findThemeHouseholdId(fake.client, 'u1')).toBe('h1')
-  })
-
-  it('returns null for someone in no household', async () => {
-    const fake = createSupabaseFake({ 'core.household_members': { data: null } })
-    expect(await findThemeHouseholdId(fake.client, 'u1')).toBeNull()
-  })
-
-  it('throws when the lookup fails', async () => {
-    const fake = createSupabaseFake({ 'core.household_members': { error: { message: 'down' } } })
-    await expect(findThemeHouseholdId(fake.client, 'u1')).rejects.toThrow(
-      'theme: find household failed: down',
-    )
   })
 })

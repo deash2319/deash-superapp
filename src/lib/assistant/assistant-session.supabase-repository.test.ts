@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { argsOf, createSupabaseFake, type FakeAnswer } from '../../../test/supabase-fake'
 import type { RunDraft } from './assistant-session.repository'
-import {
-  createSupabaseAssistantHistoryRepository,
-  findAssistantHouseholdId,
-} from './assistant-session.supabase-repository'
+import { createSupabaseAssistantHistoryRepository } from './assistant-session.supabase-repository'
 
 const sessionRow = {
   id: 's1',
@@ -196,16 +193,5 @@ describe('Supabase assistant history repository', () => {
     ).rejects.toThrow('duplicate key')
     await expect(repository.addRun(failedRun)).rejects.toThrow('save run failed: unknown error')
     await expect(repository.setSessionDeleted('s1', true)).rejects.toThrow('delete chat')
-  })
-})
-
-describe('findAssistantHouseholdId', () => {
-  it("finds the person's household, or null", async () => {
-    const found = createSupabaseFake({ 'core.household_members': { data: { household_id: 'h1' } } })
-    expect(await findAssistantHouseholdId(found.client, 'u1')).toBe('h1')
-    const none = createSupabaseFake({ 'core.household_members': { data: null } })
-    expect(await findAssistantHouseholdId(none.client, 'u1')).toBeNull()
-    const broken = createSupabaseFake({ 'core.household_members': { error: { message: 'down' } } })
-    await expect(findAssistantHouseholdId(broken.client, 'u1')).rejects.toThrow('find household')
   })
 })

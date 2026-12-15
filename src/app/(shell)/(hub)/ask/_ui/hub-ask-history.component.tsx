@@ -110,7 +110,7 @@ export const HubAskHistory = ({ sessions, rename, remove, restore }: HubAskHisto
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4 px-5 pt-8 lg:px-14 lg:pt-12">
+    <div className="flex flex-1 flex-col gap-4 px-5 pt-[calc(2rem+var(--theme-pill-room,0px))] lg:px-14 lg:pt-[calc(3rem+var(--theme-pill-room,0px))]">
       <header className="flex items-center justify-between gap-3">
         <div>
           <h1 className="hub-serif text-3xl font-semibold">Past chats</h1>

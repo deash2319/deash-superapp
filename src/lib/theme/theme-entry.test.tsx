@@ -16,44 +16,68 @@ const server = (saveOk = true): ThemeServer => ({
 
 const renderEntry = (fake = server()) =>
   render(
-    <AppTheme slug="aligner" themeServer={fake}>
+    <AppTheme slug="aligner" pill="inline" themeServer={fake}>
       <ThemeEntry />
     </AppTheme>,
+  )
+
+const phoneIsDark = (dark: boolean) =>
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches: dark, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
   )
 
 afterEach(() => {
   localStorage.clear()
   document.documentElement.removeAttribute('data-theme')
+  vi.unstubAllGlobals()
 })
 
 describe('ThemeEntry', () => {
-  it('offers match phone, light and dark, with match phone picked to start', () => {
+  it('follows the phone to start', () => {
     renderEntry()
     expect(screen.getByRole('heading', { name: 'Appearance' })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'Match phone' })).toBeChecked()
-    expect(screen.getByRole('radio', { name: 'Light' })).not.toBeChecked()
-    expect(screen.getByRole('radio', { name: 'Dark' })).not.toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Follow my phone' })).toBeChecked()
   })
 
-  it('switches the app to light with one tap and saves it', async () => {
+  it('shows the switch off once the pill picked light or dark', () => {
+    localStorage.setItem('theme:aligner', 'dark')
+    renderEntry()
+    expect(screen.getByRole('switch', { name: 'Follow my phone' })).not.toBeChecked()
+  })
+
+  it('goes back to following the phone, and saves it', async () => {
+    localStorage.setItem('theme:aligner', 'dark')
     const fake = server()
     renderEntry(fake)
-    await userEvent.click(screen.getByRole('radio', { name: 'Light' }))
-    expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked()
+    await userEvent.click(screen.getByRole('switch', { name: 'Follow my phone' }))
+    expect(screen.getByRole('switch', { name: 'Follow my phone' })).toBeChecked()
+    expect(document.documentElement).not.toHaveAttribute('data-theme')
+    expect(fake.save).toHaveBeenCalledWith('aligner', 'system')
+  })
+
+  it('keeps what is on screen when switched off on a dark phone', async () => {
+    phoneIsDark(true)
+    const fake = server()
+    renderEntry(fake)
+    await userEvent.click(screen.getByRole('switch', { name: 'Follow my phone' }))
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    expect(fake.save).toHaveBeenCalledWith('aligner', 'dark')
+  })
+
+  it('keeps what is on screen when switched off on a light phone', async () => {
+    phoneIsDark(false)
+    const fake = server()
+    renderEntry(fake)
+    await userEvent.click(screen.getByRole('switch', { name: 'Follow my phone' }))
     expect(document.documentElement).toHaveAttribute('data-theme', 'light')
     expect(fake.save).toHaveBeenCalledWith('aligner', 'light')
   })
 
-  it('goes back to following the phone', async () => {
-    localStorage.setItem('theme:aligner', 'dark')
-    renderEntry()
-    await userEvent.click(screen.getByRole('radio', { name: 'Match phone' }))
-    expect(document.documentElement).not.toHaveAttribute('data-theme')
-  })
-
   it('says when the choice could not be saved', async () => {
+    localStorage.setItem('theme:aligner', 'dark')
     renderEntry(server(false))
-    await userEvent.click(screen.getByRole('radio', { name: 'Dark' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Follow my phone' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/didn't work/)
   })
 

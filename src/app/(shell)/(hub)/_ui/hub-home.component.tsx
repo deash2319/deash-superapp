@@ -27,7 +27,7 @@ const SampleLabel = () => (
 )
 
 export const HubHome = ({ name, partner, apps }: HubHomeProps) => (
-  <div className="flex flex-col gap-5 px-5 pt-8 pb-6 lg:gap-7 lg:px-14 lg:pt-12">
+  <div className="flex flex-col gap-5 px-5 pt-[calc(2rem+var(--theme-pill-room,0px))] pb-6 lg:gap-7 lg:px-14 lg:pt-[calc(3rem+var(--theme-pill-room,0px))]">
     <header className="flex items-center justify-between gap-3">
       <div>
         <p className="text-[13px] font-medium tracking-wider text-(--hub-muted) uppercase lg:hidden">

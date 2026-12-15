@@ -73,6 +73,43 @@
 }
 
 /*
+ * The sun and moon pill at the top right of every app (ThemePill). Each app can set its own
+ * --theme-pill-track (darker than the page in light, lighter in dark), --theme-pill-knob and
+ * --theme-pill-ring; these are the fallbacks. :where() keeps them below every app's own tokens.
+ */
+:where([data-app]) {
+  --theme-pill-track: light-dark(
+    color-mix(in oklab, var(--foreground) 22%, var(--background)),
+    color-mix(in oklab, var(--foreground) 40%, var(--background))
+  );
+  --theme-pill-knob: light-dark(#ffffff, var(--background));
+  --theme-pill-ring: light-dark(
+    color-mix(in oklab, var(--foreground) 25%, transparent),
+    transparent
+  );
+}
+
+/* Screens add this to their top padding so their own header buttons sit below the pill. */
+:where([data-pill='corner']) {
+  --theme-pill-room: 1.75rem;
+}
+
+/* The knob sits on the moon whenever the page is dark, from the first paint. */
+.theme-pill-knob {
+  translate: 0 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .theme-pill-knob {
+    translate: 1.75rem 0;
+  }
+}
+
+:root[data-theme='dark'] .theme-pill-knob {
+  translate: 1.75rem 0;
+}
+
+/*
  * Type roles. Spacing uses Tailwind's 4px scale, so it has no tokens of its own.
  */
 @utility type-title {

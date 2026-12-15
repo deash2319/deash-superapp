@@ -75,7 +75,8 @@ it('offers phone reminders at 30 and 60 minutes from Settings', async () => {
   expect(screen.getByText(/out for 30 minutes, and again at an hour/)).toBeInTheDocument()
 })
 
-it('lets each person pick light, dark or match phone for Aligner from Settings', async () => {
+it('lets each person go back to following the phone for Aligner from Settings', async () => {
+  localStorage.setItem('theme:aligner', 'light')
   const themeServer: ThemeServer = {
     load: vi.fn(async () => ({ ok: true as const, value: null })),
     save: vi.fn(async () => ({ ok: true as const, value: null })),
@@ -88,8 +89,9 @@ it('lets each person pick light, dark or match phone for Aligner from Settings',
     </AppTheme>,
   )
   expect(await screen.findByRole('heading', { name: 'Appearance' })).toBeInTheDocument()
-  expect(screen.getByRole('radio', { name: 'Match phone' })).toBeChecked()
-  await userEvent.click(screen.getByRole('radio', { name: 'Light' }))
-  expect(document.documentElement).toHaveAttribute('data-theme', 'light')
-  expect(themeServer.save).toHaveBeenCalledWith('aligner', 'light')
+  const follow = screen.getByRole('switch', { name: 'Follow my phone' })
+  expect(follow).not.toBeChecked()
+  await userEvent.click(follow)
+  expect(document.documentElement).not.toHaveAttribute('data-theme')
+  expect(themeServer.save).toHaveBeenCalledWith('aligner', 'system')
 })

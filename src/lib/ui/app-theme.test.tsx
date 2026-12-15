@@ -39,6 +39,17 @@ describe('AppTheme', () => {
     expect(fake.save).toHaveBeenCalledWith('aligner', 'dark')
   })
 
+  it('uses the choice read on the server without loading it again', async () => {
+    const fake = server()
+    render(
+      <AppTheme slug="aligner" themeServer={fake} initialChoice="dark">
+        <p>Body</p>
+      </AppTheme>,
+    )
+    expect(await screen.findByRole('switch', { name: 'Dark mode' })).toBeChecked()
+    expect(fake.load).not.toHaveBeenCalled()
+  })
+
   it('leaves the pill to an app that puts it in its own header', () => {
     render(
       <AppTheme slug="calendar" pill="inline" themeServer={server()}>

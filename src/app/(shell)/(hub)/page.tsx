@@ -1,11 +1,11 @@
 import { Suspense } from 'react'
 import { appRegistry } from '@/apps/registry'
-import { getHubProfile } from '@/lib/auth/hub-profile'
+import { getHubGreeting } from '@/lib/hub-context/hub-context.queries'
 import { HubHome } from './_ui/hub-home.component'
 
 const apps = appRegistry.filter((app) => app.status !== 'archived')
 
-const GreetedHome = async () => <HubHome {...await getHubProfile()} apps={apps} />
+const GreetedHome = async () => <HubHome {...await getHubGreeting()} apps={apps} />
 
 /** The tiles are sent straight away; the names follow once the profile has been read. */
 const HubPage = () => (

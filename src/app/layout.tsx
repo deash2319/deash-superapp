@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { appRegistry } from '@/apps/registry'
 import { themeBootScript } from '@/lib/theme/theme-browser'
+import { timeZoneBootScript } from '@/lib/time-zone/time-zone-browser'
 import { Toaster } from '@/lib/ui/toast'
 import './globals.css'
 
@@ -28,6 +29,9 @@ export const metadata: Metadata = {
 // Applies this phone's light/dark choice for the app being opened before the first paint (ADR-0012).
 const THEME_BOOT = themeBootScript(appRegistry.map((app) => app.slug))
 
+// Saves the phone's time zone in a cookie, so the server can work out "today" (ADR-0015).
+const TIME_ZONE_BOOT = timeZoneBootScript()
+
 // suppressHydrationWarning: the boot script sets data-theme on <html> before React hydrates it.
 const RootLayout = ({ children }: LayoutProps<'/'>) => (
   <html
@@ -37,6 +41,7 @@ const RootLayout = ({ children }: LayoutProps<'/'>) => (
   >
     <head>
       <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      <script dangerouslySetInnerHTML={{ __html: TIME_ZONE_BOOT }} />
     </head>
     <body className="flex min-h-full flex-col">
       {children}

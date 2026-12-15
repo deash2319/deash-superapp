@@ -66,8 +66,20 @@ describe('getHubContext', () => {
     expect(await context).toMatchObject({ members })
   })
 
-  it('is null and logs when a read fails, so the app still opens', async () => {
+  it('is null and logs when the members read fails, so the app still opens', async () => {
+    repo.findHubMembers.mockRejectedValue(new Error('hub context: read members failed: down'))
+    expect(await getHubContext()).toBeNull()
+    expect(console.error).toHaveBeenCalled()
+  })
+
+  it('keeps the members when only the theme read fails', async () => {
     repo.findThemeChoices.mockRejectedValue(new Error('hub context: read themes failed: down'))
+    expect(await getHubContext()).toEqual({ userId: 'me', householdId: 'h1', members, themes: {} })
+    expect(console.error).toHaveBeenCalled()
+  })
+
+  it('is null and logs when finding the household fails, so the app still opens', async () => {
+    viewer.getViewer.mockRejectedValue(new Error('membership read failed'))
     expect(await getHubContext()).toBeNull()
     expect(console.error).toHaveBeenCalled()
   })
@@ -98,5 +110,12 @@ describe('getHubGreeting', () => {
     supabase.createClient.mockResolvedValue(client)
     repo.findHubMembers.mockRejectedValue(new Error('down'))
     expect(await getHubGreeting()).toEqual({ name: null, partner: null })
+  })
+
+  it('still greets by name when finding the household fails', async () => {
+    viewer.getViewer.mockRejectedValue(new Error('membership read failed'))
+    signedIn.getSignedInUserId.mockResolvedValue('me')
+    supabase.createClient.mockResolvedValue(client)
+    expect(await getHubGreeting()).toEqual({ name: 'Deon', partner: 'Ash' })
   })
 })

@@ -9,21 +9,29 @@ import { findHubMembers, findThemeChoices } from './hub-context.supabase-reposit
 
 const message = (error: unknown) => (error instanceof Error ? error.message : error)
 
+/** A missing theme choice only means the phone's setting is used, so it never drops the members. */
+const themesOrNone = (read: Promise<HubContext['themes']>) =>
+  read.catch((error: unknown) => {
+    console.error('getHubContext: theme choices failed', message(error))
+    return {}
+  })
+
 /**
  * The members and the asker's theme choices, read once per request and shared by the hub and
- * every app (ADR-0015). Null when nobody is signed in, they have no household, or a read failed:
- * this is decoration around an app's own data, so it never stops an app from opening.
+ * every app (ADR-0015). Null when nobody is signed in, they have no household, or finding the
+ * household or the members failed: this is decoration around an app's own data, so it never
+ * throws and never stops an app from opening. A failed theme read gives no saved choices.
  */
 export const getHubContext = cache(async (): Promise<HubContext | null> => {
   // The Supabase client reads the clock as it starts; tell Next this is per request.
   await connection()
-  const viewer = await getViewer()
-  if (!viewer.ok) return null
-  const { client, userId, householdId } = viewer.value
   try {
+    const viewer = await getViewer()
+    if (!viewer.ok) return null
+    const { client, userId, householdId } = viewer.value
     const [members, themes] = await Promise.all([
       findHubMembers(client, userId),
-      findThemeChoices(client, userId),
+      themesOrNone(findThemeChoices(client, userId)),
     ])
     return { userId, householdId, members, themes }
   } catch (error) {

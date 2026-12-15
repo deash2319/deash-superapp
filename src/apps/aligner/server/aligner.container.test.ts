@@ -150,7 +150,6 @@ describe('createMockAlignerContainer', () => {
       breaks: [],
       trayChanges: [],
       checkins: [],
-      photoUrls: {},
     })
     expect(await app.getSharedOverview()).toBeNull()
   })
@@ -162,7 +161,12 @@ describe('createMockAlignerContainer', () => {
     expect(shared?.wearerName).toBe('Alex')
     expect(shared?.overview.treatment?.currentTray).toBe(10)
     expect(shared?.overview.checkins.length).toBeGreaterThan(0)
-    expect(Object.keys(shared?.overview.photoUrls ?? {}).length).toBeGreaterThan(0)
+    const paths = (shared?.overview.checkins ?? []).flatMap((checkin) =>
+      Object.values(checkin.photos).filter((path) => path !== null),
+    )
+    const urls = await app.getPhotoUrls(paths)
+    expect(Object.keys(urls).length).toBeGreaterThan(0)
+    expect(Object.values(urls).every((url) => url.startsWith('data:image/svg+xml'))).toBe(true)
   })
 
   it('has nobody else to view while you have the sample treatment', async () => {

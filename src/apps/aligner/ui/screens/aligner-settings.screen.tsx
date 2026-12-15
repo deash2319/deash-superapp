@@ -1,5 +1,6 @@
 'use client'
 
+import { alignerChanges } from '../../server/aligner.container'
 import { ChevronLeftIcon } from 'lucide-react'
 import Link from 'next/link'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
@@ -35,7 +36,13 @@ export const AlignerSettingsScreen = () => {
         key={`${treatment.currentTray}-${treatment.totalTrays}-${treatment.extraDays}`}
         initial={treatment}
         submitLabel="Save settings"
-        onSave={(settings) => run((app) => app.updateTreatment(settings), 'Saved')}
+        onSave={(settings) =>
+          run(
+            (app) => app.updateTreatment(settings),
+            'Saved',
+            alignerChanges.updateTreatment(settings),
+          )
+        }
       />
 
       <ThemeEntry />

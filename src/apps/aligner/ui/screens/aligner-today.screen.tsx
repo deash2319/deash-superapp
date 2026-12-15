@@ -1,5 +1,6 @@
 'use client'
 
+import { alignerChanges } from '../../server/aligner.container'
 import { CameraIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
@@ -94,7 +95,9 @@ export const AlignerTodayScreen = () => {
           <Button
             size="block"
             variant={openBreak ? 'primary' : 'secondary'}
-            onClick={() => run((app) => app.toggleAligners(now))}
+            onClick={() =>
+              run((app) => app.toggleAligners(now), undefined, alignerChanges.toggleAligners(now))
+            }
           >
             {openBreak ? 'Put aligners back in' : 'Take aligners out'}
           </Button>

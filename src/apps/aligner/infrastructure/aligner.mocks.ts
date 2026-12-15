@@ -99,8 +99,14 @@ const mockTrayChanges = (treatment: Treatment): TrayChange[] => [
   },
 ]
 
+/**
+ * Sample data: an overview, plus the placeholder pictures its photo paths point to, which the
+ * memory photo store is seeded with (the overview itself carries no photo addresses).
+ */
+export type AlignerMockOverview = AlignerOverview & { photoUrls: Record<string, string> }
+
 /** Nine weeks into a 23-tray treatment, on day 4 of tray 10, with two weeks of breaks. */
-export const createAlignerMocks = (now: Date): AlignerOverview & { treatment: Treatment } => {
+export const createAlignerMocks = (now: Date): AlignerMockOverview & { treatment: Treatment } => {
   const startedAt = at(addDays(startOfDay(now), -60), 9, 0)
   const treatment: Treatment = {
     id: MOCK_TREATMENT,

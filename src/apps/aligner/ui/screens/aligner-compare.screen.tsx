@@ -5,7 +5,11 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { PHOTO_ANGLES } from '../../domain/aligner.constants'
 import { formatDay } from '../../domain/aligner-day.entity'
-import { fromTakenOn, type PhotoCheckin } from '../../domain/aligner-photo-checkin.entity'
+import {
+  fromTakenOn,
+  photoPathsOf,
+  type PhotoCheckin,
+} from '../../domain/aligner-photo-checkin.entity'
 import { weekOfTreatment } from '../../domain/aligner-treatment.entity'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
@@ -13,7 +17,7 @@ import { EmptyState } from '@/lib/ui/states'
 import { AlignerAiCompare } from '../components/aligner-ai-compare.component'
 import { AlignerPhoto } from '../components/aligner-photo.component'
 import { angleLabel } from '../components/aligner-photo-strip.component'
-import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
+import { useAlignerPhotoUrls, useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 
 const selectClass =
   'h-12 w-full rounded-md border border-input bg-background px-3 text-base text-foreground'
@@ -27,10 +31,14 @@ type Enlarged = { src: string; title: string }
  * Starts with the first and the latest week.
  */
 export const AlignerCompareScreen = () => {
-  const { treatment, checkins, photoUrls } = useAlignerTreatment()
+  const { treatment, checkins } = useAlignerTreatment()
   const [earlierId, setEarlierId] = useState(checkins.at(-1)?.id)
   const [laterId, setLaterId] = useState(checkins[0]?.id)
   const [enlarged, setEnlarged] = useState<Enlarged | null>(null)
+  // Only the two weeks on screen are signed, and only once they show.
+  const photoUrls = useAlignerPhotoUrls(
+    photoPathsOf(checkins.filter((checkin) => checkin.id === earlierId || checkin.id === laterId)),
+  )
 
   const weekLabel = (checkin: PhotoCheckin) =>
     `Week ${weekOfTreatment(treatment, fromTakenOn(checkin.takenOn))}`

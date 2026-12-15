@@ -4,13 +4,15 @@ import { useState, type FormEvent } from 'react'
 import { NOTE_MAX_LENGTH, PHOTO_ANGLES } from '../../domain/aligner.constants'
 import {
   photoNoteSchema,
+  photoPathsOf,
   type PhotoAngle,
   type PhotoCheckin,
 } from '../../domain/aligner-photo-checkin.entity'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
 import type { CheckinDraft } from '../../server/aligner.container'
-import { useAlignerStore } from '../hooks/use-aligner-store.hook'
+import { alignerChanges } from '../../server/aligner.container'
+import { useAlignerPhotoUrls, useAlignerStore } from '../hooks/use-aligner-store.hook'
 import { AlignerPhoto } from './aligner-photo.component'
 import { angleLabel } from './aligner-photo-strip.component'
 
@@ -24,7 +26,8 @@ type AlignerCheckinSheetProps = { target: CheckinSheetTarget | null; onClose: ()
 
 /** Pick or retake the week's three photos and add a note. */
 export const AlignerCheckinSheet = ({ target, onClose }: AlignerCheckinSheetProps) => {
-  const { data, run } = useAlignerStore()
+  const { run } = useAlignerStore()
+  const photoUrls = useAlignerPhotoUrls(target?.checkin ? photoPathsOf([target.checkin]) : [])
   const [picked, setPicked] = useState<Partial<Record<PhotoAngle, PickedPhoto>>>({})
   const [error, setError] = useState('')
 
@@ -36,8 +39,12 @@ export const AlignerCheckinSheet = ({ target, onClose }: AlignerCheckinSheetProp
 
   const shownPhoto = (angle: PhotoAngle) => {
     const path = target?.checkin?.photos[angle]
-    return picked[angle]?.preview ?? (path ? data.photoUrls[path] : undefined)
+    return picked[angle]?.preview ?? (path ? photoUrls[path] : undefined)
   }
+
+  /** A saved photo counts even while its address is still loading. */
+  const hasPhoto = (angle: PhotoAngle) =>
+    picked[angle] !== undefined || Boolean(target?.checkin?.photos[angle])
 
   const pick = (angle: PhotoAngle, file: File | undefined) => {
     if (!file) return
@@ -47,7 +54,7 @@ export const AlignerCheckinSheet = ({ target, onClose }: AlignerCheckinSheetProp
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!target) return
-    if (!PHOTO_ANGLES.some((angle) => shownPhoto(angle))) {
+    if (!PHOTO_ANGLES.some(hasPhoto)) {
       return setError('Add at least one photo.')
     }
     const note = String(new FormData(event.currentTarget).get('note') ?? '')
@@ -60,13 +67,17 @@ export const AlignerCheckinSheet = ({ target, onClose }: AlignerCheckinSheetProp
       if (photo) newPhotos[angle] = photo.file
     })
     const draft = { id: target.checkin?.id ?? null, takenOn: target.takenOn, note, newPhotos }
-    if (await run((app) => app.saveCheckin(draft), 'Photos saved')) close()
+    if (await run((app) => app.saveCheckin(draft), 'Photos saved', alignerChanges.saveCheckin())) {
+      close()
+    }
   }
 
   const remove = async () => {
     const id = target?.checkin?.id
     if (!id || !window.confirm('Delete these photos?')) return
-    if (await run((app) => app.deleteCheckin(id), 'Deleted')) close()
+    if (await run((app) => app.deleteCheckin(id), 'Deleted', alignerChanges.deleteCheckin(id))) {
+      close()
+    }
   }
 
   return (

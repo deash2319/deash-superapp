@@ -62,18 +62,24 @@ AI comparison (under the photos on Compare, Ash's idea of 14 Dec): "Compare with
 
 Settings also has Appearance (Light, Dark or Match phone), saved per person for Aligner only; colours for both modes are `light-dark()` pairs in `aligner.theme.css` (ADR-0012).
 
-`AlignerShell` sits in the route layout and holds the data for every screen, so it stays put between tabs. Screens never change data themselves: they call use cases through `run`, which shows a toast and refreshes the data.
+`AlignerShell` sits in the route layout and holds the data for every screen, so it stays put between tabs. Screens never change data themselves: they call use cases through `run`.
+
+How the app opens (faster loading plan, Task 5, ADR-0015):
+- The route layout wraps the shell in `<Suspense>` and the shared `AppFrame`, which reads the hub context and runs `loadAlignerStart()` (`server/aligner.queries.ts`) on the server, in parallel. That reads your own overview and the partner's shared one together (`Promise.all`) and hands both to the shell as `initial`, so the first screen arrives with the page and the browser makes no load call. If the shared read fails, your own still opens; if the whole load fails or nobody is signed in, the store loads from the browser as before and shows its error state.
+- The signed-in person and household come from `getViewer()` (`src/lib/auth/viewer.ts`), read from the sign-in token, so there is no household lookup per request.
+- Opening Today signs no photos. Overviews carry photo paths only; Photos, Compare and the check-in sheet ask for the links they show through `useAlignerPhotoUrls(paths)`, which calls the `getPhotoUrls` action (one `createSignedUrls` call). The store keeps each link for 50 minutes (links last an hour) and remembers missing files.
+- Changes show at once: each `run` passes a change from `alignerChanges` (`application/aligner-overview-changes.ts`), whose `preview` is shown while the server works and whose `apply` puts the server's answer into the data, with no reload. If the server refuses or the phone is offline, the preview is dropped, the saved state shows again and a toast says so. Setup (`startTreatment`) still reloads after it saves, and a check-in shows once its photos have uploaded.
 
 How a change flows (standards §1):
 - `ui/` calls the store's `liveAligner`, which calls the server actions in `server/aligner.actions.ts` (one per use case, same names). Photos are shrunk in the browser to at most 1600 px and sent as form data.
-- Each action checks its input with zod, then `getSignedInAligner()` (`server/aligner.queries.ts`) finds the signed-in user and their household and builds the container on the server.
+- Each action checks its input with zod, then `getSignedInAligner()` (`server/aligner.queries.ts`) takes the signed-in user and household from `getViewer()` and builds the container on the server. Actions that change data return the updated piece, which the store applies.
 - `application/` holds one use case per file (`toggleAligners`, `saveOutBreak`, `saveCheckin` and the rest), each returning a `Result`, plus the repository ports.
 - `infrastructure/` holds the Supabase repositories: `aligner.mappers.ts` turns `snake_case` rows into domain objects and back, deletes only mark rows deleted, photos go to the private `aligner-photos` bucket and come back as signed addresses that last an hour.
 - Row rules (RLS) and grants are in the `aligner_init` migration: only members of the household can read its rows and photos. `aligner_wearer_only_writes` narrows changes to the treatment's own wearer; `aligner_add_photo_comparisons` lets any member save a comparison.
 - The memory repositories (`application/*.memory-repository.ts`, ADR-0007) and the sample data in `infrastructure/aligner.mocks.ts` stay for tests (`createMockAlignerContainer`); the app itself no longer shows sample data.
 - Settings has a Feedback section (`src/lib/feedback`): notes go to the Feedback tab on Our Hub, filed against the last screen seen before Settings.
 
-Everything renders in the browser only, because days and times follow the phone's time zone.
+The screens still render in the browser only, because days and times follow the phone's time zone; the data they start from comes with the page.
 
 ## Integrations
 

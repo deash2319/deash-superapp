@@ -51,6 +51,8 @@ const renderWithAsk = async (ask: Mock) => {
     shared: null,
     view: 'choose' as const,
     setView: vi.fn(),
+    photoUrls: {},
+    loadPhotoUrls: vi.fn(),
   }
   const wrapper = ({ children }: { children: ReactNode }) => (
     <AlignerStoreContext.Provider value={store}>{children}</AlignerStoreContext.Provider>

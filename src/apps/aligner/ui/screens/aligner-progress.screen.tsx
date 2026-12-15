@@ -1,5 +1,6 @@
 'use client'
 
+import { alignerChanges } from '../../server/aligner.container'
 import { formatDay } from '../../domain/aligner-day.entity'
 import { trayInfo, treatmentProgress, weekOfTreatment } from '../../domain/aligner-treatment.entity'
 import { Button } from '@/lib/ui/button'
@@ -22,7 +23,11 @@ export const AlignerProgressScreen = () => {
   const nextTray = () => {
     const next = treatment.currentTray + 1
     if (!window.confirm(`Start tray ${next} now?`)) return
-    void run((app) => app.startNextTray(now), `Tray ${next} started`)
+    void run(
+      (app) => app.startNextTray(now),
+      `Tray ${next} started`,
+      alignerChanges.startNextTray(now),
+    )
   }
 
   return (
@@ -66,7 +71,9 @@ export const AlignerProgressScreen = () => {
             <Button
               variant="secondary"
               className="flex-1"
-              onClick={() => run((app) => app.keepTrayLonger())}
+              onClick={() =>
+                run((app) => app.keepTrayLonger(), undefined, alignerChanges.keepTrayLonger())
+              }
             >
               Keep 1 more week
             </Button>
@@ -85,7 +92,16 @@ export const AlignerProgressScreen = () => {
       <section className={card} aria-label="Trays">
         <AlignerTrayCount
           treatment={treatment}
-          onChange={isReadOnly ? undefined : (by) => run((app) => app.changeTotalTrays(by))}
+          onChange={
+            isReadOnly
+              ? undefined
+              : (by) =>
+                  run(
+                    (app) => app.changeTotalTrays(by),
+                    undefined,
+                    alignerChanges.changeTotalTrays(by),
+                  )
+          }
         />
       </section>
     </div>

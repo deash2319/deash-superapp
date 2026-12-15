@@ -6,6 +6,7 @@ import {
   deleteOutBreak,
   getComparison,
   getOverview,
+  getPhotoUrls,
   getSharedOverview,
   keepTrayLonger,
   saveCheckin,
@@ -21,6 +22,7 @@ import {
 const app = vi.hoisted(() => ({
   getOverview: vi.fn(),
   getSharedOverview: vi.fn(),
+  getPhotoUrls: vi.fn(),
   startTreatment: vi.fn(),
   updateTreatment: vi.fn(),
   toggleAligners: vi.fn(),
@@ -132,6 +134,25 @@ describe('getSharedOverview', () => {
     expect(await getSharedOverview()).toEqual(OK)
     expect(queries.getSignedInAligner).toHaveBeenCalledOnce()
     expect(app.getSharedOverview).toHaveBeenCalledOnce()
+  })
+})
+
+describe('getPhotoUrls', () => {
+  it('signs the asked-for photos as the signed-in person', async () => {
+    app.getPhotoUrls.mockResolvedValue({ 't1/c1/front.jpg': 'https://signed' })
+    expect(await getPhotoUrls(['t1/c1/front.jpg'])).toEqual({ 't1/c1/front.jpg': 'https://signed' })
+    expect(app.getPhotoUrls).toHaveBeenCalledWith(['t1/c1/front.jpg'])
+  })
+
+  it.each([
+    ['not a list', 'p.jpg'],
+    ['a path that climbs out of the folder', ['../other-household/p.jpg']],
+    ['a path from the root', ['/p.jpg']],
+    ['an empty path', ['']],
+    ['too many photos', Array.from({ length: 301 }, (_, index) => `p${index}.jpg`)],
+  ])('signs nothing for %s', async (_, paths) => {
+    expect(await getPhotoUrls(paths)).toEqual({})
+    expect(queries.getSignedInAligner).not.toHaveBeenCalled()
   })
 })
 

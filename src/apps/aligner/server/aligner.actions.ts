@@ -51,6 +51,32 @@ export const getOverview = async () => (await getSignedInAligner()).getOverview(
 /** Another household member's treatment to look at; only reads, so it changes nothing. */
 export const getSharedOverview = async () => (await getSignedInAligner()).getSharedOverview()
 
+/** More photos than any screen shows at once; a bigger list is refused. */
+const PHOTO_PATHS_MAX = 300
+
+/**
+ * A photo path as the store saves it, inside the household's folder: never from the root and
+ * never climbing out with `..`. The store also puts the household in front, and the bucket
+ * policy decides what can be read, so this only keeps odd input away from storage.
+ */
+const photoPathSchema = z
+  .string()
+  .min(1)
+  .max(300)
+  .refine((path) => !path.startsWith('/') && !path.split('/').includes('..'))
+
+const photoPathsSchema = z.array(photoPathSchema).max(PHOTO_PATHS_MAX)
+
+/**
+ * Addresses for the photos a screen is about to show, signed in one call. Opening the app signs
+ * none; the Photos and Compare screens ask when they show photos. Bad input signs nothing.
+ */
+export const getPhotoUrls = async (paths: unknown): Promise<Record<string, string>> => {
+  const parsed = photoPathsSchema.safeParse(paths)
+  if (!parsed.success) return {}
+  return (await getSignedInAligner()).getPhotoUrls(parsed.data)
+}
+
 export const startTreatment = async (settings: unknown) =>
   withInput(settingsSchema, settings, (app, value) => app.startTreatment(value))
 

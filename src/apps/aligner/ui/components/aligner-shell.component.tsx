@@ -7,6 +7,7 @@ import { useSyncExternalStore, type ReactNode } from 'react'
 import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { LoadingState } from '@/lib/ui/states'
+import type { AlignerStart } from '../../server/aligner.container'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
 import { AlignerChooseScreen } from '../screens/aligner-choose.screen'
 import { AlignerSetupScreen } from '../screens/aligner-setup.screen'
@@ -103,13 +104,20 @@ const AlignerFrame = ({ children }: { children: ReactNode }) => {
  * Holds the app's data for every screen. It opens on your own treatment, with a switch to the
  * other wearer's, view only. Without a treatment of your own it shows setup, or first the
  * choice between setup and viewing someone else's progress.
- * Times depend on the phone's time zone, so nothing below renders on the server.
+ * Times depend on the phone's time zone, so nothing below renders on the server; the data the
+ * layout read there (`initial`) comes with the page, so the phone asks for nothing to open it.
  */
-export const AlignerShell = ({ children }: { children: ReactNode }) => {
+export const AlignerShell = ({
+  initial,
+  children,
+}: {
+  initial?: AlignerStart | null
+  children: ReactNode
+}) => {
   const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
   if (!isInBrowser) return <LoadingState />
   return (
-    <AlignerStore start="live">
+    <AlignerStore start="live" initial={initial}>
       <AlignerFrame>{children}</AlignerFrame>
     </AlignerStore>
   )

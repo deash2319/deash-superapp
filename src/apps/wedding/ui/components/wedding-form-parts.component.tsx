@@ -13,7 +13,7 @@ type BackHeaderProps = { kicker: string; title: string; backHref: string }
 
 /** The top of a form: a back arrow, then a small label over a serif title. */
 export const WeddingBackHeader = ({ kicker, title, backHref }: BackHeaderProps) => (
-  <header className="flex items-center gap-1 px-3 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-1">
+  <header className="flex items-center gap-1 px-3 pt-[calc(1.25rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] pb-1">
     <Link
       href={backHref}
       aria-label="Back"

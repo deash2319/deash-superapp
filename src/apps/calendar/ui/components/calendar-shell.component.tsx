@@ -38,7 +38,7 @@ const SampleControls = () => {
 
 const CalendarFrame = ({ children }: { children: ReactNode }) => (
   <>
-    <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(15rem+env(safe-area-inset-bottom))]">
+    <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] pb-[calc(15rem+env(safe-area-inset-bottom))]">
       <header className="mb-3 flex items-center justify-between gap-3">
         <h1 className={cn('calendar-display type-title font-bold tracking-tight')}>
           deash&apos;s cal!

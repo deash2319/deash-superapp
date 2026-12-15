@@ -57,7 +57,7 @@ export const FitnessShell = ({ children }: { children: ReactNode }) => {
   return (
     <FitnessStore app={liveFitness}>
       <FeedbackScreenTracker appSlug="fitness" />
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <main className="flex flex-1 flex-col">{children}</main>
         <AllAppsLink />
       </div>

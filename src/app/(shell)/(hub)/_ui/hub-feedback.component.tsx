@@ -20,7 +20,7 @@ export const HubFeedback = ({ apps }: HubFeedbackProps) => {
   const { notes } = useFeedback()
 
   return (
-    <div className="flex flex-col gap-4 px-5 pt-8 pb-6 lg:max-w-3xl lg:px-14 lg:pt-12">
+    <div className="flex flex-col gap-4 px-5 pt-[calc(2rem+var(--theme-pill-room,0px))] pb-6 lg:max-w-3xl lg:px-14 lg:pt-[calc(3rem+var(--theme-pill-room,0px))]">
       <header className="flex items-start justify-between gap-3">
         <div>
           <h1 className="hub-serif text-3xl font-semibold">Feedback</h1>

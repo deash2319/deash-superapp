@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-15 — Light and dark: the sun and moon pill
+
+- Every app and Our Hub now have a pill at the top right: sun on the left, moon on the right, one tap switches that app between light and dark for you. Until the first tap it follows the phone. Screens leave room for it at the top.
+- Settings' Appearance is now one "Follow my phone" switch, in Aligner and the Hub's Settings. ADR-0012 amended.
+
 ## 2026-12-14 — Our Hub: Ask knows who is asking and reads both aligner treatments
 
 - Ask's answer prompt now names the person asking and the other person in the household, so "my" and "Ash's" mean the right person. Names come from the profiles; without them Ask says it doesn't know who is asking.

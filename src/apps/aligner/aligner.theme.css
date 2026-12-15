@@ -32,4 +32,7 @@
   /* Days that missed the goal in the week chart. */
   --aligner-short: light-dark(#d3c2f2, #5a4a82);
   --aligner-link: light-dark(#5b3fa8, #d3c2f2);
+  /* The sun and moon pill: darker than the page in light, lighter in dark. */
+  --theme-pill-track: light-dark(#c4b2e6, #7a6aa3);
+  --theme-pill-ring: light-dark(#b79bea, transparent);
 }

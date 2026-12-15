@@ -89,7 +89,7 @@ const AlignerFrame = ({ children }: { children: ReactNode }) => {
   const { data } = useAlignerStore()
   return (
     <>
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <AlignerContent>{children}</AlignerContent>
         <AllAppsLink />
       </div>

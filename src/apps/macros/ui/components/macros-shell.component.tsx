@@ -55,7 +55,7 @@ export const MacrosShell = ({ children }: { children: ReactNode }) => {
   if (!isInBrowser) return <LoadingState />
   return (
     <MacrosStore start={supabaseEnv() ? 'database' : 'sample'}>
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
         {children}
         <AllAppsLink />
       </div>

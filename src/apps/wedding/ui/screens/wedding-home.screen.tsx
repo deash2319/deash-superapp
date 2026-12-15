@@ -107,11 +107,11 @@ export const WeddingHomeScreen = () => {
   ]
   return (
     <main className="flex flex-1 flex-col">
-      <header className="relative bg-(--wedding-hero) px-6 pt-[calc(2.75rem+env(safe-area-inset-top))] pb-9 text-center text-(--wedding-on-hero)">
+      <header className="relative bg-(--wedding-hero) px-6 pt-[calc(2.75rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] pb-9 text-center text-(--wedding-on-hero)">
         <Link
           href="/wedding/settings"
           aria-label="Settings"
-          className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] right-3 flex size-11 items-center justify-center rounded-full text-(--wedding-on-hero-muted)"
+          className="absolute top-[calc(1.25rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] right-3 flex size-11 items-center justify-center rounded-full text-(--wedding-on-hero-muted)"
         >
           <SettingsIcon aria-hidden className="size-5" />
         </Link>

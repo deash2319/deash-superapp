@@ -39,11 +39,17 @@ type FitnessStoreProps = {
   | {
       /** The use cases to run: the live app, which saves to the database. */
       app: FitnessContainer
+      /**
+       * Your training as the layout read it on the server (ADR-0015). Given: the store opens on
+       * it with no load from the browser. Null or left out: the browser loads it as before.
+       */
+      initial?: FitnessOverview | null
       start?: never
       coach?: never
     }
   | {
       app?: never
+      initial?: never
       /** Tests: run on sample data, or on nothing, held in memory. */
       start: FitnessMockStart
       /** The AI coach for tests; without one every coach button says it is unavailable. */
@@ -55,14 +61,26 @@ type Ready = { state: 'ready'; data: FitnessOverview }
 type Load = { state: 'loading' } | { state: 'failed' } | Ready
 
 /** Holds the app's data for every screen and runs the use cases that change it. */
-export const FitnessStore = ({ app: liveApp, start, coach, children }: FitnessStoreProps) => {
+export const FitnessStore = ({
+  app: liveApp,
+  initial,
+  start,
+  coach,
+  children,
+}: FitnessStoreProps) => {
   const [app] = useState(
     () => liveApp ?? createMockFitnessContainer(start ?? 'sample', readNow(), coach),
   )
-  const [load, setLoad] = useState<Load>({ state: 'loading' })
+  // Only the first value counts: later renders of the layout don't replace what is on screen.
+  const [served] = useState(initial ?? null)
+  const [load, setLoad] = useState<Load>(() =>
+    served ? { state: 'ready', data: served } : { state: 'loading' },
+  )
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
+    // The server already read the first screen; a retry (attempt > 0) always reads again.
+    if (served && attempt === 0) return
     let isCurrent = true
     app.getOverview().then(
       (data) => {
@@ -75,7 +93,7 @@ export const FitnessStore = ({ app: liveApp, start, coach, children }: FitnessSt
     return () => {
       isCurrent = false
     }
-  }, [app, attempt])
+  }, [app, attempt, served])
 
   const retry = useCallback(() => {
     setLoad({ state: 'loading' })

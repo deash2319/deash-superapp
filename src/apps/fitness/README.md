@@ -11,11 +11,15 @@ Light and dark: the original dark gym look and a light one (white cards on a pal
 
 Screens read and write the `fitness` tables in Supabase, for the signed-in person in their household; the live app starts empty. The AI coach calls Gemini on the server. The sample data (`infrastructure/fitness.mocks.ts`: six weeks into push, pull, legs, part-way through today's push day, with a careful left shoulder) is kept for tests only.
 
+## Opening Fitness
+
+The layout (`src/app/(apps)/fitness/layout.tsx`) reads your training on the server with `loadFitnessStart` (`server/fitness.queries.ts`) inside `AppFrame`, in the same request as the hub context (ADR-0015), and hands it to the shell as `initial`. The store opens on it with no call from the browser; signed out or after a failed read it is null, and the store loads from the browser with its own error state. Workouts, routines, maxes, injuries and body weights are read for you only (`person_id`), so your partner's rows are not fetched (ADR-0013). Sets and cardio have no `person_id` and still read the household; the overview keeps only those of your workouts. A Fitness screen for your partner's training does not exist yet.
+
 ## How data flows
 
 1. A screen calls `run` or `ask` on the store (`ui/components/fitness-store.component.tsx`).
 2. The store calls the browser's `liveFitness` (`server/fitness.client.ts`), which has the same methods as the container but sends each call to a server action.
-3. The server action (`server/fitness.actions.ts`) checks the input with zod, finds the signed-in person and their household, and builds the container for them on the Supabase repositories, with the Gemini coach.
+3. The server action (`server/fitness.actions.ts`) checks the input with zod, takes the signed-in person and their household from the shared viewer (`getViewer`, ADR-0015) with no read of its own, and builds the container for them on the Supabase repositories, with the Gemini coach.
 4. The use case (`application/`) applies the rules and asks a repository to read or save rows.
 5. The repository (`infrastructure/fitness-rows.supabase-repository.ts`) turns objects into rows with the mappers (`infrastructure/fitness.mappers.ts`) and talks to Supabase with the person's own session, so RLS only lets them reach their household's rows. Deleting is a soft delete (`is_deleted`).
 6. The store reads the overview again, and the screens show the new data.

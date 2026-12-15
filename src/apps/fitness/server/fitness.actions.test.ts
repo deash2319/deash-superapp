@@ -1,11 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { supabaseEnv } from '@/lib/supabase/env'
-import { createClient } from '@/lib/supabase/server'
+import { getViewer } from '@/lib/auth/viewer'
 import { createMemoryFitnessRepositories } from '../application/fitness-rows.memory-repository'
-import {
-  createSupabaseFitnessRepositories,
-  findHouseholdId,
-} from '../infrastructure/fitness-rows.supabase-repository'
+import { createSupabaseFitnessRepositories } from '../infrastructure/fitness-rows.supabase-repository'
 import { geminiCoach } from './fitness-coach.gemini'
 import {
   addExerciseAction,
@@ -19,11 +15,9 @@ import {
   startWorkoutAction,
 } from './fitness.actions'
 
-vi.mock('@/lib/supabase/env', () => ({ supabaseEnv: vi.fn() }))
-vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
+vi.mock('@/lib/auth/viewer', () => ({ getViewer: vi.fn() }))
 vi.mock('../infrastructure/fitness-rows.supabase-repository', () => ({
   createSupabaseFitnessRepositories: vi.fn(),
-  findHouseholdId: vi.fn(),
 }))
 vi.mock('./fitness-coach.gemini', () => ({
   geminiCoach: {
@@ -36,11 +30,18 @@ vi.mock('./fitness-coach.gemini', () => ({
 const USER_ID = '11111111-1111-4111-8111-111111111111'
 const HOUSEHOLD_ID = '22222222-2222-4222-8222-222222222222'
 
-const signIn = (claims: object | null) => {
-  vi.mocked(supabaseEnv).mockReturnValue({ url: 'https://x.supabase.co', key: 'k' })
-  vi.mocked(createClient).mockResolvedValue({
-    auth: { getClaims: async () => ({ data: claims ? { claims } : null }) },
-  } as never)
+const CLIENT = { name: 'the person’s own client' }
+
+/** The shared viewer (ADR-0015): who is signed in, their household and their own client. */
+const signIn = (claims: { sub: string } | null) => {
+  vi.mocked(getViewer).mockResolvedValue(
+    claims
+      ? ({
+          ok: true,
+          value: { client: CLIENT, userId: claims.sub, householdId: HOUSEHOLD_ID },
+        } as never)
+      : { ok: false, error: 'signed-out' },
+  )
 }
 
 const unwrap = <T>(result: { ok: true; value: T } | { ok: false; error: string }) => {
@@ -51,16 +52,10 @@ const unwrap = <T>(result: { ok: true; value: T } | { ok: false; error: string }
 beforeEach(() => {
   vi.clearAllMocks()
   signIn({ sub: USER_ID })
-  vi.mocked(findHouseholdId).mockResolvedValue(HOUSEHOLD_ID)
   vi.mocked(createSupabaseFitnessRepositories).mockReturnValue(createMemoryFitnessRepositories())
 })
 
 describe('who may use the fitness actions', () => {
-  it('says signed out when Supabase is not set up', async () => {
-    vi.mocked(supabaseEnv).mockReturnValue(null)
-    expect(await getOverviewAction()).toEqual({ ok: false, error: 'signed-out' })
-  })
-
   it('says signed out when nobody is signed in', async () => {
     signIn(null)
     expect(await logBodyWeightAction({ measuredOn: '2026-12-14', weightKg: 72 })).toEqual({
@@ -70,7 +65,7 @@ describe('who may use the fitness actions', () => {
   })
 
   it('says signed out when the person is in no household', async () => {
-    vi.mocked(findHouseholdId).mockResolvedValue(null)
+    vi.mocked(getViewer).mockResolvedValue({ ok: false, error: 'no-household' })
     expect(await getOverviewAction()).toEqual({ ok: false, error: 'signed-out' })
   })
 
@@ -80,16 +75,15 @@ describe('who may use the fitness actions', () => {
       error: 'invalid-input',
     })
     expect(await deleteSetAction('not-an-id')).toEqual({ ok: false, error: 'invalid-input' })
-    expect(createClient).not.toHaveBeenCalled()
+    expect(getViewer).not.toHaveBeenCalled()
   })
 
   it('builds the repositories for the signed-in person and their household', async () => {
     await getOverviewAction()
-    expect(createSupabaseFitnessRepositories).toHaveBeenCalledWith(expect.anything(), {
+    expect(createSupabaseFitnessRepositories).toHaveBeenCalledWith(CLIENT, {
       householdId: HOUSEHOLD_ID,
       userId: USER_ID,
     })
-    expect(findHouseholdId).toHaveBeenCalledWith(expect.anything(), USER_ID)
   })
 })
 

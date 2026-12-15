@@ -38,25 +38,35 @@ type Mapper<T> = {
   table: string
   toEntity: (row: unknown) => T
   toRow: (entity: T, householdId: string) => Record<string, unknown>
+  /**
+   * The table has a `person_id`: lists read only the signed-in person's rows (ADR-0013). Tables
+   * without one (exercises are shared; sets and cardio hang off a workout) read the household.
+   */
+  isPersonal?: boolean
 }
 
 const fail = (table: string, action: string, error: { message?: string; code?: string }) =>
   new Error(`fitness.${table} ${action} failed: ${error.message || error.code || 'unknown error'}`)
 
-/** Every live (not soft-deleted) row of a table in the household, in id order, all pages. */
+/**
+ * Every live (not soft-deleted) row of a table in the household, in id order, all pages; only
+ * one person's rows when `personId` is given.
+ */
 const listRows = async (
   client: FitnessSupabase,
   table: string,
   householdId: string,
+  personId?: string,
 ): Promise<unknown[]> => {
   const rows: unknown[] = []
   for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await client
+    const household = client
       .schema('fitness')
       .from(table)
       .select('*')
       .eq('household_id', householdId)
       .eq('is_deleted', false)
+    const { data, error } = await (personId ? household.eq('person_id', personId) : household)
       .order('id')
       .range(from, from + PAGE_SIZE - 1)
     if (error) throw fail(table, 'list', error)
@@ -103,9 +113,12 @@ const upsertRows = async (
 export const createSupabaseRows = <T extends { id: string }>(
   client: FitnessSupabase,
   context: FitnessDbContext,
-  { table, toEntity, toRow }: Mapper<T>,
+  { table, toEntity, toRow, isPersonal = false }: Mapper<T>,
 ): RowRepository<T> => ({
-  list: async () => (await listRows(client, table, context.householdId)).map(toEntity),
+  list: async () =>
+    (
+      await listRows(client, table, context.householdId, isPersonal ? context.userId : undefined)
+    ).map(toEntity),
   findById: async (id) => {
     const { data, error } = await client
       .schema('fitness')
@@ -135,8 +148,9 @@ export const createSupabaseRoutines = (
 ): RowRepository<Routine> => {
   const { householdId } = context
   const readAll = async () => {
+    // Only your routines; their days and exercises are few, so those read the household.
     const [routines, days, exercises] = await Promise.all([
-      listRows(client, 'routines', householdId),
+      listRows(client, 'routines', householdId, context.userId),
       listRows(client, 'routine_days', householdId),
       listRows(client, 'routine_exercises', householdId),
     ])
@@ -190,6 +204,7 @@ export const createSupabaseFitnessRepositories = (
     table: 'workouts',
     toEntity: toWorkout,
     toRow: fromWorkout,
+    isPersonal: true,
   }),
   liftSets: createSupabaseRows(client, context, {
     table: 'lift_sets',
@@ -206,36 +221,18 @@ export const createSupabaseFitnessRepositories = (
     table: 'rep_maxes',
     toEntity: toRepMax,
     toRow: fromRepMax,
+    isPersonal: true,
   }),
   injuries: createSupabaseRows(client, context, {
     table: 'injuries',
     toEntity: toInjury,
     toRow: fromInjury,
+    isPersonal: true,
   }),
   bodyWeights: createSupabaseRows(client, context, {
     table: 'body_weights',
     toEntity: toBodyWeight,
     toRow: fromBodyWeight,
+    isPersonal: true,
   }),
 })
-
-/**
- * The household the person belongs to, or null if they are in none. Households are set up by
- * an admin, so a signed-in person with none simply has nowhere to save yet.
- */
-export const findHouseholdId = async (
-  client: FitnessSupabase,
-  userId: string,
-): Promise<string | null> => {
-  const { data, error } = await client
-    .schema('core')
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', userId)
-    .eq('is_deleted', false)
-    .limit(1)
-    .maybeSingle()
-  if (error) throw new Error(`core.household_members read failed: ${error.message || error.code}`)
-  const householdId = (data as { household_id?: unknown } | null)?.household_id
-  return typeof householdId === 'string' ? householdId : null
-}

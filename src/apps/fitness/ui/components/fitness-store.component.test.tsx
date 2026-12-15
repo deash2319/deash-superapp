@@ -168,3 +168,31 @@ it('keeps the screen and says so when it cannot refresh after a change', async (
   )
   expect(screen.getByText('0 workouts')).toBeInTheDocument()
 })
+
+it('starts ready with initial data and makes no load call', async () => {
+  const app = createMockFitnessContainer('sample', new Date())
+  const initial = await app.getOverview()
+  const getOverview = vi.spyOn(app, 'getOverview')
+  render(
+    <FitnessStore app={app} initial={initial}>
+      <Probe />
+    </FitnessStore>,
+  )
+  expect(screen.getByText(`${initial.workouts.length} workouts`)).toBeInTheDocument()
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  await Promise.resolve()
+  expect(getOverview).not.toHaveBeenCalled()
+})
+
+it('loads from the browser when initial is null', async () => {
+  const app = createMockFitnessContainer('empty', new Date())
+  const getOverview = vi.spyOn(app, 'getOverview')
+  render(
+    <FitnessStore app={app} initial={null}>
+      <Probe />
+    </FitnessStore>,
+  )
+  expect(screen.getByRole('status')).toHaveTextContent('Loading')
+  expect(await screen.findByText('0 workouts')).toBeInTheDocument()
+  expect(getOverview).toHaveBeenCalledTimes(1)
+})

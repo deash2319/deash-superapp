@@ -8,7 +8,6 @@ import {
   createSupabaseFitnessRepositories,
   createSupabaseRoutines,
   createSupabaseRows,
-  findHouseholdId,
   PAGE_SIZE,
   type FitnessSupabase,
 } from './fitness-rows.supabase-repository'
@@ -210,6 +209,12 @@ describe('createSupabaseRoutines', () => {
     expect(await repo.findById(routine.id)).toEqual(routine)
   })
 
+  it("reads only your routines, not your partner's", async () => {
+    const db = createFakeSupabase()
+    await createSupabaseRoutines(db.client, CONTEXT).save({ ...routine, personId: 'partner' })
+    expect(await createSupabaseRoutines(db.client, CONTEXT).list()).toEqual([])
+  })
+
   it('soft deletes days and exercises that were taken out of the routine', async () => {
     const db = createFakeSupabase()
     const repo = createSupabaseRoutines(db.client, CONTEXT)
@@ -239,10 +244,37 @@ describe('createSupabaseRoutines', () => {
 })
 
 describe('createSupabaseFitnessRepositories', () => {
+  it('opening reads only your own rows', async () => {
+    const own = { household_id: 'house-1', is_deleted: false }
+    const db = createFakeSupabase({
+      'fitness.body_weights': [
+        { ...own, id: 'b1', person_id: 'user-1', measured_on: '2026-12-01', weight_kg: 72 },
+        { ...own, id: 'b2', person_id: 'partner', measured_on: '2026-12-01', weight_kg: 55 },
+      ],
+      'fitness.injuries': [
+        {
+          ...own,
+          id: 'i1',
+          person_id: 'partner',
+          area: 'knee',
+          note: null,
+          started_on: '2026-12-01',
+          ended_on: null,
+        },
+      ],
+    })
+    const live = createSupabaseFitnessRepositories(db.client, CONTEXT)
+    expect((await live.bodyWeights.list()).map((weight) => weight.id)).toEqual(['b1'])
+    expect(await live.injuries.list()).toEqual([])
+  })
+
   it('gives the use cases the same answers as the in-memory repositories', async () => {
     const mocks = createFitnessMocks(NOW)
     const db = createFakeSupabase()
-    const live = createSupabaseFitnessRepositories(db.client, CONTEXT)
+    const live = createSupabaseFitnessRepositories(db.client, {
+      ...CONTEXT,
+      userId: MOCK_PERSON_ID,
+    })
     // Save every sample row through the Supabase repositories, as the app would.
     for (const [key, rows] of Object.entries(mocks)) {
       const repo = live[key as keyof typeof live] as { save: (row: unknown) => Promise<void> }
@@ -268,24 +300,5 @@ describe('createSupabaseFitnessRepositories', () => {
     const fromDb = await overviewOf(live)
     const fromMemory = await overviewOf(createMemoryFitnessRepositories(mocks))
     expect(fromDb).toEqual(fromMemory)
-  })
-})
-
-describe('findHouseholdId', () => {
-  it("finds the person's household, skipping memberships that were removed", async () => {
-    const db = createFakeSupabase({
-      'core.household_members': [
-        { id: 'm1', household_id: 'old', user_id: 'user-1', is_deleted: true },
-        { id: 'm2', household_id: 'house-1', user_id: 'user-1', is_deleted: false },
-      ],
-    })
-    expect(await findHouseholdId(db.client, 'user-1')).toBe('house-1')
-    expect(await findHouseholdId(db.client, 'someone-else')).toBeNull()
-  })
-
-  it('throws when the membership cannot be read', async () => {
-    const db = createFakeSupabase()
-    db.failOn('core.household_members')
-    await expect(findHouseholdId(db.client, 'user-1')).rejects.toThrow(/household_members/)
   })
 })

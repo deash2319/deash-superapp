@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { supabaseEnv } from '@/lib/supabase/env'
-import { createClient } from '@/lib/supabase/server'
-import { findHouseholdId } from '../infrastructure/wedding-household.supabase-repository'
+import { getViewer } from '@/lib/auth/viewer'
 import {
   deleteExpenseAction,
   deleteInviteAction,
@@ -20,21 +18,21 @@ import {
 } from './wedding.actions'
 import { createMockWeddingContainer, createSupabaseWeddingContainer } from './wedding.container'
 
-vi.mock('@/lib/supabase/env', () => ({ supabaseEnv: vi.fn() }))
-vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
-vi.mock('../infrastructure/wedding-household.supabase-repository', () => ({
-  findHouseholdId: vi.fn(),
-}))
+vi.mock('@/lib/auth/viewer', () => ({ getViewer: vi.fn() }))
 vi.mock('./wedding.container', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./wedding.container')>()),
   createSupabaseWeddingContainer: vi.fn(),
 }))
 
-const signIn = (claims: object | null) => {
-  vi.mocked(supabaseEnv).mockReturnValue({ url: 'https://x.supabase.co', key: 'k' } as never)
-  vi.mocked(createClient).mockResolvedValue({
-    auth: { getClaims: async () => ({ data: claims ? { claims } : null }) },
-  } as never)
+const CLIENT = { name: 'own client' }
+
+/** The shared viewer (ADR-0015): who is signed in, their household and their own client. */
+const signIn = (claims: { sub: string } | null) => {
+  vi.mocked(getViewer).mockResolvedValue(
+    claims
+      ? ({ ok: true, value: { client: CLIENT, userId: claims.sub, householdId: 'h1' } } as never)
+      : { ok: false, error: 'signed-out' },
+  )
 }
 
 const ID = 'c0ffee00-0000-4000-8000-000000000001'
@@ -42,7 +40,6 @@ const ID = 'c0ffee00-0000-4000-8000-000000000001'
 beforeEach(() => {
   vi.clearAllMocks()
   signIn({ sub: 'u1' })
-  vi.mocked(findHouseholdId).mockResolvedValue('h1')
   // The real use cases on memory, so each action is run end to end without a database.
   vi.mocked(createSupabaseWeddingContainer).mockImplementation(() =>
     createMockWeddingContainer('empty', new Date(2030, 0, 15)),
@@ -53,22 +50,21 @@ describe('opening the planner', () => {
   it('reads the household planner', async () => {
     const result = await getWeddingOverviewAction()
     expect(result).toMatchObject({ ok: true, value: { invites: [], tables: [] } })
-    expect(findHouseholdId).toHaveBeenCalledWith(expect.anything(), 'u1')
-    expect(createSupabaseWeddingContainer).toHaveBeenCalledWith(
-      expect.objectContaining({ householdId: 'h1', userId: 'u1' }),
-    )
+    expect(createSupabaseWeddingContainer).toHaveBeenCalledWith({
+      client: CLIENT,
+      householdId: 'h1',
+      userId: 'u1',
+    })
   })
 
-  it('needs Supabase and someone signed in', async () => {
-    vi.mocked(supabaseEnv).mockReturnValue(null)
-    expect(await getWeddingOverviewAction()).toEqual({ ok: false, error: 'signed-out' })
+  it('needs someone signed in', async () => {
     signIn(null)
     expect(await getWeddingOverviewAction()).toEqual({ ok: false, error: 'signed-out' })
     expect(createSupabaseWeddingContainer).not.toHaveBeenCalled()
   })
 
   it('needs a household', async () => {
-    vi.mocked(findHouseholdId).mockResolvedValue(null)
+    vi.mocked(getViewer).mockResolvedValue({ ok: false, error: 'no-household' })
     expect(await getWeddingOverviewAction()).toEqual({ ok: false, error: 'no-household' })
   })
 })
@@ -141,7 +137,7 @@ describe('changing the planner', () => {
     expect(await setTodoDoneAction({ id: ID, isDone: 'yes' as never })).toEqual(bad)
     expect(await saveTableAction({ id: 'table-1', draft: { name: 'T', seats: 2 } })).toEqual(bad)
     expect(await saveTodoAction(null as never)).toEqual(bad)
-    expect(createClient).not.toHaveBeenCalled()
+    expect(getViewer).not.toHaveBeenCalled()
   })
 
   it('stops when the person is signed out', async () => {

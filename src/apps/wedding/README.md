@@ -30,7 +30,11 @@ A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do
 | `/wedding/todo`      | To-do    | things to do and things done                                                |
 | `/wedding/settings`  | Settings | wedding date, budget, seats per table, and Feedback                         |
 
-When Supabase is set up, every screen reads and saves the household's planner through server actions (`server/wedding.actions.ts`), like Macros. Without Supabase (local work), the same screens run on sample data kept in the browser, and Settings can reset the sample or start empty.
+When Supabase is set up, every screen saves the household's planner through server actions (`server/wedding.actions.ts`), like Macros. Without Supabase (local work), the same screens run on sample data kept in the browser, and Settings can reset the sample or start empty.
+
+## Opening Wedding Planner
+
+The layout (`src/app/(apps)/wedding/layout.tsx`) reads the whole household planner on the server with `loadWeddingStart` (`server/wedding.queries.ts`) inside `AppFrame`, in the same request as the hub context (ADR-0015). The store opens on it with no call from the browser. Everything in the planner is shared by both of you and none of it depends on the phone's day, so it needs no time zone. With nobody signed in, no household, or a failed read, it is null and the store loads from the browser as before, with its own error state. Actions take who is signed in and their household from the shared viewer (`getViewer`, via `openWedding`) with no read of their own. After a change the store still reads the planner again, because totals and seat counts are worked out by the use cases.
 
 On Seating, tapping a name under "Not seated yet" picks a table for them; full tables can't be picked. Removing a vendor keeps their payments in Expenses, no longer tied to a vendor.
 

@@ -1,4 +1,5 @@
 export { weddingManifest } from './wedding.manifest'
+export { loadWeddingStart } from './server/wedding.queries'
 export { WeddingShell } from './ui/components/wedding-shell.component'
 export { WeddingExpenseFormScreen } from './ui/screens/wedding-expense-form.screen'
 export { WeddingExpensesScreen } from './ui/screens/wedding-expenses.screen'

@@ -67,7 +67,8 @@ describe('MoneyShell', () => {
       </MoneyShell>,
     )
     await screen.findByText('Screen')
-    expect(lastScreen('money')).toBe('/money/us')
+    // The tracker writes in an effect, which can run just after the screen first shows.
+    await waitFor(() => expect(lastScreen('money')).toBe('/money/us'))
   })
 })
 

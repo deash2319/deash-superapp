@@ -104,6 +104,29 @@ describe('on the database', () => {
     expect(screen.queryByRole('button', { name: 'Empty' })).not.toBeInTheDocument()
   })
 
+  it('starts ready with initial data and makes no load call', async () => {
+    render(
+      <MacrosStore start="database" initial={overview}>
+        <Probe />
+      </MacrosStore>,
+    )
+    expect(screen.getByText('0 foods')).toBeInTheDocument()
+    await Promise.resolve()
+    expect(getMacrosOverviewAction).not.toHaveBeenCalled()
+  })
+
+  it('loads from the browser when initial is null', async () => {
+    vi.mocked(getMacrosOverviewAction).mockResolvedValue({ ok: true, value: overview })
+    render(
+      <MacrosStore start="database" initial={null}>
+        <Probe />
+      </MacrosStore>,
+    )
+    expect(screen.getByRole('status')).toBeInTheDocument()
+    expect(await screen.findByText('0 foods')).toBeInTheDocument()
+    expect(getMacrosOverviewAction).toHaveBeenCalledTimes(1)
+  })
+
   it('runs a change on the server, then reads again', async () => {
     vi.mocked(getMacrosOverviewAction).mockResolvedValue({ ok: true, value: overview })
     vi.mocked(deleteFoodEntryAction).mockResolvedValue({ ok: true, value: undefined })

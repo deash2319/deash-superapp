@@ -1,4 +1,5 @@
 export { macrosManifest } from './macros.manifest'
+export { loadMacrosStart } from './server/macros.queries'
 export { MacrosShell } from './ui/components/macros-shell.component'
 export { MacrosSettingsScreen } from './ui/screens/macros-settings.screen'
 export { MacrosTodayScreen } from './ui/screens/macros-today.screen'

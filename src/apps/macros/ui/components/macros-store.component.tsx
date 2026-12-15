@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { Result } from '@/lib/result'
 import { ErrorState, LoadingState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
-import type { MacrosError } from '../../domain/macros.constants'
+import { MACROS_DAYS_LOADED, type MacrosError } from '../../domain/macros.constants'
 import { addDaysToKey } from '../../domain/macros-day.entity'
 import {
   deleteFoodEntryAction,
@@ -28,7 +28,7 @@ import {
 } from '../hooks/use-macros-store.hook'
 
 /** How far back the screens can look. */
-export const DAYS_LOADED = 60
+export const DAYS_LOADED = MACROS_DAYS_LOADED
 
 const since = () => addDaysToKey(readToday(), -(DAYS_LOADED - 1))
 
@@ -68,12 +68,22 @@ const attempt = async <T,>(
 const copyFor = (error: MacrosError | 'unexpected') =>
   error === 'unexpected' ? MACROS_UNEXPECTED_COPY : MACROS_ERROR_COPY[error]
 
-type MacrosStoreProps = { start: MacrosStart; children: ReactNode }
+type MacrosStoreProps = {
+  start: MacrosStart
+  children: ReactNode
+  /**
+   * The first screen as the layout read it on the server (ADR-0015), with `start="database"`.
+   * Given: the store opens on it with no load from the browser. Null or left out: it loads.
+   */
+  initial?: MacrosOverview | null
+}
 
 /** Holds the app's data for every screen and runs the use cases that change it. */
-export const MacrosStore = ({ start, children }: MacrosStoreProps) => {
+export const MacrosStore = ({ start, children, initial }: MacrosStoreProps) => {
   const [app, setApp] = useState(() => clientFor(start))
-  const [data, setData] = useState<MacrosOverview | null>(null)
+  // Only the database reads on the server, and only its first value counts.
+  const [served] = useState(() => (start === 'database' ? (initial ?? null) : null))
+  const [data, setData] = useState<MacrosOverview | null>(served)
   const [loadError, setLoadError] = useState<string | null>(null)
   // Bumped by "Try again", so the same client loads once more.
   const [tries, setTries] = useState(0)
@@ -85,6 +95,8 @@ export const MacrosStore = ({ start, children }: MacrosStoreProps) => {
   }, [])
 
   useEffect(() => {
+    // The server already read the first screen; "Try again" (tries > 0) always reads again.
+    if (served && tries === 0) return
     let isCurrent = true
     void load(app).then((loaded) => {
       if (!isCurrent) return
@@ -94,7 +106,7 @@ export const MacrosStore = ({ start, children }: MacrosStoreProps) => {
     return () => {
       isCurrent = false
     }
-  }, [app, load, tries])
+  }, [app, load, served, tries])
 
   const store = useMemo(() => {
     if (!data) return null

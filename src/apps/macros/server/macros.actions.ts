@@ -3,8 +3,7 @@
 import { z } from 'zod'
 import { generateObject, type AiError } from '@/integrations/ai/ai'
 import type { Result } from '@/lib/result'
-import { supabaseEnv } from '@/lib/supabase/env'
-import { createClient } from '@/lib/supabase/server'
+import { getViewer } from '@/lib/auth/viewer'
 import { estimateMeal } from '../application/macros-estimate-meal.use-case'
 import type { MacrosOverview } from '../application/macros-get-overview.use-case'
 import type { FoodEntryInput } from '../application/macros-save-food-entry.use-case'
@@ -19,8 +18,7 @@ import { isDateKey } from '../domain/macros-day.entity'
 import { foodEntryDraftSchema, type FoodEntry } from '../domain/macros-food-entry.entity'
 import type { MealEstimate } from '../domain/macros-meal-estimate.entity'
 import { targetsSchema, type Targets, type TargetsInput } from '../domain/macros-target.entity'
-import { findHouseholdId } from '../infrastructure/macros-household.supabase-repository'
-import { createSupabaseMacrosContainer, type MacrosContainer } from './macros.container'
+import { openMacros } from './macros.queries'
 
 const SYSTEM = `You estimate the calories and macros of food for a food log in Singapore.
 You get a description, a photo, or both. Estimate one regular portion of everything shown or described.
@@ -106,12 +104,7 @@ const descriptionSchema = z.object({
     .nullable(),
 })
 
-const isSignedIn = async () => {
-  if (!supabaseEnv()) return false
-  const supabase = await createClient()
-  const { data } = await supabase.auth.getClaims()
-  return Boolean(data?.claims)
-}
+const isSignedIn = async () => (await getViewer()).ok
 
 /**
  * Estimates a meal from a description, a photo or both. Runs on the server so the API key
@@ -124,22 +117,6 @@ export const estimateMealAction = async (
   if (!parsed.success) return { ok: false, error: 'invalid-input' }
   if (!(await isSignedIn())) return { ok: false, error: 'signed-out' }
   return estimateMeal({ estimator: geminiEstimateMeal })(parsed.data)
-}
-
-/**
- * Every data action starts here: who is signed in, and which household they are in. Then it
- * builds the use cases on Supabase for that person. The browser never talks to the database
- * itself; it calls these actions, and row-level security checks every query again.
- */
-const openMacros = async (): Promise<Result<MacrosContainer, MacrosError>> => {
-  if (!supabaseEnv()) return { ok: false, error: 'signed-out' }
-  const client = await createClient()
-  const { data } = await client.auth.getClaims()
-  const userId = data?.claims.sub
-  if (!userId) return { ok: false, error: 'signed-out' }
-  const householdId = await findHouseholdId(client, userId)
-  if (!householdId) return { ok: false, error: 'no-household' }
-  return { ok: true, value: createSupabaseMacrosContainer({ client, householdId, userId }) }
 }
 
 const dateKeySchema = z.string().refine(isDateKey)

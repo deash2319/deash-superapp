@@ -1,5 +1,6 @@
 'use client'
 
+import { alignerChanges } from '../../server/aligner.container'
 import { useState, type FormEvent } from 'react'
 import { LONG_BREAK_MINUTES } from '../../domain/aligner.constants'
 import {
@@ -48,9 +49,11 @@ export const AlignerBreakSheet = ({ target, onClose }: AlignerBreakSheetProps) =
     const isLong = minutesBetween(startedAt, endedAt) > LONG_BREAK_MINUTES
     if (isLong && !window.confirm('This entry is longer than 24 hours. Save it?')) return
 
+    const entry = { id: target.id, times: parsed.data }
     const isSaved = await run(
-      (app) => app.saveOutBreak({ id: target.id, times: parsed.data }),
+      (app) => app.saveOutBreak(entry),
       'Saved',
+      alignerChanges.saveOutBreak(entry),
     )
     if (isSaved) close()
   }
@@ -58,7 +61,9 @@ export const AlignerBreakSheet = ({ target, onClose }: AlignerBreakSheetProps) =
   const remove = async () => {
     if (!target?.id || !window.confirm('Delete this entry?')) return
     const id = target.id
-    if (await run((app) => app.deleteOutBreak(id), 'Deleted')) close()
+    if (await run((app) => app.deleteOutBreak(id), 'Deleted', alignerChanges.deleteOutBreak(id))) {
+      close()
+    }
   }
 
   return (

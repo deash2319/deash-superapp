@@ -35,6 +35,30 @@ it('shows the screen inside the app once the saved treatment has loaded', async 
   expect(actions.getOverview).toHaveBeenCalled()
 })
 
+it('shows the screen straight away from what the server read, asking the phone for nothing', async () => {
+  const container = createMockAlignerContainer('sample', new Date())
+  const initial = { own: await container.getOverview(), shared: null }
+  actions.getOverview.mockClear()
+  render(
+    <AlignerShell initial={initial}>
+      <p>Screen content</p>
+    </AlignerShell>,
+  )
+  expect(screen.getByText('Screen content')).toBeInTheDocument()
+  expect(actions.getOverview).not.toHaveBeenCalled()
+  expect(actions.getSharedOverview).not.toHaveBeenCalled()
+})
+
+it('loads from the phone when the server could not read anything', async () => {
+  render(
+    <AlignerShell initial={null}>
+      <p>Screen content</p>
+    </AlignerShell>,
+  )
+  expect(await screen.findByText('Screen content')).toBeInTheDocument()
+  expect(actions.getOverview).toHaveBeenCalledOnce()
+})
+
 it('has a tab for each part of the app, marking the one open', async () => {
   render(
     <AlignerShell>

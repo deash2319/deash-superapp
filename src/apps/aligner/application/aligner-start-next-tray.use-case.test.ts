@@ -29,22 +29,23 @@ describe('startNextTray', () => {
   it('moves to the next tray from now', async () => {
     const { treatments, run } = setup()
     const result = await run(now)
-    expect(result.ok && result.value.currentTray).toBe(11)
+    expect(result.ok && result.value.treatment.currentTray).toBe(11)
     expect((await treatments.findCurrent())?.currentTray).toBe(11)
   })
 
-  it('records the change, so past days keep their own tray', async () => {
+  it('records the change, so past days keep their own tray, and gives it back', async () => {
     const { trayChanges, run } = setup()
-    await run(now)
-    expect(await trayChanges.listForTreatment('t1')).toEqual([
-      { id: 'c1', treatmentId: 't1', tray: 11, startedAt: now },
-    ])
+    const result = await run(now)
+    const change = { id: 'c1', treatmentId: 't1', tray: 11, startedAt: now }
+    expect(await trayChanges.listForTreatment('t1')).toEqual([change])
+    expect(result.ok && result.value.trayChange).toEqual(change)
   })
 
   it('records nothing on the last tray, which stays the last', async () => {
     const { trayChanges, run } = setup([{ ...treatment, currentTray: 23 }])
-    await run(now)
+    const result = await run(now)
     expect(await trayChanges.listForTreatment('t1')).toEqual([])
+    expect(result.ok && result.value.trayChange).toBeNull()
   })
 
   it('needs a treatment', async () => {

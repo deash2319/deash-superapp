@@ -1,12 +1,18 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 import type { Result } from '@/lib/result'
+import type { AlignerChange } from '../../server/aligner.container'
 import type { AlignerError } from '../../domain/aligner.constants'
 import type { AlignerContainer, AlignerOverview } from '../../server/aligner.container'
 
-/** Runs one use case, tells the wearer how it went and refreshes the data; true when it worked. */
+/**
+ * Runs one use case and tells the wearer how it went; true when it worked. With a `change`, the
+ * screen shows it straight away and keeps the server's answer, or goes back to the saved data
+ * if the server refuses. Without one, the data is read again once it has saved.
+ */
 export type AlignerRun = <T>(
   action: (app: AlignerContainer) => Promise<Result<T, AlignerError>>,
   success?: string,
+  change?: AlignerChange<T>,
 ) => Promise<boolean>
 
 /**
@@ -37,6 +43,10 @@ type AlignerStore = {
   shared: { wearerName: string | null } | null
   view: AlignerView
   setView: (view: AlignerView) => void
+  /** Photo path → address, for the photos signed so far. */
+  photoUrls: Record<string, string>
+  /** Signs the photos not signed yet (or signed too long ago), in one request. */
+  loadPhotoUrls: (paths: readonly string[]) => void
 }
 
 export const AlignerStoreContext = createContext<AlignerStore | null>(null)
@@ -53,4 +63,17 @@ export const useAlignerTreatment = () => {
   const { data, ...store } = useAlignerStore()
   if (!data.treatment) throw new Error('No treatment yet; the shell shows setup instead')
   return { ...data, ...store, treatment: data.treatment }
+}
+
+/**
+ * Addresses for the photos a screen shows. They are signed when the screen first shows them,
+ * not when the app opens, and kept while they are still good.
+ */
+export const useAlignerPhotoUrls = (paths: readonly string[]) => {
+  const { photoUrls, loadPhotoUrls } = useAlignerStore()
+  const key = paths.join('\n')
+  useEffect(() => {
+    if (key) loadPhotoUrls(key.split('\n'))
+  }, [key, loadPhotoUrls])
+  return photoUrls
 }

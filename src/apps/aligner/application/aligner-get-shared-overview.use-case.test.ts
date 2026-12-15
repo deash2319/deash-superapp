@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { Treatment } from '../domain/aligner-treatment.entity'
 import { createMemoryOutBreakRepository } from './aligner-out-break.memory-repository'
 import { createMemoryPhotoCheckinRepository } from './aligner-photo-checkin.memory-repository'
-import { createMemoryPhotoRepository } from './aligner-photo.memory-repository'
 import { createMemorySharedTreatmentRepository } from './aligner-shared-treatment.memory-repository'
 import { createMemoryTrayChangeRepository } from './aligner-tray-change.memory-repository'
 import { getSharedOverview } from './aligner-get-shared-overview.use-case'
@@ -34,7 +33,6 @@ const run = (seed: Parameters<typeof createMemorySharedTreatmentRepository>[0]) 
         photos: { left: null, front: 'p/front.jpg', right: null },
       },
     ]),
-    photos: createMemoryPhotoRepository({ seed: { 'p/front.jpg': 'blob:front' }, toUrl: String }),
     trayChanges: createMemoryTrayChangeRepository([
       { id: 'x1', treatmentId: 't2', tray: 1, startedAt: new Date(2026, 9, 1, 9) },
     ]),
@@ -52,7 +50,7 @@ describe('getSharedOverview', () => {
     expect(result?.overview.breaks.map((item) => item.id)).toEqual(['b1'])
     expect(result?.overview.trayChanges.map((item) => item.id)).toEqual(['x1'])
     expect(result?.overview.checkins.map((item) => item.id)).toEqual(['c1'])
-    expect(result?.overview.photoUrls).toEqual({ 'p/front.jpg': 'blob:front' })
+    expect(result?.overview).not.toHaveProperty('photoUrls')
   })
 
   it('keeps a missing name as null so the screen can word around it', async () => {

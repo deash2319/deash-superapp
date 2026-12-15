@@ -14,7 +14,11 @@ import {
   getOverview,
   type AlignerOverview,
 } from '../application/aligner-get-overview.use-case'
-import { getSharedOverview } from '../application/aligner-get-shared-overview.use-case'
+import { getPhotoUrls } from '../application/aligner-get-photo-urls.use-case'
+import {
+  getSharedOverview,
+  type AlignerSharedOverview,
+} from '../application/aligner-get-shared-overview.use-case'
 import { keepTrayLonger } from '../application/aligner-keep-tray-longer.use-case'
 import type { OutBreakRepository } from '../application/aligner-out-break.repository'
 import type { PhotoCheckinRepository } from '../application/aligner-photo-checkin.repository'
@@ -46,10 +50,21 @@ import {
 } from '../infrastructure/aligner.mocks'
 
 export type { AlignerOverview } from '../application/aligner-get-overview.use-case'
+export {
+  alignerChanges,
+  PENDING_ID,
+  type AlignerChange,
+} from '../application/aligner-overview-changes'
 export type { AlignerSharedOverview } from '../application/aligner-get-shared-overview.use-case'
 export type { CheckinDraft } from '../application/aligner-save-checkin.use-case'
 export type { ComparePair, CompareRequest } from '../application/aligner-compare-checkins.use-case'
 export type { OutBreakEntry } from '../application/aligner-save-out-break.use-case'
+
+/**
+ * The first screen's data, read on the server in the layout (ADR-0015): your own treatment, and
+ * someone else's in the household to view, or null when theirs could not be read.
+ */
+export type AlignerStart = { own: AlignerOverview; shared: AlignerSharedOverview | null }
 
 export type AlignerRepositories = {
   treatments: TreatmentRepository
@@ -81,7 +96,8 @@ export const createAlignerContainer = (
   const { treatments, outBreaks, checkins, photos, trayChanges, shared, comparisons } = repositories
   return {
     getOverview: getOverview(repositories),
-    getSharedOverview: getSharedOverview({ shared, outBreaks, checkins, photos, trayChanges }),
+    getSharedOverview: getSharedOverview({ shared, outBreaks, checkins, trayChanges }),
+    getPhotoUrls: getPhotoUrls({ photos }),
     startTreatment: startTreatment({ treatments, trayChanges, newId, wearerId }),
     updateTreatment: updateTreatment({ treatments }),
     toggleAligners: toggleAligners({ treatments, outBreaks, newId }),
@@ -105,10 +121,13 @@ export type AlignerContainer = ReturnType<typeof createAlignerContainer>
  */
 export type AlignerMockStart = 'sample' | 'empty' | 'shared' | 'both'
 
-type SharedSeed = { wearerName: string | null; overview: AlignerOverview }
+/** An overview to start from, with the pictures its photo paths point to, if it has any. */
+type Seed = AlignerOverview & { photoUrls?: Readonly<Record<string, string>> }
 
-const fromSeed = (own: AlignerOverview, other: SharedSeed | null = null) => {
-  const others = other?.overview ?? EMPTY_OVERVIEW
+type SharedSeed = { wearerName: string | null; overview: Seed }
+
+const fromSeed = (own: Seed, other: SharedSeed | null = null) => {
+  const others: Seed = other?.overview ?? EMPTY_OVERVIEW
   const shared = other?.overview.treatment
     ? { treatment: other.overview.treatment, wearerName: other.wearerName }
     : null

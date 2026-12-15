@@ -71,7 +71,8 @@ it('opens an earlier week with its photos and note', async () => {
     title: 'Week 5',
   }))
   expect(screen.getByRole('dialog', { name: 'Week 5' })).toBeInTheDocument()
-  expect(screen.getByText('Retake left')).toBeInTheDocument()
+  // The saved photos are signed once the sheet opens, so they appear a moment later.
+  expect(await screen.findByText('Retake left')).toBeInTheDocument()
   expect(screen.getByRole('textbox')).toHaveValue('New attachments on the top teeth')
 })
 

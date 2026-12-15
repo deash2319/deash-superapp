@@ -46,7 +46,6 @@ const overview: AlignerOverview = {
       photos: { left: 'a', front: null, right: null },
     },
   ],
-  photoUrls: { a: 'blob:secret' },
 }
 
 const empty: AlignerOverview = {
@@ -54,7 +53,6 @@ const empty: AlignerOverview = {
   breaks: [],
   trayChanges: [],
   checkins: [],
-  photoUrls: {},
 }
 
 describe('aligner assistant reads', () => {

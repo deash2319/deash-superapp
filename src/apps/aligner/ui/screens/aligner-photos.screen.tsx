@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { formatDay } from '../../domain/aligner-day.entity'
 import {
   fromTakenOn,
+  photoPathsOf,
   toTakenOn,
   type PhotoCheckin,
 } from '../../domain/aligner-photo-checkin.entity'
@@ -19,11 +20,13 @@ import {
 import { AlignerPhotoStrip } from '../components/aligner-photo-strip.component'
 import { AlignerTitle } from '../components/aligner-title.component'
 import { useAlignerNow } from '../hooks/use-aligner-now.hook'
-import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
+import { useAlignerPhotoUrls, useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 
 /** This week's check-in at the top, then every earlier week, newest first. */
 export const AlignerPhotosScreen = () => {
-  const { treatment, checkins, photoUrls, isReadOnly } = useAlignerTreatment()
+  const { treatment, checkins, isReadOnly } = useAlignerTreatment()
+  // Photos are signed when this screen shows them, never when the app opens.
+  const photoUrls = useAlignerPhotoUrls(photoPathsOf(checkins))
   const now = useAlignerNow()
   const [sheet, setSheet] = useState<CheckinSheetTarget | null>(null)
 

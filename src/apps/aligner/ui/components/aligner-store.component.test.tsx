@@ -1,7 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useAlignerStore, type AlignerView } from '../hooks/use-aligner-store.hook'
+import { alignerChanges } from '../../server/aligner.container'
+import {
+  useAlignerPhotoUrls,
+  useAlignerStore,
+  type AlignerView,
+} from '../hooks/use-aligner-store.hook'
 import {
   AlignerStore,
   liveAligner,
@@ -11,7 +16,22 @@ import {
   VIEW_STORAGE_KEY,
 } from './aligner-store.component'
 
-const EMPTY_OVERVIEW = { treatment: null, breaks: [], checkins: [], photoUrls: {} }
+const EMPTY_OVERVIEW = { treatment: null, breaks: [], trayChanges: [], checkins: [] }
+
+const TREATMENT = {
+  id: 't1',
+  wearerId: 'u1',
+  startedAt: new Date(2026, 9, 1, 9),
+  trayStartedAt: new Date(2026, 11, 9, 21),
+  totalTrays: 23,
+  currentTray: 10,
+  daysPerTray: 7,
+  extraDays: 0,
+  goalHours: 22,
+}
+
+/** What the layout reads on the server for a wearer with a treatment and nobody else's. */
+const START = { own: { ...EMPTY_OVERVIEW, treatment: TREATMENT }, shared: null }
 
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }))
 vi.mock('@/lib/ui/toast', () => ({ toast }))
@@ -20,6 +40,7 @@ vi.mock('@/lib/ui/toast', () => ({ toast }))
 const actions = vi.hoisted(() => ({
   getOverview: vi.fn(),
   getSharedOverview: vi.fn(),
+  getPhotoUrls: vi.fn(),
   keepTrayLonger: vi.fn(),
   saveCheckin: vi.fn(),
   compareCheckins: vi.fn(),
@@ -168,6 +189,171 @@ describe('on saved data', () => {
         'Could not reach the database. Check your connection and try again.',
       ),
     )
+  })
+})
+
+/** Keeps the tray longer the way the Progress screen does: shown first, saved behind. */
+const QuickProbe = () => {
+  const { data, run } = useAlignerStore()
+  return (
+    <>
+      <p>{data.treatment ? `Extra days ${data.treatment.extraDays}` : 'No treatment'}</p>
+      <button
+        type="button"
+        onClick={() =>
+          run((app) => app.keepTrayLonger(), undefined, alignerChanges.keepTrayLonger())
+        }
+      >
+        Keep longer
+      </button>
+    </>
+  )
+}
+
+const PhotoProbe = ({ paths }: { paths: string[] }) => {
+  const urls = useAlignerPhotoUrls(paths)
+  const first = paths[0] === undefined ? undefined : urls[paths[0]]
+  return <p>Photo {first?.split(',')[0] ?? 'none'}</p>
+}
+
+describe('starting from what the server read', () => {
+  it('starts ready with initial data and makes no load call', () => {
+    render(
+      <AlignerStore start="live" initial={START}>
+        <ViewProbe />
+      </AlignerStore>,
+    )
+    expect(screen.getByText('Tray 10')).toBeInTheDocument()
+    expect(screen.getByText('View own')).toBeInTheDocument()
+    expect(actions.getOverview).not.toHaveBeenCalled()
+    expect(actions.getSharedOverview).not.toHaveBeenCalled()
+  })
+
+  it('opens on the choice when the server read no treatment of yours but theirs', () => {
+    const shared = { wearerName: 'Alex', overview: START.own }
+    render(
+      <AlignerStore start="live" initial={{ own: EMPTY_OVERVIEW, shared }}>
+        <ViewProbe />
+      </AlignerStore>,
+    )
+    expect(screen.getByText('View choose')).toBeInTheDocument()
+    expect(screen.getByText('Shared Alex')).toBeInTheDocument()
+  })
+
+  it('loads from the browser when initial is null', async () => {
+    actions.getOverview.mockResolvedValue(EMPTY_OVERVIEW)
+    render(
+      <AlignerStore start="live" initial={null}>
+        <Probe />
+      </AlignerStore>,
+    )
+    expect(await screen.findByText('No treatment')).toBeInTheDocument()
+    expect(actions.getOverview).toHaveBeenCalledOnce()
+  })
+})
+
+describe('changes', () => {
+  it('shows the change before the server answers, and reads nothing again', async () => {
+    let answer: (value: unknown) => void = () => {}
+    actions.keepTrayLonger.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    render(
+      <AlignerStore start="live" initial={START}>
+        <QuickProbe />
+      </AlignerStore>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Keep longer' }))
+    expect(await screen.findByText('Extra days 7')).toBeInTheDocument()
+    answer({ ok: true, value: { ...TREATMENT, extraDays: 7 } })
+    await vi.waitFor(() => expect(actions.keepTrayLonger).toHaveBeenCalledOnce())
+    expect(await screen.findByText('Extra days 7')).toBeInTheDocument()
+    expect(actions.getOverview).not.toHaveBeenCalled()
+  })
+
+  it('puts the saved state back and shows the toast when the server refuses', async () => {
+    actions.keepTrayLonger.mockResolvedValue({ ok: false, error: 'invalid-input' })
+    render(
+      <AlignerStore start="live" initial={START}>
+        <QuickProbe />
+      </AlignerStore>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Keep longer' }))
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Something in that entry does not look right.'),
+    )
+    expect(await screen.findByText('Extra days 0')).toBeInTheDocument()
+  })
+
+  it('puts the saved state back when the server cannot be reached', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    actions.keepTrayLonger.mockRejectedValue(new Error('offline'))
+    render(
+      <AlignerStore start="live" initial={START}>
+        <QuickProbe />
+      </AlignerStore>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Keep longer' }))
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalled())
+    expect(await screen.findByText('Extra days 0')).toBeInTheDocument()
+  })
+})
+
+describe('photo addresses', () => {
+  it('opening Today signs no photos', () => {
+    render(
+      <AlignerStore start="live" initial={START}>
+        <Probe />
+      </AlignerStore>,
+    )
+    expect(actions.getPhotoUrls).not.toHaveBeenCalled()
+  })
+
+  it('signs the photos a screen shows, once', async () => {
+    actions.getPhotoUrls.mockResolvedValue({ 'a.jpg': 'https://signed/a' })
+    const { rerender } = render(
+      <AlignerStore start="live" initial={START}>
+        <PhotoProbe paths={['a.jpg']} />
+      </AlignerStore>,
+    )
+    expect(await screen.findByText('Photo https://signed/a')).toBeInTheDocument()
+    rerender(
+      <AlignerStore start="live" initial={START}>
+        <PhotoProbe paths={['a.jpg']} />
+      </AlignerStore>,
+    )
+    expect(actions.getPhotoUrls).toHaveBeenCalledOnce()
+    expect(actions.getPhotoUrls).toHaveBeenCalledWith(['a.jpg'])
+  })
+
+  it('asks for nothing when there are no photos to show', () => {
+    render(
+      <AlignerStore start="live" initial={START}>
+        <PhotoProbe paths={[]} />
+      </AlignerStore>,
+    )
+    expect(actions.getPhotoUrls).not.toHaveBeenCalled()
+    expect(screen.getByText('Photo none')).toBeInTheDocument()
+  })
+
+  it('shows no photo and says so when signing fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    actions.getPhotoUrls.mockRejectedValue(new Error('offline'))
+    render(
+      <AlignerStore start="live" initial={START}>
+        <PhotoProbe paths={['a.jpg']} />
+      </AlignerStore>,
+    )
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalled())
+    expect(screen.getByText('Photo none')).toBeInTheDocument()
+  })
+
+  it('signs the sample photos in the browser', async () => {
+    render(
+      <AlignerStore start="sample">
+        <PhotoProbe paths={['mock/week-1-front.jpg']} />
+      </AlignerStore>,
+    )
+    expect(await screen.findByText('Photo data:image/svg+xml')).toBeInTheDocument()
+    expect(actions.getPhotoUrls).not.toHaveBeenCalled()
   })
 })
 

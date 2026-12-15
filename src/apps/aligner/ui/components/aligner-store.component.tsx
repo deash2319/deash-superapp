@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ErrorState, LoadingState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
 import type { AlignerError } from '../../domain/aligner.constants'
@@ -11,6 +11,7 @@ import {
   type AlignerMockStart,
   type AlignerOverview,
   type AlignerSharedOverview,
+  type AlignerStart,
   type CheckinDraft,
 } from '../../server/aligner.container'
 import { readNow } from '../hooks/use-aligner-now.hook'
@@ -37,6 +38,14 @@ const OFFLINE_COPY = 'Could not reach the database. Check your connection and tr
 
 const VIEW_ONLY_COPY = 'This is view only, so nothing here can be changed.'
 
+const PHOTO_COPY = 'Could not load the photos. Check your connection and try again.'
+
+/** Photo links last an hour; they are signed again a little before that. */
+const PHOTO_LINK_FRESH_MS = 50 * 60 * 1000
+
+/** A signed photo, or null when the store has no such file, and when it was signed. */
+type PhotoLink = { url: string | null; at: number }
+
 /**
  * Remembers on this phone that you chose to view someone else's progress. It only decides where
  * the app opens while you have no treatment: with one of your own, it always opens on yours.
@@ -61,8 +70,11 @@ const saveView = (view: AlignerView) => {
   }
 }
 
-/** Your data, and someone else's in the household to view, whether or not you have your own. */
-const loadOverviews = async (app: AlignerContainer) => {
+/**
+ * Your data, and someone else's in the household to view, whether or not you have your own.
+ * The layout reads the same on the server; this is the way in when it could not.
+ */
+const loadOverviews = async (app: AlignerContainer): Promise<AlignerStart> => {
   const own = await app.getOverview()
   try {
     return { own, shared: await app.getSharedOverview() }
@@ -123,6 +135,11 @@ export type AlignerSource = 'live' | AlignerMockStart
 type AlignerStoreProps = {
   start: AlignerSource
   /**
+   * The first screen's data, read on the server. With it the app opens ready and reads nothing
+   * from the phone; without it (null or left out) it loads from the phone as before.
+   */
+  initial?: AlignerStart | null
+  /**
    * Where to open; tests set it. The app opens on your own treatment when you have one, and
    * otherwise on the choice you saved on this phone.
    */
@@ -137,15 +154,34 @@ const containerFor = (start: AlignerSource): AlignerContainer =>
  * Holds the app's data for every screen and runs the use cases that change it. It also holds
  * someone else's treatment in the household, which the screens only show when you switch to it.
  */
-export const AlignerStore = ({ start, view: initialView, children }: AlignerStoreProps) => {
+export const AlignerStore = ({
+  start,
+  initial,
+  view: initialView,
+  children,
+}: AlignerStoreProps) => {
   const [app] = useState(() => containerFor(start))
-  const [data, setData] = useState<AlignerOverview | null>(null)
-  const [shared, setShared] = useState<AlignerSharedOverview | null>(null)
-  const [view, setViewState] = useState<AlignerView>(() => initialView ?? readSavedView())
+  /** The data as the server last saved it. */
+  const [data, setData] = useState<AlignerOverview | null>(initial?.own ?? null)
+  /** A change shown before the server has answered; dropped once it does. */
+  const [preview, setPreview] = useState<AlignerOverview | null>(null)
+  const [shared, setShared] = useState<AlignerSharedOverview | null>(initial?.shared ?? null)
+  const [view, setViewState] = useState<AlignerView>(
+    () => initialView ?? (initial?.own.treatment ? 'own' : readSavedView()),
+  )
   const [hasFailed, setHasFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [startedReady] = useState(() => Boolean(initial))
+  const [photoLinks, setPhotoLinks] = useState<Record<string, PhotoLink>>({})
+  // Bookkeeping for signing photos, read only when asking, never to draw the screen.
+  const [signed] = useState(() => ({
+    links: new Map<string, PhotoLink>(),
+    asking: new Set<string>(),
+  }))
 
   useEffect(() => {
+    // The server already read the first screen; only a retry loads from the phone.
+    if (startedReady && attempt === 0) return
     let isCurrent = true
     loadOverviews(app)
       .then((loaded) => {
@@ -162,7 +198,45 @@ export const AlignerStore = ({ start, view: initialView, children }: AlignerStor
     return () => {
       isCurrent = false
     }
-  }, [app, attempt, initialView])
+  }, [app, attempt, initialView, startedReady])
+
+  const loadPhotoUrls = useCallback(
+    (paths: readonly string[]) => {
+      const now = Date.now()
+      const isFresh = (path: string) => {
+        const link = signed.links.get(path)
+        return link !== undefined && now - link.at < PHOTO_LINK_FRESH_MS
+      }
+      const wanted = [...new Set(paths)].filter(
+        (path) => !signed.asking.has(path) && !isFresh(path),
+      )
+      if (wanted.length === 0) return
+      wanted.forEach((path) => signed.asking.add(path))
+      app
+        .getPhotoUrls(wanted)
+        .then((urls) => {
+          const links = wanted.map((path) => [path, { url: urls[path] ?? null, at: now }] as const)
+          links.forEach(([path, link]) => signed.links.set(path, link))
+          setPhotoLinks((current) => ({ ...current, ...Object.fromEntries(links) }))
+        })
+        .catch((error: unknown) => {
+          console.error('aligner: signing photos failed', error)
+          toast.error(PHOTO_COPY)
+        })
+        .finally(() => wanted.forEach((path) => signed.asking.delete(path)))
+    },
+    [app, signed],
+  )
+
+  const photoUrls = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(photoLinks).flatMap(([path, link]) =>
+          link.url === null ? [] : [[path, link.url] as const],
+        ),
+      ),
+    [photoLinks],
+  )
 
   const retry = () => {
     setHasFailed(false)
@@ -176,26 +250,35 @@ export const AlignerStore = ({ start, view: initialView, children }: AlignerStor
       setViewState(next)
     }
     const viewed = view === 'shared' ? shared : null
-    const run: AlignerRun = async (action, success) => {
+    const run: AlignerRun = async (action, success, change) => {
       // The screens hide every change while viewing; this stops any that slips through, and the
       // database refuses changes to someone else's treatment anyway.
       if (viewed) {
         toast.error(VIEW_ONLY_COPY)
         return false
       }
+      if (change) setPreview(change.preview(data))
       try {
         const result = await action(app)
         if (!result.ok) {
           toast.error(ERROR_COPY[result.error])
           return false
         }
-        setData(await app.getOverview())
+        if (change) {
+          const { value } = result
+          setData((saved) => saved && change.apply(saved, value))
+        } else {
+          setData(await app.getOverview())
+        }
         if (success) toast(success)
         return true
       } catch (error) {
         console.error('aligner: change failed', error)
         toast.error(OFFLINE_COPY)
         return false
+      } finally {
+        // Kept or refused, the saved data is what shows now.
+        if (change) setPreview(null)
       }
     }
     // Reads and AI comparisons change nothing about the treatment, so they also run while
@@ -213,7 +296,7 @@ export const AlignerStore = ({ start, view: initialView, children }: AlignerStor
       }
     }
     return {
-      data: viewed ? viewed.overview : data,
+      data: viewed ? viewed.overview : (preview ?? data),
       run,
       ask,
       isReadOnly: viewed !== null,
@@ -221,8 +304,10 @@ export const AlignerStore = ({ start, view: initialView, children }: AlignerStor
       shared: shared && { wearerName: shared.wearerName },
       view,
       setView,
+      photoUrls,
+      loadPhotoUrls,
     }
-  }, [app, data, shared, view])
+  }, [app, data, preview, shared, view, photoUrls, loadPhotoUrls])
 
   if (hasFailed && !data) {
     return <ErrorState message={OFFLINE_COPY} onRetry={retry} />

@@ -22,7 +22,8 @@ it('starts with the first and the latest week, every angle side by side', async 
   renderCompare()
   expect(await screen.findByRole('combobox', { name: 'Earlier week' })).toHaveDisplayValue('Week 1')
   expect(screen.getByRole('combobox', { name: 'Later week' })).toHaveDisplayValue('Week 8')
-  expect(photoNames('Left')).toEqual(['Week 1, left', 'Week 8, left'])
+  // The two weeks' photos are signed once the screen shows, so they appear a moment later.
+  await vi.waitFor(() => expect(photoNames('Left')).toEqual(['Week 1, left', 'Week 8, left']))
   expect(photoNames('Front')).toEqual(['Week 1, front', 'Week 8, front'])
   expect(photoNames('Right')).toEqual(['Week 1, right', 'Week 8, right'])
 })
@@ -40,9 +41,10 @@ it('shows an empty box for a week without that angle', async () => {
     target: { value: 'mock-checkin-2' },
   })
   const left = screen.getByRole('region', { name: 'Left' })
+  // Week 2 is signed once it is picked, so its photos appear a moment later.
+  await vi.waitFor(() => expect(photoNames('Front')).toEqual(['Week 2, front', 'Week 8, front']))
   expect(within(left).getAllByRole('img')).toHaveLength(1)
   expect(within(left).getByText('No photo')).toBeInTheDocument()
-  expect(photoNames('Front')).toEqual(['Week 2, front', 'Week 8, front'])
 })
 
 it('opens a photo full width when tapped', async () => {
@@ -63,6 +65,8 @@ it('asks for two weeks of photos before comparing', async () => {
     shared: null,
     view: 'choose' as const,
     setView: vi.fn(),
+    photoUrls: {},
+    loadPhotoUrls: vi.fn(),
   }
   const wrapper = ({ children }: { children: ReactNode }) => (
     <AlignerStoreContext.Provider value={store}>{children}</AlignerStoreContext.Provider>

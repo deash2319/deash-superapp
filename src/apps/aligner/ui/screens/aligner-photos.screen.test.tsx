@@ -56,6 +56,7 @@ it("shows someone else's photos with nothing to take, edit or open", async () =>
   const past = screen.getByRole('region', { name: 'Past weeks' })
   expect(within(past).queryByRole('button')).not.toBeInTheDocument()
   expect(within(past).getAllByRole('article')).toHaveLength(7)
-  expect(within(past).getAllByRole('img').length).toBeGreaterThan(0)
+  // The photos are signed once the screen shows, so they appear a moment later.
+  expect((await within(past).findAllByRole('img')).length).toBeGreaterThan(0)
   expect(within(past).getByRole('link', { name: 'Compare' })).toBeInTheDocument()
 })

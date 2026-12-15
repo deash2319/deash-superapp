@@ -30,3 +30,9 @@ export const toTakenOn = toDateKey
 
 /** Local midnight of a `YYYY-MM-DD` day. */
 export const fromTakenOn = (takenOn: string) => new Date(`${takenOn}T00:00`)
+
+/** Every saved photo path of these check-ins, in their order and left to right by angle. */
+export const photoPathsOf = (checkins: readonly PhotoCheckin[]) =>
+  checkins.flatMap((checkin) =>
+    PHOTO_ANGLES.map((angle) => checkin.photos[angle]).filter((path) => path !== null),
+  )

@@ -2,8 +2,6 @@
 
 import { z } from 'zod'
 import type { Result } from '@/lib/result'
-import { supabaseEnv } from '@/lib/supabase/env'
-import { createClient } from '@/lib/supabase/server'
 import type { WeddingError } from '../domain/wedding.constants'
 import type { Expense } from '../domain/wedding-expense.entity'
 import type { Guest, Invite } from '../domain/wedding-invite.entity'
@@ -11,9 +9,7 @@ import type { WeddingSettings } from '../domain/wedding-settings.entity'
 import type { Table } from '../domain/wedding-table.entity'
 import type { Todo } from '../domain/wedding-todo.entity'
 import type { Vendor } from '../domain/wedding-vendor.entity'
-import { findHouseholdId } from '../infrastructure/wedding-household.supabase-repository'
 import {
-  createSupabaseWeddingContainer,
   type ExpenseInput,
   type InviteInput,
   type SeatGuestInput,
@@ -23,22 +19,7 @@ import {
   type WeddingContainer,
   type WeddingOverview,
 } from './wedding.container'
-
-/**
- * Every data action starts here: who is signed in, and which household they are in. Then it
- * builds the use cases on Supabase for that person. The browser never talks to the database
- * itself; it calls these actions, and row-level security checks every query again.
- */
-const openWedding = async (): Promise<Result<WeddingContainer, WeddingError>> => {
-  if (!supabaseEnv()) return { ok: false, error: 'signed-out' }
-  const client = await createClient()
-  const { data } = await client.auth.getClaims()
-  const userId = data?.claims.sub
-  if (!userId) return { ok: false, error: 'signed-out' }
-  const householdId = await findHouseholdId(client, userId)
-  if (!householdId) return { ok: false, error: 'no-household' }
-  return { ok: true, value: createSupabaseWeddingContainer({ client, householdId, userId }) }
-}
+import { openWedding } from './wedding.queries'
 
 // The use cases check each draft; here only the ids and the shape are checked, so a bad
 // request never reaches the database.

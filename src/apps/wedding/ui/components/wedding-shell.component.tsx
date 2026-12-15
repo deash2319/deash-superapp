@@ -15,6 +15,7 @@ import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { supabaseEnv } from '@/lib/supabase/env'
 import { LoadingState } from '@/lib/ui/states'
+import type { WeddingOverview } from '../../server/wedding.container'
 import { WeddingStore } from './wedding-store.component'
 
 /** The six main screens, in the order of the design's tab bar. Settings sits behind Home's gear. */
@@ -59,15 +60,22 @@ const CurrentNav = () => <WeddingNav pathname={usePathname()} />
 /**
  * Every screen of the app, with the six-tab bar at the bottom like Aligner Tracker's. Countdowns
  * and due dates depend on the phone's day, so the screens only render in the browser. The data
- * comes from the database when Supabase is set up, and from sample data otherwise (local work).
+ * comes from the database when Supabase is set up, and from sample data otherwise (local work);
+ * the planner the layout read on the server (`initial`, ADR-0015) shows at once, with no load.
  */
-export const WeddingShell = ({ children }: { children: ReactNode }) => {
+export const WeddingShell = ({
+  children,
+  initial,
+}: {
+  children: ReactNode
+  initial?: WeddingOverview | null
+}) => {
   const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
   return (
     <>
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-[calc(6rem+env(safe-area-inset-bottom))]">
         {isInBrowser ? (
-          <WeddingStore start={supabaseEnv() ? 'database' : 'sample'}>
+          <WeddingStore start={supabaseEnv() ? 'database' : 'sample'} initial={initial}>
             {children}
             <AllAppsLink />
           </WeddingStore>

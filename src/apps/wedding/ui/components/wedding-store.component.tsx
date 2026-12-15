@@ -80,12 +80,22 @@ const attempt = async <T,>(
 const copyFor = (error: WeddingError | 'unexpected') =>
   error === 'unexpected' ? WEDDING_UNEXPECTED_COPY : WEDDING_ERROR_COPY[error]
 
-type WeddingStoreProps = { start: WeddingStart; children: ReactNode }
+type WeddingStoreProps = {
+  start: WeddingStart
+  children: ReactNode
+  /**
+   * The planner as the layout read it on the server (ADR-0015), with `start="database"`.
+   * Given: the store opens on it with no load from the browser. Null or left out: it loads.
+   */
+  initial?: WeddingOverview | null
+}
 
 /** Holds the planner for every screen and runs the use cases that change it. */
-export const WeddingStore = ({ start, children }: WeddingStoreProps) => {
+export const WeddingStore = ({ start, children, initial }: WeddingStoreProps) => {
   const [app, setApp] = useState(() => clientFor(start))
-  const [data, setData] = useState<WeddingOverview | null>(null)
+  // Only the database reads on the server, and only its first value counts.
+  const [served] = useState(() => (start === 'database' ? (initial ?? null) : null))
+  const [data, setData] = useState<WeddingOverview | null>(served)
   const [today, setToday] = useState(() => toDateKey(new Date()))
   const [loadError, setLoadError] = useState<string | null>(null)
   // Bumped by "Try again", so the same client loads once more.
@@ -98,6 +108,8 @@ export const WeddingStore = ({ start, children }: WeddingStoreProps) => {
   }, [])
 
   useEffect(() => {
+    // The server already read the planner; "Try again" (tries > 0) always reads again.
+    if (served && tries === 0) return
     let isCurrent = true
     void load(app).then((loaded) => {
       if (!isCurrent) return
@@ -108,7 +120,7 @@ export const WeddingStore = ({ start, children }: WeddingStoreProps) => {
     return () => {
       isCurrent = false
     }
-  }, [app, load, tries])
+  }, [app, load, served, tries])
 
   const store = useMemo(() => {
     if (!data) return null

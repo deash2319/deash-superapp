@@ -131,3 +131,29 @@ it('says why the planner could not load from the database', async () => {
     screen.getByText('Your account is not in a household yet, so nothing can be saved.'),
   ).toBeInTheDocument()
 })
+
+it('starts ready with initial data and makes no load call', async () => {
+  const overview = await createMockWeddingContainer('sample', new Date()).getOverview()
+  render(
+    <WeddingStore start="database" initial={overview}>
+      <Probe />
+    </WeddingStore>,
+  )
+  expect(screen.getByText('7 to-dos')).toBeInTheDocument()
+  expect(screen.getByText('Today 2030-01-15')).toBeInTheDocument()
+  await Promise.resolve()
+  expect(getWeddingOverviewAction).not.toHaveBeenCalled()
+})
+
+it('loads from the browser when initial is null', async () => {
+  const overview = await createMockWeddingContainer('sample', new Date()).getOverview()
+  vi.mocked(getWeddingOverviewAction).mockResolvedValue({ ok: true, value: overview })
+  render(
+    <WeddingStore start="database" initial={null}>
+      <Probe />
+    </WeddingStore>,
+  )
+  expect(screen.getByRole('status')).toBeInTheDocument()
+  expect(await screen.findByText('7 to-dos')).toBeInTheDocument()
+  expect(getWeddingOverviewAction).toHaveBeenCalledTimes(1)
+})

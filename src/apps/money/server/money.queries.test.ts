@@ -123,12 +123,17 @@ describe('loadMoneyStart', () => {
     await expect(loadMoneyStart()).resolves.toBeNull()
   })
 
-  it('returns null when signed out or the members could not be read', async () => {
+  it('returns null when signed out', async () => {
     viewer.getViewer.mockResolvedValue({ ok: false, error: 'signed-out' })
     await expect(loadMoneyStart()).resolves.toBeNull()
+  })
+
+  it('still opens, as You, when the names could not be read', async () => {
     signedIn()
     hub.getHubContext.mockResolvedValue(null)
-    await expect(loadMoneyStart()).resolves.toBeNull()
+    const start = await loadMoneyStart()
+    expect(start?.overview.people.me.name).toBe('You')
+    expect(start?.overview.mineCategories.map((category) => category.name)).toEqual(['Food'])
   })
 })
 

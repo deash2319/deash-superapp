@@ -83,7 +83,7 @@ The layout (`src/app/(apps)/money/layout.tsx`) reads the month's overview on the
 ## How data reaches Supabase
 
 1. A screen calls `run` on the store (`ui/components/money-store.component.tsx`).
-2. The store calls a server action in `server/money.actions.ts`. The action checks the input's shape with zod, takes who is signed in and their household from the shared viewer (`getViewer`, `src/lib/auth/viewer.ts`) and the two names from the hub context (`getHubContext`), with no reads of its own, and builds the use cases on Supabase repositories for that one request (`createSupabaseMoneyContainer`).
+2. The store calls a server action in `server/money.actions.ts`. The action checks the input's shape with zod, takes who is signed in and their household from the shared viewer (`getViewer`, `src/lib/auth/viewer.ts`) and the two names from the hub context (`getHubContext`; if that read failed, you are "You" and no partner is named), with no reads of its own, and builds the use cases on Supabase repositories for that one request (`createSupabaseMoneyContainer`).
 3. The use case checks the rules and saves through a repository (`infrastructure/money-*.supabase-repository.ts`). Mappers (`infrastructure/money.mappers.ts`) turn rows into domain objects and back, checking each row with zod.
 4. Postgres applies RLS and grants: you see only your own Mine, and nobody can hard-delete.
 

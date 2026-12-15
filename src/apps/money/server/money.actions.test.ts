@@ -187,12 +187,15 @@ describe('Money data actions', () => {
     expect(await addStarterCategoriesAction()).toEqual({ ok: false, error: 'signed-out' })
   })
 
-  it('says signed out for someone in no household, or when the members could not be read', async () => {
+  it('says signed out for someone in no household', async () => {
     vi.mocked(getViewer).mockResolvedValue({ ok: false, error: 'no-household' })
     expect(await saveTransactionAction(draft)).toEqual({ ok: false, error: 'signed-out' })
+  })
+
+  it('still saves when the names could not be read', async () => {
     signInWithData()
     vi.mocked(getHubContext).mockResolvedValue(null)
-    expect(await saveTransactionAction(draft)).toEqual({ ok: false, error: 'signed-out' })
+    expect(await saveTransactionAction(draft)).toMatchObject({ ok: true })
   })
 
   it('throws for an overview with a bad date or nobody signed in', async () => {

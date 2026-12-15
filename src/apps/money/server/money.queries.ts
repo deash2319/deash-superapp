@@ -24,25 +24,24 @@ export const moneyPeopleOf = (members: HubMember[], userId: string): MoneyPeople
 
 /**
  * The use cases on Supabase for whoever is signed in, or null when nobody is or they belong to
- * no household. The client acts as that person, never the service role, so Mine stays theirs
+ * no household. When the hub's names could not be read, you are "You" and no partner is named. The client acts as that person, never the service role, so Mine stays theirs
  * (ADR-0008). The household and names come from the viewer and the hub, with no reads of
  * their own (ADR-0015).
  */
 export const getSignedInMoney = async (): Promise<MoneyContainer | null> => {
   const viewer = await getViewer()
   if (!viewer.ok) return null
+  // Names are decoration: if the hub could not read them, Money still opens, as "You".
   const hub = await getHubContext()
-  if (!hub) return null
   const { client, householdId, userId } = viewer.value
   return createSupabaseMoneyContainer(client, {
     householdId,
-    people: moneyPeopleOf(hub.members, userId),
+    people: moneyPeopleOf(hub?.members ?? [], userId),
   })
 }
 
 /**
- * The overview for the phone's month, read in the layout. Null when nobody is signed in, the
- * members could not be read, or the phone's time zone is not known yet (first visit): the store
+ * The overview for the phone's month, read in the layout. Null when nobody is signed in or the phone's time zone is not known yet (first visit): the store
  * then loads from the browser as before.
  */
 export const loadMoneyStart = async (): Promise<MoneyStart | null> => {

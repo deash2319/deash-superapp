@@ -1,5 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
+import { AppTheme } from '@/lib/ui/app-theme'
 import { FitnessStore } from '../components/fitness-store.component'
 import { FitnessMeScreen, injuryName } from './fitness-me.screen'
 
@@ -69,4 +72,26 @@ it('offers feedback about each Gym tab', async () => {
     'Plan',
     'Me',
   ])
+})
+
+it('lets each person go back to following the phone from Settings', async () => {
+  localStorage.setItem('theme:fitness', 'dark')
+  const themeServer: ThemeServer = {
+    load: vi.fn(async () => ({ ok: true as const, value: null })),
+    save: vi.fn(async () => ({ ok: true as const, value: null })),
+  }
+  render(
+    <AppTheme slug="fitness" themeServer={themeServer}>
+      <FitnessStore start="sample">
+        <FitnessMeScreen />
+      </FitnessStore>
+    </AppTheme>,
+  )
+  expect(await screen.findByRole('heading', { name: 'Appearance' })).toBeInTheDocument()
+  const follow = screen.getByRole('switch', { name: 'Follow my phone' })
+  expect(follow).not.toBeChecked()
+  await userEvent.click(follow)
+  expect(document.documentElement).not.toHaveAttribute('data-theme')
+  expect(themeServer.save).toHaveBeenCalledWith('fitness', 'system')
+  localStorage.clear()
 })

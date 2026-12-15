@@ -1,11 +1,9 @@
 'use server'
 
+import { getViewer } from '@/lib/auth/viewer'
 import type { Result } from '@/lib/result'
-import { supabaseEnv } from '@/lib/supabase/env'
-import { createClient } from '@/lib/supabase/server'
 import { timeZoneSchema } from '../domain/calendar-day.entity'
 import type { CalendarError } from '../domain/calendar.constants'
-import { findCalendarHouseholdId } from '../infrastructure/calendar-household.supabase-repository'
 import { createLiveCalendarContainer } from './calendar-live.container'
 import type {
   AddEventInput,
@@ -19,8 +17,8 @@ import type {
 type Run<T> = (calendar: CalendarBackend) => Promise<Result<T, CalendarError>>
 
 /**
- * Every action starts here: check who is asking and which household they are in, then run the
- * use case against Supabase as that person. An action can be called by anyone who finds it, so
+ * Every action starts here: check who is asking and which household they are in (`getViewer`,
+ * from the sign-in token), then run the use case against Supabase as that person. An action can be called by anyone who finds it, so
  * it never trusts that the page checked first.
  */
 const withCalendar = async <T>(
@@ -29,16 +27,9 @@ const withCalendar = async <T>(
 ): Promise<Result<T, CalendarError>> => {
   const zone = timeZoneSchema.safeParse(timeZone)
   if (!zone.success) return { ok: false, error: 'invalid-input' }
-  if (!supabaseEnv()) return { ok: false, error: 'signed-out' }
-
-  const client = await createClient()
-  const { data } = await client.auth.getClaims()
-  const userId = data?.claims.sub
-  if (!userId) return { ok: false, error: 'signed-out' }
-
-  const householdId = await findCalendarHouseholdId(client, userId)
-  if (!householdId) return { ok: false, error: 'no-household' }
-
+  const viewer = await getViewer()
+  if (!viewer.ok) return viewer
+  const { client, householdId, userId } = viewer.value
   return run(createLiveCalendarContainer({ client, householdId, userId, timeZone: zone.data }))
 }
 

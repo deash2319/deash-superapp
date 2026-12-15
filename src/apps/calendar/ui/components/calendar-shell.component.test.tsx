@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
 import { AppTheme } from '@/lib/ui/app-theme'
 import { createLiveCalendarBackend } from '../../server/calendar-live.backend'
+import { createMockCalendarContainer } from '../../server/calendar.container'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { CalendarShell } from './calendar-shell.component'
 
@@ -39,6 +40,25 @@ describe('CalendarShell', () => {
     expect(await screen.findByLabelText('events')).toHaveTextContent('0')
     expect(createLiveCalendarBackend).toHaveBeenCalledOnce()
     expect(screen.queryByRole('button', { name: 'Start empty' })).not.toBeInTheDocument()
+  })
+
+  it('shows the calendar the server read straight away, without loading it again', async () => {
+    const start = {
+      userId: 'u1',
+      badges: [{ id: 'b1', memberId: 'u1', name: 'deon', colour: '#5B5FEF', position: 0 }],
+      events: [],
+      seenEventIds: [],
+    }
+    const backend = createMockCalendarContainer('empty', new Date())
+    const load = vi.spyOn(backend, 'load')
+    vi.mocked(createLiveCalendarBackend).mockReturnValueOnce(backend)
+    render(
+      <CalendarShell isLive initial={start}>
+        <EventCount />
+      </CalendarShell>,
+    )
+    expect(await screen.findByLabelText('events')).toHaveTextContent('0')
+    expect(load).not.toHaveBeenCalled()
   })
 
   it('frames every view with the title, badges, quick add and the bottom bar', async () => {

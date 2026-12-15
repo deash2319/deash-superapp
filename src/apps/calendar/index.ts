@@ -1,4 +1,5 @@
 export { calendarManifest } from './calendar.manifest'
+export { loadCalendarStart } from './server/calendar.queries'
 export { runCalendarSummary } from './server/calendar.summaries'
 export { CalendarShell } from './ui/components/calendar-shell.component'
 export { CalendarAgendaScreen } from './ui/screens/calendar-agenda.screen'

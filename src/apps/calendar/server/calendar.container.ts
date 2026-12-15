@@ -57,8 +57,13 @@ export const createCalendarContainer = (
   const setUp = setUpBadges({ badges, members, newId })
   const read = getCalendar({ events, badges, seen, userId })
   return {
-    /** Gives a new household its badges first, so there is always someone to add events for. */
+    /**
+     * Reads the calendar. Only a new household, with no badges yet, gets its badges set up first
+     * (then it reads again), so opening an existing calendar writes nothing.
+     */
     load: async (): Promise<Result<CalendarData, CalendarError>> => {
+      const data = await read()
+      if (data.badges.length > 0) return { ok: true, value: data }
       await setUp()
       return { ok: true, value: await read() }
     },

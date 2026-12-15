@@ -10,6 +10,7 @@ import { Button } from '@/lib/ui/button'
 import { LoadingState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
 import { createLiveCalendarBackend } from '../../server/calendar-live.backend'
+import type { CalendarData } from '../../server/calendar.container'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { CalendarBadges } from './calendar-badges.component'
 import { CalendarNav } from './calendar-nav.component'
@@ -76,19 +77,22 @@ const onServer = () => false
 
 /**
  * Holds the calendar for every view, with the quick-add bar above the bottom bar, and the new-events sheet.
- * Days depend on the phone's time zone, so nothing below renders on the server.
+ * Days depend on the phone's time zone, so nothing below renders on the server; the data it
+ * starts from still comes with the page.
  */
 type CalendarShellProps = {
   /** True when Supabase is set up: the calendar is read from and saved to the database. */
   isLive?: boolean
+  /** The calendar as the server read it for the page; null loads it from the phone. */
+  initial?: CalendarData | null
   children: ReactNode
 }
 
-export const CalendarShell = ({ isLive = false, children }: CalendarShellProps) => {
+export const CalendarShell = ({ isLive = false, initial, children }: CalendarShellProps) => {
   const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
   const [live] = useState(() => (isLive ? createLiveCalendarBackend() : undefined))
   return isInBrowser ? (
-    <CalendarStore live={live}>
+    <CalendarStore live={live} initial={initial}>
       <CalendarFrame>{children}</CalendarFrame>
     </CalendarStore>
   ) : (

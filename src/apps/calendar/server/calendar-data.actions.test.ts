@@ -1,7 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { supabaseEnv } from '@/lib/supabase/env'
-import { createClient } from '@/lib/supabase/server'
-import { findCalendarHouseholdId } from '../infrastructure/calendar-household.supabase-repository'
 import {
   addEventAction,
   deleteEventsAction,
@@ -15,11 +12,8 @@ import {
 } from './calendar-data.actions'
 import { createLiveCalendarContainer } from './calendar-live.container'
 
-vi.mock('@/lib/supabase/env', () => ({ supabaseEnv: vi.fn() }))
-vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
-vi.mock('../infrastructure/calendar-household.supabase-repository', () => ({
-  findCalendarHouseholdId: vi.fn(),
-}))
+const viewer = vi.hoisted(() => ({ getViewer: vi.fn() }))
+vi.mock('@/lib/auth/viewer', () => viewer)
 vi.mock('./calendar-live.container', () => ({ createLiveCalendarContainer: vi.fn() }))
 
 const ok = { ok: true, value: undefined }
@@ -34,13 +28,16 @@ const calendar = {
   saveBadge: vi.fn(async () => ok),
   markSeen: vi.fn(async () => ok),
 }
-const client = { auth: { getClaims: vi.fn() } }
+const client = { name: 'client' }
 
 const signIn = (userId: string | null, householdId: string | null = 'h1') => {
-  vi.mocked(supabaseEnv).mockReturnValue({ url: 'https://x.supabase.co', key: 'k' })
-  client.auth.getClaims.mockResolvedValue({ data: userId ? { claims: { sub: userId } } : null })
-  vi.mocked(createClient).mockResolvedValue(client as never)
-  vi.mocked(findCalendarHouseholdId).mockResolvedValue(householdId)
+  viewer.getViewer.mockResolvedValue(
+    !userId
+      ? { ok: false, error: 'signed-out' }
+      : !householdId
+        ? { ok: false, error: 'no-household' }
+        : { ok: true, value: { client, userId, householdId } },
+  )
   vi.mocked(createLiveCalendarContainer).mockReturnValue(calendar as never)
 }
 
@@ -54,7 +51,6 @@ beforeEach(() => {
 describe('the calendar’s server actions', () => {
   it('load as the signed-in person, in their household and time zone', async () => {
     await expect(loadCalendarAction(SG)).resolves.toEqual({ ok: true, value: 'calendar' })
-    expect(findCalendarHouseholdId).toHaveBeenCalledWith(client, 'u1')
     expect(createLiveCalendarContainer).toHaveBeenCalledWith({
       client,
       householdId: 'h1',
@@ -88,7 +84,7 @@ describe('the calendar’s server actions', () => {
       ok: false,
       error: 'invalid-input',
     })
-    expect(createClient).not.toHaveBeenCalled()
+    expect(viewer.getViewer).not.toHaveBeenCalled()
   })
 
   it('refuse someone signed out, or a deployment without Supabase', async () => {
@@ -97,8 +93,6 @@ describe('the calendar’s server actions', () => {
       ok: false,
       error: 'signed-out',
     })
-    vi.mocked(supabaseEnv).mockReturnValue(null)
-    await expect(loadCalendarAction(SG)).resolves.toEqual({ ok: false, error: 'signed-out' })
     expect(calendar.deleteEvents).not.toHaveBeenCalled()
   })
 

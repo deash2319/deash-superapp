@@ -1,5 +1,4 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { pickColumn } from './calendar.mappers'
 
 /** What every Calendar Supabase repository needs to read and save as the signed-in person. */
 export type CalendarDb = {
@@ -18,20 +17,3 @@ export const calendarDbError = (what: string, error: { message?: string; code?: 
 
 /** Postgres's "that row already exists" code. */
 export const UNIQUE_VIOLATION = '23505'
-
-/**
- * The household the signed-in person belongs to, or null when they are in none.
- * Row-level security only shows a person their own memberships.
- */
-export const findCalendarHouseholdId = async (client: SupabaseClient, userId: string) => {
-  const { data, error } = await client
-    .schema('core')
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', userId)
-    .eq('is_deleted', false)
-    .order('created_at')
-    .limit(1)
-  if (error) throw calendarDbError('find household', error)
-  return pickColumn(data, 'household_id')[0] ?? null
-}

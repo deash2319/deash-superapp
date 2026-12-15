@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { argsOf, createSupabaseFake, type FakeAnswer } from '../../../test/supabase-fake'
 import type { FeedbackNote } from './feedback-note.entity'
-import {
-  createSupabaseFeedbackNoteRepository,
-  findFeedbackHouseholdId,
-} from './feedback-note.supabase-repository'
+import { createSupabaseFeedbackNoteRepository } from './feedback-note.supabase-repository'
 import { fromFeedbackNote } from './feedback.mappers'
 
 const note: FeedbackNote = {
@@ -128,19 +125,5 @@ describe('Supabase feedback note repository', () => {
     await expect(repository.saveIfNew(note)).rejects.toThrow('import note failed')
     await expect(repository.softDelete('n1')).rejects.toThrow('delete note failed')
     await expect(repository.restore('n1')).rejects.toThrow('restore note failed')
-  })
-})
-
-describe('findFeedbackHouseholdId', () => {
-  it("finds the signed-in person's household, or null", async () => {
-    const found = createSupabaseFake({ 'core.household_members': { data: { household_id: 'h1' } } })
-    expect(await findFeedbackHouseholdId(found.client, 'u1')).toBe('h1')
-    const none = createSupabaseFake({ 'core.household_members': { data: null } })
-    expect(await findFeedbackHouseholdId(none.client, 'u1')).toBeNull()
-  })
-
-  it('throws when the database fails', async () => {
-    const fake = createSupabaseFake({ 'core.household_members': { error: { message: 'down' } } })
-    await expect(findFeedbackHouseholdId(fake.client, 'u1')).rejects.toThrow('find household')
   })
 })

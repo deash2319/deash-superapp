@@ -15,26 +15,6 @@ export type PushDb = {
 export const pushDbError = (what: string, error: { message?: string; code?: string }) =>
   new Error(`push: ${what} failed: ${error.message || error.code || 'unknown error'}`)
 
-const membershipSchema = z.object({ household_id: z.string() })
-
-/**
- * The household the signed-in person belongs to, or null when they belong to none.
- * Row-level security only returns the person's own memberships.
- */
-export const findPushHouseholdId = async (client: SupabaseClient, userId: string) => {
-  const { data, error } = await client
-    .schema('core')
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', userId)
-    .eq('is_deleted', false)
-    .order('created_at')
-    .limit(1)
-    .maybeSingle()
-  if (error) throw pushDbError('find household', error)
-  return data ? membershipSchema.parse(data).household_id : null
-}
-
 const idSchema = z.object({ id: z.string() })
 
 /**

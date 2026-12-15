@@ -15,26 +15,6 @@ export type ThemeDb = {
 export const themeDbError = (what: string, error: { message?: string; code?: string }) =>
   new Error(`theme: ${what} failed: ${error.message || error.code || 'unknown error'}`)
 
-const membershipSchema = z.object({ household_id: z.string() })
-
-/**
- * The household the signed-in person belongs to, or null when they belong to none.
- * Row-level security only returns the person's own memberships.
- */
-export const findThemeHouseholdId = async (client: SupabaseClient, userId: string) => {
-  const { data, error } = await client
-    .schema('core')
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', userId)
-    .eq('is_deleted', false)
-    .order('created_at')
-    .limit(1)
-    .maybeSingle()
-  if (error) throw themeDbError('find household', error)
-  return data ? membershipSchema.parse(data).household_id : null
-}
-
 const rowSchema = z.object({ id: z.string(), theme: themeChoiceSchema })
 
 // Two taps at once can both find no row and both insert; the second hits the live unique index.

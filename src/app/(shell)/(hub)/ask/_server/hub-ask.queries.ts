@@ -2,9 +2,7 @@ import 'server-only'
 import { assistantSources } from '@/apps/assistant-sources'
 import { askAssistant } from '@/lib/assistant/assistant-ask.use-case'
 import { createSupabaseAssistantHistoryContainer } from '@/lib/assistant/assistant.container'
-import { findAssistantHouseholdId } from '@/lib/assistant/assistant-session.supabase-repository'
-import { getSignedInUserId } from '@/lib/auth/signed-in-user'
-import { createClient } from '@/lib/supabase/server'
+import { getViewer } from '@/lib/auth/viewer'
 import { hubAssistantAi } from './hub-assistant.ai'
 
 const ask = askAssistant({ ai: hubAssistantAi, sources: assistantSources })
@@ -15,12 +13,8 @@ const ask = askAssistant({ ai: hubAssistantAi, sources: assistantSources })
  * household: an action must never trust that the proxy checked.
  */
 export const getSignedInAskHistory = async () => {
-  const userId = await getSignedInUserId()
-  if (!userId) return null
-  const client = await createClient()
-  const householdId = await findAssistantHouseholdId(client, userId)
-  if (!householdId) return null
-  return createSupabaseAssistantHistoryContainer({ client, householdId, userId }, ask)
+  const viewer = await getViewer()
+  return viewer.ok ? createSupabaseAssistantHistoryContainer(viewer.value, ask) : null
 }
 
 /** The signed-in person's past chats, or none when nobody is signed in. */

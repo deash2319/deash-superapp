@@ -8,6 +8,8 @@ Status: building (on Supabase, not yet deployed)
 Built new from Deon's design ("Macros · calories"), not ported: the old LOCKD Macros repo was not part of this task. If its data should come over later, both tables carry `source` and `source_ref` for the import.
 
 Kept from the design: today's calories and what is left, protein, carbs and fat bars, an AI estimate with a range and a Small, Regular or Large portion pick, meals grouped through the day, and a big "Snap a meal" button.
+
+Light and dark: the design's greens and amber in both, as `light-dark()` pairs in `macros.theme.css`, picked with the sun and moon pill or following the phone (ADR-0012). Settings has the "Follow my phone" switch.
 Added: day-by-day navigation, a Week view against the target, editable targets, a quick re-add of recent foods, Undo after delete, and entry by hand when the AI is busy.
 Left out: the "From Gym" card. Apps don't import each other, so it waits for a shared "today" feed in the shell (catalog Parking lot).
 

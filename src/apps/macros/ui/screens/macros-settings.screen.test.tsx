@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
+import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
+import { AppTheme } from '@/lib/ui/app-theme'
 import { toast } from '@/lib/ui/toast'
 import { getMacrosOverviewAction } from '../../server/macros.actions'
 import { MacrosStore } from '../components/macros-store.component'
@@ -81,4 +84,26 @@ it('hides the sample data controls when the app is on the database', async () =>
   )
   expect(await screen.findByLabelText('Calories (kcal)')).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Sample data' })).not.toBeInTheDocument()
+})
+
+it('lets each person go back to following the phone from Settings', async () => {
+  localStorage.setItem('theme:macros', 'dark')
+  const themeServer: ThemeServer = {
+    load: vi.fn(async () => ({ ok: true as const, value: null })),
+    save: vi.fn(async () => ({ ok: true as const, value: null })),
+  }
+  render(
+    <AppTheme slug="macros" themeServer={themeServer}>
+      <MacrosStore start="sample">
+        <MacrosSettingsScreen />
+      </MacrosStore>
+    </AppTheme>,
+  )
+  expect(await screen.findByRole('heading', { name: 'Appearance' })).toBeInTheDocument()
+  const follow = screen.getByRole('switch', { name: 'Follow my phone' })
+  expect(follow).not.toBeChecked()
+  await userEvent.click(follow)
+  expect(document.documentElement).not.toHaveAttribute('data-theme')
+  expect(themeServer.save).toHaveBeenCalledWith('macros', 'system')
+  localStorage.clear()
 })

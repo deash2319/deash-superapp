@@ -7,7 +7,6 @@
 - [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
 - [ ] Money: read PDF statements with the AI helper
-- [ ] Light and dark: move Calendar, Fitness, Macros, Money and Wedding Planner to `light-dark()` pairs and add `<ThemeEntry />` to their Settings (ADR-0012)
 
 ## Deon (in this order)
 - [ ] Accept or change ADR-0014 (private Ask history)

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
+import { AppThemePill } from '@/lib/ui/app-theme'
 import { Button } from '@/lib/ui/button'
 import { LoadingState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
@@ -38,12 +39,13 @@ const SampleControls = () => {
 
 const CalendarFrame = ({ children }: { children: ReactNode }) => (
   <>
-    <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] pb-[calc(15rem+env(safe-area-inset-bottom))]">
+    <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(15rem+env(safe-area-inset-bottom))]">
       <header className="mb-3 flex items-center justify-between gap-3">
         <h1 className={cn('calendar-display type-title font-bold tracking-tight')}>
           deash&apos;s cal!
         </h1>
         <div className="flex items-center gap-1">
+          <AppThemePill />
           <CalendarBadges />
           <Button asChild variant="ghost" size="icon">
             <Link href="/calendar/settings" aria-label="Settings">

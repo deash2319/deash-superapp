@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createMemoryBadgeRepository } from '../application/calendar-badge.memory-repository'
 import { createMemoryEventRepository } from '../application/calendar-event.memory-repository'
 import { createMemoryMemberRepository } from '../application/calendar-member.memory-repository'
@@ -44,6 +44,28 @@ describe('createCalendarContainer', () => {
     const data = await loaded(emptyContainer())
     expect(data.userId).toBe('u1')
     expect(data.badges.map((badge) => badge.name)).toEqual(['deon', 'us'])
+  })
+
+  it('opening an existing calendar writes nothing', async () => {
+    const badges = createMemoryBadgeRepository([
+      { id: 'b1', memberId: 'u1', name: 'deon', colour: '#5B5FEF', position: 0 },
+      { id: 'b2', memberId: null, name: 'us', colour: '#ffdda2', position: 1 },
+    ])
+    const add = vi.spyOn(badges, 'add')
+    const listMembers = vi.fn(async () => [{ id: 'u1', name: 'deon' }])
+    const app = createCalendarContainer(
+      {
+        events: createMemoryEventRepository(),
+        badges,
+        seen: createMemorySeenRepository(),
+        members: { listMembers },
+      },
+      { userId: 'u1' },
+    )
+    const data = await loaded(app)
+    expect(data.badges.map((badge) => badge.id)).toEqual(['b1', 'b2'])
+    expect(add).not.toHaveBeenCalled()
+    expect(listMembers).not.toHaveBeenCalled()
   })
 
   it('runs every use case on the same repositories', async () => {

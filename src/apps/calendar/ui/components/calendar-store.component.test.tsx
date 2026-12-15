@@ -122,4 +122,37 @@ describe('CalendarStore', () => {
     )
     expect(await screen.findByRole('alert')).toHaveTextContent('Check your connection')
   })
+
+  describe('starting from what the server read', () => {
+    const START = {
+      userId: 'u1',
+      badges: [{ id: 'b1', memberId: 'u1', name: 'deon', colour: '#5B5FEF', position: 0 }],
+      events: [],
+      seenEventIds: [],
+    }
+
+    it('starts ready with initial data and makes no load call', () => {
+      const live = backend()
+      const load = vi.spyOn(live, 'load')
+      render(
+        <CalendarStore live={live} initial={START}>
+          <Probe />
+        </CalendarStore>,
+      )
+      expect(screen.getByLabelText('mode')).toHaveTextContent('live')
+      expect(load).not.toHaveBeenCalled()
+    })
+
+    it('loads from the browser when initial is null', async () => {
+      const live = backend()
+      const load = vi.spyOn(live, 'load')
+      render(
+        <CalendarStore live={live} initial={null}>
+          <Probe />
+        </CalendarStore>,
+      )
+      expect(await screen.findByLabelText('mode')).toHaveTextContent('live')
+      expect(load).toHaveBeenCalledOnce()
+    })
+  })
 })

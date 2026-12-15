@@ -4,20 +4,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppFrame } from './app-frame'
 
 const hub = vi.hoisted(() => ({ getHubContext: vi.fn() }))
+const server = vi.hoisted(() => ({ connection: vi.fn(async () => {}) }))
+vi.mock('next/server', () => server)
 vi.mock('@/lib/hub-context/hub-context.queries', () => hub)
 
 // The real AppTheme loads and saves through server actions; here it only shows what it was given.
 vi.mock('./app-theme', () => ({
   AppTheme: ({
     slug,
+    pill,
     initialChoice,
     children,
   }: {
     slug: string
+    pill?: string
     initialChoice?: string | null
     children: ReactNode
   }) => (
-    <div data-testid="theme" data-slug={slug} data-initial={String(initialChoice)}>
+    <div
+      data-testid="theme"
+      data-slug={slug}
+      data-pill={String(pill)}
+      data-initial={String(initialChoice)}
+    >
       {children}
     </div>
   ),
@@ -51,6 +60,30 @@ describe('AppFrame', () => {
     expect(screen.getByText('today')).toBeInTheDocument()
     expect(screen.getByTestId('theme')).toHaveAttribute('data-slug', 'aligner')
     expect(screen.getByTestId('theme')).toHaveAttribute('data-initial', 'dark')
+  })
+
+  it('waits for the request before loading, so a build never runs the loader', async () => {
+    const order: string[] = []
+    server.connection.mockImplementationOnce(async () => {
+      order.push('request')
+    })
+    await frame(async () => {
+      order.push('load')
+      return 'today'
+    })
+    expect(order).toEqual(['request', 'load'])
+  })
+
+  it('passes where the theme pill goes', async () => {
+    render(
+      await AppFrame({
+        slug: 'calendar',
+        pill: 'inline',
+        load: async () => 'today',
+        children: (initial: string | null) => <p>{initial}</p>,
+      }),
+    )
+    expect(screen.getByTestId('theme')).toHaveAttribute('data-pill', 'inline')
   })
 
   it('says no choice is saved when the hub context has none for this app', async () => {

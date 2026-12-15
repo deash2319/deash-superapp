@@ -31,6 +31,8 @@ const COULD_NOT_SAVE = 'Could not save that. Showing the latest.'
 type CalendarStoreProps = {
   /** Where the calendar is saved. Left out, the store runs on sample data in this browser. */
   live?: CalendarBackend
+  /** The calendar as the server read it for the page (ADR-0015); null or left out loads it here. */
+  initial?: CalendarData | null
   children: ReactNode
 }
 
@@ -39,12 +41,12 @@ type CalendarStoreProps = {
  * background; if saving fails, the screen reloads the saved calendar so nothing is shown that
  * was not kept.
  */
-export const CalendarStore = ({ live, children }: CalendarStoreProps) => {
+export const CalendarStore = ({ live, initial, children }: CalendarStoreProps) => {
   const now = useCalendarNow()
   const [backend, setBackend] = useState<CalendarBackend>(
     () => live ?? createMockCalendarContainer('sample', new Date()),
   )
-  const [data, setData] = useState<CalendarData | null>(null)
+  const [data, setData] = useState<CalendarData | null>(initial ?? null)
   const [loadError, setLoadError] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
@@ -60,6 +62,8 @@ export const CalendarStore = ({ live, children }: CalendarStoreProps) => {
   }, [backend])
 
   useEffect(() => {
+    // The page already brought the live calendar; a sample restart swaps the backend and loads.
+    if (initial && backend === live) return
     let isCurrent = true
     void backend.load().then(
       (result) => {
@@ -74,7 +78,7 @@ export const CalendarStore = ({ live, children }: CalendarStoreProps) => {
     return () => {
       isCurrent = false
     }
-  }, [backend])
+  }, [backend, initial, live])
 
   const dispatch = useCallback(
     (raw: CalendarAction) => {

@@ -110,6 +110,23 @@ describe('MoneyShell data source', () => {
     )
   })
 
+  it('shows the overview the server read straight away, without loading it again', async () => {
+    env.mockReturnValue({ url: 'http://localhost', key: 'key' })
+    const today = new Date(2026, 11, 20, 9)
+    const overview = await createMockMoneyContainer('empty', today).getOverview({
+      month: '2026-12',
+      today,
+    })
+    render(
+      <MoneyShell initial={{ overview, today: '2026-12-20T09:00:00' }}>
+        <p>Screen</p>
+      </MoneyShell>,
+    )
+    await screen.findByText('Screen')
+    expect(actions.addStarterCategoriesAction).not.toHaveBeenCalled()
+    expect(actions.getMoneyOverviewAction).not.toHaveBeenCalled()
+  })
+
   it('has a server action for every use case but reading a receipt', () => {
     const container = createMockMoneyContainer('empty', new Date())
     const useCases = Object.keys(container).filter((name) => name !== 'readReceipt')

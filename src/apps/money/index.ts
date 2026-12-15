@@ -1,4 +1,5 @@
 export { moneyManifest } from './money.manifest'
+export { loadMoneyStart } from './server/money.queries'
 export { MoneyShell } from './ui/components/money-shell.component'
 export { MoneyMineScreen } from './ui/screens/money-mine.screen'
 export { MoneySettingsScreen } from './ui/screens/money-settings.screen'

@@ -28,7 +28,6 @@ import type { TransactionRepository } from '../application/money-transaction.rep
 import type { Clock, MoneyPeople, NewId, ReceiptReader } from '../application/money.ports'
 import { toLocalDateTime } from '../domain/money-month.entity'
 import { createSupabaseCategoryRepository } from '../infrastructure/money-category.supabase-repository'
-import type { MoneyHousehold } from '../infrastructure/money-household.supabase-repository'
 import { createSupabaseMerchantRuleRepository } from '../infrastructure/money-merchant-rule.supabase-repository'
 import { createSupabasePotRepository } from '../infrastructure/money-pot.supabase-repository'
 import type { MoneyDb } from '../infrastructure/money-rows.supabase-repository'
@@ -143,6 +142,15 @@ export const createMockMoneyContainer = (
   const seed = start === 'sample' ? createMoneyMocks(now) : createEmptyMoneySeed()
   return fromSeed(seed, reader)
 }
+
+/**
+ * Money's first screen, read on the server. `today` is the phone's wall-clock time as text,
+ * because a Date would cross to the browser as an instant and land on the wrong day.
+ */
+export type MoneyStart = { overview: MoneyOverview; today: string }
+
+/** The household Money writes into, and the two people in it, as names for the screens. */
+export type MoneyHousehold = { householdId: string; people: MoneyPeople }
 
 /**
  * The same use cases on Supabase repositories, built on the server for one request. `client`

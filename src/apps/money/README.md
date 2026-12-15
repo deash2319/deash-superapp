@@ -76,10 +76,14 @@ Light and dark: each view keeps its colours (teal Mine, plum Us, blue Split) in 
 
 `ui/components/money-store.component.tsx` holds the data and runs the use cases through `server/money.container.ts`; screens read it with `useMoneyStore`. Every component, hook and screen has a test beside it.
 
+## Opening Money
+
+The layout (`src/app/(apps)/money/layout.tsx`) reads the month's overview on the server with `loadMoneyStart` (`server/money.queries.ts`) inside `AppFrame`, in the same request as the hub context (ADR-0015). It adds starter categories when needed, takes the month and day from the phone's time zone cookie (`getPhoneTimeZone`), and hands the overview and the phone's wall-clock time to the shell as `initial`. The store opens on it with no call from the browser. With no time zone cookie yet (a first visit), nobody signed in, or a failed read, `initial` is null and the store loads from the browser as before, with its own error state. Changes still save and then read the overview again, because totals, budgets, tips and who owes whom are worked out on the server from every row.
+
 ## How data reaches Supabase
 
 1. A screen calls `run` on the store (`ui/components/money-store.component.tsx`).
-2. The store calls a server action in `server/money.actions.ts`. The action checks the input's shape with zod, finds who is signed in and their household (`infrastructure/money-household.supabase-repository.ts`), and builds the use cases on Supabase repositories for that one request (`createSupabaseMoneyContainer`).
+2. The store calls a server action in `server/money.actions.ts`. The action checks the input's shape with zod, takes who is signed in and their household from the shared viewer (`getViewer`, `src/lib/auth/viewer.ts`) and the two names from the hub context (`getHubContext`), with no reads of its own, and builds the use cases on Supabase repositories for that one request (`createSupabaseMoneyContainer`).
 3. The use case checks the rules and saves through a repository (`infrastructure/money-*.supabase-repository.ts`). Mappers (`infrastructure/money.mappers.ts`) turn rows into domain objects and back, checking each row with zod.
 4. Postgres applies RLS and grants: you see only your own Mine, and nobody can hard-delete.
 

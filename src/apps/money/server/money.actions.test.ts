@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateObject } from '@/integrations/ai/ai'
-import { supabaseEnv } from '@/lib/supabase/env'
-import { createClient } from '@/lib/supabase/server'
+import { getViewer } from '@/lib/auth/viewer'
+import { getHubContext } from '@/lib/hub-context/hub-context.queries'
 import { createFakeSupabase } from '../infrastructure/money-supabase.fake'
 import {
   addStarterCategoriesAction,
@@ -12,14 +12,29 @@ import {
 } from './money.actions'
 
 vi.mock('@/integrations/ai/ai', () => ({ generateObject: vi.fn() }))
-vi.mock('@/lib/supabase/env', () => ({ supabaseEnv: vi.fn() }))
-vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
+vi.mock('@/lib/auth/viewer', () => ({ getViewer: vi.fn() }))
+vi.mock('@/lib/hub-context/hub-context.queries', () => ({ getHubContext: vi.fn() }))
 
-const signIn = (claims: object | null) => {
-  vi.mocked(supabaseEnv).mockReturnValue({ url: 'https://x.supabase.co', key: 'k' } as never)
-  vi.mocked(createClient).mockResolvedValue({
-    auth: { getClaims: async () => ({ data: claims ? { claims } : null }) },
+const HOUSEHOLD = 'household-1'
+const ME = 'user-1'
+
+/** Signs someone in, or nobody with `null`; the viewer and hub are the shell's (ADR-0015). */
+const signIn = (claims: { sub: string } | null, client: object = {}) => {
+  if (!claims) {
+    vi.mocked(getViewer).mockResolvedValue({ ok: false, error: 'signed-out' })
+    vi.mocked(getHubContext).mockResolvedValue(null)
+    return
+  }
+  vi.mocked(getViewer).mockResolvedValue({
+    ok: true,
+    value: { client, userId: claims.sub, householdId: HOUSEHOLD },
   } as never)
+  vi.mocked(getHubContext).mockResolvedValue({
+    userId: claims.sub,
+    householdId: HOUSEHOLD,
+    members: [{ id: claims.sub, name: 'Deon', colour: null, isYou: true }],
+    themes: {},
+  })
 }
 
 const AI_ANSWER = {
@@ -99,7 +114,7 @@ describe('readReceiptAction', () => {
   it('only reads for someone signed in', async () => {
     signIn(null)
     expect(await readReceiptAction(photo)).toEqual({ ok: false, error: 'signed-out' })
-    vi.mocked(supabaseEnv).mockReturnValue(null as never)
+    vi.mocked(getViewer).mockResolvedValue({ ok: false, error: 'no-household' })
     expect(await readReceiptAction(photo)).toEqual({ ok: false, error: 'signed-out' })
     expect(generateObject).not.toHaveBeenCalled()
   })
@@ -118,23 +133,10 @@ describe('readReceiptAction', () => {
 })
 
 describe('Money data actions', () => {
-  const ME = 'user-me'
-  const HOUSEHOLD = 'household-1'
-
   /** Signs in as ME, in a household, against an in-memory stand-in for the database. */
   const signInWithData = () => {
-    const fake = createFakeSupabase({
-      'core.household_members': [
-        { household_id: HOUSEHOLD, user_id: ME, created_at: '2026-01-01', is_deleted: false },
-      ],
-      'core.profiles': [{ id: ME, display_name: 'Deon', is_deleted: false }],
-    })
-    vi.mocked(supabaseEnv).mockReturnValue({ url: 'https://x.supabase.co', key: 'k' } as never)
-    vi.mocked(createClient).mockResolvedValue({
-      ...fake.client,
-      schema: fake.client.schema,
-      auth: { getClaims: async () => ({ data: { claims: { sub: ME } } }) },
-    } as never)
+    const fake = createFakeSupabase()
+    signIn({ sub: ME }, fake.client)
     return fake
   }
 
@@ -179,19 +181,17 @@ describe('Money data actions', () => {
     expect(await deleteTransactionAction('')).toEqual({ ok: false, error: 'invalid-input' })
   })
 
-  it('says signed out when nobody is, or Supabase is not set up', async () => {
+  it('says signed out when nobody is', async () => {
     signIn(null)
     expect(await saveTransactionAction(draft)).toEqual({ ok: false, error: 'signed-out' })
-    vi.mocked(supabaseEnv).mockReturnValue(null)
     expect(await addStarterCategoriesAction()).toEqual({ ok: false, error: 'signed-out' })
   })
 
-  it('says signed out for someone in no household', async () => {
-    vi.mocked(supabaseEnv).mockReturnValue({ url: 'https://x.supabase.co', key: 'k' } as never)
-    vi.mocked(createClient).mockResolvedValue({
-      ...createFakeSupabase().client,
-      auth: { getClaims: async () => ({ data: { claims: { sub: ME } } }) },
-    } as never)
+  it('says signed out for someone in no household, or when the members could not be read', async () => {
+    vi.mocked(getViewer).mockResolvedValue({ ok: false, error: 'no-household' })
+    expect(await saveTransactionAction(draft)).toEqual({ ok: false, error: 'signed-out' })
+    signInWithData()
+    vi.mocked(getHubContext).mockResolvedValue(null)
     expect(await saveTransactionAction(draft)).toEqual({ ok: false, error: 'signed-out' })
   })
 

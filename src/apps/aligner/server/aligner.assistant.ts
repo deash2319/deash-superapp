@@ -10,8 +10,26 @@ import { getSignedInAligner } from './aligner.queries'
 const RECENT_DAYS = 7
 const RECENT_CHECKINS = 3
 
-// Reads as the person asking, so row-level security decides what the assistant sees.
-const loadOverview = async () => (await getSignedInAligner()).getOverview()
+/**
+ * The asker's own treatment and the other wearer's, read as the person asking so row-level
+ * security decides what the assistant sees. Ask reads both, each labelled (ADR-0013).
+ */
+const loadBoth = async () => {
+  const aligner = await getSignedInAligner()
+  const [own, other] = await Promise.all([aligner.getOverview(), aligner.getSharedOverview()])
+  return { own, other }
+}
+
+type Both = Awaited<ReturnType<typeof loadBoth>>
+
+/**
+ * One summary for each wearer: `asker` is the person asking; `otherPerson` is the other
+ * household member's treatment with their name, or null when they have none.
+ */
+export const forBoth = <T>({ own, other }: Both, summarise: (overview: AlignerOverview) => T) => ({
+  asker: summarise(own),
+  otherPerson: other ? { name: other.wearerName, ...summarise(other.overview) } : null,
+})
 
 /** Hours to one decimal place: 125 minutes → 2.1. */
 const hours = (minutes: number) => Math.round(minutes / 6) / 10
@@ -81,18 +99,22 @@ export const createAlignerAssistantSource = ({ slug, name }: AppNames): Assistan
       id: 'aligner.today',
       label: `${name}: today`,
       description:
-        'Aligner treatment right now: tray in use out of the total, day on this tray, date of ' +
+        'Aligner treatment right now, for the person asking and for the other person in the ' +
+        'household, each labelled: tray in use out of the total, day on this tray, date of ' +
         'the next tray change, trays done, hours worn today against the daily goal, and ' +
         'whether the aligners are out at the moment.',
-      run: async (context) => summariseToday(await loadOverview(), context.now),
+      run: async (context) =>
+        forBoth(await loadBoth(), (overview) => summariseToday(overview, context.now)),
     },
     {
       id: 'aligner.recent',
       label: `${name}: last 7 days`,
       description:
         'Aligner wear for each of the last 7 days (hours worn, whether the daily goal was met) ' +
-        'and the latest progress photo check-ins with their notes.',
-      run: async (context) => summariseRecent(await loadOverview(), context.now),
+        'and the latest progress photo check-ins with their notes, for the person asking and ' +
+        'for the other person in the household, each labelled.',
+      run: async (context) =>
+        forBoth(await loadBoth(), (overview) => summariseRecent(overview, context.now)),
     },
   ],
   suggestions: ['Which aligner tray am I on?', 'Did I hit my aligner wear goal this week?'],

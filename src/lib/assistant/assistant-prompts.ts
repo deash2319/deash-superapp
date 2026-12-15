@@ -1,4 +1,9 @@
-import type { AssistantContext, AssistantRead, AssistantSource } from './assistant.types'
+import type {
+  AssistantContext,
+  AssistantPeople,
+  AssistantRead,
+  AssistantSource,
+} from './assistant.types'
 
 const SETTING =
   'You work inside Our Hub, a private app shared by two people in one household. It holds ' +
@@ -11,7 +16,7 @@ const appList = (sources: readonly AssistantSource[]) =>
  * Which wording of the prompts below answered a question. Saved with each attempt, so answers
  * can be compared after the prompts change. Change it whenever a prompt's wording changes.
  */
-export const PROMPT_VERSION = '2026-12-14'
+export const PROMPT_VERSION = '2026-12-14.2'
 
 /** Asks the AI which reads the latest question needs, so no other data is sent. */
 export const planPrompt = (sources: readonly AssistantSource[]) =>
@@ -34,6 +39,24 @@ const describeNow = ({ now, timeZone }: AssistantContext) =>
     timeZone,
   }).format(now)
 
+/**
+ * Who "you" is. Reads return both people's data where the app shares it (ADR-0013), so the
+ * answer must know whose is whose.
+ */
+export const describePeople = (people: AssistantPeople | undefined) => {
+  const asker = people?.asker
+  const partner = people?.partner
+  if (!asker) {
+    return 'The person asking is one of the two people in the household; their name is not known.'
+  }
+  const them = partner ? ` The other person in the household is ${partner}.` : ''
+  return (
+    `The person asking is ${asker}: "you", "me" and "my" mean ${asker}.${them} ` +
+    'Data may cover both people; each part says whose it is. Say whose data you mean when it ' +
+    "is not the asker's own."
+  )
+}
+
 const dataBlock = (outcomes: readonly ReadOutcome[]) =>
   outcomes.length === 0
     ? 'No app data was read for this question.'
@@ -48,6 +71,7 @@ export const answerPrompt = (
   [
     SETTING + appList(sources),
     `It is now ${describeNow(context)} (${context.timeZone}).`,
+    describePeople(context.people),
     'Answer the latest question using only the app data below. Never make up figures or dates. ' +
       'If the data does not answer it, say so plainly and name the app that would hold it, or ' +
       'say no app holds it yet.',

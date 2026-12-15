@@ -30,8 +30,14 @@ export const askRequestSchema = z.object({
 
 export type AskRequest = z.infer<typeof askRequestSchema>
 
-/** What every read gets: the moment of the question and the asker's time zone. */
-export type AssistantContext = { now: Date; timeZone: string }
+/** Who is asking and who else is in the household, by display name; null when not known. */
+export type AssistantPeople = { asker: string | null; partner: string | null }
+
+/**
+ * What every read gets: the moment of the question and the asker's time zone, and who is
+ * asking, so answers can say whose data is whose (ADR-0013).
+ */
+export type AssistantContext = { now: Date; timeZone: string; people?: AssistantPeople }
 
 /**
  * One read-only look at an app's data, run on the server as the signed-in person so the

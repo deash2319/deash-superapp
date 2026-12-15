@@ -1,4 +1,5 @@
 export { fitnessManifest } from './fitness.manifest'
+export { loadFitnessStart } from './server/fitness.queries'
 export { FitnessShell } from './ui/components/fitness-shell.component'
 export { FitnessHistoryScreen } from './ui/screens/fitness-history.screen'
 export { FitnessMeScreen } from './ui/screens/fitness-me.screen'

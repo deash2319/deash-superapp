@@ -2,8 +2,6 @@
 
 import { z } from 'zod'
 import type { Result } from '@/lib/result'
-import { supabaseEnv } from '@/lib/supabase/env'
-import { createClient } from '@/lib/supabase/server'
 import type { FitnessError } from '../domain/fitness.constants'
 import { bodyWeightDraftSchema } from '../domain/fitness-body-weight.entity'
 import { exerciseDraftSchema } from '../domain/fitness-exercise.entity'
@@ -15,16 +13,8 @@ import {
   cardioInputSchema,
   liftSetInputSchema,
 } from '../domain/fitness-workout.entity'
-import {
-  createSupabaseFitnessRepositories,
-  findHouseholdId,
-} from '../infrastructure/fitness-rows.supabase-repository'
-import { geminiCoach } from './fitness-coach.gemini'
-import {
-  createFitnessContainer,
-  type FitnessContainer,
-  type FitnessOverview,
-} from './fitness.container'
+import type { FitnessContainer, FitnessOverview } from './fitness.container'
+import { getSignedInFitness } from './fitness.queries'
 
 // Server actions are functions that run on the server but can be called from the browser like
 // any other function: Next.js turns each call into a request. Every action here does the same
@@ -49,22 +39,6 @@ const repMaxSaveSchema = z.object({
 })
 const injurySaveSchema = z.object({ id: id.nullable(), draft: injuryDraftSchema })
 
-/**
- * The use cases for whoever is signed in, or null when nobody is (or they are in no household).
- * Built fresh for every request, because each request may come from a different person.
- */
-const connect = async (): Promise<FitnessContainer | null> => {
-  if (!supabaseEnv()) return null
-  const client = await createClient()
-  const { data } = await client.auth.getClaims()
-  const userId = data?.claims.sub
-  if (!userId) return null
-  const householdId = await findHouseholdId(client, userId)
-  if (!householdId) return null
-  const repositories = createSupabaseFitnessRepositories(client, { householdId, userId })
-  return createFitnessContainer(repositories, { personId: userId, coach: geminiCoach })
-}
-
 const run = async <Input, Output>(
   schema: z.ZodType<Input>,
   input: unknown,
@@ -72,14 +46,14 @@ const run = async <Input, Output>(
 ): Promise<Result<Output, FitnessError>> => {
   const parsed = schema.safeParse(input)
   if (!parsed.success) return { ok: false, error: 'invalid-input' }
-  const app = await connect()
+  const app = await getSignedInFitness()
   if (!app) return { ok: false, error: 'signed-out' }
   return perform(app, parsed.data)
 }
 
 /** Everything the screens show, read from the database. */
 export const getOverviewAction = async (): Promise<Result<FitnessOverview, FitnessError>> => {
-  const app = await connect()
+  const app = await getSignedInFitness()
   if (!app) return { ok: false, error: 'signed-out' }
   return { ok: true, value: await app.getOverview() }
 }

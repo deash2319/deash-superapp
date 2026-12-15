@@ -8,6 +8,7 @@ import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { LoadingState } from '@/lib/ui/states'
 import { liveFitness } from '../../server/fitness.client'
+import type { FitnessOverview } from '../../server/fitness.container'
 import { FitnessStore } from './fitness-store.component'
 
 const TABS = [
@@ -49,13 +50,20 @@ const onServer = () => false
 
 /**
  * Holds the app's data for every screen, read from and saved to the database, and shows the tab
- * bar. Times depend on the phone's time zone, so nothing below renders on the server.
+ * bar. Times depend on the phone's time zone, so nothing below renders on the server, but the
+ * training the layout read there (`initial`, ADR-0015) shows at once, with no load.
  */
-export const FitnessShell = ({ children }: { children: ReactNode }) => {
+export const FitnessShell = ({
+  children,
+  initial,
+}: {
+  children: ReactNode
+  initial?: FitnessOverview | null
+}) => {
   const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
   if (!isInBrowser) return <LoadingState />
   return (
-    <FitnessStore app={liveFitness}>
+    <FitnessStore app={liveFitness} initial={initial}>
       <FeedbackScreenTracker appSlug="fitness" />
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <main className="flex flex-1 flex-col">{children}</main>

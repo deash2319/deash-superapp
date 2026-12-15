@@ -30,6 +30,20 @@ describe('FitnessShell', () => {
     expect(screen.getByRole('navigation', { name: 'Gym' })).toBeInTheDocument()
   })
 
+  it('shows the training the server read straight away, with no loading state', async () => {
+    const { liveFitness } = await import('../../server/fitness.client')
+    const getOverview = vi.spyOn(liveFitness, 'getOverview')
+    const initial = await liveFitness.getOverview()
+    getOverview.mockClear()
+    render(
+      <FitnessShell initial={initial}>
+        <p>Screen</p>
+      </FitnessShell>,
+    )
+    expect(screen.getByText('Screen')).toBeInTheDocument()
+    expect(getOverview).not.toHaveBeenCalled()
+  })
+
   it('remembers the screen on show, so a feedback note can be about it', async () => {
     sessionStorage.clear()
     render(

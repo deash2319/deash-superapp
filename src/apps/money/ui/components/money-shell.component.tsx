@@ -25,7 +25,7 @@ import {
   saveTransactionAction,
   settleUpAction,
 } from '../../server/money.actions'
-import type { MoneyServerActions } from '../../server/money.container'
+import type { MoneyServerActions, MoneyStart } from '../../server/money.container'
 import { MoneyStore } from './money-store.component'
 
 /** Each use case as a server action: the browser asks, the server reads and writes Supabase. */
@@ -93,9 +93,16 @@ export const MoneyNav = () => {
  * Holds Money's data for every screen and shows the tab bar. With Supabase set up (the live
  * app), every change goes through a server action to the database; without it (a laptop with
  * no keys), Money runs on sample data in the browser. Receipts are read by Gemini on the server
- * either way. Dates depend on the phone's time zone, so nothing below renders on the server.
+ * either way. Dates depend on the phone's time zone, so nothing below renders on the server, but
+ * the overview the layout read there (`initial`, ADR-0015) is shown at once, with no load.
  */
-export const MoneyShell = ({ children }: { children: ReactNode }) => {
+export const MoneyShell = ({
+  children,
+  initial,
+}: {
+  children: ReactNode
+  initial?: MoneyStart | null
+}) => {
   const pathname = usePathname()
   const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
   if (!isInBrowser) return <LoadingState />
@@ -104,6 +111,7 @@ export const MoneyShell = ({ children }: { children: ReactNode }) => {
       start="sample"
       reader={readReceiptAction}
       actions={supabaseEnv() ? MONEY_SERVER_ACTIONS : undefined}
+      initial={initial}
     >
       <FeedbackScreenTracker appSlug="money" />
       <div

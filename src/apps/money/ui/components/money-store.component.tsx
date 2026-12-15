@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ErrorState, LoadingState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
-import { monthOf } from '../../domain/money-month.entity'
+import { fromLocalDateTime, monthOf } from '../../domain/money-month.entity'
 import type { MoneyError } from '../../domain/money.constants'
 import {
   createDatabaseMoneyContainer,
   createMockMoneyContainer,
+  type MoneyContainer,
   type MoneyMockStart,
   type MoneyOverview,
   type MoneyServerActions,
+  type MoneyStart,
   type ReceiptReader,
 } from '../../server/money.container'
 import { MoneyStoreContext, type MoneyRun } from '../hooks/use-money-store.hook'
@@ -40,9 +42,15 @@ type MoneyStoreProps = {
    * `start` is ignored. Left out: it runs on sample data held in this browser (ADR-0007).
    */
   actions?: MoneyServerActions
+  /**
+   * The first screen, read on the server with `actions` (ADR-0015). Given: Money opens on it at
+   * once, with no load from the browser. Null or left out: the browser loads it as before.
+   */
+  initial?: MoneyStart | null
 }
 
-type Loaded = { data: MoneyOverview | null; failed: boolean }
+/** The overview on screen, and the container it came from, so a restart loads again. */
+type Loaded = { data: MoneyOverview | null; failed: boolean; from?: MoneyContainer }
 
 /** With the database but no receipt reader given, reading a receipt says it is not set up. */
 const NO_READER: ReceiptReader = async () => ({ ok: false, error: 'ai-unavailable' })
@@ -54,8 +62,13 @@ export const MoneyStore = ({
   today: fixedToday,
   reader,
   actions,
+  initial,
 }: MoneyStoreProps) => {
-  const [today] = useState(() => fixedToday ?? new Date())
+  // The server only reads with the database, so a sample store never starts from `initial`.
+  const served = actions ? initial : null
+  const [today] = useState(
+    () => (served ? fromLocalDateTime(served.today) : null) ?? fixedToday ?? new Date(),
+  )
   const thisMonth = monthOf(today)
   const build = useCallback(
     (from: MoneyMockStart) =>
@@ -65,11 +78,17 @@ export const MoneyStore = ({
     [actions, reader, today],
   )
   const [app, setApp] = useState(() => build(start))
-  const [month, setMonth] = useState(thisMonth)
-  const [loaded, setLoaded] = useState<Loaded>({ data: null, failed: false })
+  const [month, setMonth] = useState(() => served?.overview.month ?? thisMonth)
+  const [loaded, setLoaded] = useState<Loaded>(() => ({
+    data: served?.overview ?? null,
+    failed: false,
+    from: served ? app : undefined,
+  }))
   const [attempt, setAttempt] = useState(0)
   // The container that has had its starter categories checked; a new one (restart) checks again.
-  const [preparedApp, setPreparedApp] = useState<typeof app | null>(null)
+  // The server's read already added them.
+  const [preparedApp, setPreparedApp] = useState<typeof app | null>(() => (served ? app : null))
+  const loadedMonth = loaded.from === app ? loaded.data?.month : undefined
 
   useEffect(() => {
     let isCurrent = true
@@ -77,6 +96,8 @@ export const MoneyStore = ({
       console.error('money: could not load', error instanceof Error ? error.message : error)
       if (isCurrent) setLoaded({ data: null, failed: true })
     }
+    // Already showing this month for this container (from the server, or after a save).
+    if (preparedApp === app && loadedMonth === month) return
     if (preparedApp !== app) {
       // A person's first visit gives them starter categories; after that this adds nothing.
       app.addStarterCategories().then((prepared) => {
@@ -85,13 +106,13 @@ export const MoneyStore = ({
       }, failed)
     } else {
       app.getOverview({ month, today }).then((overview) => {
-        if (isCurrent) setLoaded({ data: overview, failed: false })
+        if (isCurrent) setLoaded({ data: overview, failed: false, from: app })
       }, failed)
     }
     return () => {
       isCurrent = false
     }
-  }, [app, preparedApp, month, today, attempt])
+  }, [app, preparedApp, month, loadedMonth, today, attempt])
 
   const store = useMemo(() => {
     const { data } = loaded
@@ -111,7 +132,7 @@ export const MoneyStore = ({
         return result
       }
       try {
-        setLoaded({ data: await app.getOverview({ month, today }), failed: false })
+        setLoaded({ data: await app.getOverview({ month, today }), failed: false, from: app })
       } catch (error) {
         // It saved; only the refresh failed, so the next change or a reload shows it.
         console.error('money: refresh failed', error instanceof Error ? error.message : error)

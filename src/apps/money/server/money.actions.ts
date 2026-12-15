@@ -3,8 +3,7 @@
 import { z } from 'zod'
 import { generateObject, type AiError } from '@/integrations/ai/ai'
 import type { Result } from '@/lib/result'
-import { supabaseEnv } from '@/lib/supabase/env'
-import { createClient } from '@/lib/supabase/server'
+import { getViewer } from '@/lib/auth/viewer'
 import type { PotMoveInput } from '../application/money-add-to-pot.use-case'
 import type { CategoriseInput } from '../application/money-categorise-transaction.use-case'
 import type { MoneyOverview } from '../application/money-get-overview.use-case'
@@ -28,8 +27,8 @@ import {
   TRANSACTION_KINDS,
   type MoneyError,
 } from '../domain/money.constants'
-import { loadMoneyHousehold } from '../infrastructure/money-household.supabase-repository'
-import { createSupabaseMoneyContainer, type MoneyContainer } from './money.container'
+import type { MoneyContainer } from './money.container'
+import { getSignedInMoney } from './money.queries'
 
 const SYSTEM = `You read restaurant and shop receipts from Singapore for a bill-splitting app.
 List every item that was charged, with its line total in dollars as printed (quantity included).
@@ -100,12 +99,7 @@ const photoSchema = z.object({
   base64: z.string().min(1).max(1_000_000),
 })
 
-const isSignedIn = async () => {
-  if (!supabaseEnv()) return false
-  const supabase = await createClient()
-  const { data } = await supabase.auth.getClaims()
-  return Boolean(data?.claims)
-}
+const isSignedIn = async () => (await getViewer()).ok
 
 /**
  * Reads a receipt photo into items for Split. Runs on the server so the API key never reaches
@@ -125,24 +119,10 @@ export const readReceiptAction: ReceiptReader = async (photo) => {
 // repositories for this one request, and runs one use case. The use case still checks the
 // rules (a real day, a positive amount), and RLS still checks who may see and change each row.
 
-/**
- * The use cases on Supabase for whoever is signed in, or null when nobody is or they belong to
- * no household. The client acts as that person, never the service role (ADR-0008).
- */
-const moneyForRequest = async (): Promise<MoneyContainer | null> => {
-  if (!supabaseEnv()) return null
-  const supabase = await createClient()
-  const { data } = await supabase.auth.getClaims()
-  const userId = data?.claims.sub
-  if (!userId) return null
-  const household = await loadMoneyHousehold(supabase, userId)
-  return household ? createSupabaseMoneyContainer(supabase, household) : null
-}
-
 const withMoney = async <T>(
   run: (app: MoneyContainer) => Promise<Result<T, MoneyError>>,
 ): Promise<Result<T, MoneyError>> => {
-  const app = await moneyForRequest()
+  const app = await getSignedInMoney()
   if (!app) return { ok: false, error: 'signed-out' }
   return run(app)
 }
@@ -249,7 +229,7 @@ export const getMoneyOverviewAction = async (input: {
   const shape = overviewSchema.safeParse(input)
   const today = shape.success ? fromLocalDateTime(shape.data.today) : null
   if (!shape.success || !today) throw new Error('money: the month or date to show is not valid')
-  const app = await moneyForRequest()
+  const app = await getSignedInMoney()
   if (!app) throw new Error('money: sign in again to see Money')
   return app.getOverview({ month: shape.data.month, today })
 }

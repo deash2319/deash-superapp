@@ -152,6 +152,70 @@ describe('MoneyStore on the database', () => {
     expect(hook.result.current.data.mineCategories.length).toBeGreaterThan(0)
   })
 
+  it('starts ready with initial data and makes no load call', async () => {
+    const actions = actionsOn()
+    const overview = await createMockMoneyContainer('sample', today).getOverview({
+      month: '2026-12',
+      today,
+    })
+    const hook = renderHook(() => useMoneyStore(), {
+      wrapper: ({ children }) => (
+        <MoneyStore
+          start="sample"
+          actions={actions}
+          initial={{ overview, today: '2026-12-20T23:30:00' }}
+        >
+          {children}
+        </MoneyStore>
+      ),
+    })
+    expect(hook.result.current.data).toBe(overview)
+    expect(hook.result.current.month).toBe('2026-12')
+    // The phone's day as the server read it, not the browser's clock.
+    expect(hook.result.current.today).toEqual(new Date(2026, 11, 20, 23, 30))
+    await act(async () => {})
+    expect(actions.addStarterCategories).not.toHaveBeenCalled()
+    expect(actions.getOverview).not.toHaveBeenCalled()
+  })
+
+  it('loads another month, and the first one again, from the browser after starting ready', async () => {
+    const actions = actionsOn()
+    const overview = await actions.getOverview({ month: '2026-12', today: '2026-12-20T12:00:00' })
+    vi.mocked(actions.getOverview).mockClear()
+    const hook = renderHook(() => useMoneyStore(), {
+      wrapper: ({ children }) => (
+        <MoneyStore
+          start="sample"
+          actions={actions}
+          initial={{ overview, today: '2026-12-20T12:00:00' }}
+        >
+          {children}
+        </MoneyStore>
+      ),
+    })
+    act(() => hook.result.current.setMonth('2026-11'))
+    await waitFor(() => expect(hook.result.current.data.month).toBe('2026-11'))
+    act(() => hook.result.current.setMonth('2026-12'))
+    await waitFor(() => expect(hook.result.current.data.month).toBe('2026-12'))
+    expect(actions.getOverview).toHaveBeenCalledTimes(2)
+    expect(actions.addStarterCategories).not.toHaveBeenCalled()
+  })
+
+  it('loads from the browser when initial is null', async () => {
+    const actions = actionsOn()
+    const hook = renderHook(() => useMoneyStore(), {
+      wrapper: ({ children }) => (
+        <MoneyStore start="sample" today={today} actions={actions} initial={null}>
+          {children}
+        </MoneyStore>
+      ),
+    })
+    expect(hook.result.current).toBeNull()
+    await waitFor(() => expect(hook.result.current).toBeTruthy())
+    expect(actions.addStarterCategories).toHaveBeenCalledTimes(1)
+    expect(actions.getOverview).toHaveBeenCalledTimes(1)
+  })
+
   it('never wipes real data when asked to restart', async () => {
     const actions = actionsOn()
     const hook = renderOn(actions)

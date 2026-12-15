@@ -29,8 +29,8 @@ src/apps/<slug>/
     <slug>.mocks.ts          #   sample data the app runs on before Supabase is wired (ADR-0007)
   server/
     <slug>.container.ts      #   composition root: builds repositories, injects them into use cases
-    <slug>.actions.ts        #   server actions: validate input -> call use case -> revalidate
-    <slug>.queries.ts        #   read functions for server components (via use cases or repositories)
+    <slug>.actions.ts        #   server actions, for changes only: validate input -> call use case -> return the updated data
+    <slug>.queries.ts        #   load<Slug>Start(): the first screen's data, read in the layout (ADR-0015)
   ui/
     screens/                 #   one per route (macros-today.screen.tsx), composes components, receives data as props
     components/              #   presentational, small, one job each (macros-meal-row.component.tsx)

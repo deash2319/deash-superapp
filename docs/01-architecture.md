@@ -87,6 +87,8 @@ No `BACKLOG.md`: the backlog is the Parking lot in `02-roadmap.md`.
 ### Where the backend lives
 There is no separate backend. The API is the Next.js server code in this repo, run by Vercel as serverless functions: server actions (`src/apps/<slug>/server/<slug>.actions.ts`) and route handlers (`src/app/api/*`). Queries are TypeScript in each app's `infrastructure/` repositories. Supabase holds data, auth and file storage; the schema, RLS policies and indexes are SQL migrations in git.
 
+Each app's first screen is read on the server in its layout (`AppFrame`, ADR-0015); server actions are for changes only. Who is asking and their household come from `getViewer()` (token claim `household_id`); names, colours and theme choices from `getHubContext()`, read once per request.
+
 Export / lock-in: Supabase is plain Postgres (`pg_dump` gets everything) and Supabase calls exist only in `infrastructure/`, so swapping the database means rewriting repositories. The real lock-in points are Supabase Auth (`auth.users`, OTP), Storage, and RLS policies that use `auth.uid()`. Keep business logic in TypeScript, not in database functions or triggers.
 
 ### App manifest (example)
@@ -156,6 +158,7 @@ One bucket per app, named `<slug>-<kind>` (`crochet-photos`, `macros-photos`, `i
 - **Backup:** weekly GitHub Action runs `scripts/backup.sh` (`supabase db dump`), encrypts it and keeps it 90 days as a workflow artifact. Storage files are not included. CI restores a dump into an empty database; restore real data once by hand. Manual dump before every import.
 - **Migrations:** a GitHub Action applies them to production after a PR is merged.
 - **Deploys:** Vercel's automatic git builds are off (Ignored Build Step `exit 0`). Production is deployed by hand on Deon's green light, shipping everything merged since the last deploy (ADR-0009).
+- **Region:** functions run in `hnd1` (Tokyo), next to the Supabase project (`ap-northeast-1`); set in `vercel.json`.
 - **Auth:** Supabase Auth, email OTP through custom SMTP, signups disabled; only our two emails.
 
 ## Integrations layer

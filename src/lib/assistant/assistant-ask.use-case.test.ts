@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { askAssistant } from './assistant-ask.use-case'
 import { ASSISTANT_LIMITS } from './assistant.constants'
-import type { AiFailure, AiPrompt, AssistantAi } from './assistant.ports'
+import type { AiPrompt, AiProblem, AssistantAi } from './assistant.ports'
 import type { AssistantRead, AssistantSource } from './assistant.types'
 import type { Result } from '@/lib/result'
 
@@ -22,8 +22,8 @@ const source = (reads: AssistantRead[]): AssistantSource => ({
 })
 
 type FakeOptions = {
-  plan?: Result<{ reads: string[] }, AiFailure>
-  answer?: Result<string, AiFailure>
+  plan?: Result<{ reads: string[] }, AiProblem>
+  answer?: Result<string, AiProblem>
 }
 
 /** Records every prompt; the plan is validated by the real schema the use case passes. */
@@ -36,7 +36,9 @@ const fakeAi = ({ plan, answer }: FakeOptions = {}) => {
       const result = plan ?? { ok: true, value: { reads: [] } }
       if (!result.ok) return result
       const parsed = prompt.schema.safeParse(result.value)
-      return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: 'failed' }
+      return parsed.success
+        ? { ok: true, value: parsed.data }
+        : { ok: false, error: { kind: 'failed' } }
     },
     generateText: async (prompt) => {
       textPrompts.push(prompt)
@@ -54,7 +56,7 @@ describe('askAssistant', () => {
       plan: { ok: true, value: { reads: ['demo.today'] } },
     })
 
-    const result = await askAssistant({ ai, sources: [source([today, recent])] })({
+    const { result } = await askAssistant({ ai, sources: [source([today, recent])] })({
       question: 'Which tray?',
       history: [],
       context,
@@ -83,7 +85,7 @@ describe('askAssistant', () => {
       },
     })
 
-    const result = await askAssistant({ ai, sources: [source(reads)] })({
+    const { result } = await askAssistant({ ai, sources: [source(reads)] })({
       question: 'Everything?',
       history: [],
       context,
@@ -117,7 +119,11 @@ describe('askAssistant', () => {
   it('skips planning when no app offers data', async () => {
     const { ai, objectPrompts, textPrompts } = fakeAi()
 
-    const result = await askAssistant({ ai, sources: [] })({ question: 'Hi', history: [], context })
+    const { result } = await askAssistant({ ai, sources: [] })({
+      question: 'Hi',
+      history: [],
+      context,
+    })
 
     expect(result.ok).toBe(true)
     expect(objectPrompts).toHaveLength(0)
@@ -132,7 +138,7 @@ describe('askAssistant', () => {
     }
     const { ai, textPrompts } = fakeAi({ plan: { ok: true, value: { reads: ['demo.broken'] } } })
 
-    const result = await askAssistant({ ai, sources: [source([broken])] })({
+    const { result } = await askAssistant({ ai, sources: [source([broken])] })({
       question: 'Status?',
       history: [],
       context,
@@ -160,9 +166,9 @@ describe('askAssistant', () => {
   it.each(['not-configured', 'rate-limited', 'failed'] as const)(
     'passes on a %s failure from planning',
     async (failure) => {
-      const { ai, textPrompts } = fakeAi({ plan: { ok: false, error: failure } })
+      const { ai, textPrompts } = fakeAi({ plan: { ok: false, error: { kind: failure } } })
 
-      const result = await askAssistant({ ai, sources: [source([read('demo.a', 1)])] })({
+      const { result } = await askAssistant({ ai, sources: [source([read('demo.a', 1)])] })({
         question: 'Q',
         history: [],
         context,
@@ -174,9 +180,13 @@ describe('askAssistant', () => {
   )
 
   it('passes on a failure from answering', async () => {
-    const { ai } = fakeAi({ answer: { ok: false, error: 'rate-limited' } })
+    const { ai } = fakeAi({ answer: { ok: false, error: { kind: 'rate-limited' } } })
 
-    const result = await askAssistant({ ai, sources: [] })({ question: 'Q', history: [], context })
+    const { result } = await askAssistant({ ai, sources: [] })({
+      question: 'Q',
+      history: [],
+      context,
+    })
 
     expect(result).toEqual({ ok: false, error: 'rate-limited' })
   })
@@ -188,5 +198,130 @@ describe('askAssistant', () => {
 
     expect(textPrompts[0]?.system).toContain('18:00')
     expect(textPrompts[0]?.system).toContain('Asia/Singapore')
+  })
+
+  describe('trace', () => {
+    /** A clock that moves 10 ms every time it is read, so every step takes time. */
+    const tickingClock = () => {
+      let now = 0
+      return () => (now += 10)
+    }
+
+    it('records the plan, the reads run, their sizes and the time each step took', async () => {
+      const today = read('demo.today', { tray: 5 })
+      const { ai } = fakeAi({ plan: { ok: true, value: { reads: ['demo.today', 'made.up'] } } })
+
+      const { trace } = await askAssistant({
+        ai,
+        sources: [source([today])],
+        clock: tickingClock(),
+      })({ question: 'Which tray?', history: [], context })
+
+      expect(trace).toEqual({
+        plannedReads: ['demo.today', 'made.up'],
+        usedReads: ['demo.today'],
+        readResults: [
+          { id: 'demo.today', ok: true, chars: '{"tray":5}'.length, cut: false, ms: 10 },
+        ],
+        failedStep: null,
+        errorDetail: null,
+        planMs: 10,
+        readsMs: expect.any(Number),
+        answerMs: 10,
+        totalMs: expect.any(Number),
+      })
+      expect(trace.totalMs).toBeGreaterThan(trace.answerMs ?? 0)
+    })
+
+    it('never keeps what a read returned', async () => {
+      const secret = read('demo.secret', { note: 'private words' })
+      const { ai } = fakeAi({ plan: { ok: true, value: { reads: ['demo.secret'] } } })
+
+      const { trace } = await askAssistant({ ai, sources: [source([secret])] })({
+        question: 'Q',
+        history: [],
+        context,
+      })
+
+      expect(JSON.stringify(trace)).not.toContain('private words')
+    })
+
+    it('marks a read that failed and one that was cut', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const broken: AssistantRead = {
+        ...read('demo.broken', null),
+        run: async () => Promise.reject(new Error('down')),
+      }
+      const huge = read('demo.huge', 'x'.repeat(ASSISTANT_LIMITS.dataChars))
+      const { ai } = fakeAi({
+        plan: { ok: true, value: { reads: ['demo.broken', 'demo.huge'] } },
+      })
+
+      const { trace } = await askAssistant({ ai, sources: [source([broken, huge])] })({
+        question: 'Q',
+        history: [],
+        context,
+      })
+
+      expect(trace.readResults).toEqual([
+        expect.objectContaining({ id: 'demo.broken', ok: false, chars: 0, cut: false }),
+        expect.objectContaining({ id: 'demo.huge', ok: true, cut: true }),
+      ])
+      vi.restoreAllMocks()
+    })
+
+    it('says the plan failed, with the reason, and that nothing else ran', async () => {
+      const { ai } = fakeAi({
+        plan: { ok: false, error: { kind: 'failed', detail: 'model answered 500' } },
+      })
+
+      const { trace } = await askAssistant({
+        ai,
+        sources: [source([read('demo.a', 1)])],
+        clock: tickingClock(),
+      })({ question: 'Q', history: [], context })
+
+      expect(trace).toEqual(
+        expect.objectContaining({
+          failedStep: 'plan',
+          errorDetail: 'model answered 500',
+          planMs: 10,
+          readsMs: null,
+          answerMs: null,
+          usedReads: [],
+        }),
+      )
+    })
+
+    it('says the answer failed, after the reads ran', async () => {
+      const { ai } = fakeAi({
+        plan: { ok: true, value: { reads: ['demo.a'] } },
+        answer: { ok: false, error: { kind: 'rate-limited' } },
+      })
+
+      const { trace } = await askAssistant({ ai, sources: [source([read('demo.a', 1)])] })({
+        question: 'Q',
+        history: [],
+        context,
+      })
+
+      expect(trace.failedStep).toBe('answer')
+      expect(trace.errorDetail).toBeNull()
+      expect(trace.usedReads).toEqual(['demo.a'])
+    })
+
+    it('leaves plan and read times empty when no app offers data', async () => {
+      const { ai } = fakeAi()
+
+      const { trace } = await askAssistant({ ai, sources: [] })({
+        question: 'Hi',
+        history: [],
+        context,
+      })
+
+      expect(trace.planMs).toBeNull()
+      expect(trace.readsMs).toBeNull()
+      expect(trace.answerMs).not.toBeNull()
+    })
   })
 })

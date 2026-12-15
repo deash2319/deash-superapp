@@ -16,10 +16,15 @@ const isTimeZone = (value: string) => {
   }
 }
 
-/** What the Ask screen sends: the new question and the turns before it. */
+/**
+ * What the Ask screen sends: the new question, and the saved chat it belongs to. Earlier turns
+ * are read from the saved chat on the server, never taken from the phone. `retryOf` asks the
+ * chat's last question again when it never got an answer.
+ */
 export const askRequestSchema = z.object({
+  sessionId: z.uuid().optional(),
+  retryOf: z.uuid().optional(),
   question: z.string().trim().min(1).max(ASSISTANT_LIMITS.questionChars),
-  history: z.array(chatTurnSchema).max(50),
   timeZone: z.string().min(1).max(64).refine(isTimeZone),
 })
 

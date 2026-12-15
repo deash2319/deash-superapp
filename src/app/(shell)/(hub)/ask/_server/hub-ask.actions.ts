@@ -1,25 +1,59 @@
 'use server'
 
-import { assistantSources } from '@/apps/assistant-sources'
-import { askAssistant, type AssistantReply } from '@/lib/assistant/assistant-ask.use-case'
-import type { AiFailure } from '@/lib/assistant/assistant.ports'
+import { z } from 'zod'
+import type { AskInSessionValue } from '@/lib/assistant/assistant-ask-in-session.use-case'
+import type { AssistantHistoryError } from '@/lib/assistant/assistant-session.entity'
 import { askRequestSchema } from '@/lib/assistant/assistant.types'
-import { getSignedInUserId } from '@/lib/auth/signed-in-user'
 import type { Result } from '@/lib/result'
-import { hubAssistantAi } from './hub-assistant.ai'
+import { getSignedInAskHistory } from './hub-ask.queries'
 
-export type AskError = AiFailure | 'invalid-question' | 'signed-out'
+// Each action is a door from the phone into the server. Anyone can knock on it directly, so
+// every one checks who is signed in and checks its input with zod before a use case runs.
 
-const ask = askAssistant({ ai: hubAssistantAi, sources: assistantSources })
+export type AskError = 'invalid-question' | 'signed-out' | 'not-found'
 
-/** Answers one question from the Ask screen. Reads data as the signed-in person; never writes. */
+export type ChatError = AssistantHistoryError | 'signed-out'
+
+/**
+ * Answers one question from the Ask screen and saves it in the person's own chat. Reads app
+ * data as the signed-in person; the only writes are to their chat history.
+ */
 export const askHubAssistant = async (
   input: unknown,
-): Promise<Result<AssistantReply, AskError>> => {
+): Promise<Result<AskInSessionValue, AskError>> => {
   const parsed = askRequestSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: 'invalid-question' }
-  if (!(await getSignedInUserId())) return { ok: false, error: 'signed-out' }
+  const app = await getSignedInAskHistory()
+  if (!app) return { ok: false, error: 'signed-out' }
 
-  const { question, history, timeZone } = parsed.data
-  return ask({ question, history, context: { now: new Date(), timeZone } })
+  const { timeZone, ...request } = parsed.data
+  return app.ask({ ...request, context: { now: new Date(), timeZone } })
 }
+
+const withChat = async <I>(
+  schema: z.ZodType<I>,
+  input: unknown,
+  run: (
+    app: NonNullable<Awaited<ReturnType<typeof getSignedInAskHistory>>>,
+    value: I,
+  ) => Promise<Result<void, AssistantHistoryError>>,
+): Promise<Result<void, ChatError>> => {
+  const parsed = schema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: 'invalid-input' }
+  const app = await getSignedInAskHistory()
+  if (!app) return { ok: false, error: 'signed-out' }
+  return run(app, parsed.data)
+}
+
+const id = z.uuid()
+
+export const renameHubAskSession = async (sessionId: unknown, title: unknown) =>
+  withChat(z.object({ sessionId: id, title: z.string() }), { sessionId, title }, (app, value) =>
+    app.rename(value.sessionId, value.title),
+  )
+
+export const deleteHubAskSession = async (sessionId: unknown) =>
+  withChat(id, sessionId, (app, value) => app.remove(value))
+
+export const restoreHubAskSession = async (sessionId: unknown) =>
+  withChat(id, sessionId, (app, value) => app.restore(value))

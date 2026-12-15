@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { HubNav } from './hub-nav.component'
+import { HubNav, HubNavBars, isCurrentHref } from './hub-nav.component'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/settings' }))
 
@@ -27,5 +27,34 @@ describe('HubNav', () => {
       'Feedback',
       'Settings',
     ])
+  })
+
+  it('marks no link as current before the address is known', () => {
+    render(<HubNavBars apps={apps} pathname={null} />)
+
+    const links = within(screen.getByRole('navigation', { name: 'Bar' })).getAllByRole('link')
+    expect(links.filter((link) => link.hasAttribute('aria-current'))).toEqual([])
+  })
+
+  it('keeps Ask marked on a saved chat and on Past chats', () => {
+    render(<HubNavBars apps={apps} pathname="/ask/history" />)
+
+    const ask = within(screen.getByRole('navigation', { name: 'Bar' })).getByRole('link', {
+      name: 'Ask',
+    })
+    expect(ask).toHaveAttribute('aria-current', 'page')
+  })
+})
+
+describe('isCurrentHref', () => {
+  it('matches the same address and the screens under it', () => {
+    expect(isCurrentHref('/ask', '/ask')).toBe(true)
+    expect(isCurrentHref('/ask/0b1f', '/ask')).toBe(true)
+  })
+
+  it('does not match a look-alike address, Home on other screens, or an unknown address', () => {
+    expect(isCurrentHref('/asking', '/ask')).toBe(false)
+    expect(isCurrentHref('/ask', '/')).toBe(false)
+    expect(isCurrentHref(null, '/ask')).toBe(false)
   })
 })

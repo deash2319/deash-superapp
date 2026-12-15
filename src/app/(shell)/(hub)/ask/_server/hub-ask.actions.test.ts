@@ -1,41 +1,54 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { askHubAssistant } from './hub-ask.actions'
+import {
+  askHubAssistant,
+  deleteHubAskSession,
+  renameHubAskSession,
+  restoreHubAskSession,
+} from './hub-ask.actions'
 
-const userId = vi.fn()
-const ask = vi.fn()
+const app = {
+  ask: vi.fn(),
+  rename: vi.fn(),
+  remove: vi.fn(),
+  restore: vi.fn(),
+}
+const signedIn = vi.fn()
 
-vi.mock('@/lib/auth/signed-in-user', () => ({ getSignedInUserId: () => userId() }))
-vi.mock('@/apps/assistant-sources', () => ({ assistantSources: [] }))
-vi.mock('./hub-assistant.ai', () => ({ hubAssistantAi: {} }))
-vi.mock('@/lib/assistant/assistant-ask.use-case', () => ({
-  askAssistant: () => (input: unknown) => ask(input),
-}))
+vi.mock('./hub-ask.queries', () => ({ getSignedInAskHistory: () => signedIn() }))
 
-const valid = { question: 'Which tray?', history: [], timeZone: 'Asia/Singapore' }
+const id = '6f1c2b0a-5d3e-4c8f-9a7b-1e2d3c4b5a69'
+const valid = { question: 'Which tray?', timeZone: 'Asia/Singapore' }
+const value = {
+  sessionId: id,
+  questionId: id,
+  reply: { ok: true, value: { text: 'Tray 5.', looked: [] } },
+}
 
 describe('askHubAssistant', () => {
   beforeEach(() => {
-    userId.mockResolvedValue('me')
-    ask.mockReset().mockResolvedValue({ ok: true, value: { text: 'Tray 5.', looked: [] } })
+    signedIn.mockResolvedValue(app)
+    app.ask.mockReset().mockResolvedValue({ ok: true, value })
   })
 
-  it('answers a signed-in person with the time of asking and their time zone', async () => {
-    expect(await askHubAssistant(valid)).toEqual({
-      ok: true,
-      value: { text: 'Tray 5.', looked: [] },
-    })
-    expect(ask).toHaveBeenCalledWith({
+  it('asks in the chat with the time of asking and their time zone', async () => {
+    expect(await askHubAssistant({ ...valid, sessionId: id })).toEqual({ ok: true, value })
+    expect(app.ask).toHaveBeenCalledWith({
+      sessionId: id,
       question: 'Which tray?',
-      history: [],
       context: { now: expect.any(Date), timeZone: 'Asia/Singapore' },
     })
   })
 
+  it('passes on a retry of the last question', async () => {
+    await askHubAssistant({ ...valid, sessionId: id, retryOf: id })
+    expect(app.ask).toHaveBeenCalledWith(expect.objectContaining({ retryOf: id }))
+  })
+
   it('refuses anyone who is not signed in', async () => {
-    userId.mockResolvedValue(null)
+    signedIn.mockResolvedValue(null)
 
     expect(await askHubAssistant(valid)).toEqual({ ok: false, error: 'signed-out' })
-    expect(ask).not.toHaveBeenCalled()
+    expect(app.ask).not.toHaveBeenCalled()
   })
 
   it('rejects input that does not match the request shape', async () => {
@@ -44,6 +57,41 @@ describe('askHubAssistant', () => {
       error: 'invalid-question',
     })
     expect(await askHubAssistant('Which tray?')).toEqual({ ok: false, error: 'invalid-question' })
-    expect(ask).not.toHaveBeenCalled()
+    expect(await askHubAssistant({ ...valid, sessionId: 'chat-1' })).toEqual({
+      ok: false,
+      error: 'invalid-question',
+    })
+    expect(app.ask).not.toHaveBeenCalled()
+  })
+})
+
+describe('chat actions', () => {
+  beforeEach(() => {
+    signedIn.mockResolvedValue(app)
+    for (const action of [app.rename, app.remove, app.restore]) {
+      action.mockReset().mockResolvedValue({ ok: true, value: undefined })
+    }
+  })
+
+  it('renames, deletes and brings back one of their chats', async () => {
+    expect(await renameHubAskSession(id, 'Trays')).toEqual({ ok: true, value: undefined })
+    expect(app.rename).toHaveBeenCalledWith(id, 'Trays')
+    expect(await deleteHubAskSession(id)).toEqual({ ok: true, value: undefined })
+    expect(app.remove).toHaveBeenCalledWith(id)
+    expect(await restoreHubAskSession(id)).toEqual({ ok: true, value: undefined })
+    expect(app.restore).toHaveBeenCalledWith(id)
+  })
+
+  it('rejects ids that are not ids, and titles that are not text', async () => {
+    expect(await deleteHubAskSession('chat-1')).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await renameHubAskSession(id, 42)).toEqual({ ok: false, error: 'invalid-input' })
+    expect(app.remove).not.toHaveBeenCalled()
+    expect(app.rename).not.toHaveBeenCalled()
+  })
+
+  it('refuses anyone who is not signed in', async () => {
+    signedIn.mockResolvedValue(null)
+    expect(await restoreHubAskSession(id)).toEqual({ ok: false, error: 'signed-out' })
+    expect(app.restore).not.toHaveBeenCalled()
   })
 })

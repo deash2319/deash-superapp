@@ -20,6 +20,7 @@ import {
   toRoutine,
   toWorkout,
 } from './fitness.mappers'
+import { withPublishedBurns } from './fitness-burns.supabase-repository'
 
 // A repository is the one place that knows where a kind of row is kept. The use cases only see
 // the `RowRepository` port (list, findById, save, remove), so the same use cases run on the
@@ -200,12 +201,17 @@ export const createSupabaseFitnessRepositories = (
     toEntity: toExercise,
     toRow: fromExercise,
   }),
-  workouts: createSupabaseRows(client, context, {
-    table: 'workouts',
-    toEntity: toWorkout,
-    toRow: fromWorkout,
-    isPersonal: true,
-  }),
+  // Finished workouts also tell Macros what they burnt (ADR-0017).
+  workouts: withPublishedBurns(
+    createSupabaseRows(client, context, {
+      table: 'workouts',
+      toEntity: toWorkout,
+      toRow: fromWorkout,
+      isPersonal: true,
+    }),
+    client,
+    context,
+  ),
   liftSets: createSupabaseRows(client, context, {
     table: 'lift_sets',
     toEntity: toLiftSet,

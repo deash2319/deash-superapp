@@ -9,6 +9,9 @@
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
+- [ ] Accept or change ADR-0016 (Gym local-first sets, rest alerts) and ADR-0017 (activity burns in core)
+- [ ] After the migrations reach production: move the Aligner "AI compare" note to Backlog on the hub
+- [ ] After the next deploy: install Gym on the phone, Me, Rest alerts on, Send a test
 - [ ] Accept or change ADR-0014 (private Ask history)
 - [ ] After the next deploy: Ashleigh opens Aligner from its Home Screen icon, Settings, Turn on reminders, then Send a test
 - [ ] Give the green light to deploy production when you want the merged apps live; everything merged ships in one deploy (ADR-0009)

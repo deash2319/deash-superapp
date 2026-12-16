@@ -13,7 +13,7 @@ Photo first (from feedback, Dec 2026): the AI sizes the portion from the photo i
 
 Light and dark: the design's greens and amber in both, as `light-dark()` pairs in `macros.theme.css`, picked with the sun and moon pill or following the phone (ADR-0012). Settings has the "Follow my phone" switch.
 Added: day-by-day navigation, a Week view against the target, editable targets, a quick re-add of recent foods, Undo after delete, and entry by hand when the AI is busy.
-Left out: the "From Gym" card. Apps don't import each other, so it waits for a shared "today" feed in the shell (catalog Parking lot).
+Exercise from Gym: a calorie bar under the day's total shows everything eaten, with the part burnt at the gym striped at its top and the rest coloured; staying under the dashed target line with the coloured part means the target was hit, and "about … left" adds back what was burnt. Gym shares burns through `core.activity_burns` (ADR-0017), so the apps still never import each other.
 
 User feedback: not asked yet.
 

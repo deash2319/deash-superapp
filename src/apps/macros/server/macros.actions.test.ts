@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-repository'
+import { createMemoryBurnRepository } from '../application/macros-burn.memory-repository'
 import { generateObject } from '@/integrations/ai/ai'
 import { getViewer } from '@/lib/auth/viewer'
 import { createMemoryFoodEntryRepository } from '../application/macros-food-entry.memory-repository'
@@ -158,6 +159,7 @@ describe('data actions', () => {
           entries: createMemoryFoodEntryRepository(),
           targets: createMemoryTargetRepository(),
           photos: createMemoryPhotoBucket(),
+          burns: createMemoryBurnRepository(),
         },
         { personId: userId, newId: () => ID },
       ),

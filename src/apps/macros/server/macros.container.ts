@@ -1,6 +1,8 @@
 import { deleteFoodEntry, restoreFoodEntry } from '../application/macros-delete-food-entry.use-case'
 import type { FoodEntryRepository } from '../application/macros-food-entry.repository'
 import { createMemoryFoodEntryRepository } from '../application/macros-food-entry.memory-repository'
+import { createMemoryBurnRepository } from '../application/macros-burn.memory-repository'
+import type { BurnRepository } from '../application/macros-burn.repository'
 import { getOverview } from '../application/macros-get-overview.use-case'
 import type { MealPhotoRepository, NewId } from '../application/macros.ports'
 import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-repository'
@@ -13,6 +15,7 @@ import {
   createSupabaseFoodEntryRepository,
   type MacrosSupabaseContext,
 } from '../infrastructure/macros-food-entry.supabase-repository'
+import { createSupabaseBurnRepository } from '../infrastructure/macros-burn.supabase-repository'
 import { createSupabaseTargetRepository } from '../infrastructure/macros-target.supabase-repository'
 import { createMacrosMocks, MOCK_PERSON_ID } from '../infrastructure/macros.mocks'
 
@@ -25,6 +28,7 @@ export type MacrosRepositories = {
   entries: FoodEntryRepository
   targets: TargetRepository
   photos: MealPhotoRepository
+  burns: BurnRepository
 }
 
 /** The private bucket meal thumbnails are kept in (01-architecture, Storage). */
@@ -40,9 +44,9 @@ export const createMacrosContainer = (
   repositories: MacrosRepositories,
   { personId, newId = () => crypto.randomUUID() }: MacrosContainerOptions,
 ) => {
-  const { entries, targets, photos } = repositories
+  const { entries, targets, photos, burns } = repositories
   return {
-    getOverview: getOverview({ entries, targets, photos, personId }),
+    getOverview: getOverview({ entries, targets, photos, burns, personId }),
     saveFoodEntry: saveFoodEntry({ entries, photos, newId, personId }),
     deleteFoodEntry: deleteFoodEntry({ entries }),
     restoreFoodEntry: restoreFoodEntry({ entries }),
@@ -65,6 +69,7 @@ export const createMockMacrosContainer = (start: MacrosMockStart, now: Date) =>
       entries: createMemoryFoodEntryRepository(start === 'sample' ? createMacrosMocks(now) : []),
       targets: createMemoryTargetRepository(),
       photos: createMemoryPhotoBucket(),
+      burns: createMemoryBurnRepository(),
     },
     { personId: MOCK_PERSON_ID },
   )
@@ -84,6 +89,7 @@ export const createSupabaseMacrosContainer = (context: MacrosSupabaseContext) =>
         householdId: context.householdId,
         owner: 'macros',
       }),
+      burns: createSupabaseBurnRepository(context),
     },
     { personId: context.userId },
   )

@@ -87,7 +87,7 @@ it('starts again from nothing or from the sample', async () => {
 
 describe('on the database', () => {
   const EMPTY = { targets: { calories: 2200, proteinG: 130, carbsG: 250, fatG: 70 }, entries: [] }
-  const overview = { ...EMPTY, usesDefaultTargets: true }
+  const overview = { ...EMPTY, usesDefaultTargets: true, burns: [] }
 
   const renderDatabase = () =>
     render(

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
 import type { MealEstimate } from '../../domain/macros-meal-estimate.entity'
 import { estimateMealAction } from '../../server/macros.actions'
+import { createMockMacrosContainer } from '../../server/macros.container'
 import { MacrosStore } from '../components/macros-store.component'
 import { MacrosTodayScreen } from './macros-today.screen'
 
@@ -53,6 +54,24 @@ it("shows the day's total and what is left, as in the design", async () => {
   expect(screen.getByRole('progressbar', { name: 'Protein' })).toHaveAttribute(
     'aria-valuenow',
     '43',
+  )
+})
+
+it('counts exercise from Gym into the calorie bar and what is left', async () => {
+  const overview = await createMockMacrosContainer('sample', new Date()).getOverview('2026-11-01')
+  const burns = [{ id: 'w1', appSlug: 'fitness', burnedAt: new Date(2026, 11, 12, 7), kcal: 300 }]
+  render(
+    <MacrosStore start="database" initial={{ ...overview, burns }}>
+      <MacrosTodayScreen />
+    </MacrosStore>,
+  )
+  expect(await screen.findByText('Today · about 1,070 left of 2,200')).toBeInTheDocument()
+  expect(
+    screen.getByText('1,430 eaten · 300 burnt at the gym · 1,130 of 2,200'),
+  ).toBeInTheDocument()
+  expect(screen.getByRole('meter', { name: 'Calories after exercise' })).toHaveAttribute(
+    'aria-valuenow',
+    '1130',
   )
 })
 

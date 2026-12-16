@@ -15,6 +15,8 @@ const note: FeedbackNote = {
   closeRemark: null,
   closedByName: null,
   authorName: 'Ashleigh',
+  photoPath: null,
+  photoUrl: null,
 }
 
 const show = (overrides: Partial<FeedbackNote> = {}, showApp = true) => {
@@ -60,4 +62,9 @@ it('shows how a closed note was closed, with its remark', () => {
 it('keeps the remark of a reopened note out of the card', () => {
   show({ closeRemark: 'Earlier remark' })
   expect(screen.queryByText('Earlier remark')).not.toBeInTheDocument()
+})
+
+it('marks a note that has a screenshot', () => {
+  show({ photoPath: 'n.jpg' })
+  expect(screen.getByRole('img', { name: 'Has a screenshot' })).toBeInTheDocument()
 })

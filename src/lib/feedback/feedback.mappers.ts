@@ -11,7 +11,7 @@ import {
 } from './feedback-note.entity'
 
 export const FEEDBACK_COLUMNS =
-  'id, app_slug, screen, kind, body, status, created_at, done_at, done_by, close_remark, created_by'
+  'id, app_slug, screen, kind, body, status, created_at, done_at, done_by, close_remark, created_by, photo_path'
 
 export const feedbackRowSchema = z.object({
   id: z.string(),
@@ -26,6 +26,8 @@ export const feedbackRowSchema = z.object({
   done_by: z.string().nullable().default(null),
   close_remark: z.string().nullable().default(null),
   created_by: z.string().nullable(),
+  // Optional so a row read before notes had photos still parses.
+  photo_path: z.string().nullable().default(null),
 })
 
 /** Who wrote what: user id → display name, from `core.profiles`. */
@@ -49,6 +51,8 @@ export const toFeedbackNote = (row: unknown, names: AuthorNames = new Map()): Fe
     closeRemark: parsed.close_remark,
     closedByName: nameOf(names, parsed.done_by),
     authorName: nameOf(names, parsed.created_by),
+    photoPath: parsed.photo_path,
+    photoUrl: null,
   }
 }
 
@@ -69,6 +73,7 @@ export const fromFeedbackNote = (note: FeedbackNote, householdId: string, userId
   done_at: note.doneAt ? note.doneAt.toISOString() : null,
   done_by: isClosed(note) ? userId : null,
   close_remark: note.closeRemark,
+  photo_path: note.photoPath,
 })
 
 /** The columns a soft delete sets (ADR-0003). */

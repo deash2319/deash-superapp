@@ -56,6 +56,8 @@ export const createFeedbackMocks = (now: Date): FeedbackRow[] =>
       closeRemark: closed?.remark ?? null,
       closedByName: null,
       authorName: null,
+      photoPath: null,
+      photoUrl: null,
     },
     isDeleted: false,
   }))

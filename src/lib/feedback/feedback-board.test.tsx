@@ -26,6 +26,16 @@ beforeEach(async () => {
 })
 
 describe('FeedbackBoard on the hub', () => {
+  it('shows parked notes in Backlog, with an empty state until there are some', async () => {
+    render(<FeedbackBoard apps={apps} />)
+    fireEvent.click(await screen.findByRole('radio', { name: 'Backlog (0)' }))
+    expect(screen.getByText('Nothing in the backlog')).toBeInTheDocument()
+    await getFeedbackStore().setStatus('sample-1', { status: 'backlog' })
+    expect(await screen.findByRole('radio', { name: 'Backlog (1)' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Open (1)' })).toBeInTheDocument()
+    expect(within(cards()[0]!).getByText('Backlog')).toBeInTheDocument()
+  })
+
   it('lists open notes with their kind, app and screen', async () => {
     render(<FeedbackBoard apps={apps} />)
     expect(await screen.findByRole('radio', { name: 'Open (2)' })).toBeChecked()

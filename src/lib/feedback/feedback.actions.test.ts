@@ -41,18 +41,27 @@ describe('Feedback server actions', () => {
     expect(await remove(ID)).toEqual(OK)
     expect(await restore(ID)).toEqual(OK)
     expect(await importNotes([saved])).toEqual(OK)
-    expect(app.add).toHaveBeenCalledWith(draft)
+    expect(app.add).toHaveBeenCalledWith({ ...draft, photo: null })
     expect(app.list).toHaveBeenNthCalledWith(1, {})
     expect(app.list).toHaveBeenNthCalledWith(2, { appSlug: 'aligner' })
     expect(app.setStatus).toHaveBeenCalledWith(ID, { status: 'wont_do', remark: 'Not needed' })
     expect(app.importNotes).toHaveBeenCalledWith([
-      { ...saved, createdAt: new Date(saved.createdAt), authorName: null },
+      {
+        ...saved,
+        createdAt: new Date(saved.createdAt),
+        authorName: null,
+        photoPath: null,
+        photoUrl: null,
+      },
     ])
   })
 
   it('turn away bad input before it reaches the database', async () => {
     expect(await addNote({ ...draft, kind: 'question' })).toEqual(INVALID)
     expect(await addNote({ ...draft, body: '   ' })).toEqual(INVALID)
+    expect(
+      await addNote({ ...draft, photo: { mimeType: 'image/jpeg', base64: 'x'.repeat(1_500_001) } }),
+    ).toEqual(INVALID)
     expect(await setStatus(ID, 'done')).toEqual(INVALID)
     expect(await setStatus(ID, { status: 'later' })).toEqual(INVALID)
     expect(await setStatus(ID, { status: 'wont_do', remark: '' })).toEqual(INVALID)

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { shrinkPhoto } from '@/lib/photo/photo-shrink'
 import type { MealDescription } from '../../server/macros.container'
 
 type MealPhoto = NonNullable<MealDescription['photo']>
@@ -8,30 +9,9 @@ const MAX_SIDE = 1024
 /** Server actions take about 1 MB, so stay well under it. */
 const MAX_BASE64 = 900_000
 
-const loadImage = (url: string) =>
-  new Promise<HTMLImageElement>((resolve, reject) => {
-    const image = new Image()
-    image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error('Could not read that photo'))
-    image.src = url
-  })
-
-const toJpeg = (image: HTMLImageElement, maxSide: number, quality: number) => {
-  const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(image.naturalWidth * scale)
-  canvas.height = Math.round(image.naturalHeight * scale)
-  canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height)
-  return canvas.toDataURL('image/jpeg', quality).replace(/^data:image\/jpeg;base64,/, '')
-}
-
 /** Shrinks a camera photo to a JPEG small enough to send; tries harder once if it is still big. */
-const shrink = async (url: string): Promise<MealPhoto> => {
-  const image = await loadImage(url)
-  const first = toJpeg(image, MAX_SIDE, 0.8)
-  const base64 = first.length <= MAX_BASE64 ? first : toJpeg(image, 768, 0.6)
-  return { mimeType: 'image/jpeg', base64 }
-}
+const shrink = (url: string): Promise<MealPhoto> =>
+  shrinkPhoto(url, { maxSide: MAX_SIDE, maxBase64: MAX_BASE64, fallbackSide: 768 })
 
 /** The meal photo picked on the log sheet: a preview to show and the shrunk copy to send. */
 export const useMacrosPhoto = () => {

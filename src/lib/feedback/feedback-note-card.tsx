@@ -1,4 +1,5 @@
-import { ClosedBadge, KindBadge } from './feedback-badges'
+import { ImageIcon } from 'lucide-react'
+import { BacklogBadge, ClosedBadge, KindBadge } from './feedback-badges'
 import { formatShortDate } from './feedback-copy'
 import { screenLabel, type FeedbackNote } from './feedback-note.entity'
 
@@ -28,7 +29,13 @@ export const FeedbackNoteCard = ({
       >
         <span className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 type-caption">
           <KindBadge kind={note.kind} />
-          {note.status !== 'open' && <ClosedBadge status={note.status} />}
+          {(note.status === 'done' || note.status === 'wont_do') && (
+            <ClosedBadge status={note.status} />
+          )}
+          {note.status === 'backlog' && <BacklogBadge />}
+          {note.photoPath && (
+            <ImageIcon aria-label="Has a screenshot" role="img" className="size-4 shrink-0" />
+          )}
           <span>
             {note.authorName && `${note.authorName} · `}
             {showApp ? `${appName} · ${where}` : where}
@@ -40,7 +47,7 @@ export const FeedbackNoteCard = ({
           </span>
         </span>
         <span className="line-clamp-3 whitespace-pre-wrap">{note.body}</span>
-        {note.status !== 'open' && note.closeRemark && (
+        {(note.status === 'done' || note.status === 'wont_do') && note.closeRemark && (
           <span className="line-clamp-2 border-l-2 pl-2 type-caption">{note.closeRemark}</span>
         )}
       </button>

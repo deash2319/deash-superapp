@@ -64,6 +64,8 @@ const describeNote = (
     note.authorName,
     formatShortDate(note.createdAt),
     `ref ${noteRef(note)}`,
+    // The IDE cannot open the picture, so say where to find it.
+    note.photoPath ? 'screenshot on Our Hub' : null,
   ].filter(Boolean)
   return [meta.join(' · '), note.body.trim(), ask].join('\n')
 }

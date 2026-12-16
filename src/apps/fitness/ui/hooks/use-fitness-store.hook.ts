@@ -1,7 +1,12 @@
 import { createContext, useContext } from 'react'
 import type { Result } from '@/lib/result'
 import type { FitnessError } from '../../domain/fitness.constants'
-import type { FitnessContainer, FitnessOverview } from '../../server/fitness.container'
+import type { SetChange } from '../../domain/fitness-set-queue.entity'
+import type {
+  FitnessContainer,
+  FitnessOverview,
+  RestAlertRequest,
+} from '../../server/fitness.container'
 
 /** Runs one use case, tells the person how it went and refreshes the data; true when it worked. */
 export type FitnessRun = <T>(
@@ -17,10 +22,36 @@ export type FitnessAsk = <T>(
   action: (app: FitnessContainer) => Promise<Result<T, FitnessError>>,
 ) => Promise<T | null>
 
+/** Set changes made at once on the phone and saved in the background (local first). */
+export type FitnessSets = {
+  /** Queues a logged, changed or deleted set; the screens show it straight away. */
+  change: (change: SetChange) => void
+  /** How many changes are still waiting to reach the database. */
+  waiting: number
+  /** True while the database cannot be reached; the changes stay on this phone. */
+  isOffline: boolean
+  /** Resolves true once every change is saved, false if the database cannot be reached now. */
+  whenSaved: () => Promise<boolean>
+  /** Forgets waiting sets of a workout that was discarded. */
+  dropWorkout: (workoutId: string) => void
+}
+
+/**
+ * Rest timer alerts, asked for in the background: nothing waits on them, and a failure only
+ * means no push (the phone still buzzes while the screen is on).
+ */
+export type FitnessRestAlerts = {
+  schedule: (request: RestAlertRequest) => void
+  cancel: () => void
+}
+
 export type FitnessStore = {
+  /** The person's training, with waiting set changes already applied. */
   data: FitnessOverview
   run: FitnessRun
   ask: FitnessAsk
+  sets: FitnessSets
+  restAlerts: FitnessRestAlerts
 }
 
 export const FitnessStoreContext = createContext<FitnessStore | null>(null)

@@ -23,6 +23,8 @@ const note = (overrides: Partial<FeedbackNote>): FeedbackNote => ({
   closeRemark: null,
   closedByName: null,
   authorName: 'Ashleigh',
+  photoPath: null,
+  photoUrl: null,
   ...overrides,
 })
 
@@ -65,6 +67,17 @@ it('ticks every open note, grouped by app, and leaves closed ones out', () => {
   expect(screen.queryByText('Already fixed')).not.toBeInTheDocument()
   expect(preview()).toHaveTextContent('B1 · Aligner Tracker › Whole app')
   expect(preview()).toHaveTextContent('ref 22222222')
+})
+
+it('leaves backlog notes out of the prompt', () => {
+  const parked = note({
+    id: '44444444-0000-4000-8000-000000000000',
+    body: 'AI compare in millimetres',
+    status: 'backlog',
+  })
+  render(<FeedbackPromptPicker notes={[...notes, parked]} apps={apps} />)
+  expect(screen.getByText('2 of 2 selected')).toBeInTheDocument()
+  expect(screen.queryByText('AI compare in millimetres')).not.toBeInTheDocument()
 })
 
 it('drops an unticked note from the count and the preview', () => {

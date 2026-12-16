@@ -24,13 +24,14 @@ it('shows the screen with a tab bar at the bottom', async () => {
   )
   expect(await screen.findByText('Screen')).toBeInTheDocument()
   const nav = screen.getByRole('navigation', { name: 'Macros' })
-  expect(nav).toHaveTextContent('TodayWeekSettings')
+  expect(nav).toHaveTextContent('TodayWeekPhotosSettings')
   expect(screen.getByRole('link', { name: 'Week' })).toHaveAttribute('href', '/macros/week')
 })
 
 it.each([
   ['/macros', 'Today'],
   ['/macros/week', 'Week'],
+  ['/macros/photos', 'Photos'],
   ['/macros/settings', 'Settings'],
 ])('marks the tab for %s', async (pathname, tab) => {
   navigation.pathname = pathname
@@ -67,6 +68,7 @@ it('reads from the database when Supabase is set up', async () => {
     value: {
       targets: { calories: 2200, proteinG: 130, carbsG: 250, fatG: 70 },
       usesDefaultTargets: true,
+      burns: [],
       entries: [],
     },
   })
@@ -95,6 +97,7 @@ it('shows the foods the server read straight away, without loading them again', 
     targets: { calories: 2200, proteinG: 130, carbsG: 250, fatG: 70 },
     entries: [],
     usesDefaultTargets: true,
+    burns: [],
   }
   render(
     <MacrosShell initial={initial}>

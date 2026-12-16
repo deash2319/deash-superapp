@@ -15,6 +15,8 @@ const note = (id: string): FeedbackNote => ({
   closeRemark: null,
   closedByName: null,
   authorName: null,
+  photoPath: null,
+  photoUrl: null,
 })
 
 describe('importNotes', () => {

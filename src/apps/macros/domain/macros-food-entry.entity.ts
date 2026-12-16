@@ -1,15 +1,14 @@
 import { z } from 'zod'
 import {
   AI_CONFIDENCES,
+  EATEN_PERCENT,
   ESTIMATE_SOURCES,
   FOOD_NAME_MAX_LENGTH,
   MEALS,
   NOTE_MAX_LENGTH,
-  PORTIONS,
   type AiConfidence,
   type EstimateSource,
   type Meal,
-  type Portion,
 } from './macros.constants'
 import { isDateKey, type DateKey } from './macros-day.entity'
 import { nutritionSchema, type Nutrition } from './macros-nutrition.entity'
@@ -24,14 +23,28 @@ export type FoodEntry = {
   eatenAt: Date
   meal: Meal
   name: string
-  /** The portion an AI estimate was scaled to; null when typed by hand. */
-  portion: Portion | null
+  /** How much of an AI-estimated food was eaten, in percent; null when typed by hand. */
+  eatenPercent: number | null
   nutrition: Nutrition
   /** ADR-0002: 'ai' when the numbers started as an AI estimate, even if edited since. */
   estimateSource: EstimateSource
   aiConfidence: AiConfidence | null
   note: string | null
+  /** The meal's thumbnail, `<yyyy>/<file>.jpg` inside the household's folder; null without one. */
+  photoPath: string | null
+  /** A short-lived address to show the thumbnail, filled in when entries are read. */
+  photoUrl: string | null
 }
+
+/** The photo path format the database allows: a year folder and a file inside the household's. */
+export const PHOTO_PATH_PATTERN = /^[0-9]{4}\/[a-z0-9-]+\.jpg$/
+
+/**
+ * Where a new meal photo goes: its year's folder, under a fresh id. Each photo is its own file,
+ * written once, so changing a meal's photo never overwrites the old one.
+ */
+export const photoPathFor = (eatenOn: DateKey, photoId: string) =>
+  `${eatenOn.slice(0, 4)}/${photoId}.jpg`
 
 /** What the log and edit sheets send: an entry without its id and owner. */
 export const foodEntryDraftSchema = z
@@ -44,7 +57,13 @@ export const foodEntryDraftSchema = z
       .trim()
       .min(1, 'Name the food.')
       .max(FOOD_NAME_MAX_LENGTH, `Keep it under ${FOOD_NAME_MAX_LENGTH} letters.`),
-    portion: z.enum(PORTIONS).nullable(),
+    eatenPercent: z
+      .number()
+      .int()
+      .min(EATEN_PERCENT.min)
+      .max(EATEN_PERCENT.max)
+      .multipleOf(EATEN_PERCENT.step)
+      .nullable(),
     nutrition: nutritionSchema,
     estimateSource: z.enum(ESTIMATE_SOURCES),
     aiConfidence: z.enum(AI_CONFIDENCES).nullable(),
@@ -54,6 +73,8 @@ export const foodEntryDraftSchema = z
       .max(NOTE_MAX_LENGTH)
       .nullable()
       .transform((note) => note || null),
+    // An entry logged again from the gallery points at the photo it was logged from.
+    photoPath: z.string().regex(PHOTO_PATH_PATTERN).nullable().default(null),
   })
   .refine((draft) => draft.aiConfidence === null || draft.estimateSource === 'ai', {
     message: 'Only an AI estimate has a confidence.',
@@ -77,7 +98,7 @@ export const byNewest = (a: FoodEntry, b: FoodEntry) => b.eatenAt.getTime() - a.
 /** A food eaten before, offered for a one-tap re-add. */
 export type RecentFood = Pick<
   FoodEntry,
-  'name' | 'portion' | 'nutrition' | 'estimateSource' | 'aiConfidence'
+  'name' | 'eatenPercent' | 'nutrition' | 'estimateSource' | 'aiConfidence'
 >
 
 /** The latest version of each differently named food, newest first. */
@@ -88,9 +109,13 @@ export const recentFoods = (entries: readonly FoodEntry[], limit: number): Recen
     const key = entry.name.trim().toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
-    const { name, portion, nutrition, estimateSource, aiConfidence } = entry
-    recent.push({ name, portion, nutrition, estimateSource, aiConfidence })
+    const { name, eatenPercent, nutrition, estimateSource, aiConfidence } = entry
+    recent.push({ name, eatenPercent, nutrition, estimateSource, aiConfidence })
     if (recent.length === limit) break
   }
   return recent
 }
+
+/** Meals with a photo, newest first: the photo gallery. */
+export const photoEntries = (entries: readonly FoodEntry[]) =>
+  entries.filter((entry) => entry.photoPath !== null).toSorted(byNewest)

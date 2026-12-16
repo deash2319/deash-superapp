@@ -12,6 +12,7 @@ const estimate: MealEstimate = {
   caloriesHigh: 700,
   confidence: 'medium',
   checkTip: 'Was the rice a full plate?',
+  foodBox: null,
 }
 
 const answering =

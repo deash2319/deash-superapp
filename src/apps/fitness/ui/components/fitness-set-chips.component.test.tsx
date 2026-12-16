@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 import type { LiftSet } from '../../domain/fitness-workout.entity'
 import { SetChips } from './fitness-set-chips.component'
 
@@ -10,13 +10,23 @@ const set = (setNo: number): LiftSet => ({
   setNo,
   reps: 8,
   weightKg: 62.5,
-  doneAt: new Date(),
+  doneAt: new Date('2026-12-15T12:00:00Z'),
 })
 
 it('shows done sets, then the planned ones still to do', () => {
   render(<SetChips done={[set(1), set(2)]} planned={3} />)
   const items = screen.getAllByRole('listitem').map((item) => item.textContent)
-  expect(items).toEqual(['Set 1 done: 62.5 × 8', 'Set 2 done: 62.5 × 8', 'Set 3'])
+  expect(items).toEqual(['62.5 × 8', '62.5 × 8', 'Set 3'])
+  expect(screen.getByRole('button', { name: 'Set 2: 62.5 kg × 8. Change' })).toBeInTheDocument()
+})
+
+it('opens a done set to change it, showing which one is open', () => {
+  const onEdit = vi.fn()
+  render(<SetChips done={[set(1)]} planned={1} onEdit={onEdit} editingId="s1" />)
+  const chip = screen.getByRole('button', { name: 'Set 1: 62.5 kg × 8. Change' })
+  expect(chip).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(chip)
+  expect(onEdit).toHaveBeenCalledWith(set(1))
 })
 
 it('shows extra sets past the plan', () => {

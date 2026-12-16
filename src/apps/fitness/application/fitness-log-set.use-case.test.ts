@@ -45,6 +45,45 @@ describe('logSet', () => {
     expect(await repos.liftSets.list()).toHaveLength(2)
   })
 
+  it("keeps the phone's id, and saves a set sent twice only once", async () => {
+    const { repos, run } = setup()
+    const set = { workoutId: 'w1', exerciseId: 'e1', reps: 8, weightKg: 60, id: 'phone-1' }
+    const first = await run(set)
+    expect(first).toMatchObject({ ok: true, value: { id: 'phone-1', setNo: 1 } })
+    expect(await run(set)).toEqual(first)
+    expect(await repos.liftSets.list()).toHaveLength(1)
+  })
+
+  it('still returns a set sent again after the workout was finished', async () => {
+    const { repos, run } = setup()
+    const set = { workoutId: 'w1', exerciseId: 'e1', reps: 8, weightKg: 60, id: 'phone-1' }
+    await run(set)
+    await repos.workouts.save({ ...open, endedAt: NOW })
+    expect(await run(set)).toMatchObject({ ok: true, value: { id: 'phone-1' } })
+  })
+
+  it('refuses an id that belongs to a set in another workout', async () => {
+    const { repos, run } = setup([open, { ...open, id: 'w2' }])
+    await run({ workoutId: 'w2', exerciseId: 'e1', reps: 8, weightKg: 60, id: 'phone-1' })
+    expect(
+      await run({ workoutId: 'w1', exerciseId: 'e1', reps: 8, weightKg: 60, id: 'phone-1' }),
+    ).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await repos.liftSets.list()).toHaveLength(1)
+  })
+
+  it('keeps the time the phone says a set was done, within reason', async () => {
+    const { run } = setup()
+    const base = { workoutId: 'w1', exerciseId: 'e1', reps: 8, weightKg: 60 }
+    const earlier = new Date(2026, 11, 12, 18, 10)
+    expect(await run({ ...base, doneAt: earlier })).toMatchObject({ value: { doneAt: earlier } })
+    const future = new Date(2026, 11, 12, 20)
+    expect(await run({ ...base, doneAt: future })).toMatchObject({ value: { doneAt: NOW } })
+    const beforeStart = new Date(2026, 11, 12, 17)
+    expect(await run({ ...base, doneAt: beforeStart })).toMatchObject({
+      value: { doneAt: open.startedAt },
+    })
+  })
+
   it('needs the workout to be open', async () => {
     const { run } = setup([{ ...open, endedAt: NOW }])
     const result = await run({ workoutId: 'w1', exerciseId: 'e1', reps: 8, weightKg: 60 })

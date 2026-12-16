@@ -1,15 +1,18 @@
 'use client'
 
-import { CameraIcon, SparklesIcon } from 'lucide-react'
+import { CalendarCheckIcon, CameraIcon, SparklesIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { ListRow } from '@/lib/ui/list-row'
 import { EmptyState } from '@/lib/ui/states'
-import { MEAL_LABELS, PORTION_LABELS } from '../../domain/macros.constants'
+import { EATEN_PERCENT, MEAL_LABELS } from '../../domain/macros.constants'
+import { burnedOn } from '../../domain/macros-burn.entity'
 import { addDaysToKey, formatDayTitle, type DateKey } from '../../domain/macros-day.entity'
 import type { FoodEntry } from '../../domain/macros-food-entry.entity'
 import { summarizeDay } from '../../domain/macros-summary.entity'
+import { MacrosCalorieBar } from '../components/macros-calorie-bar.component'
+import { dayFromAddress, dayHref } from '../components/macros-day-href'
 import { MacrosDayNav } from '../components/macros-day-nav.component'
 import { MacrosEntrySheet } from '../components/macros-entry-sheet.component'
 import { MacrosLogSheet } from '../components/macros-log-sheet.component'
@@ -23,27 +26,42 @@ const kcal = (value: number) => Math.round(value).toLocaleString('en-SG')
 const describeEntry = (entry: FoodEntry) => {
   if (entry.note) return entry.note
   if (entry.estimateSource !== 'ai') return undefined
-  return entry.portion ? `AI estimate · ${PORTION_LABELS[entry.portion]}` : 'AI estimate'
+  return entry.eatenPercent !== null && entry.eatenPercent < EATEN_PERCENT.max
+    ? `AI estimate · ate about ${entry.eatenPercent}%`
+    : 'AI estimate'
 }
 
-/** The day's calories and macros against the targets, and what was eaten, meal by meal. */
-export const MacrosTodayScreen = () => {
+type TodayProps = {
+  /** The day asked for in the address (`?day=`), as opened from Week. */
+  day?: string
+}
+
+/**
+ * The day's calories and macros against the targets, and what was eaten, meal by meal. Opens on
+ * the day in the address (from Week), and keeps the address in step as the arrows move, so
+ * refreshing or going back returns to the same day.
+ */
+export const MacrosTodayScreen = ({ day }: TodayProps) => {
   const today = useMacrosToday()
   const { data } = useMacrosStore()
+  const oldest = addDaysToKey(today, -(DAYS_LOADED - 1))
   // Null follows today, so the screen moves on at midnight.
-  const [picked, setPicked] = useState<DateKey | null>(null)
+  const [picked, setPicked] = useState<DateKey | null>(() => dayFromAddress(day, { today, oldest }))
   const [isLogging, setIsLogging] = useState(false)
   const [editing, setEditing] = useState<FoodEntry | null>(null)
 
   const dateKey = picked ?? today
-  const oldest = addDaysToKey(today, -(DAYS_LOADED - 1))
   const summary = summarizeDay(data.entries, dateKey, data.targets)
   const title = formatDayTitle(dateKey, today)
-  const left = summary.caloriesLeft
-  const go = (days: number) => {
-    const next = addDaysToKey(dateKey, days)
+  const burned = burnedOn(data.burns, dateKey)
+  // Exercise earns its calories back: what is left counts what was burnt at the gym.
+  const left = summary.caloriesLeft + burned
+  const show = (next: DateKey) => {
     setPicked(next === today ? null : next)
+    // Next.js keeps its router in step with the browser's own history calls.
+    window.history.replaceState(null, '', dayHref(next, today))
   }
+  const go = (days: number) => show(addDaysToKey(dateKey, days))
 
   return (
     <main className="flex flex-1 flex-col gap-5">
@@ -56,6 +74,12 @@ export const MacrosTodayScreen = () => {
         canGoBack={dateKey > oldest}
         canGoForward={dateKey < today}
       />
+      {dateKey !== today && (
+        <Button variant="secondary" className="self-center" onClick={() => show(today)}>
+          <CalendarCheckIcon aria-hidden />
+          Back to today
+        </Button>
+      )}
 
       <header className="flex flex-col gap-1">
         <p className="text-sm font-bold text-(--macros-link)">
@@ -73,6 +97,12 @@ export const MacrosTodayScreen = () => {
           </p>
         )}
       </header>
+
+      <MacrosCalorieBar
+        eaten={summary.totals.calories}
+        burned={burned}
+        target={data.targets.calories}
+      />
 
       <MacrosMacroBars totals={summary.totals} targets={data.targets} />
 
@@ -96,6 +126,18 @@ export const MacrosTodayScreen = () => {
                     asChild
                     title={entry.name}
                     subtitle={describeEntry(entry)}
+                    leading={
+                      entry.photoUrl ? (
+                        // A small signed thumbnail; the name already says what it is.
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={entry.photoUrl}
+                          alt=""
+                          loading="lazy"
+                          className="size-10 shrink-0 rounded-md object-cover"
+                        />
+                      ) : undefined
+                    }
                     trailing={
                       <span className="tabular-nums">{kcal(entry.nutrition.calories)}</span>
                     }

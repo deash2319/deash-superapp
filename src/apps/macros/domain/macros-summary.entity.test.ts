@@ -17,11 +17,13 @@ const entry = (
   eatenAt: new Date(`${eatenOn}T${String(hour).padStart(2, '0')}:00:00`),
   meal,
   name: id,
-  portion: null,
+  eatenPercent: null,
   nutrition: { calories, proteinG: 20, carbsG: 30, fatG: 10 },
   estimateSource: 'manual',
   aiConfidence: null,
   note: null,
+  photoPath: null,
+  photoUrl: null,
 })
 
 describe('summarizeDay', () => {

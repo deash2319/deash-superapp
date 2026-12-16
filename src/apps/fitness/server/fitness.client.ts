@@ -1,6 +1,7 @@
 import type { FitnessContainer } from './fitness.container'
 import {
   addExerciseAction,
+  cancelRestAlertAction,
   deleteInjuryAction,
   deleteRepMaxAction,
   deleteSetAction,
@@ -13,9 +14,11 @@ import {
   logBodyWeightAction,
   logCardioAction,
   logSetAction,
+  updateSetAction,
   saveInjuryAction,
   saveRepMaxAction,
   saveRoutineAction,
+  scheduleRestAlertAction,
   setCaloriesAction,
   startWorkoutAction,
 } from './fitness.actions'
@@ -33,6 +36,7 @@ export const liveFitness: FitnessContainer = {
   },
   startWorkout: (start) => startWorkoutAction(start),
   logSet: (set) => logSetAction(set),
+  updateSet: (change) => updateSetAction(change),
   deleteSet: (id) => deleteSetAction(id),
   finishWorkout: (id) => finishWorkoutAction(id),
   logCardio: (cardio) => logCardioAction(cardio),
@@ -48,4 +52,6 @@ export const liveFitness: FitnessContainer = {
   saveRoutine: (routine) => saveRoutineAction(routine),
   getFormTips: (exerciseId) => getFormTipsAction(exerciseId),
   estimateCalories: (workoutId) => estimateCaloriesAction(workoutId),
+  scheduleRestAlert: (request) => scheduleRestAlertAction(request),
+  cancelRestAlert: () => cancelRestAlertAction(),
 }

@@ -1,8 +1,10 @@
 'use client'
 
-import { HeartPulseIcon, PlayIcon, PlusIcon } from 'lucide-react'
+import { CloudOffIcon, HeartPulseIcon, PlayIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
+import { toast } from '@/lib/ui/toast'
+import { DEFAULT_REST_SECONDS } from '../../domain/fitness.constants'
 import type { Exercise } from '../../domain/fitness-exercise.entity'
 import { nextRoutineDay, routineWeek, type RoutineDay } from '../../domain/fitness-routine.entity'
 import { lastSetsFor, sessionExercises } from '../../domain/fitness-session.entity'
@@ -18,6 +20,7 @@ import { ExerciseCard } from '../components/fitness-exercise-card.component'
 import { InjuryChip } from '../components/fitness-injury-chip.component'
 import { RestBanner } from '../components/fitness-rest-banner.component'
 import { useNow } from '../hooks/use-fitness-now.hook'
+import { useRestLengths } from '../hooks/use-fitness-rest-lengths.hook'
 import { useRestTimer } from '../hooks/use-fitness-rest-timer.hook'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 
@@ -88,13 +91,34 @@ const NextDay = ({ day }: { day: RoutineDay }) => {
 
 type OpenWorkoutProps = { workout: Workout; onFinished: () => void }
 
-/** The workout in progress: one card per exercise, and the rest timer between sets. */
+/** Where the sets stand: saved, still saving, or kept on the phone while offline. */
+const SaveStatus = () => {
+  const { sets } = useFitnessStore()
+  if (sets.waiting === 0) return null
+  const count = `${sets.waiting} ${sets.waiting === 1 ? 'change' : 'changes'}`
+  return (
+    <p role="status" className="flex items-center gap-1.5 type-caption">
+      {sets.isOffline && <CloudOffIcon aria-hidden className="size-4" />}
+      {sets.isOffline
+        ? `No signal: ${count} kept on this phone, saved when you are back online.`
+        : `Saving ${count}…`}
+    </p>
+  )
+}
+
+/**
+ * The workout in progress: one exercise open at a time, the others folded to a line (still
+ * tappable), and the rest timer between sets. Sets save in the background.
+ */
 const OpenWorkout = ({ workout, onFinished }: OpenWorkoutProps) => {
-  const { data, run } = useFitnessStore()
+  const { data, run, sets, restAlerts } = useFitnessStore()
   const now = useNow()
   const timer = useRestTimer()
+  const rest = useRestLengths()
   const [extraIds, setExtraIds] = useState<string[]>([])
   const [isAdding, setIsAdding] = useState(false)
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const [restFor, setRestFor] = useState<string | null>(null)
 
   const planned = sessionExercises(workout, data.routine, data.liftSets, data.workouts)
   const extras = extraIds
@@ -106,23 +130,59 @@ const OpenWorkout = ({ workout, onFinished }: OpenWorkoutProps) => {
       last: lastSetsFor(exerciseId, workout.id, data.liftSets, data.workouts),
     }))
   const entries = [...planned, ...extras]
+  // The open exercise: the one picked, else the one last logged, else the first.
+  const lastLogged = data.liftSets
+    .filter((set) => set.workoutId === workout.id)
+    .toSorted((a, b) => b.doneAt.getTime() - a.doneAt.getTime())[0]?.exerciseId
+  const openId = activeId ?? lastLogged ?? entries[0]?.exerciseId ?? null
+  const nameOf = (id: string | null) => data.exercises.find((e) => e.id === id)?.name ?? ''
+  const fallbackRest = (exerciseId: string) =>
+    entries.find((entry) => entry.exerciseId === exerciseId)?.plan?.restSeconds ??
+    DEFAULT_REST_SECONDS
+
+  const startRest = (exerciseId: string, seconds: number) => {
+    timer.start(seconds)
+    setRestFor(exerciseId)
+    restAlerts.schedule({ workoutId: workout.id, exerciseName: nameOf(exerciseId), seconds })
+  }
+  const changeRest = (seconds: number) => {
+    if (!restFor) return
+    rest.remember(restFor, seconds)
+    timer.setLength(seconds)
+    const left = timer.leftIf(seconds)
+    if (left < 10) {
+      // Too little left for a push to arrive in time: the buzz on screen is enough.
+      restAlerts.cancel()
+      return
+    }
+    restAlerts.schedule({ workoutId: workout.id, exerciseName: nameOf(restFor), seconds: left })
+  }
+  const skipRest = () => {
+    timer.stop()
+    restAlerts.cancel()
+  }
 
   const finish = async () => {
+    if (!(await sets.whenSaved())) {
+      toast.error('Some sets are still on this phone. Finish once you have signal.')
+      return
+    }
     const isDone = await run(
       (app) => app.finishWorkout(workout.id),
       (finished) =>
         finished.calories ? `Workout saved · ${finished.calories.kcal} kcal` : 'Workout saved',
     )
     if (isDone) {
-      timer.stop()
+      skipRest()
       onFinished()
     }
   }
 
   const discard = async () => {
     if (!window.confirm(`Discard ${workout.name} and its sets?`)) return
+    sets.dropWorkout(workout.id)
     if (await run((app) => app.deleteWorkout(workout.id), 'Workout discarded')) {
-      timer.stop()
+      skipRest()
       onFinished()
     }
   }
@@ -132,19 +192,28 @@ const OpenWorkout = ({ workout, onFinished }: OpenWorkoutProps) => {
       <div>
         <h2 className="type-heading">{workout.name}</h2>
         <p className="type-caption">Started {workoutMinutes(workout, now)} min ago</p>
+        <SaveStatus />
       </div>
       {entries.map((entry) => {
         const exercise = data.exercises.find((e) => e.id === entry.exerciseId)
-        return exercise ? (
+        if (!exercise) return null
+        const restSeconds = rest.lengthFor(exercise.id, fallbackRest(exercise.id))
+        return (
           <ExerciseCard
             key={entry.exerciseId}
             workoutId={workout.id}
             entry={entry}
             exercise={exercise}
             injuries={data.injuries}
-            onLogged={timer.start}
+            restSeconds={restSeconds}
+            isCollapsed={entry.exerciseId !== openId}
+            onExpand={() => setActiveId(entry.exerciseId)}
+            onLogged={(seconds) => {
+              setActiveId(exercise.id)
+              startRest(exercise.id, seconds)
+            }}
           />
-        ) : null
+        )
       })}
       <Button variant="secondary" size="block" onClick={() => setIsAdding(true)}>
         <PlusIcon />
@@ -159,10 +228,18 @@ const OpenWorkout = ({ workout, onFinished }: OpenWorkoutProps) => {
       <AddExerciseSheet
         open={isAdding}
         excludeIds={entries.map((entry) => entry.exerciseId)}
-        onPick={(exercise: Exercise) => setExtraIds((ids) => [...ids, exercise.id])}
+        onPick={(exercise: Exercise) => {
+          setExtraIds((ids) => [...ids, exercise.id])
+          setActiveId(exercise.id)
+        }}
         onClose={() => setIsAdding(false)}
       />
-      <RestBanner timer={timer} />
+      <RestBanner
+        timer={timer}
+        exerciseName={nameOf(restFor)}
+        onLength={changeRest}
+        onSkip={skipRest}
+      />
     </section>
   )
 }

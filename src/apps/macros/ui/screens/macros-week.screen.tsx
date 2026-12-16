@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import {
   addDaysToKey,
@@ -12,13 +13,17 @@ import { MacrosDayNav } from '../components/macros-day-nav.component'
 import { DAYS_LOADED } from '../components/macros-store.component'
 import { useMacrosToday } from '../hooks/use-macros-now.hook'
 import { useMacrosStore } from '../hooks/use-macros-store.hook'
+import { dayHref } from '../components/macros-day-href'
 
 const kcal = (value: number) => Math.round(value).toLocaleString('en-SG')
 
 /** Bars leave headroom above the target line, so a day over target still fits. */
 const HEADROOM = 1.25
 
-/** Seven days of calories against the target, with averages over the days logged. */
+/**
+ * Seven days of calories against the target, with averages over the days logged. Tapping a day
+ * opens it on Today, to see and add what was eaten that day.
+ */
 export const MacrosWeekScreen = () => {
   const today = useMacrosToday()
   const { data } = useMacrosStore()
@@ -74,19 +79,23 @@ export const MacrosWeekScreen = () => {
         </div>
         <ol className="mt-2 flex gap-2">
           {week.days.map((day) => (
-            <li
-              key={day.dateKey}
-              aria-label={`${formatWeekday(day.dateKey)}: ${day.logged ? `${kcal(day.totals.calories)} kcal` : 'nothing logged'}`}
-              className="flex flex-1 flex-col items-center text-xs"
-            >
-              <span className="font-medium">{formatWeekday(day.dateKey)}</span>
-              <span className="text-muted-foreground tabular-nums">
-                {day.logged ? kcal(day.totals.calories) : '–'}
-              </span>
+            <li key={day.dateKey} className="flex flex-1">
+              <Link
+                href={dayHref(day.dateKey, today)}
+                aria-label={`${formatWeekday(day.dateKey)}: ${day.logged ? `${kcal(day.totals.calories)} kcal` : 'nothing logged'}. Open the day`}
+                className="flex min-h-11 flex-1 flex-col items-center justify-center rounded-md text-xs outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <span className="font-medium">{formatWeekday(day.dateKey)}</span>
+                <span className="text-muted-foreground tabular-nums">
+                  {day.logged ? kcal(day.totals.calories) : '–'}
+                </span>
+              </Link>
             </li>
           ))}
         </ol>
-        <p className="mt-3 type-caption">Dashed line: your target of {kcal(target)} kcal.</p>
+        <p className="mt-3 type-caption">
+          Dashed line: your target of {kcal(target)} kcal. Tap a day to open it.
+        </p>
       </section>
 
       {week.daysLogged === 0 ? (

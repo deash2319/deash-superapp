@@ -14,6 +14,8 @@ const note = (overrides: Partial<FeedbackNote>): FeedbackNote => ({
   closeRemark: null,
   closedByName: null,
   authorName: 'Ashleigh',
+  photoPath: null,
+  photoUrl: null,
   ...overrides,
 })
 
@@ -29,6 +31,8 @@ const idea = note({
   body: "Show the week's protein total.",
   createdAt: new Date('2026-12-12T04:00:00Z'),
   authorName: 'Deon',
+  photoPath: null,
+  photoUrl: null,
 })
 
 describe('noteRef', () => {
@@ -85,6 +89,14 @@ PRs for my review.
     const prompt = buildFeedbackPrompt({ notes: [{ ...idea, authorName: null }], appName })
     expect(prompt).not.toContain('## Bugs')
     expect(prompt).toContain('I1 · Macros › Main screen · 12 Dec · ref 8b17d2e4')
+  })
+
+  it('says when a note has a screenshot to look at on Our Hub', () => {
+    const prompt = buildFeedbackPrompt({
+      notes: [note({ photoPath: 'n.jpg' })],
+      appName: (slug) => slug,
+    })
+    expect(prompt).toMatch(/ref \w{8} · screenshot on Our Hub/)
   })
 
   it('keeps the rules and steps even with nothing chosen', () => {

@@ -64,6 +64,7 @@ it('offers feedback about each Macros screen from Settings', async () => {
     'Whole app',
     'Today',
     'Week',
+    'Photos',
     'Settings',
   ])
 })
@@ -74,6 +75,7 @@ it('hides the sample data controls when the app is on the database', async () =>
     value: {
       targets: { calories: 2200, proteinG: 130, carbsG: 250, fatG: 70 },
       usesDefaultTargets: true,
+      burns: [],
       entries: [],
     },
   })

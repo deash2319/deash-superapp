@@ -12,7 +12,7 @@ const draft: FoodEntryDraft = {
   eatenAt: new Date(2026, 11, 12, 12, 30),
   meal: 'lunch',
   name: '  Chicken rice ',
-  portion: 'regular',
+  eatenPercent: 100,
   nutrition: { calories: 610, proteinG: 28, carbsG: 75, fatG: 21 },
   estimateSource: 'ai',
   aiConfidence: 'medium',
@@ -26,11 +26,13 @@ const entry = (id: string, name: string, hour: number): FoodEntry => ({
   eatenAt: new Date(2026, 11, 12, hour),
   meal: 'snack',
   name,
-  portion: null,
+  eatenPercent: null,
   nutrition: { calories: 100, proteinG: 1, carbsG: 2, fatG: 3 },
   estimateSource: 'manual',
   aiConfidence: null,
   note: null,
+  photoPath: null,
+  photoUrl: null,
 })
 
 describe('food entry draft', () => {

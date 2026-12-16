@@ -16,17 +16,31 @@ describe('addExercise', () => {
     expect(await run({ libraryKey: 'squat' })).toEqual({ ok: false, error: 'already-exists' })
   })
 
-  it('adds a lift the person describes, refusing a name already used', async () => {
+  it('adds a lift the person describes, with its type from the muscle group', async () => {
     const run = setup()
     const draft = {
       name: 'Cable fly',
-      category: 'push',
+      muscleGroup: 'chest',
+      equipment: 'cable',
       loadedAreas: ['shoulder'],
       stepKg: 2.5,
     } as const
-    expect((await run({ draft: { ...draft, loadedAreas: [...draft.loadedAreas] } })).ok).toBe(true)
+    const added = await run({ draft: { ...draft, loadedAreas: [...draft.loadedAreas] } })
+    expect(added).toMatchObject({
+      ok: true,
+      value: { muscleGroup: 'chest', equipment: 'cable', category: 'push' },
+    })
     const again = await run({ draft: { ...draft, name: 'CABLE FLY', loadedAreas: [] } })
     expect(again).toEqual({ ok: false, error: 'already-exists' })
+  })
+
+  it('takes the same name again with other equipment, as its own exercise', async () => {
+    const run = setup()
+    const draft = { name: 'Fly', muscleGroup: 'chest', loadedAreas: [], stepKg: 2 } as const
+    expect((await run({ draft: { ...draft, equipment: 'cable', loadedAreas: [] } })).ok).toBe(true)
+    expect((await run({ draft: { ...draft, equipment: 'dumbbell', loadedAreas: [] } })).ok).toBe(
+      true,
+    )
   })
 
   it('refuses an unknown library key', async () => {

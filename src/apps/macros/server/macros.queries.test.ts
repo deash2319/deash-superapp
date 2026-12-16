@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-repository'
+import { createMemoryBurnRepository } from '../application/macros-burn.memory-repository'
 import { getViewer } from '@/lib/auth/viewer'
 import { getPhoneTimeZone } from '@/lib/time-zone/phone-time-zone'
 import { createMemoryFoodEntryRepository } from '../application/macros-food-entry.memory-repository'
@@ -16,7 +18,12 @@ vi.mock('./macros.container', async (importOriginal) => ({
 
 const CLIENT = { name: 'own client' }
 const app = createMacrosContainer(
-  { entries: createMemoryFoodEntryRepository(), targets: createMemoryTargetRepository() },
+  {
+    entries: createMemoryFoodEntryRepository(),
+    targets: createMemoryTargetRepository(),
+    photos: createMemoryPhotoBucket(),
+    burns: createMemoryBurnRepository(),
+  },
   { personId: 'user-1' },
 )
 

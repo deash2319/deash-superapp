@@ -21,14 +21,22 @@ import { targetsSchema, type Targets, type TargetsInput } from '../domain/macros
 import { openMacros } from './macros.queries'
 
 const SYSTEM = `You estimate the calories and macros of food for a food log in Singapore.
-You get a description, a photo, or both. Estimate one regular portion of everything shown or described.
-Know local dishes (hawker food, kopitiam drinks, bubble tea sugar levels) and common portion sizes.
+You get a description, a photo, or both. Estimate the amount actually shown in the photo or described:
+judge the portion size from the photo itself, not a standard serving. A hand is often in the photo for
+scale: an adult palm is about 8 cm across and 2 cm thick, a fist is about one cup, a thumb tip is about
+one teaspoon. Use plates, bowls, cups, cutlery and packaging to judge size too.
+Know local dishes (hawker food, kopitiam drinks, bubble tea sugar levels) and common portion sizes,
+but only fall back on a typical serving when nothing in the photo or words shows the size.
 If a size, weight or count is given, use it. If the photo or words show no food or drink, set isFood to false.
 Give calories in kcal and protein, carbs and fat in grams. Make the numbers agree: calories should be close to
 4 x protein + 4 x carbs + 9 x fat. Give a likely low and high for calories, and your confidence.
 name is a short everyday name for the meal, like "Chicken rice" or "Kaya toast, kopi".
 List the main items with their calories. checkTip is one short question about what would change
-the estimate most, like "Was the rice a full plate?". Never give medical or diet advice.`
+the estimate most and that the photo cannot answer, like "Was there oil or gravy under the rice?".
+Do not ask about the portion size when the photo shows it.
+With a photo, foodBox is the box around all the food and drink being logged, as shares of the photo:
+x and y of its top-left corner, width and height, each from 0 to 1. Without a photo, set all four to 0.
+Never give medical or diet advice.`
 
 const number = z.number().min(0).max(10_000)
 
@@ -45,6 +53,7 @@ const aiEstimateSchema = z.object({
   caloriesHigh: number,
   confidence: z.enum(AI_CONFIDENCES),
   checkTip: z.string().max(300),
+  foodBox: z.object({ x: number, y: number, width: number, height: number }),
 })
 
 const oneDecimal = (value: number) => Math.round(value * 10) / 10
@@ -66,6 +75,13 @@ const toEstimate = (ai: z.output<typeof aiEstimateSchema>): MealEstimate => ({
   caloriesHigh: Math.round(ai.caloriesHigh),
   confidence: ai.confidence,
   checkTip: clip(ai.checkTip, 160),
+  // Shares of the photo; anything outside 0 to 1 or too small is dropped by tidyEstimate.
+  foodBox: {
+    x: Math.min(ai.foodBox.x, 1),
+    y: Math.min(ai.foodBox.y, 1),
+    width: Math.min(ai.foodBox.width, 1),
+    height: Math.min(ai.foodBox.height, 1),
+  },
 })
 
 const ERRORS: Record<AiError['kind'], EstimateMealError> = {
@@ -121,7 +137,11 @@ export const estimateMealAction = async (
 
 const dateKeySchema = z.string().refine(isDateKey)
 const idSchema = z.uuid()
-const entryInputSchema = z.object({ id: idSchema.nullable(), draft: foodEntryDraftSchema })
+const entryInputSchema = z.object({
+  id: idSchema.nullable(),
+  draft: foodEntryDraftSchema,
+  photo: z.object({ mimeType: z.literal('image/jpeg'), base64: z.string().max(400_000) }).nullish(),
+})
 
 /** The person's targets and the foods they logged since `since`, from the database. */
 export const getMacrosOverviewAction = async (
@@ -133,7 +153,7 @@ export const getMacrosOverviewAction = async (
   return { ok: true, value: await app.value.getOverview(since) }
 }
 
-/** Logs a food, or corrects one already logged. */
+/** Logs a food, or corrects one already logged, with the meal's thumbnail when there is one. */
 export const saveFoodEntryAction = async (
   input: FoodEntryInput,
 ): Promise<Result<FoodEntry, MacrosError>> => {

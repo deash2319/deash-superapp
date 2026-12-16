@@ -42,14 +42,31 @@ type EntryFormProps = {
   onSubmit: (values: EntryFormValues) => void
   /** Extra buttons under Save, such as Delete. */
   children?: ReactNode
+  /**
+   * Changes when the numbers above the form change (the "how much did you eat" slider): the four
+   * numbers are filled in again from `initial`, and the name, meal and note keep any edits.
+   */
+  numbersKey?: string
 }
 
 /** Name, meal and the four numbers of one food, all editable. */
-export const MacrosEntryForm = ({ initial, submitLabel, onSubmit, children }: EntryFormProps) => {
+export const MacrosEntryForm = ({
+  initial,
+  submitLabel,
+  onSubmit,
+  children,
+  numbersKey,
+}: EntryFormProps) => {
   const id = useId()
   const [name, setName] = useState(initial.name)
   const [meal, setMeal] = useState<Meal>(initial.meal)
   const [numbers, setNumbers] = useState(() => toText(initial.nutrition))
+  // Resets the numbers during render when the key changes, as React suggests over an effect.
+  const [seenNumbersKey, setSeenNumbersKey] = useState(numbersKey)
+  if (numbersKey !== seenNumbersKey) {
+    setSeenNumbersKey(numbersKey)
+    setNumbers(toText(initial.nutrition))
+  }
   const [note, setNote] = useState(initial.note)
   const [error, setError] = useState<string | null>(null)
 

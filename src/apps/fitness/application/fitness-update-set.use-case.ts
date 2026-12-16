@@ -1,0 +1,23 @@
+import type { Result } from '@/lib/result'
+import type { FitnessError } from '../domain/fitness.constants'
+import { liftSetInputSchema, type LiftSet } from '../domain/fitness-workout.entity'
+import type { FitnessDeps } from './fitness.ports'
+
+const changeSchema = liftSetInputSchema.pick({ weightKg: true, reps: true })
+
+/** A set's new weight and reps. */
+export type SetChangeInput = { id: string; weightKg: number; reps: number }
+
+/** Corrects the weight or reps of a set already logged, in any of the person's workouts. */
+export const updateSet =
+  ({ liftSets, workouts, personId }: FitnessDeps) =>
+  async ({ id, ...change }: SetChangeInput): Promise<Result<LiftSet, FitnessError>> => {
+    const parsed = changeSchema.safeParse(change)
+    if (!parsed.success) return { ok: false, error: 'invalid-input' }
+    const set = await liftSets.findById(id)
+    const workout = set ? await workouts.findById(set.workoutId) : null
+    if (!set || workout?.personId !== personId) return { ok: false, error: 'not-found' }
+    const updated = { ...set, ...parsed.data }
+    await liftSets.save(updated)
+    return { ok: true, value: updated }
+  }

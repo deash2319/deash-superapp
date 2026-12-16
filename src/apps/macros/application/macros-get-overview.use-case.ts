@@ -1,7 +1,10 @@
 import { DEFAULT_TARGETS } from '../domain/macros.constants'
-import type { DateKey } from '../domain/macros-day.entity'
+import type { Burn } from '../domain/macros-burn.entity'
+import { addDaysToKey, fromDateKey, type DateKey } from '../domain/macros-day.entity'
 import type { FoodEntry } from '../domain/macros-food-entry.entity'
 import type { Nutrition } from '../domain/macros-nutrition.entity'
+import type { MealPhotoRepository } from './macros.ports'
+import type { BurnRepository } from './macros-burn.repository'
 import type { FoodEntryRepository } from './macros-food-entry.repository'
 import type { TargetRepository } from './macros-target.repository'
 
@@ -11,27 +14,53 @@ export type MacrosOverview = {
   /** True until the person saves their own targets, so the app can suggest it. */
   usesDefaultTargets: boolean
   entries: FoodEntry[]
+  /** Calories burnt by exercise in the same days, from Gym through core (ADR-0017). */
+  burns: Burn[]
 }
 
 type GetOverviewDeps = {
   entries: FoodEntryRepository
   targets: TargetRepository
+  photos: MealPhotoRepository
+  burns: BurnRepository
   personId: string
 }
 
-/** Reads the person's targets and the foods they logged since `since`. */
+/** Gives each entry with a photo an address to show it; every photo is signed in one call. */
+const withPhotoUrls = async (photos: MealPhotoRepository, entries: FoodEntry[]) => {
+  const paths = entries.flatMap((entry) => (entry.photoPath ? [entry.photoPath] : []))
+  if (paths.length === 0) return entries
+  const urls = await photos.urlsFor(paths)
+  return entries.map((entry) =>
+    entry.photoPath ? { ...entry, photoUrl: urls[entry.photoPath] ?? null } : entry,
+  )
+}
+
+/** Reads the person's targets and the foods they logged since `since`, with their photos. */
 export const getOverview =
-  ({ entries, targets, personId }: GetOverviewDeps) =>
+  ({ entries, targets, photos, burns, personId }: GetOverviewDeps) =>
   async (since: DateKey): Promise<MacrosOverview> => {
-    const [found, saved] = await Promise.all([
+    // A day early, as the server's midnight may come before the phone's; extra burns do no harm.
+    const burnsSince = fromDateKey(addDaysToKey(since, -1))
+    const [listed, saved, burnt] = await Promise.all([
       entries.listForPerson(personId, since),
       targets.findForPerson(personId),
+      burns.listForPerson(personId, burnsSince),
     ])
-    if (!saved) return { targets: { ...DEFAULT_TARGETS }, usesDefaultTargets: true, entries: found }
+    const found = await withPhotoUrls(photos, listed)
+    if (!saved) {
+      return {
+        targets: { ...DEFAULT_TARGETS },
+        usesDefaultTargets: true,
+        entries: found,
+        burns: burnt,
+      }
+    }
     const { calories, proteinG, carbsG, fatG } = saved
     return {
       targets: { calories, proteinG, carbsG, fatG },
       usesDefaultTargets: false,
       entries: found,
+      burns: burnt,
     }
   }

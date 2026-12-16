@@ -3,7 +3,9 @@ import {
   EXERCISE_LIBRARY,
   exerciseDraftSchema,
   exerciseFromLibrary,
+  exerciseLabel,
   isLibraryKey,
+  isSameExercise,
   LIBRARY_KEYS,
   roundToStep,
 } from './fitness-exercise.entity'
@@ -14,6 +16,8 @@ describe('exercise library', () => {
       id: 'e1',
       name: 'Back squat',
       category: 'legs',
+      muscleGroup: 'legs',
+      equipment: 'barbell',
       loadedAreas: ['knee', 'hip', 'lower_back'],
       stepKg: 5,
       libraryKey: 'squat',
@@ -47,22 +51,52 @@ describe('roundToStep', () => {
 
 describe('exerciseDraftSchema', () => {
   it('accepts a custom lift and trims its name', () => {
-    const draft = { name: '  Cable fly ', category: 'push', loadedAreas: ['shoulder'], stepKg: 2.5 }
+    const draft = {
+      name: '  Cable fly ',
+      muscleGroup: 'chest',
+      equipment: 'cable',
+      loadedAreas: ['shoulder'],
+      stepKg: 2.5,
+    }
     expect(exerciseDraftSchema.parse(draft).name).toBe('Cable fly')
   })
 
   it('refuses an empty name or an unknown area', () => {
     expect(
-      exerciseDraftSchema.safeParse({ name: ' ', category: 'push', loadedAreas: [], stepKg: 1 })
-        .success,
+      exerciseDraftSchema.safeParse({
+        name: ' ',
+        muscleGroup: 'chest',
+        equipment: 'cable',
+        loadedAreas: [],
+        stepKg: 1,
+      }).success,
     ).toBe(false)
     expect(
       exerciseDraftSchema.safeParse({
         name: 'x',
-        category: 'push',
+        muscleGroup: 'chest',
+        equipment: 'cable',
         loadedAreas: ['toe'],
         stepKg: 1,
       }).success,
     ).toBe(false)
+  })
+})
+
+describe('exerciseLabel and isSameExercise', () => {
+  it('names the muscle group and equipment', () => {
+    expect(exerciseLabel(exerciseFromLibrary('bench_press', 'e1'))).toBe('Chest · Barbell')
+    expect(exerciseLabel(exerciseFromLibrary('incline_db_press', 'e2'))).toBe('Chest · Dumbbell')
+  })
+
+  it('treats the same name with other equipment as another exercise', () => {
+    const fly = { name: 'Fly', equipment: 'cable' } as const
+    expect(isSameExercise(fly, { name: ' FLY ', equipment: 'cable' })).toBe(true)
+    expect(isSameExercise(fly, { name: 'Fly', equipment: 'dumbbell' })).toBe(false)
+  })
+
+  it('gives every library lift a muscle group, chest included', () => {
+    const groups = new Set(LIBRARY_KEYS.map((key) => exerciseFromLibrary(key, key).muscleGroup))
+    expect(groups.has('chest')).toBe(true)
   })
 })

@@ -48,11 +48,13 @@ const ENTRY: FoodEntry = {
   eatenAt: new Date('2026-12-14T05:30:00.000Z'),
   meal: 'lunch',
   name: 'Chicken rice',
-  portion: null,
+  eatenPercent: null,
   nutrition: { calories: 610, proteinG: 30, carbsG: 72, fatG: 22 },
   estimateSource: 'manual',
   aiConfidence: null,
   note: null,
+  photoPath: null,
+  photoUrl: null,
 }
 
 const build = (...replies: Reply[]) => {

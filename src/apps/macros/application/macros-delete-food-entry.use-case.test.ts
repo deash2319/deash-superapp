@@ -10,11 +10,13 @@ const entry: FoodEntry = {
   eatenAt: new Date(2026, 11, 12, 8),
   meal: 'breakfast',
   name: 'Kaya toast',
-  portion: null,
+  eatenPercent: null,
   nutrition: { calories: 340, proteinG: 8, carbsG: 45, fatG: 14 },
   estimateSource: 'manual',
   aiConfidence: null,
   note: null,
+  photoPath: null,
+  photoUrl: null,
 }
 
 describe('deleteFoodEntry', () => {

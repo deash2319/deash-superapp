@@ -1,6 +1,6 @@
 'use client'
 
-import { GraduationCapIcon, Undo2Icon } from 'lucide-react'
+import { ChevronDownIcon, GraduationCapIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import type { Exercise } from '../../domain/fitness-exercise.entity'
@@ -11,13 +11,14 @@ import {
   type SessionExercise,
 } from '../../domain/fitness-session.entity'
 import type { WeightSuggestion } from '../../domain/fitness-progression.entity'
+import { nextSetNo } from '../../domain/fitness-set-queue.entity'
+import { formatDuration, topSet, type LiftSet } from '../../domain/fitness-workout.entity'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 import { FormTipsSheet, type TipsState } from './fitness-form-tips-sheet.component'
 import { InjuryChip } from './fitness-injury-chip.component'
 import { SetChips } from './fitness-set-chips.component'
 import { Stepper } from './fitness-stepper.component'
 
-const DEFAULT_REST_SECONDS = 90
 const DEFAULT_REPS = 8
 
 /** "Try 62.5 kg." with why, or nothing when there is nothing to go on. */
@@ -32,45 +33,140 @@ export const suggestionText = (suggestion: WeightSuggestion, repsHigh: number | 
   return `Start at ${suggestion.weightKg} kg.`
 }
 
+/** "3 sets · best 62.5 × 8", or what is planned, for an exercise shown folded up. */
+export const doneSummary = (done: readonly LiftSet[], plan: SessionExercise['plan'] = null) => {
+  const best = topSet(done)
+  if (!best) {
+    if (!plan) return 'No sets yet'
+    const range =
+      plan.repsLow === plan.repsHigh ? plan.repsHigh : `${plan.repsLow}–${plan.repsHigh}`
+    return `${plan.sets} × ${range} planned`
+  }
+  const sets = `${done.length} ${done.length === 1 ? 'set' : 'sets'}`
+  return `${sets} · best ${best.weightKg} × ${best.reps}`
+}
+
+type SetEditorProps = {
+  set: LiftSet
+  number: number
+  stepKg: number
+  onDone: () => void
+}
+
+/** Changes one logged set's weight and reps, or deletes it; saved in the background. */
+const SetEditor = ({ set, number, stepKg, onDone }: SetEditorProps) => {
+  const { sets } = useFitnessStore()
+  const [weightKg, setWeightKg] = useState(set.weightKg)
+  const [reps, setReps] = useState(set.reps)
+  const save = () => {
+    sets.change({ kind: 'update', id: set.id, weightKg, reps })
+    onDone()
+  }
+  const remove = () => {
+    sets.change({ kind: 'delete', id: set.id })
+    onDone()
+  }
+  return (
+    <div
+      role="group"
+      aria-label={`Change set ${number}`}
+      className="flex flex-col gap-3 rounded-lg bg-secondary p-3"
+    >
+      <p className="type-caption">Set {number}</p>
+      <div className="flex gap-3">
+        <Stepper
+          label="Weight"
+          unit="kg"
+          value={weightKg}
+          step={stepKg}
+          max={500}
+          onChange={setWeightKg}
+        />
+        <Stepper label="Reps" value={reps} step={1} max={100} onChange={setReps} />
+      </div>
+      <div className="flex gap-2">
+        <Button className="flex-1" onClick={save}>
+          Save set {number}
+        </Button>
+        <Button
+          variant="secondary"
+          size="icon"
+          aria-label={`Delete set ${number}`}
+          onClick={remove}
+        >
+          <Trash2Icon />
+        </Button>
+        <Button variant="ghost" onClick={onDone}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 type ExerciseCardProps = {
   workoutId: string
   entry: SessionExercise
   exercise: Exercise
   injuries: readonly Injury[]
+  /** The rest to start after a set: the one picked for this exercise, or the routine's. */
+  restSeconds: number
+  /** Folded to one line: the exercise has been moved on from. */
+  isCollapsed?: boolean
+  /** Unfolds the exercise, to log more sets or change one. */
+  onExpand?: () => void
   /** Called with the rest time after a set is logged, to start the rest timer. */
   onLogged: (restSeconds: number) => void
 }
 
-/** One exercise in today's workout: what to lift, the sets done, and a quick way to log the next. */
+/**
+ * One exercise in today's workout: what to lift, the sets done, and a quick way to log the next.
+ * A set shows the moment it is logged and is saved in the background, so the gym's signal never
+ * holds up the next set. Tapping a set changes it.
+ */
 export const ExerciseCard = ({
   workoutId,
   entry,
   exercise,
   injuries,
+  restSeconds,
+  isCollapsed = false,
+  onExpand,
   onLogged,
 }: ExerciseCardProps) => {
-  const { run, ask } = useFitnessStore()
+  const { data, ask, sets } = useFitnessStore()
   const [tips, setTips] = useState<TipsState>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const suggestion = suggestionFor(entry, exercise.stepKg)
   const lastDone = entry.done.at(-1)
+  // Starts from the set just done (copy last set), else the suggestion or last time's.
   const [weightKg, setWeightKg] = useState(
     () => lastDone?.weightKg ?? suggestion.weightKg ?? entry.last.at(-1)?.weightKg ?? 20,
   )
   const [reps, setReps] = useState(
     () => lastDone?.reps ?? entry.plan?.repsHigh ?? entry.last.at(-1)?.reps ?? DEFAULT_REPS,
   )
-  const rest = entry.plan?.restSeconds ?? DEFAULT_REST_SECONDS
   const plan = entry.plan
   const guide = [lastTimeText(entry.last), suggestionText(suggestion, plan?.repsHigh ?? null)]
     .filter(Boolean)
     .join(' ')
+  const editing = entry.done.find((set) => set.id === editingId) ?? null
 
-  const log = async () => {
-    const isLogged = await run(
-      (app) => app.logSet({ workoutId, exerciseId: exercise.id, weightKg, reps }),
-      `${exercise.name}: ${weightKg} kg × ${reps}`,
-    )
-    if (isLogged) onLogged(rest)
+  const log = () => {
+    sets.change({
+      kind: 'log',
+      set: {
+        id: crypto.randomUUID(),
+        workoutId,
+        exerciseId: exercise.id,
+        setNo: nextSetNo(data.liftSets, workoutId, exercise.id),
+        weightKg,
+        reps,
+        doneAt: new Date(),
+      },
+    })
+    setEditingId(null)
+    onLogged(restSeconds)
   }
 
   const showTips = async () => {
@@ -80,7 +176,26 @@ export const ExerciseCard = ({
   }
 
   const undo = () => {
-    if (lastDone) void run((app) => app.deleteSet(lastDone.id), 'Last set removed')
+    if (lastDone) sets.change({ kind: 'delete', id: lastDone.id })
+  }
+
+  if (isCollapsed) {
+    return (
+      <section aria-label={exercise.name} className="rounded-xl bg-card text-card-foreground">
+        <button
+          type="button"
+          aria-expanded={false}
+          onClick={onExpand}
+          className="flex min-h-14 w-full items-center gap-3 rounded-xl px-4 py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <span className="flex flex-1 flex-col">
+            <span className="font-semibold">{exercise.name}</span>
+            <span className="type-caption tabular-nums">{doneSummary(entry.done, entry.plan)}</span>
+          </span>
+          <ChevronDownIcon aria-hidden className="size-5 text-muted-foreground" />
+        </button>
+      </section>
+    )
   }
 
   return (
@@ -105,28 +220,45 @@ export const ExerciseCard = ({
           Form tips
         </Button>
       </header>
-      <SetChips done={entry.done} planned={plan?.sets ?? 0} />
-      <div className="flex gap-3">
-        <Stepper
-          label="Weight"
-          unit="kg"
-          value={weightKg}
-          step={exercise.stepKg}
-          max={500}
-          onChange={setWeightKg}
+      <SetChips
+        done={entry.done}
+        planned={plan?.sets ?? 0}
+        editingId={editingId}
+        onEdit={(set) => setEditingId((current) => (current === set.id ? null : set.id))}
+      />
+      {editing ? (
+        <SetEditor
+          key={editing.id}
+          set={editing}
+          number={entry.done.indexOf(editing) + 1}
+          stepKg={exercise.stepKg}
+          onDone={() => setEditingId(null)}
         />
-        <Stepper label="Reps" value={reps} step={1} max={100} onChange={setReps} />
-      </div>
-      <div className="flex gap-2">
-        <Button className="flex-1" onClick={log}>
-          Log set {entry.done.length + 1} · {rest} s rest
-        </Button>
-        {lastDone && (
-          <Button variant="secondary" size="icon" aria-label="Undo last set" onClick={undo}>
-            <Undo2Icon />
-          </Button>
-        )}
-      </div>
+      ) : (
+        <>
+          <div className="flex gap-3">
+            <Stepper
+              label="Weight"
+              unit="kg"
+              value={weightKg}
+              step={exercise.stepKg}
+              max={500}
+              onChange={setWeightKg}
+            />
+            <Stepper label="Reps" value={reps} step={1} max={100} onChange={setReps} />
+          </div>
+          <div className="flex gap-2">
+            <Button className="flex-1" onClick={log}>
+              Log set {entry.done.length + 1} · {formatDuration(restSeconds)} rest
+            </Button>
+            {lastDone && (
+              <Button variant="secondary" size="icon" aria-label="Undo last set" onClick={undo}>
+                <Undo2Icon />
+              </Button>
+            )}
+          </div>
+        </>
+      )}
       <FormTipsSheet exerciseName={exercise.name} tips={tips} onClose={() => setTips(null)} />
     </section>
   )

@@ -33,8 +33,20 @@ export type FeedbackBoardProps = {
 
 type KindFilter = FeedbackKind | 'all'
 
+const EMPTY_COPY: Record<FeedbackView, { title: string; message: string }> = {
+  open: { title: 'Nothing open', message: 'Write a note when something could be better.' },
+  backlog: {
+    title: 'Nothing in the backlog',
+    message: 'Park a note here when it can wait for a later round.',
+  },
+  closed: {
+    title: 'Nothing closed yet',
+    message: 'Notes you close show here, with what was done.',
+  },
+}
+
 /**
- * Open and closed notes, filtered by kind (and by app on the hub). Tapping a note opens it in
+ * Open, backlog and closed notes, filtered by kind (and by app on the hub). Tapping a note opens it in
  * full, to close it with a remark, open it again or delete it.
  */
 export const FeedbackBoard = ({ apps = [], appSlug, limit }: FeedbackBoardProps) => {
@@ -75,6 +87,7 @@ export const FeedbackBoard = ({ apps = [], appSlug, limit }: FeedbackBoardProps)
         onChange={setView}
         options={[
           { value: 'open', label: `Open (${counts.open})` },
+          { value: 'backlog', label: `Backlog (${counts.backlog})` },
           { value: 'closed', label: `Closed (${counts.closed})` },
         ]}
       />
@@ -112,14 +125,7 @@ export const FeedbackBoard = ({ apps = [], appSlug, limit }: FeedbackBoardProps)
       </div>
 
       {shown.length === 0 ? (
-        <EmptyState
-          title={view === 'open' ? 'Nothing open' : 'Nothing closed yet'}
-          message={
-            view === 'open'
-              ? 'Write a note when something could be better.'
-              : 'Notes you close show here, with what was done.'
-          }
-        />
+        <EmptyState title={EMPTY_COPY[view].title} message={EMPTY_COPY[view].message} />
       ) : (
         <ul aria-label="Notes" className="flex flex-col gap-3">
           {visible.map((note) => (

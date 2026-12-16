@@ -1,8 +1,12 @@
 import { deleteFoodEntry, restoreFoodEntry } from '../application/macros-delete-food-entry.use-case'
 import type { FoodEntryRepository } from '../application/macros-food-entry.repository'
 import { createMemoryFoodEntryRepository } from '../application/macros-food-entry.memory-repository'
+import { createMemoryBurnRepository } from '../application/macros-burn.memory-repository'
+import type { BurnRepository } from '../application/macros-burn.repository'
 import { getOverview } from '../application/macros-get-overview.use-case'
-import type { NewId } from '../application/macros.ports'
+import type { MealPhotoRepository, NewId } from '../application/macros.ports'
+import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-repository'
+import { createSupabasePhotoBucket } from '@/lib/photo/photo-bucket.supabase-repository'
 import { saveFoodEntry } from '../application/macros-save-food-entry.use-case'
 import { saveTargets } from '../application/macros-save-targets.use-case'
 import type { TargetRepository } from '../application/macros-target.repository'
@@ -11,15 +15,24 @@ import {
   createSupabaseFoodEntryRepository,
   type MacrosSupabaseContext,
 } from '../infrastructure/macros-food-entry.supabase-repository'
+import { createSupabaseBurnRepository } from '../infrastructure/macros-burn.supabase-repository'
 import { createSupabaseTargetRepository } from '../infrastructure/macros-target.supabase-repository'
 import { createMacrosMocks, MOCK_PERSON_ID } from '../infrastructure/macros.mocks'
 
 export type { MacrosOverview } from '../application/macros-get-overview.use-case'
 export type { FoodEntryInput } from '../application/macros-save-food-entry.use-case'
-export type { MealDescription } from '../application/macros.ports'
+export type { MealDescription, MealThumbnail } from '../application/macros.ports'
 export type { MealEstimate } from '../domain/macros-meal-estimate.entity'
 
-export type MacrosRepositories = { entries: FoodEntryRepository; targets: TargetRepository }
+export type MacrosRepositories = {
+  entries: FoodEntryRepository
+  targets: TargetRepository
+  photos: MealPhotoRepository
+  burns: BurnRepository
+}
+
+/** The private bucket meal thumbnails are kept in (01-architecture, Storage). */
+export const MACROS_PHOTO_BUCKET = 'macros-photos'
 
 type MacrosContainerOptions = { personId: string; newId?: NewId }
 
@@ -31,10 +44,10 @@ export const createMacrosContainer = (
   repositories: MacrosRepositories,
   { personId, newId = () => crypto.randomUUID() }: MacrosContainerOptions,
 ) => {
-  const { entries, targets } = repositories
+  const { entries, targets, photos, burns } = repositories
   return {
-    getOverview: getOverview({ entries, targets, personId }),
-    saveFoodEntry: saveFoodEntry({ entries, newId, personId }),
+    getOverview: getOverview({ entries, targets, photos, burns, personId }),
+    saveFoodEntry: saveFoodEntry({ entries, photos, newId, personId }),
     deleteFoodEntry: deleteFoodEntry({ entries }),
     restoreFoodEntry: restoreFoodEntry({ entries }),
     saveTargets: saveTargets({ targets, personId }),
@@ -55,6 +68,8 @@ export const createMockMacrosContainer = (start: MacrosMockStart, now: Date) =>
     {
       entries: createMemoryFoodEntryRepository(start === 'sample' ? createMacrosMocks(now) : []),
       targets: createMemoryTargetRepository(),
+      photos: createMemoryPhotoBucket(),
+      burns: createMemoryBurnRepository(),
     },
     { personId: MOCK_PERSON_ID },
   )
@@ -68,6 +83,13 @@ export const createSupabaseMacrosContainer = (context: MacrosSupabaseContext) =>
     {
       entries: createSupabaseFoodEntryRepository(context),
       targets: createSupabaseTargetRepository(context),
+      photos: createSupabasePhotoBucket({
+        client: context.client,
+        bucket: MACROS_PHOTO_BUCKET,
+        householdId: context.householdId,
+        owner: 'macros',
+      }),
+      burns: createSupabaseBurnRepository(context),
     },
     { personId: context.userId },
   )

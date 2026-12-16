@@ -48,6 +48,7 @@ const AI_ANSWER = {
   caloriesHigh: 700.7,
   confidence: 'medium' as const,
   checkTip: 'Was the rice a full plate?',
+  foodBox: { x: 0, y: 0, width: 0, height: 0 },
 }
 
 beforeEach(() => {
@@ -71,11 +72,24 @@ describe('estimateMealAction', () => {
         caloriesHigh: 701,
         confidence: 'medium',
         checkTip: 'Was the rice a full plate?',
+        foodBox: null,
       },
     })
     const request = vi.mocked(generateObject).mock.calls[0]?.[0]
     expect(request?.task).toBe('macros-estimate')
     expect(request?.messages).toEqual([{ role: 'user', text: 'chicken rice', images: [] }])
+  })
+
+  it('passes on where the food is in the photo, for the thumbnail', async () => {
+    vi.mocked(generateObject).mockResolvedValue({
+      ok: true,
+      value: { ...AI_ANSWER, foodBox: { x: 0.2, y: 0.25, width: 0.5, height: 1.4 } },
+    } as never)
+    const result = await estimateMealAction({ text: 'chicken rice', photo: null })
+    expect(result).toMatchObject({
+      ok: true,
+      value: { foodBox: { x: 0.2, y: 0.25, width: 0.5, height: 0.75 } },
+    })
   })
 
   it('sends a photo, with a prompt of its own when there are no words', async () => {

@@ -31,6 +31,7 @@ const ESTIMATE: MealEstimate = {
   caloriesHigh: 780,
   confidence: 'low',
   checkTip: 'Was there an egg on top?',
+  foodBox: null,
 }
 
 beforeAll(() => {

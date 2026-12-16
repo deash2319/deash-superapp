@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { AI_CONFIDENCES, FOOD_NAME_MAX_LENGTH, type AiConfidence } from './macros.constants'
+import type { FoodBox } from './macros-thumbnail.entity'
 import { nutritionSchema, scaleNutrition, type Nutrition } from './macros-nutrition.entity'
 
 /**
@@ -19,6 +20,8 @@ export type MealEstimate = {
   confidence: AiConfidence
   /** One thing worth checking, such as "Was the rice a full plate?". */
   checkTip: string
+  /** Where the food is in the photo, for the thumbnail; null without a photo or when unsure. */
+  foodBox: FoodBox | null
 }
 
 const calories = nutritionSchema.shape.calories
@@ -35,15 +38,41 @@ export const mealEstimateSchema = z.object({
   caloriesHigh: calories,
   confidence: z.enum(AI_CONFIDENCES),
   checkTip: z.string().trim().max(160),
+  foodBox: z
+    .object({
+      x: z.number().min(0).max(1),
+      y: z.number().min(0).max(1),
+      width: z.number().min(0).max(1),
+      height: z.number().min(0).max(1),
+    })
+    .nullable()
+    .default(null),
 })
 
-/** Keeps the range around the estimate, so "about 610, likely 520 to 700" always reads right. */
+/** Smallest food box worth framing, as a share of the photo's side; less is a guess. */
+const MIN_BOX_SIDE = 0.05
+
+/** A box inside the photo and big enough to frame, or null. */
+const tidyBox = (box: FoodBox | null): FoodBox | null => {
+  if (!box) return null
+  const x = Math.min(Math.max(box.x, 0), 1)
+  const y = Math.min(Math.max(box.y, 0), 1)
+  const width = Math.min(box.width, 1 - x)
+  const height = Math.min(box.height, 1 - y)
+  return width >= MIN_BOX_SIDE && height >= MIN_BOX_SIDE ? { x, y, width, height } : null
+}
+
+/**
+ * Keeps the range around the estimate, so "about 610, likely 520 to 700" always reads right, and
+ * the food box inside the photo.
+ */
 export const tidyEstimate = (estimate: MealEstimate): MealEstimate => {
   const { calories: middle } = estimate.nutrition
   return {
     ...estimate,
     caloriesLow: Math.min(estimate.caloriesLow, middle),
     caloriesHigh: Math.max(estimate.caloriesHigh, middle),
+    foodBox: tidyBox(estimate.foodBox),
   }
 }
 

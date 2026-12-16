@@ -9,7 +9,9 @@ Built new from Deon's design ("Macros · calories"), not ported: the old LOCKD M
 
 Kept from the design: today's calories and what is left, protein, carbs and fat bars, an AI estimate with a range, meals grouped through the day, and a big "Snap a meal" button.
 
-Photo first (from feedback, Dec 2026): the AI sizes the portion from the photo itself (a hand in the frame gives the scale), so the old Small, Regular or Large pick became a "How much did you eat?" slider (5% to all of it, in steps of 5%, starting at all of it). Moving it updates the estimate, the range, each item and the form's numbers at once, and keeps a name or meal already changed. A meal photo can be taken or chosen from the phone's photos; a photo taken on another day offers to be logged on that day (Log on … / Keep …), at the time it was taken. Every meal photo is kept as a small thumbnail for the Photos tab.
+Photo first (from feedback, Dec 2026): the AI sizes the portion from the photo itself (a hand in the frame gives the scale), so the old Small, Regular or Large pick became a "How much did you eat?" slider (5% to all of it, in steps of 5%, starting at all of it). Moving it updates the estimate, the range, each item and the form's numbers at once, and keeps a name or meal already changed. A meal photo can be taken or chosen from the phone's photos; a photo taken on another day offers to be logged on that day (Log on … / Keep …), at the time it was taken. Every meal photo is kept as a square thumbnail for the Photos tab and Today's rows. The square starts as the middle of the photo, moves onto the food when the estimate returns (the AI also gives `foodBox`, where the food is), and "Adjust thumbnail" lets you drag and zoom it; the 480 px thumbnail is drawn from it when saving.
+
+Today opens on the day in the address and keeps the address in step as the arrows move; "Back to today" shows on any other day. The meal sheet can add or change the photo (camera or photos), adjust its square, "Count again with AI", and move the "How much did you eat?" slider, which is worked out from the saved numbers (they are for the share eaten).
 
 Light and dark: the design's greens and amber in both, as `light-dark()` pairs in `macros.theme.css`, picked with the sun and moon pill or following the phone (ADR-0012). Settings has the "Follow my phone" switch.
 Added: day-by-day navigation, a Week view against the target, editable targets, a quick re-add of recent foods, Undo after delete, and entry by hand when the AI is busy.
@@ -36,11 +38,11 @@ Tables in schema `macros` (household-owned, soft delete, `source` and `source_re
 
 Both of us can see both people's rows; `person_id` must be in the household. The day is stored as a plain date (`eaten_on`) so a late-night snack stays on the day the phone showed.
 
-Photos are sent to the AI at 1024 px for the estimate and not kept at that size. A 480 px thumbnail is kept in the private `macros-photos` bucket at `<household_id>/<yyyy>/<entry id>.jpg`, written once (no update or delete policy). An entry logged again from the gallery shares its photo. Reading entries signs every photo in one call (`getOverview`).
+Photos are sent to the AI at 1024 px for the estimate and not kept at that size. A 480 px square thumbnail is kept in the private `macros-photos` bucket at `<household_id>/<yyyy>/<photo id>.jpg` (a fresh id per photo, so a changed photo never overwrites the old file), written once (no update or delete policy). An entry logged again from the gallery shares its photo. Reading entries signs every photo in one call (`getOverview`).
 
 ## Screens (step 4)
 
-Four tabs in a bottom bar, like Aligner Tracker: Today (day by day, with "Snap a meal"), Week (calories against the target, averages over the days logged; tap a day to log food on it), Photos (meal thumbnails day by day; tap one to check or fix it, or Log again today) and Settings (daily targets, sample data, and Feedback, which files notes on Our Hub against the screen you came from).
+Four tabs in a bottom bar, like Aligner Tracker: Today (day by day, with "Snap a meal"), Week (calories against the target, averages over the days logged; tap a day to open it on Today, at `/macros?day=YYYY-MM-DD`), Photos (square meal thumbnails day by day, picture only; tap one to check or fix it, change its photo, or Log again today) and Settings (daily targets, sample data, and Feedback, which files notes on Our Hub against the screen you came from).
 
 The screens read and write the `macros` tables (see "How data flows" below). Without Supabase settings (local work), they fall back to sample data in the browser (`infrastructure/macros.mocks.ts`): two weeks of Singapore meals, with today matching the design, and Settings offers Reset sample and Start empty. Every screen, component and hook has a test beside it.
 

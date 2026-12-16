@@ -19,8 +19,9 @@ const byDay = (entries: readonly FoodEntry[]) => {
 }
 
 /**
- * Meal photos as small thumbnails, day by day: a food diary to scroll back through. Tapping one
- * opens the meal to check or fix its numbers, or to log it again today.
+ * Meal photos as square thumbnails, day by day, picture only: a food diary to scroll back
+ * through. Tapping one opens the meal to check or fix its numbers, change its photo, or log it
+ * again today.
  */
 export const MacrosPhotosScreen = () => {
   const today = useMacrosToday()
@@ -52,30 +53,22 @@ export const MacrosPhotosScreen = () => {
                     type="button"
                     onClick={() => setOpened(entry)}
                     aria-label={`${entry.name}, ${kcal(entry.nutrition.calories)} kcal`}
-                    className="flex w-full flex-col gap-1 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="flex aspect-square w-full overflow-hidden rounded-lg bg-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
-                    <span className="flex aspect-square w-full overflow-hidden rounded-lg bg-card">
-                      {entry.photoUrl ? (
-                        // Signed Supabase addresses, already small thumbnails; next/image would add
-                        // nothing but a host to set up.
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={entry.photoUrl}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          className="size-full object-cover"
-                        />
-                      ) : (
-                        <ImageOffIcon aria-hidden className="m-auto size-6 text-muted-foreground" />
-                      )}
-                    </span>
-                    <span className="truncate px-0.5 text-xs">
-                      <span className="font-semibold tabular-nums">
-                        {kcal(entry.nutrition.calories)}
-                      </span>{' '}
-                      <span className="text-muted-foreground">{entry.name}</span>
-                    </span>
+                    {entry.photoUrl ? (
+                      // Signed Supabase addresses, already small thumbnails; next/image would add
+                      // nothing but a host to set up.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={entry.photoUrl}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="size-full object-cover"
+                      />
+                    ) : (
+                      <ImageOffIcon aria-hidden className="m-auto size-6 text-muted-foreground" />
+                    )}
                   </button>
                 </li>
               ))}

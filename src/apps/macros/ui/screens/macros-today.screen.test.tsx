@@ -179,3 +179,28 @@ it('suggests setting targets while the starting ones are in use', async () => {
     '/macros/settings',
   )
 })
+
+it('opens on the day in the address, keeps the address in step, and goes back to today', async () => {
+  const replace = vi.spyOn(window.history, 'replaceState')
+  render(
+    <MacrosStore start="sample">
+      <MacrosTodayScreen day="2026-12-10" />
+    </MacrosStore>,
+  )
+  expect(await screen.findByText(/^Thu, 10 Dec · /)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Next day' }))
+  expect(replace).toHaveBeenLastCalledWith(null, '', '/macros?day=2026-12-11')
+  fireEvent.click(screen.getByRole('button', { name: 'Back to today' }))
+  expect(screen.getByText(/^Today · /)).toBeInTheDocument()
+  expect(replace).toHaveBeenLastCalledWith(null, '', '/macros')
+  expect(screen.queryByRole('button', { name: 'Back to today' })).not.toBeInTheDocument()
+})
+
+it('opens on today for a day it cannot show', async () => {
+  render(
+    <MacrosStore start="sample">
+      <MacrosTodayScreen day="2027-01-01" />
+    </MacrosStore>,
+  )
+  expect(await screen.findByText(/^Today · /)).toBeInTheDocument()
+})

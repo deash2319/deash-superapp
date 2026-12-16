@@ -1,7 +1,7 @@
 'use client'
 
-import { CameraIcon, ImagesIcon, PencilIcon, SparklesIcon } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { PencilIcon, SparklesIcon } from 'lucide-react'
+import { useId, useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
 import { toast } from '@/lib/ui/toast'
@@ -26,6 +26,7 @@ import { MACROS_ERROR_COPY, useMacrosStore } from '../hooks/use-macros-store.hoo
 import { MacrosEatenSlider } from './macros-eaten-slider.component'
 import { MacrosEntryForm, type EntryFormValues } from './macros-entry-form.component'
 import { MacrosPhotoDate } from './macros-photo-date.component'
+import { MacrosPhotoPicker } from './macros-photo-picker.component'
 import { MacrosThumbnailCrop } from './macros-thumbnail-crop.component'
 import { DAYS_LOADED } from './macros-store.component'
 
@@ -107,8 +108,6 @@ export const MacrosLogSheet = ({
   const { data, run } = useMacrosStore()
   const today = useMacrosToday()
   const id = useId()
-  const cameraInput = useRef<HTMLInputElement>(null)
-  const libraryInput = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
   const [review, setReview] = useState<Review | null>(null)
   const [isEstimating, setIsEstimating] = useState(false)
@@ -230,32 +229,6 @@ export const MacrosLogSheet = ({
             />
           </label>
 
-          <input
-            ref={cameraInput}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="sr-only"
-            tabIndex={-1}
-            aria-label="Meal photo"
-            onChange={(event) => {
-              pickPhoto(event.target.files?.[0])
-              event.target.value = ''
-            }}
-          />
-          {/* No `capture`, so the phone offers its photo library instead of the camera. */}
-          <input
-            ref={libraryInput}
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            tabIndex={-1}
-            aria-label="Meal photo from your photos"
-            onChange={(event) => {
-              pickPhoto(event.target.files?.[0])
-              event.target.value = ''
-            }}
-          />
           {photo.preview ? (
             photo.isReading ? (
               <p role="status" className="type-caption">
@@ -265,16 +238,7 @@ export const MacrosLogSheet = ({
               <MacrosThumbnailCrop photo={photo} onRemove={photo.clear} />
             )
           ) : (
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="secondary" onClick={() => cameraInput.current?.click()}>
-                <CameraIcon aria-hidden />
-                Take photo
-              </Button>
-              <Button variant="secondary" onClick={() => libraryInput.current?.click()}>
-                <ImagesIcon aria-hidden />
-                Choose photo
-              </Button>
-            </div>
+            <MacrosPhotoPicker onPick={pickPhoto} />
           )}
           {photo.preview && (
             <p className="type-caption">

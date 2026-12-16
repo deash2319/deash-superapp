@@ -9,6 +9,7 @@
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
+- [ ] Send 2–3 meals where the Macros estimate and ChatGPT disagreed (photo + both answers), so the estimate can be fixed
 - [ ] Accept or change ADR-0016 (Gym local-first sets, rest alerts) and ADR-0017 (activity burns in core)
 - [ ] After the migrations reach production: move the Aligner "AI compare" note to Backlog on the hub
 - [ ] After the next deploy: install Gym on the phone, Me, Rest alerts on, Send a test

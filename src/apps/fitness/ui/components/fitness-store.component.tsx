@@ -4,14 +4,17 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { ErrorState, LoadingState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
 import type { FitnessError } from '../../domain/fitness.constants'
+import { applySetChanges } from '../../domain/fitness-set-queue.entity'
 import {
   createMockFitnessContainer,
   type FitnessCoach,
   type FitnessContainer,
   type FitnessMockStart,
   type FitnessOverview,
+  type RestAlertRequest,
 } from '../../server/fitness.container'
 import { readNow } from '../hooks/use-fitness-now.hook'
+import { useSetQueue } from '../hooks/use-fitness-set-queue.hook'
 import {
   FitnessStoreContext,
   type FitnessAsk,
@@ -100,6 +103,18 @@ export const FitnessStore = ({
     setAttempt((count) => count + 1)
   }, [])
 
+  // Once the waiting sets are saved, the data is read back quietly: the screen already shows them.
+  const readBack = useCallback(() => {
+    app.getOverview().then(
+      (data) => setLoad({ state: 'ready', data }),
+      () => {},
+    )
+  }, [app])
+  const refused = useCallback((error: FitnessError) => {
+    toast.error(`A set could not be saved. ${ERROR_COPY[error]}`)
+  }, [])
+  const queue = useSetQueue(app, { onSaved: readBack, onRefused: refused })
+
   const store = useMemo(() => {
     if (load.state !== 'ready') return null
     /** Reads the data again after a change; keeps what is on screen if that read fails. */
@@ -130,8 +145,21 @@ export const FitnessStore = ({
       if (message) toast(message)
       return true
     }
-    return { data: load.data, run, ask }
-  }, [app, load])
+    const data = { ...load.data, liftSets: applySetChanges(load.data.liftSets, queue.queue) }
+    const sets = {
+      change: queue.push,
+      waiting: queue.queue.length,
+      isOffline: queue.isOffline,
+      whenSaved: queue.whenSaved,
+      dropWorkout: queue.dropWorkout,
+    }
+    // Fire and forget: an alert that fails to reach the server only means no push.
+    const restAlerts = {
+      schedule: (request: RestAlertRequest) => void app.scheduleRestAlert(request).catch(() => {}),
+      cancel: () => void app.cancelRestAlert().catch(() => {}),
+    }
+    return { data, run, ask, sets, restAlerts }
+  }, [app, load, queue.queue, queue.isOffline, queue.push, queue.whenSaved, queue.dropWorkout])
 
   if (load.state === 'failed') {
     return (

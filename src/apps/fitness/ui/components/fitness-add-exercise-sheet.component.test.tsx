@@ -29,17 +29,43 @@ describe('AddExerciseSheet', () => {
     expect(within(list).queryByRole('button', { name: /^Bench press/ })).not.toBeInTheDocument()
   })
 
-  it('adds a new exercise and picks it', async () => {
+  it('adds a new chest exercise with its equipment, and picks it', async () => {
     const { onPick } = renderSheet()
     const form = await screen.findByRole('form', { name: 'New exercise' })
     fireEvent.change(within(form).getByLabelText('Name'), { target: { value: 'Cable fly' } })
+    expect(within(form).getByRole('option', { name: 'Chest' })).toBeInTheDocument()
+    fireEvent.change(within(form).getByLabelText('Muscle group'), { target: { value: 'chest' } })
+    fireEvent.change(within(form).getByLabelText('Equipment'), { target: { value: 'cable' } })
     fireEvent.click(within(form).getByLabelText('Shoulder'))
     fireEvent.click(within(form).getByRole('button', { name: 'Add new exercise' }))
     await vi.waitFor(() =>
       expect(onPick).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'Cable fly', loadedAreas: ['shoulder'] }),
+        expect.objectContaining({
+          name: 'Cable fly',
+          muscleGroup: 'chest',
+          equipment: 'cable',
+          category: 'push',
+          loadedAreas: ['shoulder'],
+        }),
       ),
     )
+  })
+
+  it('filters the list by muscle group and equipment', async () => {
+    renderSheet()
+    const list = await screen.findByRole('list', { name: 'Exercises' })
+    fireEvent.click(screen.getByRole('radio', { name: 'Chest' }))
+    expect(within(list).getByRole('button', { name: /^Bench press/ })).toHaveTextContent(
+      'Chest · Barbell',
+    )
+    expect(within(list).queryByRole('button', { name: /^Back squat/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Dumbbell' }))
+    expect(within(list).queryByRole('button', { name: /^Bench press/ })).not.toBeInTheDocument()
+    expect(
+      within(list).getByRole('button', { name: /^Incline dumbbell press/ }),
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Kettlebell' }))
+    expect(screen.getByText('Nothing matches. Add it as a new exercise below.')).toBeInTheDocument()
   })
 
   it('asks for a name', async () => {

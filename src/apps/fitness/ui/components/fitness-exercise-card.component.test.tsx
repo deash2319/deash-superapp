@@ -1,10 +1,15 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { exerciseFromLibrary } from '../../domain/fitness-exercise.entity'
 import type { SessionExercise } from '../../domain/fitness-session.entity'
 import type { FitnessCoach } from '../../server/fitness.container'
+import type { LiftSet } from '../../domain/fitness-workout.entity'
+import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 import { FitnessStore } from './fitness-store.component'
-import { ExerciseCard, suggestionText } from './fitness-exercise-card.component'
+import { doneSummary, ExerciseCard, suggestionText } from './fitness-exercise-card.component'
+
+// Sets waiting to be saved are kept in the browser; each test starts with none.
+beforeEach(() => localStorage.clear())
 
 describe('suggestionText', () => {
   it('explains each kind of suggestion', () => {
@@ -38,20 +43,71 @@ const entry: SessionExercise = {
   last: [],
 }
 
-const renderCard = (onLogged = vi.fn(), coach?: FitnessCoach) => {
+/** Lists the sets the store holds for the card's workout, to see what a tap changed. */
+const Sets = () => {
+  const { data } = useFitnessStore()
+  return (
+    <ul aria-label="Stored sets">
+      {data.liftSets
+        .filter((set) => set.workoutId === 'today')
+        .map((set) => (
+          <li key={set.id}>{`${set.setNo}: ${set.weightKg} × ${set.reps}`}</li>
+        ))}
+    </ul>
+  )
+}
+
+const set = (id: string, setNo: number, weightKg: number, reps: number): LiftSet => ({
+  id,
+  workoutId: 'today',
+  exerciseId: bench.id,
+  setNo,
+  weightKg,
+  reps,
+  doneAt: new Date(),
+})
+
+type CardOptions = {
+  onLogged?: () => void
+  coach?: FitnessCoach
+  done?: LiftSet[]
+  isCollapsed?: boolean
+  onExpand?: () => void
+}
+
+const renderCard = ({
+  onLogged = vi.fn(),
+  coach,
+  done = [],
+  isCollapsed,
+  onExpand,
+}: CardOptions = {}) => {
   render(
     <FitnessStore start="sample" coach={coach}>
       <ExerciseCard
         workoutId="today"
-        entry={entry}
+        entry={{ ...entry, done }}
         exercise={bench}
         injuries={[]}
+        restSeconds={120}
+        isCollapsed={isCollapsed}
+        onExpand={onExpand}
         onLogged={onLogged}
       />
+      <Sets />
     </FitnessStore>,
   )
   return onLogged
 }
+
+describe('doneSummary', () => {
+  it('sums up the sets done, or what is planned', () => {
+    expect(doneSummary([set('a', 1, 60, 8), set('b', 2, 62.5, 6)])).toBe('2 sets · best 62.5 × 6')
+    expect(doneSummary([set('a', 1, 60, 8)])).toBe('1 set · best 60 × 8')
+    expect(doneSummary([], entry.plan)).toBe('3 × 6–8 planned')
+    expect(doneSummary([])).toBe('No sets yet')
+  })
+})
 
 describe('ExerciseCard', () => {
   it('shows the plan, the starting weight and planned sets', async () => {
@@ -64,10 +120,47 @@ describe('ExerciseCard', () => {
     expect(within(card).getAllByRole('listitem')).toHaveLength(3)
   })
 
-  it('starts the rest timer with the planned rest when a set is logged', async () => {
+  it('shows a logged set at once and starts the rest timer', async () => {
     const onLogged = renderCard()
-    fireEvent.click(await screen.findByRole('button', { name: 'Log set 1 · 120 s rest' }))
-    await vi.waitFor(() => expect(onLogged).toHaveBeenCalledWith(120))
+    fireEvent.click(await screen.findByRole('button', { name: 'Log set 1 · 2:00 rest' }))
+    expect(onLogged).toHaveBeenCalledWith(120)
+    expect(screen.getByRole('list', { name: 'Stored sets' })).toHaveTextContent('3: 60 × 8')
+  })
+
+  it('starts the next set from the last one done', async () => {
+    renderCard({ done: [set('a', 1, 62.5, 6)] })
+    const card = await screen.findByRole('region', { name: 'Bench press' })
+    expect(within(card).getByLabelText('Weight')).toHaveValue('62.5')
+    expect(within(card).getByLabelText('Reps')).toHaveValue('6')
+  })
+
+  it('changes a set when it is tapped', async () => {
+    renderCard({ done: [set('a', 1, 60, 8)] })
+    fireEvent.click(await screen.findByRole('button', { name: 'Set 1: 60 kg × 8. Change' }))
+    const editor = screen.getByRole('group', { name: 'Change set 1' })
+    fireEvent.click(within(editor).getByRole('button', { name: 'More reps' }))
+    fireEvent.click(within(editor).getByRole('button', { name: 'Save set 1' }))
+    expect(screen.queryByRole('group', { name: 'Change set 1' })).not.toBeInTheDocument()
+  })
+
+  it('deletes a set from its editor, or leaves it with Cancel', async () => {
+    renderCard({ done: [set('a', 1, 60, 8)] })
+    fireEvent.click(await screen.findByRole('button', { name: 'Set 1: 60 kg × 8. Change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Log set 2 · 2:00 rest' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Set 1: 60 kg × 8. Change' }))
+    expect(screen.getByRole('button', { name: 'Delete set 1' })).toBeInTheDocument()
+  })
+
+  it('folds to one line when moved on from, and unfolds when tapped', async () => {
+    const onExpand = vi.fn()
+    renderCard({ done: [set('a', 1, 60, 8)], isCollapsed: true, onExpand })
+    const fold = await screen.findByRole('button', { name: /Bench press/ })
+    expect(fold).toHaveAttribute('aria-expanded', 'false')
+    expect(fold).toHaveTextContent('1 set · best 60 × 8')
+    expect(screen.queryByRole('button', { name: /Log set/ })).not.toBeInTheDocument()
+    fireEvent.click(fold)
+    expect(onExpand).toHaveBeenCalled()
   })
 
   it('opens the coach’s form tips for this lift', async () => {
@@ -79,7 +172,7 @@ describe('ExerciseCard', () => {
       })),
       estimateCalories: vi.fn(),
     }
-    renderCard(vi.fn(), coach)
+    renderCard({ coach })
     fireEvent.click(await screen.findByRole('button', { name: 'Form tips' }))
     expect(await screen.findByText('Feet flat on the floor')).toBeInTheDocument()
     expect(vi.mocked(coach.formTips).mock.calls[0]?.[0].exerciseName).toBe('Bench press')

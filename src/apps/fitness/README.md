@@ -35,10 +35,15 @@ Tests build the same container on memory repositories (`createMockFitnessContain
 ## Screens
 
 Bottom tab bar like Aligner's: Today, History, Plan, Me.
-- Today: routine week, this week's workouts, sets and kcal, then either the workout in progress (a card per exercise with last time's sets, a suggested weight, an injury warning, set chips, weight and reps steppers, Log set starting the rest timer, Undo; Add exercise, Finish, Discard) or the next routine day to start. Log cardio is always there.
+- Today: routine week, this week's workouts, sets and kcal, then either the workout in progress or the next routine day to start. Log cardio is always there.
+  - In a workout, one exercise is open at a time (the one last logged, or tapped); the others fold to one line ("2 sets · best 62.5 × 8", or what is planned) and open when tapped. Moving on never "ends" an exercise.
+  - The open card shows last time's sets, a suggested weight, an injury warning, set chips, weight and reps steppers that start from the set just done, Log set (starts the rest timer) and Undo. Tapping a done set opens it to change its weight or reps, or delete it.
+  - Sets are saved on the phone first and sent in the background (ADR-0016): nothing waits for the network. A line under the workout says when changes are still saving, or kept on the phone with no signal; Finish waits until they are saved.
+  - The rest banner has 1:00, 1:30, 2:00 and 3:00 chips; the length picked is remembered for that exercise on this phone. When a rest starts, a push is asked for at its end (with Rest alerts on in Me), so it arrives with the phone locked; Skip cancels it.
+  - Add exercise filters by muscle group (Chest, Back, Shoulders, Biceps, Triceps, Legs, Glutes, Core, Full body) and equipment (Barbell, Dumbbell, Machine, Cable, Bodyweight, Kettlebell, Other); a new exercise picks both, and its push, pull, legs or core type follows from the muscle group.
 - History: the top-set chart for any lift, and past workouts; a workout opens to its sets or cardio, editable calories and Delete.
 - Plan: the active routine day by day, with injury warnings. Build (or Rebuild) with the coach: goal, days a week, minutes and an optional note give a preview that says what it left out and why; Use this routine makes it the plan and keeps the old one switched off.
-- Me: body weight, 3-rep maxes and injuries (add, edit, delete), the not-medical-advice note, and Feedback (notes about any tab, shown on Our Hub).
+- Me: body weight, 3-rep maxes and injuries (add, edit, delete), Rest alerts (turn on push for this phone, with a test), the not-medical-advice note, and Feedback (notes about any tab, shown on Our Hub).
 - Form tips on each exercise card: the coach's cues, common mistakes and how to work the lift around your injuries.
 - Workout sheet: Estimate with the coach replaces the calorie figure with one from the sets or cardio actually done, marked as the coach's.
 
@@ -54,7 +59,7 @@ Schema `fitness` (ADR-0005). All tables have the household columns and soft dele
 
 | Table | Holds |
 |---|---|
-| `exercises` | the household's lifts: category, loaded body areas, weight step, library key |
+| `exercises` | the household's lifts: category, muscle group, equipment, loaded body areas, weight step, library key. A name is unique per kind of equipment. |
 | `routines` | one person's plan: goal, days a week, start date, who made it, summary; one active per person |
 | `routine_days` | the days of a routine, in order |
 | `routine_exercises` | sets, rep range, starting weight and rest for each lift on a day |
@@ -64,6 +69,7 @@ Schema `fitness` (ADR-0005). All tables have the household columns and soft dele
 | `rep_maxes` | heaviest weight for a number of reps (3 by default) and when |
 | `injuries` | body area, side, `avoid` or `careful`, note, start and healed dates |
 | `body_weights` | weight by date, used for calories |
+| `rest_alerts` | one pending rest-end push per person, private to them; sent by the 10-second job `/api/cron/fitness-rest` (ADR-0016) |
 
 ## AI coach
 
@@ -78,4 +84,5 @@ Calls go through the shared Gemini helper (`src/integrations/ai`) from `server/`
 ## Decisions
 
 - ADR-0005: data model.
+- ADR-0016: sets saved on the phone first; rest alerts by push every 10 seconds.
 - Calories: worked out from MET values at once; the coach can refine them; always editable.

@@ -9,26 +9,66 @@ import {
   EXERCISE_LIBRARY,
   LIBRARY_KEYS,
   exerciseDraftSchema,
+  exerciseLabel,
   type Exercise,
 } from '../../domain/fitness-exercise.entity'
 import {
   BODY_AREAS,
   BODY_AREA_LABELS,
   DEFAULT_STEP_KG,
-  EXERCISE_CATEGORIES,
-  type ExerciseCategory,
+  EQUIPMENT,
+  EQUIPMENT_LABELS,
+  MUSCLE_GROUP_LABELS,
+  MUSCLE_GROUPS,
+  type Equipment,
+  type MuscleGroup,
 } from '../../domain/fitness.constants'
 import type { NewExercise } from '../../server/fitness.container'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 import { FIELD, SELECT, readNumber, readText } from './fitness-form'
 import { InjuryChip } from './fitness-injury-chip.component'
 
-const CATEGORY_LABELS: Record<ExerciseCategory, string> = {
-  push: 'Push',
-  pull: 'Pull',
-  legs: 'Legs',
-  core: 'Core',
-}
+type Filter<T extends string> = T | 'all'
+
+const chip =
+  'flex h-11 shrink-0 cursor-pointer items-center rounded-full border px-4 text-sm font-medium has-checked:border-transparent has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50'
+
+/** A row of one-pick chips that scrolls sideways, for filtering a long list one-handed. */
+const ChipFilter = <T extends string>({
+  label,
+  value,
+  options,
+  labels,
+  onChange,
+}: {
+  label: string
+  value: Filter<T>
+  options: readonly T[]
+  labels: Record<T, string>
+  onChange: (value: Filter<T>) => void
+}) => (
+  <fieldset className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+    <legend className="sr-only">{label}</legend>
+    {(['all', ...options] as Filter<T>[]).map((option) => (
+      <label key={option} className={chip}>
+        <input
+          type="radio"
+          name={label}
+          className="sr-only"
+          checked={value === option}
+          onChange={() => onChange(option)}
+        />
+        {option === 'all' ? 'All' : labels[option as T]}
+      </label>
+    ))}
+  </fieldset>
+)
+
+type Choice = { muscleGroup: MuscleGroup; equipment: Equipment }
+
+const matches = (choice: Choice, muscle: Filter<MuscleGroup>, equipment: Filter<Equipment>) =>
+  (muscle === 'all' || choice.muscleGroup === muscle) &&
+  (equipment === 'all' || choice.equipment === equipment)
 
 type AddExerciseSheetProps = {
   open: boolean
@@ -42,11 +82,16 @@ type AddExerciseSheetProps = {
 export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerciseSheetProps) => {
   const { data, run } = useFitnessStore()
   const [error, setError] = useState('')
+  const [muscle, setMuscle] = useState<Filter<MuscleGroup>>('all')
+  const [equipment, setEquipment] = useState<Filter<Equipment>>('all')
   const choices = data.exercises
     .filter((exercise) => !excludeIds.includes(exercise.id))
+    .filter((exercise) => matches(exercise, muscle, equipment))
     .sort((a, b) => a.name.localeCompare(b.name))
   const knownKeys = new Set(data.exercises.map((exercise) => exercise.libraryKey))
-  const missing = LIBRARY_KEYS.filter((key) => !knownKeys.has(key))
+  const missing = LIBRARY_KEYS.filter(
+    (key) => !knownKeys.has(key) && matches(EXERCISE_LIBRARY[key], muscle, equipment),
+  )
 
   const close = () => {
     setError('')
@@ -72,7 +117,8 @@ export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerc
     const form = new FormData(event.currentTarget)
     const parsed = exerciseDraftSchema.safeParse({
       name: readText(form, 'name'),
-      category: readText(form, 'category'),
+      muscleGroup: readText(form, 'muscleGroup'),
+      equipment: readText(form, 'equipment'),
       loadedAreas: form.getAll('areas').map(String),
       stepKg: readNumber(form, 'stepKg') ?? DEFAULT_STEP_KG,
     })
@@ -87,13 +133,30 @@ export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerc
       title="Add exercise"
       description="Exercises are shared with your household."
     >
+      <ChipFilter
+        label="Muscle group"
+        value={muscle}
+        options={MUSCLE_GROUPS}
+        labels={MUSCLE_GROUP_LABELS}
+        onChange={setMuscle}
+      />
+      <ChipFilter
+        label="Equipment"
+        value={equipment}
+        options={EQUIPMENT}
+        labels={EQUIPMENT_LABELS}
+        onChange={setEquipment}
+      />
+      {choices.length === 0 && missing.length === 0 && (
+        <p className="type-caption">Nothing matches. Add it as a new exercise below.</p>
+      )}
       <ul aria-label="Exercises" className="-mx-4 flex flex-col">
         {choices.map((exercise) => (
           <li key={exercise.id}>
             <ListRow
               asChild
               title={exercise.name}
-              subtitle={CATEGORY_LABELS[exercise.category]}
+              subtitle={exerciseLabel(exercise)}
               trailing={<InjuryChip exercise={exercise} injuries={data.injuries} />}
             >
               <button type="button" onClick={() => pick(exercise)} />
@@ -105,7 +168,7 @@ export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerc
             <ListRow
               asChild
               title={EXERCISE_LIBRARY[key].name}
-              subtitle={`${CATEGORY_LABELS[EXERCISE_LIBRARY[key].category]} · from the library`}
+              subtitle={`${exerciseLabel(EXERCISE_LIBRARY[key])} · from the library`}
             >
               <button type="button" onClick={() => void addAndPick({ libraryKey: key })} />
             </ListRow>
@@ -123,12 +186,32 @@ export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerc
             Name
             <Input name="name" maxLength={60} />
           </label>
+        </div>
+        <div className="flex gap-3">
           <label className={FIELD}>
-            Type
-            <select name="category" defaultValue="push" className={SELECT}>
-              {EXERCISE_CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                  {CATEGORY_LABELS[category]}
+            Muscle group
+            <select
+              name="muscleGroup"
+              defaultValue={muscle === 'all' ? 'chest' : muscle}
+              className={SELECT}
+            >
+              {MUSCLE_GROUPS.map((group) => (
+                <option key={group} value={group}>
+                  {MUSCLE_GROUP_LABELS[group]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={FIELD}>
+            Equipment
+            <select
+              name="equipment"
+              defaultValue={equipment === 'all' ? 'barbell' : equipment}
+              className={SELECT}
+            >
+              {EQUIPMENT.map((kind) => (
+                <option key={kind} value={kind}>
+                  {EQUIPMENT_LABELS[kind]}
                 </option>
               ))}
             </select>

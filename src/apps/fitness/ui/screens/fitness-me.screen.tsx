@@ -4,6 +4,7 @@ import { PlusIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
 import type { FeedbackScreen } from '@/lib/feedback/feedback-screen'
+import { PushEntry } from '@/lib/push/push-entry'
 import { ThemeEntry } from '@/lib/theme/theme-entry'
 import { Button } from '@/lib/ui/button'
 import { ListRow } from '@/lib/ui/list-row'
@@ -12,6 +13,7 @@ import { toDayKey } from '../../domain/fitness-day.entity'
 import { isActiveInjury, type Injury } from '../../domain/fitness-injury.entity'
 import { estimateOneRepMax } from '../../domain/fitness-rep-max.entity'
 import { BODY_AREA_LABELS } from '../../domain/fitness.constants'
+import { sendRestTestAction } from '../../server/fitness.actions'
 import { BodyWeightSheet } from '../components/fitness-body-weight-sheet.component'
 import {
   InjurySheet,
@@ -204,6 +206,11 @@ export const FitnessMeScreen = () => {
 
       <NotMedicalAdvice />
 
+      <PushEntry
+        appSlug="fitness"
+        description="Get a buzz on this phone when a rest between sets ends, even with the screen off."
+        onSendTest={sendRestTestAction}
+      />
       <ThemeEntry />
 
       <FeedbackEntry appSlug="fitness" screens={FEEDBACK_SCREENS} />

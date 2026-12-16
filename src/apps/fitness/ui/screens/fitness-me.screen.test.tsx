@@ -95,3 +95,14 @@ it('lets each person go back to following the phone from Settings', async () => 
   expect(themeServer.save).toHaveBeenCalledWith('fitness', 'system')
   localStorage.clear()
 })
+
+it('offers rest alerts on this phone, for when the screen is off', async () => {
+  render(
+    <FitnessStore start="sample">
+      <FitnessMeScreen />
+    </FitnessStore>,
+  )
+  expect(
+    await screen.findByText(/Get a buzz on this phone when a rest between sets ends/),
+  ).toBeInTheDocument()
+})

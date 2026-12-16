@@ -1,6 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from '@/lib/ui/toast'
+import { createMockFitnessContainer } from '../../server/fitness.container'
 import { FitnessStore } from '../components/fitness-store.component'
+
+vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 import { FitnessTodayScreen } from './fitness-today.screen'
 
 const renderToday = (start: 'sample' | 'empty' = 'sample') =>
@@ -9,6 +13,9 @@ const renderToday = (start: 'sample' | 'empty' = 'sample') =>
       <FitnessTodayScreen />
     </FitnessStore>,
   )
+
+// Sets waiting to be saved are kept in the browser; each test starts with none.
+beforeEach(() => localStorage.clear())
 
 describe('FitnessTodayScreen', () => {
   it('shows the routine week and the workout in progress', async () => {
@@ -26,6 +33,58 @@ describe('FitnessTodayScreen', () => {
     fireEvent.click(within(bench).getByRole('button', { name: /^Log set 3/ }))
     await vi.waitFor(() => expect(within(bench).getAllByText('62.5 × 8')).toHaveLength(3))
     expect(screen.getByRole('timer', { name: 'Rest' })).toBeInTheDocument()
+  })
+
+  it('keeps one exercise open and folds the rest, which open when tapped', async () => {
+    renderToday()
+    const workout = await screen.findByRole('region', { name: 'Push day' })
+    const bench = within(workout).getByRole('region', { name: 'Bench press' })
+    expect(within(bench).getByRole('button', { name: /^Log set 3/ })).toBeInTheDocument()
+    const fold = within(workout).getByRole('button', { name: /^Overhead press/ })
+    expect(fold).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(fold)
+    const press = within(workout).getByRole('region', { name: 'Overhead press' })
+    expect(within(press).getByRole('button', { name: /^Log set 1/ })).toBeInTheDocument()
+    expect(within(workout).getByRole('button', { name: /^Bench press/ })).toHaveTextContent(
+      '2 sets · best 62.5 × 8',
+    )
+  })
+
+  it("changes the rest's length with a chip and remembers it for that lift", async () => {
+    renderToday()
+    const bench = await screen.findByRole('region', { name: 'Bench press' })
+    fireEvent.click(within(bench).getByRole('button', { name: /^Log set 3/ }))
+    const timer = screen.getByRole('timer', { name: 'Rest' })
+    fireEvent.click(within(timer).getByRole('button', { name: '3:00' }))
+    expect(within(timer).getByRole('button', { name: '3:00' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    fireEvent.click(within(timer).getByRole('button', { name: 'Skip' }))
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+    expect(within(bench).getByRole('button', { name: 'Log set 4 · 3:00 rest' })).toBeInTheDocument()
+  })
+
+  it('will not finish while sets are still on the phone, and says why', async () => {
+    const app = createMockFitnessContainer('sample', new Date())
+    vi.spyOn(app, 'logSet').mockRejectedValue(new Error('Failed to fetch'))
+    render(
+      <FitnessStore app={app} initial={await app.getOverview()}>
+        <FitnessTodayScreen />
+      </FitnessStore>,
+    )
+    const bench = await screen.findByRole('region', { name: 'Bench press' })
+    fireEvent.click(within(bench).getByRole('button', { name: /^Log set 3/ }))
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'No signal: 1 change kept on this phone',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Finish workout' }))
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Some sets are still on this phone. Finish once you have signal.',
+      ),
+    )
+    expect(screen.getByRole('region', { name: 'Push day' })).toBeInTheDocument()
   })
 
   it('undoes the last set', async () => {

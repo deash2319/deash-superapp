@@ -11,7 +11,14 @@ import { EMPTY_OVERVIEW, getOverview } from '../application/fitness-get-overview
 import { logBodyWeight } from '../application/fitness-log-body-weight.use-case'
 import { logCardio } from '../application/fitness-log-cardio.use-case'
 import { logSet } from '../application/fitness-log-set.use-case'
+import { updateSet } from '../application/fitness-update-set.use-case'
 import { createMemoryFitnessRepositories } from '../application/fitness-rows.memory-repository'
+import { createMemoryRestAlerts } from '../application/fitness-rest-alert.memory-repository'
+import type { RestAlertRepository } from '../application/fitness-rest-alert.repository'
+import {
+  cancelRestAlert,
+  scheduleRestAlert,
+} from '../application/fitness-schedule-rest-alert.use-case'
 import { saveInjury } from '../application/fitness-save-injury.use-case'
 import { saveRepMax } from '../application/fitness-save-rep-max.use-case'
 import { saveRoutine } from '../application/fitness-save-routine.use-case'
@@ -32,9 +39,17 @@ export type { FitnessCoach } from '../application/fitness.ports'
 export type { NewExercise } from '../application/fitness-add-exercise.use-case'
 export type { FitnessOverview } from '../application/fitness-get-overview.use-case'
 export type { WorkoutStart } from '../application/fitness-start-workout.use-case'
+export type { RestAlertRequest } from '../application/fitness-schedule-rest-alert.use-case'
 export { EMPTY_OVERVIEW }
 
-type FitnessContainerOptions = { personId: string; newId?: NewId; now?: Now; coach?: FitnessCoach }
+type FitnessContainerOptions = {
+  personId: string
+  newId?: NewId
+  now?: Now
+  coach?: FitnessCoach
+  /** Where rest timer alerts are asked for; in memory (never sent) when left out. */
+  restAlerts?: RestAlertRepository
+}
 
 /** Used when no coach is given, such as in tests of the screens: every ask says it is unavailable. */
 export const unavailableCoach: FitnessCoach = {
@@ -54,14 +69,17 @@ export const createFitnessContainer = (
     newId = () => crypto.randomUUID(),
     now = () => new Date(),
     coach = unavailableCoach,
+    restAlerts = createMemoryRestAlerts(),
   }: FitnessContainerOptions,
 ) => {
   const deps: FitnessDeps = { ...repositories, personId, newId, now }
   const coachDeps = { ...deps, coach }
+  const alertDeps = { ...deps, restAlerts }
   return {
     getOverview: getOverview(deps),
     startWorkout: startWorkout(deps),
     logSet: logSet(deps),
+    updateSet: updateSet(deps),
     deleteSet: deleteSet(deps),
     finishWorkout: finishWorkout(deps),
     logCardio: logCardio(deps),
@@ -77,6 +95,8 @@ export const createFitnessContainer = (
     saveRoutine: saveRoutine(deps),
     getFormTips: getFormTips(coachDeps),
     estimateCalories: estimateCalories(coachDeps),
+    scheduleRestAlert: scheduleRestAlert(alertDeps),
+    cancelRestAlert: cancelRestAlert(alertDeps),
   }
 }
 

@@ -1,5 +1,6 @@
 import 'server-only'
 import { getViewer } from '@/lib/auth/viewer'
+import { createSupabaseRestAlerts } from '../infrastructure/fitness-rest-alert.supabase-repository'
 import { createSupabaseFitnessRepositories } from '../infrastructure/fitness-rows.supabase-repository'
 import { geminiCoach } from './fitness-coach.gemini'
 import {
@@ -18,7 +19,11 @@ export const getSignedInFitness = async (): Promise<FitnessContainer | null> => 
   if (!viewer.ok) return null
   const { client, householdId, userId } = viewer.value
   const repositories = createSupabaseFitnessRepositories(client, { householdId, userId })
-  return createFitnessContainer(repositories, { personId: userId, coach: geminiCoach })
+  return createFitnessContainer(repositories, {
+    personId: userId,
+    coach: geminiCoach,
+    restAlerts: createSupabaseRestAlerts(client, { householdId, userId }),
+  })
 }
 
 /**

@@ -20,9 +20,11 @@ const renderWeek = (start: 'sample' | 'empty' = 'sample') =>
 
 it('shows each day of the week ending today', async () => {
   renderWeek()
-  expect(await screen.findByLabelText('Sat: 1,430 kcal')).toBeInTheDocument()
+  expect(
+    await screen.findByRole('button', { name: 'Sat: 1,430 kcal. Add food' }),
+  ).toBeInTheDocument()
   // The sample leaves three days ago empty, as real logs have gaps.
-  expect(screen.getByLabelText('Wed: nothing logged')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Wed: nothing logged. Add food' })).toBeInTheDocument()
   expect(screen.getByText('6 of 7')).toBeInTheDocument()
 })
 
@@ -32,6 +34,12 @@ it('moves back a week, and not past today', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Previous week' }))
   expect(await screen.findByLabelText(/^Sat: /)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Next week' })).toBeEnabled()
+})
+
+it('opens the log sheet for a day tapped in the week', async () => {
+  renderWeek()
+  fireEvent.click(await screen.findByRole('button', { name: 'Wed: nothing logged. Add food' }))
+  expect(await screen.findByRole('dialog', { name: /Log food · Wednesday/ })).toBeInTheDocument()
 })
 
 it('says when nothing was logged', async () => {

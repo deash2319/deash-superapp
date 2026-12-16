@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-repository'
 import { generateObject } from '@/integrations/ai/ai'
 import { getViewer } from '@/lib/auth/viewer'
 import { createMemoryFoodEntryRepository } from '../application/macros-food-entry.memory-repository'
@@ -142,7 +143,7 @@ const DRAFT = {
   eatenAt: new Date(2026, 11, 14, 13),
   meal: 'lunch' as const,
   name: 'Laksa',
-  portion: null,
+  eatenPercent: null,
   nutrition: { calories: 600, proteinG: 25, carbsG: 60, fatG: 30 },
   estimateSource: 'manual' as const,
   aiConfidence: null,
@@ -153,7 +154,11 @@ describe('data actions', () => {
   beforeEach(() => {
     vi.mocked(createSupabaseMacrosContainer).mockImplementation(({ userId }) =>
       createMacrosContainer(
-        { entries: createMemoryFoodEntryRepository(), targets: createMemoryTargetRepository() },
+        {
+          entries: createMemoryFoodEntryRepository(),
+          targets: createMemoryTargetRepository(),
+          photos: createMemoryPhotoBucket(),
+        },
         { personId: userId, newId: () => ID },
       ),
     )

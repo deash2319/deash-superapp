@@ -30,14 +30,14 @@ describe('createMacrosMocks', () => {
     expect(today.map((entry) => entry.name)).toEqual(['Kaya toast, kopi'])
   })
 
-  it('marks AI entries with a portion and a confidence, and hand entries with neither', () => {
+  it('marks AI entries as all eaten with a confidence, and hand entries with neither', () => {
     for (const entry of entries) {
       expect(entry.personId).toBe(MOCK_PERSON_ID)
       if (entry.estimateSource === 'ai') {
-        expect(entry.portion).toBe('regular')
+        expect(entry.eatenPercent).toBe(100)
         expect(entry.aiConfidence).toBe('medium')
       } else {
-        expect(entry.portion).toBeNull()
+        expect(entry.eatenPercent).toBeNull()
         expect(entry.aiConfidence).toBeNull()
       }
     }

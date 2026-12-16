@@ -77,3 +77,11 @@ it('shows nothing with no food picked', () => {
   )
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
+
+it('logs the same food again today, then closes', async () => {
+  renderSheet()
+  fireEvent.click(await screen.findByRole('button', { name: 'Log again today' }))
+  await vi.waitFor(() => expect(toast).toHaveBeenCalledWith('Logged Chicken rice again today'))
+  expect(screen.getAllByText(/^Chicken rice · /)).toHaveLength(2)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})

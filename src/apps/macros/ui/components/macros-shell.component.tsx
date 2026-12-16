@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarDaysIcon, ChartColumnIcon, SettingsIcon } from 'lucide-react'
+import { CalendarDaysIcon, ChartColumnIcon, ImagesIcon, SettingsIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSyncExternalStore, type ReactNode } from 'react'
@@ -14,6 +14,7 @@ import { MacrosStore } from './macros-store.component'
 const TABS = [
   { href: '/macros', label: 'Today', Icon: CalendarDaysIcon },
   { href: '/macros/week', label: 'Week', Icon: ChartColumnIcon },
+  { href: '/macros/photos', label: 'Photos', Icon: ImagesIcon },
   { href: '/macros/settings', label: 'Settings', Icon: SettingsIcon },
 ] as const
 

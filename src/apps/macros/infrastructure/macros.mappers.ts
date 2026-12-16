@@ -4,7 +4,7 @@
  * so a changed column shows up as a clear error instead of a wrong number on screen.
  */
 import { z } from 'zod'
-import { AI_CONFIDENCES, ESTIMATE_SOURCES, MEALS, PORTIONS } from '../domain/macros.constants'
+import { AI_CONFIDENCES, ESTIMATE_SOURCES, MEALS } from '../domain/macros.constants'
 import type { FoodEntry } from '../domain/macros-food-entry.entity'
 import type { Targets } from '../domain/macros-target.entity'
 
@@ -12,7 +12,7 @@ import type { Targets } from '../domain/macros-target.entity'
 const amount = z.coerce.number()
 
 export const FOOD_ENTRY_COLUMNS =
-  'id, person_id, eaten_on, eaten_at, meal, name, portion, calories, protein_g, carbs_g, fat_g, estimate_source, ai_confidence, note'
+  'id, person_id, eaten_on, eaten_at, meal, name, eaten_percent, calories, protein_g, carbs_g, fat_g, estimate_source, ai_confidence, note, photo_path'
 
 export const foodEntryRowSchema = z.object({
   id: z.string(),
@@ -21,7 +21,8 @@ export const foodEntryRowSchema = z.object({
   eaten_at: z.string(),
   meal: z.enum(MEALS),
   name: z.string(),
-  portion: z.enum(PORTIONS).nullable(),
+  // Optional so rows read before these columns existed still parse.
+  eaten_percent: z.coerce.number().nullable().default(null),
   calories: amount,
   protein_g: amount,
   carbs_g: amount,
@@ -29,6 +30,7 @@ export const foodEntryRowSchema = z.object({
   estimate_source: z.enum(ESTIMATE_SOURCES),
   ai_confidence: z.enum(AI_CONFIDENCES).nullable(),
   note: z.string().nullable(),
+  photo_path: z.string().nullable().default(null),
 })
 
 export type FoodEntryRow = z.input<typeof foodEntryRowSchema>
@@ -43,7 +45,7 @@ export const toFoodEntry = (row: unknown): FoodEntry => {
     eatenAt: new Date(parsed.eaten_at),
     meal: parsed.meal,
     name: parsed.name,
-    portion: parsed.portion,
+    eatenPercent: parsed.eaten_percent,
     nutrition: {
       calories: parsed.calories,
       proteinG: parsed.protein_g,
@@ -53,10 +55,15 @@ export const toFoodEntry = (row: unknown): FoodEntry => {
     estimateSource: parsed.estimate_source,
     aiConfidence: parsed.ai_confidence,
     note: parsed.note,
+    photoPath: parsed.photo_path,
+    photoUrl: null,
   }
 }
 
-/** A FoodEntry as the columns to write. The household is added by the repository. */
+/**
+ * A FoodEntry as the columns to write. The household is added by the repository. The old
+ * `portion` column is left out, so an edit keeps whatever an older row had there.
+ */
 export const fromFoodEntry = (entry: FoodEntry): FoodEntryRow => ({
   id: entry.id,
   person_id: entry.personId,
@@ -64,7 +71,7 @@ export const fromFoodEntry = (entry: FoodEntry): FoodEntryRow => ({
   eaten_at: entry.eatenAt.toISOString(),
   meal: entry.meal,
   name: entry.name,
-  portion: entry.portion,
+  eaten_percent: entry.eatenPercent,
   calories: entry.nutrition.calories,
   protein_g: entry.nutrition.proteinG,
   carbs_g: entry.nutrition.carbsG,
@@ -72,6 +79,7 @@ export const fromFoodEntry = (entry: FoodEntry): FoodEntryRow => ({
   estimate_source: entry.estimateSource,
   ai_confidence: entry.aiConfidence,
   note: entry.note,
+  photo_path: entry.photoPath,
 })
 
 export const TARGET_COLUMNS = 'person_id, calories, protein_g, carbs_g, fat_g'

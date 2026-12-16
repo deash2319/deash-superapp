@@ -9,21 +9,11 @@ export const MEAL_LABELS: Record<Meal, string> = {
   snack: 'Snack',
 }
 
-/** Portion sizes offered after an estimate, and how much each scales the regular portion. */
-export const PORTIONS = ['small', 'regular', 'large'] as const
-export type Portion = (typeof PORTIONS)[number]
-
-export const PORTION_FACTORS: Record<Portion, number> = {
-  small: 0.75,
-  regular: 1,
-  large: 1.3,
-}
-
-export const PORTION_LABELS: Record<Portion, string> = {
-  small: 'Small',
-  regular: 'Regular',
-  large: 'Large',
-}
+/**
+ * How much of the food in the photo (or described) was eaten, in percent. The AI already sizes
+ * the portion from the photo, so this only takes off what was left on the plate.
+ */
+export const EATEN_PERCENT = { min: 5, max: 100, step: 5 } as const
 
 /** Where an entry's numbers came from (ADR-0002): typed in, or estimated by AI and maybe edited. */
 export const ESTIMATE_SOURCES = ['manual', 'ai'] as const

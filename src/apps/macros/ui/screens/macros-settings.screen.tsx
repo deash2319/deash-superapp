@@ -22,6 +22,7 @@ type Key = (typeof FIELDS)[number]['key']
 const FEEDBACK_SCREENS = [
   { path: '/macros', label: 'Today' },
   { path: '/macros/week', label: 'Week' },
+  { path: '/macros/photos', label: 'Photos' },
   { path: '/macros/settings', label: 'Settings' },
 ] as const
 

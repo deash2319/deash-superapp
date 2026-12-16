@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { ListRow } from '@/lib/ui/list-row'
 import { EmptyState } from '@/lib/ui/states'
-import { MEAL_LABELS, PORTION_LABELS } from '../../domain/macros.constants'
+import { EATEN_PERCENT, MEAL_LABELS } from '../../domain/macros.constants'
 import { addDaysToKey, formatDayTitle, type DateKey } from '../../domain/macros-day.entity'
 import type { FoodEntry } from '../../domain/macros-food-entry.entity'
 import { summarizeDay } from '../../domain/macros-summary.entity'
@@ -23,7 +23,9 @@ const kcal = (value: number) => Math.round(value).toLocaleString('en-SG')
 const describeEntry = (entry: FoodEntry) => {
   if (entry.note) return entry.note
   if (entry.estimateSource !== 'ai') return undefined
-  return entry.portion ? `AI estimate · ${PORTION_LABELS[entry.portion]}` : 'AI estimate'
+  return entry.eatenPercent !== null && entry.eatenPercent < EATEN_PERCENT.max
+    ? `AI estimate · ate about ${entry.eatenPercent}%`
+    : 'AI estimate'
 }
 
 /** The day's calories and macros against the targets, and what was eaten, meal by meal. */

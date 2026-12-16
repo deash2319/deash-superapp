@@ -1,31 +1,41 @@
 'use client'
 
-import { CameraIcon, PencilIcon, SparklesIcon, XIcon } from 'lucide-react'
+import { CameraIcon, ImagesIcon, PencilIcon, SparklesIcon, XIcon } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
 import { toast } from '@/lib/ui/toast'
 import {
   DESCRIPTION_MAX_LENGTH,
-  PORTION_LABELS,
-  PORTIONS,
+  EATEN_PERCENT,
   RECENT_FOODS_LIMIT,
-  type Portion,
 } from '../../domain/macros.constants'
 import { mealForTime, recentFoods, type RecentFood } from '../../domain/macros-food-entry.entity'
-import { estimateForPortion, type MealEstimate } from '../../domain/macros-meal-estimate.entity'
+import { estimateForEaten, type MealEstimate } from '../../domain/macros-meal-estimate.entity'
 import { ZERO_NUTRITION } from '../../domain/macros-nutrition.entity'
-import type { DateKey } from '../../domain/macros-day.entity'
+import {
+  addDaysToKey,
+  formatDayTitle as formatDay,
+  toDateKey,
+  type DateKey,
+} from '../../domain/macros-day.entity'
 import { estimateMealAction } from '../../server/macros.actions'
+import { useMacrosToday } from '../hooks/use-macros-now.hook'
 import { useMacrosPhoto } from '../hooks/use-macros-photo.hook'
 import { MACROS_ERROR_COPY, useMacrosStore } from '../hooks/use-macros-store.hook'
+import { MacrosEatenSlider } from './macros-eaten-slider.component'
 import { MacrosEntryForm, type EntryFormValues } from './macros-entry-form.component'
+import { MacrosPhotoDate } from './macros-photo-date.component'
+import { DAYS_LOADED } from './macros-store.component'
 
 /** Where the numbers on the form came from. */
 type Review =
   | { kind: 'manual' }
   | { kind: 'recent'; food: RecentFood }
-  | { kind: 'ai'; estimate: MealEstimate; portion: Portion }
+  | { kind: 'ai'; estimate: MealEstimate; eatenPercent: number }
+
+/** What was decided about a photo taken on another day: ask, log it on that day, or not. */
+type PhotoDay = 'ask' | 'use' | 'keep'
 
 const kcal = (value: number) => value.toLocaleString('en-SG')
 
@@ -39,39 +49,29 @@ const eatenAtFor = (dateKey: DateKey, now: Date) => {
 
 type EstimateCardProps = {
   estimate: MealEstimate
-  portion: Portion
-  onPortion: (portion: Portion) => void
+  eatenPercent: number
+  onEaten: (eatenPercent: number) => void
 }
 
-const EstimateCard = ({ estimate, portion, onPortion }: EstimateCardProps) => {
-  const scaled = estimateForPortion(estimate, portion)
+const EstimateCard = ({ estimate, eatenPercent, onEaten }: EstimateCardProps) => {
+  const scaled = estimateForEaten(estimate, eatenPercent)
+  const factor = eatenPercent / 100
   return (
     <section aria-label="AI estimate" className="flex flex-col gap-3 rounded-lg bg-secondary p-4">
       <p className="font-semibold">
         {estimate.name} · about {kcal(scaled.nutrition.calories)} kcal
       </p>
       <p className="text-sm text-muted-foreground">
-        Likely {kcal(scaled.caloriesLow)} to {kcal(scaled.caloriesHigh)}.{' '}
-        {estimate.checkTip || 'Check the portion:'}
+        Likely {kcal(scaled.caloriesLow)} to {kcal(scaled.caloriesHigh)}
+        {eatenPercent < EATEN_PERCENT.max && ` for the ${eatenPercent}% you ate`}.
+        {estimate.checkTip && ` ${estimate.checkTip}`}
       </p>
-      <div role="group" aria-label="Portion" className="grid grid-cols-3 gap-2">
-        {PORTIONS.map((option) => (
-          <Button
-            key={option}
-            type="button"
-            variant={option === portion ? 'primary' : 'secondary'}
-            aria-pressed={option === portion}
-            onClick={() => onPortion(option)}
-          >
-            {PORTION_LABELS[option]}
-          </Button>
-        ))}
-      </div>
+      <MacrosEatenSlider value={eatenPercent} onChange={onEaten} />
       {estimate.items.length > 1 && (
         <ul className="type-caption">
           {estimate.items.map((item) => (
             <li key={item.name}>
-              {item.name}: about {kcal(item.calories)} kcal
+              {item.name}: about {kcal(Math.round(item.calories * factor))} kcal
             </li>
           ))}
         </ul>
@@ -88,23 +88,51 @@ type LogSheetProps = {
   onOpenChange: (open: boolean) => void
   /** The day the food counts towards: today, or the day being viewed. */
   dateKey: DateKey
+  /** The sheet's title; it says which day when food is added to an earlier one. */
+  title?: string
 }
 
-/** Log a food: describe it or snap it for an AI estimate, pick a recent one, or type it in. */
-export const MacrosLogSheet = ({ open, onOpenChange, dateKey }: LogSheetProps) => {
+/**
+ * Log a food: snap or pick a photo, describe it, or both, for an AI estimate of what the photo
+ * shows; pick a recent one; or type it in. A photo from the phone's photos taken on another day
+ * offers to be logged on that day.
+ */
+export const MacrosLogSheet = ({
+  open,
+  onOpenChange,
+  dateKey: openedFor,
+  title = 'Log food',
+}: LogSheetProps) => {
   const { data, run } = useMacrosStore()
+  const today = useMacrosToday()
   const id = useId()
-  const fileInput = useRef<HTMLInputElement>(null)
+  const cameraInput = useRef<HTMLInputElement>(null)
+  const libraryInput = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
   const [review, setReview] = useState<Review | null>(null)
   const [isEstimating, setIsEstimating] = useState(false)
+  const [photoDay, setPhotoDay] = useState<PhotoDay>('ask')
   const photo = useMacrosPhoto()
   const recents = recentFoods(data.entries, RECENT_FOODS_LIMIT)
+
+  // A photo taken on another day the app can show (not in the future, not before what is loaded).
+  const takenOn = photo.takenAt ? toDateKey(photo.takenAt) : null
+  const oldest = addDaysToKey(today, -(DAYS_LOADED - 1))
+  const otherDay =
+    takenOn !== null && takenOn !== openedFor && takenOn <= today && takenOn >= oldest
+      ? takenOn
+      : null
+  const dateKey = otherDay && photoDay === 'use' ? otherDay : openedFor
 
   const reset = () => {
     setText('')
     setReview(null)
+    setPhotoDay('ask')
     photo.clear()
+  }
+  const pickPhoto = (file: File | undefined) => {
+    setPhotoDay('ask')
+    void photo.pick(file)
   }
   const close = (next: boolean) => {
     onOpenChange(next)
@@ -115,8 +143,9 @@ export const MacrosLogSheet = ({ open, onOpenChange, dateKey }: LogSheetProps) =
     setIsEstimating(true)
     try {
       const result = await estimateMealAction({ text, photo: photo.photo })
-      if (result.ok) setReview({ kind: 'ai', estimate: result.value, portion: 'regular' })
-      else toast.error(MACROS_ERROR_COPY[result.error])
+      if (result.ok) {
+        setReview({ kind: 'ai', estimate: result.value, eatenPercent: EATEN_PERCENT.max })
+      } else toast.error(MACROS_ERROR_COPY[result.error])
     } catch {
       toast.error(MACROS_ERROR_COPY['ai-failed'])
     } finally {
@@ -125,10 +154,13 @@ export const MacrosLogSheet = ({ open, onOpenChange, dateKey }: LogSheetProps) =
   }
 
   const now = new Date()
+  // A photo logged on the day it was taken keeps the time it was taken, so the meal fits too.
+  const eatenAt =
+    otherDay && photoDay === 'use' && photo.takenAt ? photo.takenAt : eatenAtFor(dateKey, now)
   const initial = (): EntryFormValues => {
-    const meal = mealForTime(now)
+    const meal = mealForTime(eatenAt)
     if (review?.kind === 'ai') {
-      const { nutrition } = estimateForPortion(review.estimate, review.portion)
+      const { nutrition } = estimateForEaten(review.estimate, review.eatenPercent)
       return { name: review.estimate.name, meal, nutrition, note: '' }
     }
     if (review?.kind === 'recent') {
@@ -141,17 +173,17 @@ export const MacrosLogSheet = ({ open, onOpenChange, dateKey }: LogSheetProps) =
     const source =
       review?.kind === 'ai'
         ? {
-            portion: review.portion,
+            eatenPercent: review.eatenPercent,
             estimateSource: 'ai' as const,
             aiConfidence: review.estimate.confidence,
           }
         : review?.kind === 'recent'
           ? {
-              portion: review.food.portion,
+              eatenPercent: review.food.eatenPercent,
               estimateSource: review.food.estimateSource,
               aiConfidence: review.food.aiConfidence,
             }
-          : { portion: null, estimateSource: 'manual' as const, aiConfidence: null }
+          : { eatenPercent: null, estimateSource: 'manual' as const, aiConfidence: null }
     const saved = await run(
       (app) =>
         app.saveFoodEntry({
@@ -159,12 +191,15 @@ export const MacrosLogSheet = ({ open, onOpenChange, dateKey }: LogSheetProps) =
           draft: {
             ...source,
             eatenOn: dateKey,
-            eatenAt: eatenAtFor(dateKey, now),
+            eatenAt,
             meal: values.meal,
             name: values.name,
             nutrition: values.nutrition,
             note: values.note || null,
+            photoPath: null,
           },
+          // The gallery keeps the photo whichever way the numbers were filled in.
+          photo: photo.thumb,
         }),
       `Logged ${values.name}`,
     )
@@ -172,10 +207,12 @@ export const MacrosLogSheet = ({ open, onOpenChange, dateKey }: LogSheetProps) =
   }
 
   const canEstimate = (text.trim().length > 0 || photo.photo !== null) && !photo.isReading
-  const formKey = review?.kind === 'ai' ? `ai-${review.portion}` : (review?.kind ?? 'none')
+  // The form is rebuilt for a new source of numbers, but only refilled when the slider moves.
+  const formKey = `${review?.kind ?? 'none'}-${dateKey}`
+  const numbersKey = review?.kind === 'ai' ? String(review.eatenPercent) : undefined
 
   return (
-    <Sheet open={open} onOpenChange={close} title="Log food">
+    <Sheet open={open} onOpenChange={close} title={title}>
       {review === null ? (
         <div className="flex flex-col gap-4">
           <label className="flex flex-col gap-1.5" htmlFor={`${id}-text`}>
@@ -192,13 +229,30 @@ export const MacrosLogSheet = ({ open, onOpenChange, dateKey }: LogSheetProps) =
           </label>
 
           <input
-            ref={fileInput}
+            ref={cameraInput}
             type="file"
             accept="image/*"
             capture="environment"
             className="sr-only"
+            tabIndex={-1}
             aria-label="Meal photo"
-            onChange={(event) => void photo.pick(event.target.files?.[0])}
+            onChange={(event) => {
+              pickPhoto(event.target.files?.[0])
+              event.target.value = ''
+            }}
+          />
+          {/* No `capture`, so the phone offers its photo library instead of the camera. */}
+          <input
+            ref={libraryInput}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="Meal photo from your photos"
+            onChange={(event) => {
+              pickPhoto(event.target.files?.[0])
+              event.target.value = ''
+            }}
           />
           {photo.preview ? (
             <div className="relative">
@@ -220,10 +274,34 @@ export const MacrosLogSheet = ({ open, onOpenChange, dateKey }: LogSheetProps) =
               </Button>
             </div>
           ) : (
-            <Button variant="secondary" size="block" onClick={() => fileInput.current?.click()}>
-              <CameraIcon aria-hidden />
-              Add a photo
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="secondary" onClick={() => cameraInput.current?.click()}>
+                <CameraIcon aria-hidden />
+                Take photo
+              </Button>
+              <Button variant="secondary" onClick={() => libraryInput.current?.click()}>
+                <ImagesIcon aria-hidden />
+                Choose photo
+              </Button>
+            </div>
+          )}
+          {photo.preview && (
+            <p className="type-caption">
+              Tip: keep your hand in the photo, next to the plate. It helps the AI judge the size.
+            </p>
+          )}
+          {otherDay && photo.takenAt && photoDay === 'ask' && (
+            <MacrosPhotoDate
+              takenAt={photo.takenAt}
+              takenOn={otherDay}
+              dateKey={openedFor}
+              today={today}
+              onUse={() => setPhotoDay('use')}
+              onKeep={() => setPhotoDay('keep')}
+            />
+          )}
+          {otherDay && photoDay === 'use' && (
+            <p className="type-caption">Logging on {formatDay(otherDay, today)}.</p>
           )}
           {photo.error && (
             <p role="alert" className="text-sm text-destructive">
@@ -267,12 +345,16 @@ export const MacrosLogSheet = ({ open, onOpenChange, dateKey }: LogSheetProps) =
           {review.kind === 'ai' && (
             <EstimateCard
               estimate={review.estimate}
-              portion={review.portion}
-              onPortion={(portion) => setReview({ ...review, portion })}
+              eatenPercent={review.eatenPercent}
+              onEaten={(eatenPercent) => setReview({ ...review, eatenPercent })}
             />
+          )}
+          {dateKey !== today && (
+            <p className="type-caption">Logging on {formatDay(dateKey, today)}.</p>
           )}
           <MacrosEntryForm
             key={formKey}
+            numbersKey={numbersKey}
             initial={initial()}
             submitLabel="Save"
             onSubmit={(values) => void save(values)}

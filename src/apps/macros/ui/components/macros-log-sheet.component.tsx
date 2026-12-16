@@ -1,6 +1,6 @@
 'use client'
 
-import { CameraIcon, ImagesIcon, PencilIcon, SparklesIcon, XIcon } from 'lucide-react'
+import { CameraIcon, ImagesIcon, PencilIcon, SparklesIcon } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
@@ -26,6 +26,7 @@ import { MACROS_ERROR_COPY, useMacrosStore } from '../hooks/use-macros-store.hoo
 import { MacrosEatenSlider } from './macros-eaten-slider.component'
 import { MacrosEntryForm, type EntryFormValues } from './macros-entry-form.component'
 import { MacrosPhotoDate } from './macros-photo-date.component'
+import { MacrosThumbnailCrop } from './macros-thumbnail-crop.component'
 import { DAYS_LOADED } from './macros-store.component'
 
 /** Where the numbers on the form came from. */
@@ -145,6 +146,7 @@ export const MacrosLogSheet = ({
       const result = await estimateMealAction({ text, photo: photo.photo })
       if (result.ok) {
         setReview({ kind: 'ai', estimate: result.value, eatenPercent: EATEN_PERCENT.max })
+        photo.frameFood(result.value.foodBox)
       } else toast.error(MACROS_ERROR_COPY[result.error])
     } catch {
       toast.error(MACROS_ERROR_COPY['ai-failed'])
@@ -198,8 +200,8 @@ export const MacrosLogSheet = ({
             note: values.note || null,
             photoPath: null,
           },
-          // The gallery keeps the photo whichever way the numbers were filled in.
-          photo: photo.thumb,
+          // The gallery keeps the photo's square whichever way the numbers were filled in.
+          photo: photo.thumbnail(),
         }),
       `Logged ${values.name}`,
     )
@@ -255,24 +257,13 @@ export const MacrosLogSheet = ({
             }}
           />
           {photo.preview ? (
-            <div className="relative">
-              {/* A local preview of the picked photo; next/image cannot show blob: addresses. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={photo.preview}
-                alt="Your meal photo"
-                className="max-h-56 w-full rounded-lg object-cover"
-              />
-              <Button
-                variant="secondary"
-                size="icon"
-                aria-label="Remove photo"
-                className="absolute top-2 right-2"
-                onClick={photo.clear}
-              >
-                <XIcon />
-              </Button>
-            </div>
+            photo.isReading ? (
+              <p role="status" className="type-caption">
+                Reading the photo…
+              </p>
+            ) : (
+              <MacrosThumbnailCrop photo={photo} onRemove={photo.clear} />
+            )
           ) : (
             <div className="grid grid-cols-2 gap-2">
               <Button variant="secondary" onClick={() => cameraInput.current?.click()}>
@@ -342,6 +333,8 @@ export const MacrosLogSheet = ({
         </div>
       ) : (
         <div className="flex flex-col gap-4">
+          {/* Shown again once the AI has framed the food, to check or adjust before saving. */}
+          {photo.preview && <MacrosThumbnailCrop photo={photo} />}
           {review.kind === 'ai' && (
             <EstimateCard
               estimate={review.estimate}

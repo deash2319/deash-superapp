@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { shrinkPhoto, toDataUrl } from './photo-shrink'
+import { loadImage, shrinkPhoto, squareJpeg, toDataUrl } from './photo-shrink'
 
 /** jsdom draws nothing, so stand in for the browser's image and canvas. */
 let imageFails = false
 let dataUrls: string[] = []
 const drawn: { width: number; height: number; quality: number }[] = []
+const drawImage = vi.fn()
 
 class FakeImage {
   naturalWidth = 3000
@@ -22,7 +23,7 @@ const fakeCanvas = () => {
   const canvas = {
     width: 0,
     height: 0,
-    getContext: () => ({ drawImage: vi.fn() }),
+    getContext: () => ({ drawImage }),
     toDataURL: (_type: string, quality: number) => {
       drawn.push({ width: canvas.width, height: canvas.height, quality })
       return dataUrls.shift() ?? 'data:image/jpeg;base64,'
@@ -67,4 +68,15 @@ it('fails when the photo cannot be read', async () => {
 
 it('turns a shrunk photo back into an address for a preview', () => {
   expect(toDataUrl({ mimeType: 'image/jpeg', base64: 'abc' })).toBe('data:image/jpeg;base64,abc')
+})
+
+it('draws a square part of the photo at the size asked for', async () => {
+  dataUrls = ['data:image/jpeg;base64,square']
+  const image = await loadImage('blob:shot')
+  expect(squareJpeg(image, { x: 100, y: 200, size: 1500 }, 480)).toEqual({
+    mimeType: 'image/jpeg',
+    base64: 'square',
+  })
+  expect(drawImage).toHaveBeenLastCalledWith(image, 100, 200, 1500, 1500, 0, 0, 480, 480)
+  expect(drawn.at(-1)).toEqual({ width: 480, height: 480, quality: 0.7 })
 })

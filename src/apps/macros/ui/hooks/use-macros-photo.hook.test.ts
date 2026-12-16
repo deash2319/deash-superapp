@@ -50,18 +50,43 @@ afterEach(() => {
 
 const file = new File(['x'], 'meal.jpg', { type: 'image/jpeg' })
 
-it('shrinks a photo for the estimate (1024) and a thumbnail for the gallery (480)', async () => {
-  dataUrls = ['data:image/jpeg;base64,small', 'data:image/jpeg;base64,thumb']
+it('shrinks a photo for the estimate (1024) and starts the thumbnail as the middle square', async () => {
   const { result } = renderHook(() => useMacrosPhoto())
   await act(() => result.current.pick(file))
   expect(result.current.preview).toBe('blob:meal')
   expect(result.current.photo).toEqual({ mimeType: 'image/jpeg', base64: 'small' })
-  expect(result.current.thumb).toEqual({ mimeType: 'image/jpeg', base64: 'thumb' })
   expect(result.current.isReading).toBe(false)
-  expect(drawn).toEqual([
-    { width: 1024, height: 768 },
-    { width: 480, height: 360 },
-  ])
+  expect(drawn).toEqual([{ width: 1024, height: 768 }])
+  expect(result.current.size).toEqual({ width: 4000, height: 3000 })
+  expect(result.current).toMatchObject({
+    crop: { size: 3000, x: 500, y: 0 },
+    cropSource: 'centre',
+  })
+})
+
+it('draws the 480 px thumbnail from the chosen square only when asked', async () => {
+  dataUrls = ['data:image/jpeg;base64,small', 'data:image/jpeg;base64,thumb']
+  const { result } = renderHook(() => useMacrosPhoto())
+  expect(result.current.thumbnail()).toBeNull()
+  await act(() => result.current.pick(file))
+  expect(result.current.thumbnail()).toEqual({ mimeType: 'image/jpeg', base64: 'thumb' })
+  expect(drawn[1]).toEqual({ width: 480, height: 480 })
+})
+
+it('moves the square onto the food the AI found, unless you chose one', async () => {
+  const { result } = renderHook(() => useMacrosPhoto())
+  await act(() => result.current.pick(file))
+  act(() => result.current.frameFood({ x: 0, y: 0, width: 0.25, height: 0.25 }))
+  expect(result.current.cropSource).toBe('ai')
+  expect(result.current.crop?.x).toBe(0)
+  act(() => result.current.setCrop({ size: 1500, x: 2000, y: 1000 }))
+  act(() => result.current.frameFood({ x: 0, y: 0, width: 0.25, height: 0.25 }))
+  expect(result.current).toMatchObject({
+    cropSource: 'you',
+    crop: { size: 1500, x: 2000, y: 1000 },
+  })
+  act(() => result.current.frameFood(null))
+  expect(result.current.cropSource).toBe('you')
 })
 
 it('reads when a photo from the phone was taken, from the file date', async () => {
@@ -74,7 +99,7 @@ it('reads when a photo from the phone was taken, from the file date', async () =
   expect(result.current.takenAt).toEqual(new Date(2026, 0, 2, 13))
   act(() => result.current.clear())
   expect(result.current.takenAt).toBeNull()
-  expect(result.current.thumb).toBeNull()
+  expect(result.current.crop).toBeNull()
 })
 
 it('tries smaller once when the photo is still too big to send', async () => {
@@ -83,6 +108,7 @@ it('tries smaller once when the photo is still too big to send', async () => {
   await act(() => result.current.pick(file))
   expect(result.current.photo?.base64).toBe('smaller')
   expect(drawn[1]).toEqual({ width: 768, height: 576 })
+  expect(result.current.crop).not.toBeNull()
 })
 
 it('says when a photo cannot be read', async () => {

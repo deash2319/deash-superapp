@@ -12,11 +12,12 @@ describe('AllAppsLink', () => {
     sessionStorage.clear()
   })
 
-  it('shows in an ordinary browser tab', () => {
+  it('shows in an ordinary browser tab, as a button fixed to the side', () => {
     installed(false)
     render(<AllAppsLink />)
 
     expect(link()).toHaveAttribute('href', '/')
+    expect(link()).toHaveClass('fixed', 'left-0')
   })
 
   it('is hidden in an app opened from its own icon', () => {

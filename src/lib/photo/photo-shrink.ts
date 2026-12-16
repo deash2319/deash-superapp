@@ -36,17 +36,38 @@ export const toJpeg = (image: HTMLImageElement, maxSide: number, quality: number
   return canvas.toDataURL('image/jpeg', quality).replace(/^data:image\/jpeg;base64,/, '')
 }
 
+/** Shrinks an image already loaded; tries harder once if it is still too big. */
+export const shrinkImage = (
+  image: HTMLImageElement,
+  { maxSide, maxBase64, fallbackSide, quality = 0.8, fallbackQuality = 0.6 }: ShrinkOptions,
+): ShrunkPhoto => {
+  const first = toJpeg(image, maxSide, quality)
+  const base64 = first.length <= maxBase64 ? first : toJpeg(image, fallbackSide, fallbackQuality)
+  return { mimeType: 'image/jpeg', base64 }
+}
+
 /**
  * Shrinks a photo to a JPEG small enough to send; tries harder once if it is still too big.
  * @example await shrinkPhoto(url, { maxSide: 1024, maxBase64: 900_000, fallbackSide: 768 })
  */
-export const shrinkPhoto = async (
-  url: string,
-  { maxSide, maxBase64, fallbackSide, quality = 0.8, fallbackQuality = 0.6 }: ShrinkOptions,
-): Promise<ShrunkPhoto> => {
-  const image = await loadImage(url)
-  const first = toJpeg(image, maxSide, quality)
-  const base64 = first.length <= maxBase64 ? first : toJpeg(image, fallbackSide, fallbackQuality)
+export const shrinkPhoto = async (url: string, options: ShrinkOptions): Promise<ShrunkPhoto> =>
+  shrinkImage(await loadImage(url), options)
+
+/** A square part of an image, in the image's own pixels. */
+export type SquareArea = { x: number; y: number; size: number }
+
+/** Draws a square part of an image at `side` pixels, as JPEG base64: a thumbnail. */
+export const squareJpeg = (
+  image: HTMLImageElement,
+  { x, y, size }: SquareArea,
+  side: number,
+  quality = 0.7,
+): ShrunkPhoto => {
+  const canvas = document.createElement('canvas')
+  canvas.width = side
+  canvas.height = side
+  canvas.getContext('2d')?.drawImage(image, x, y, size, size, 0, 0, side, side)
+  const base64 = canvas.toDataURL('image/jpeg', quality).replace(/^data:image\/jpeg;base64,/, '')
   return { mimeType: 'image/jpeg', base64 }
 }
 

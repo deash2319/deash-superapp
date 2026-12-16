@@ -10,12 +10,17 @@ import { MacrosStore } from './macros-store.component'
 const photo = vi.hoisted(() => ({
   preview: null as string | null,
   photo: null as { mimeType: 'image/jpeg'; base64: string } | null,
-  thumb: null as { mimeType: 'image/jpeg'; base64: string } | null,
+  size: null as { width: number; height: number } | null,
+  crop: null as { x: number; y: number; size: number } | null,
+  cropSource: 'centre' as const,
   takenAt: null as Date | null,
   isReading: false,
   error: null as string | null,
   pick: vi.fn(),
   clear: vi.fn(),
+  frameFood: vi.fn(),
+  setCrop: vi.fn(),
+  thumbnail: vi.fn((): { mimeType: 'image/jpeg'; base64: string } | null => null),
 }))
 
 vi.mock('../hooks/use-macros-photo.hook', () => ({ useMacrosPhoto: () => photo }))
@@ -31,6 +36,7 @@ const ESTIMATE: MealEstimate = {
   caloriesHigh: 780,
   confidence: 'low',
   checkTip: 'Was there an egg on top?',
+  foodBox: null,
 }
 
 beforeAll(() => {
@@ -43,12 +49,23 @@ beforeEach(() => {
   Object.assign(photo, {
     preview: null,
     photo: null,
-    thumb: null,
+    size: null,
+    crop: null,
     takenAt: null,
     isReading: false,
     error: null,
   })
+  photo.thumbnail.mockReturnValue(null)
 })
+
+/** A photo picked and read: 4000 × 3000, starting as the middle square. */
+const picked = () =>
+  Object.assign(photo, {
+    preview: 'blob:meal',
+    photo: { mimeType: 'image/jpeg', base64: 'abc' },
+    size: { width: 4000, height: 3000 },
+    crop: { size: 3000, x: 500, y: 0 },
+  })
 
 /** Lists what was logged on a day, so a test can see where a save went. */
 const DayList = ({ dateKey }: { dateKey: string }) => {
@@ -85,14 +102,17 @@ it('needs words or a photo before asking the AI', async () => {
 })
 
 it('sends the photo with the words, and shows a low-confidence estimate to check', async () => {
-  photo.preview = 'blob:meal'
-  photo.photo = { mimeType: 'image/jpeg', base64: 'abc' }
-  vi.mocked(estimateMealAction).mockResolvedValue({ ok: true, value: ESTIMATE })
+  picked()
+  const foodBox = { x: 0.1, y: 0.1, width: 0.5, height: 0.5 }
+  vi.mocked(estimateMealAction).mockResolvedValue({ ok: true, value: { ...ESTIMATE, foodBox } })
   renderSheet()
-  expect(await screen.findByAltText('Your meal photo')).toHaveAttribute('src', 'blob:meal')
+  expect(await screen.findByAltText('Thumbnail of the meal')).toHaveAttribute('src', 'blob:meal')
   fireEvent.click(screen.getByRole('button', { name: 'Count it with AI' }))
   expect(await screen.findByText(/Mee goreng · about 650 kcal/)).toBeInTheDocument()
   expect(estimateMealAction).toHaveBeenCalledWith({ text: '', photo: photo.photo })
+  // The AI's food box frames the thumbnail, which shows again to check before saving.
+  expect(photo.frameFood).toHaveBeenCalledWith(foodBox)
+  expect(screen.getByRole('button', { name: 'Adjust thumbnail' })).toBeInTheDocument()
   expect(screen.getByText(/Likely 550 to 780\. Was there an egg on top\?/)).toBeInTheDocument()
 })
 
@@ -103,8 +123,18 @@ it('waits for the photo to be read before counting', async () => {
   expect(await screen.findByRole('button', { name: 'Count it with AI' })).toBeDisabled()
 })
 
-it('removes a picked photo', async () => {
+it('says it is reading the photo, then removes a picked photo', async () => {
   photo.preview = 'blob:meal'
+  photo.isReading = true
+  const view = render(
+    <MacrosStore start="empty">
+      <MacrosLogSheet open onOpenChange={() => {}} dateKey="2026-12-12" />
+    </MacrosStore>,
+  )
+  expect(await screen.findByText('Reading the photo…')).toBeInTheDocument()
+  view.unmount()
+  photo.isReading = false
+  picked()
   renderSheet()
   fireEvent.click(await screen.findByRole('button', { name: 'Remove photo' }))
   expect(photo.clear).toHaveBeenCalled()
@@ -160,13 +190,11 @@ it('starts a hand entry with the words already typed', async () => {
   expect(screen.getByLabelText('Food')).toHaveValue('Apple')
 })
 
-const withPhoto = (takenAt: Date | null) =>
-  Object.assign(photo, {
-    preview: 'blob:meal',
-    photo: { mimeType: 'image/jpeg', base64: 'big' },
-    thumb: { mimeType: 'image/jpeg', base64: 'dGh1bWI=' },
-    takenAt,
-  })
+const withPhoto = (takenAt: Date | null) => {
+  picked()
+  photo.takenAt = takenAt
+  photo.thumbnail.mockReturnValue({ mimeType: 'image/jpeg', base64: 'dGh1bWI=' })
+}
 
 it('offers the camera or the photo library for a meal photo', async () => {
   renderSheet()

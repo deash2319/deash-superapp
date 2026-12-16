@@ -21,10 +21,12 @@ const renderWeek = (start: 'sample' | 'empty' = 'sample') =>
 it('shows each day of the week ending today', async () => {
   renderWeek()
   expect(
-    await screen.findByRole('button', { name: 'Sat: 1,430 kcal. Add food' }),
+    await screen.findByRole('link', { name: 'Sat: 1,430 kcal. Open the day' }),
   ).toBeInTheDocument()
   // The sample leaves three days ago empty, as real logs have gaps.
-  expect(screen.getByRole('button', { name: 'Wed: nothing logged. Add food' })).toBeInTheDocument()
+  expect(
+    screen.getByRole('link', { name: 'Wed: nothing logged. Open the day' }),
+  ).toBeInTheDocument()
   expect(screen.getByText('6 of 7')).toBeInTheDocument()
 })
 
@@ -36,10 +38,12 @@ it('moves back a week, and not past today', async () => {
   expect(screen.getByRole('button', { name: 'Next week' })).toBeEnabled()
 })
 
-it('opens the log sheet for a day tapped in the week', async () => {
+it('links each day to that day on Today, and today to Today itself', async () => {
   renderWeek()
-  fireEvent.click(await screen.findByRole('button', { name: 'Wed: nothing logged. Add food' }))
-  expect(await screen.findByRole('dialog', { name: /Log food · Wednesday/ })).toBeInTheDocument()
+  const wednesday = await screen.findByRole('link', { name: /^Wed: / })
+  expect(wednesday.getAttribute('href')).toMatch(/^\/macros\?day=\d{4}-\d{2}-\d{2}$/)
+  const links = screen.getAllByRole('link', { name: /Open the day$/ })
+  expect(links.at(-1)).toHaveAttribute('href', '/macros')
 })
 
 it('says when nothing was logged', async () => {

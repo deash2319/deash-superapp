@@ -33,7 +33,10 @@ Give calories in kcal and protein, carbs and fat in grams. Make the numbers agre
 name is a short everyday name for the meal, like "Chicken rice" or "Kaya toast, kopi".
 List the main items with their calories. checkTip is one short question about what would change
 the estimate most and that the photo cannot answer, like "Was there oil or gravy under the rice?".
-Do not ask about the portion size when the photo shows it. Never give medical or diet advice.`
+Do not ask about the portion size when the photo shows it.
+With a photo, foodBox is the box around all the food and drink being logged, as shares of the photo:
+x and y of its top-left corner, width and height, each from 0 to 1. Without a photo, set all four to 0.
+Never give medical or diet advice.`
 
 const number = z.number().min(0).max(10_000)
 
@@ -50,6 +53,7 @@ const aiEstimateSchema = z.object({
   caloriesHigh: number,
   confidence: z.enum(AI_CONFIDENCES),
   checkTip: z.string().max(300),
+  foodBox: z.object({ x: number, y: number, width: number, height: number }),
 })
 
 const oneDecimal = (value: number) => Math.round(value * 10) / 10
@@ -71,6 +75,13 @@ const toEstimate = (ai: z.output<typeof aiEstimateSchema>): MealEstimate => ({
   caloriesHigh: Math.round(ai.caloriesHigh),
   confidence: ai.confidence,
   checkTip: clip(ai.checkTip, 160),
+  // Shares of the photo; anything outside 0 to 1 or too small is dropped by tidyEstimate.
+  foodBox: {
+    x: Math.min(ai.foodBox.x, 1),
+    y: Math.min(ai.foodBox.y, 1),
+    width: Math.min(ai.foodBox.width, 1),
+    height: Math.min(ai.foodBox.height, 1),
+  },
 })
 
 const ERRORS: Record<AiError['kind'], EstimateMealError> = {

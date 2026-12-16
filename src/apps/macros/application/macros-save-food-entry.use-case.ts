@@ -50,7 +50,8 @@ export const saveFoodEntry =
     const existing = id ? await entries.findById(id) : null
     if (id && !existing) return { ok: false, error: 'not-found' }
     const entryId = existing?.id ?? newId()
-    const photoPath = thumbnail ? photoPathFor(parsed.data.eatenOn, entryId) : parsed.data.photoPath
+    // A new photo gets a new file: files are written once, so a changed photo cannot reuse a name.
+    const photoPath = thumbnail ? photoPathFor(parsed.data.eatenOn, newId()) : parsed.data.photoPath
     if (thumbnail && photoPath) await photos.save(photoPath, thumbnail.data)
     const entry: FoodEntry = {
       ...parsed.data,

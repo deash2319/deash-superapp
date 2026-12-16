@@ -39,9 +39,12 @@ export type FoodEntry = {
 /** The photo path format the database allows: a year folder and a file inside the household's. */
 export const PHOTO_PATH_PATTERN = /^[0-9]{4}\/[a-z0-9-]+\.jpg$/
 
-/** Where a new meal photo goes: its year's folder, named after the entry. */
-export const photoPathFor = (eatenOn: DateKey, entryId: string) =>
-  `${eatenOn.slice(0, 4)}/${entryId}.jpg`
+/**
+ * Where a new meal photo goes: its year's folder, under a fresh id. Each photo is its own file,
+ * written once, so changing a meal's photo never overwrites the old one.
+ */
+export const photoPathFor = (eatenOn: DateKey, photoId: string) =>
+  `${eatenOn.slice(0, 4)}/${photoId}.jpg`
 
 /** What the log and edit sheets send: an entry without its id and owner. */
 export const foodEntryDraftSchema = z

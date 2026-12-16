@@ -43,7 +43,8 @@ update fitness.exercises set muscle_group = case category
     when 'push' then 'chest' when 'pull' then 'back' when 'legs' then 'legs' else 'core' end
   where muscle_group is null;
 
-alter table fitness.exercises alter column muscle_group set not null;
+-- DECISION: left nullable, so an import or an older writer that does not know the column still
+-- works; the app reads a missing group as the nearest one to the type (fitness.mappers.ts).
 
 -- The same name may now be used once per kind of equipment.
 drop index fitness.exercises_live_name_key;

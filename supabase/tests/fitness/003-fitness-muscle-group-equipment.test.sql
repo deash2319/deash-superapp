@@ -25,10 +25,10 @@ select throws_ok(
   $$insert into fitness.exercises (household_id, name, category, muscle_group)
     values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Pec deck', 'push', 'pecs')$$,
   '23514', null, 'muscle groups come from the list');
-select throws_ok(
-  $$insert into fitness.exercises (household_id, name, category, equipment)
-    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Pec deck', 'push', 'machine')$$,
-  '23502', null, 'every exercise has a muscle group');
+select lives_ok(
+  $$insert into fitness.exercises (household_id, name, category)
+    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Pec deck', 'push')$$,
+  'a writer that does not know the new columns still works (equipment: other)');
 
 select * from finish();
 rollback;

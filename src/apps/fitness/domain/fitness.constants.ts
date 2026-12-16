@@ -44,6 +44,70 @@ export const CAREFUL_MAX_PERCENT = 70
 export const EXERCISE_CATEGORIES = ['push', 'pull', 'legs', 'core'] as const
 export type ExerciseCategory = (typeof EXERCISE_CATEGORIES)[number]
 
+/** The muscles an exercise mainly works, shown and filtered on in the exercise list. */
+export const MUSCLE_GROUPS = [
+  'chest',
+  'back',
+  'shoulders',
+  'biceps',
+  'triceps',
+  'legs',
+  'glutes',
+  'core',
+  'full_body',
+] as const
+export type MuscleGroup = (typeof MUSCLE_GROUPS)[number]
+
+export const MUSCLE_GROUP_LABELS: Record<MuscleGroup, string> = {
+  chest: 'Chest',
+  back: 'Back',
+  shoulders: 'Shoulders',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  legs: 'Legs',
+  glutes: 'Glutes',
+  core: 'Core',
+  full_body: 'Full body',
+}
+
+/**
+ * The push, pull, legs or core day a muscle group belongs to, which routines are built from, so
+ * picking a muscle group is all a new exercise needs.
+ */
+export const CATEGORY_OF_MUSCLE_GROUP: Record<MuscleGroup, ExerciseCategory> = {
+  chest: 'push',
+  shoulders: 'push',
+  triceps: 'push',
+  back: 'pull',
+  biceps: 'pull',
+  legs: 'legs',
+  glutes: 'legs',
+  full_body: 'legs',
+  core: 'core',
+}
+
+/** What an exercise is done with. The same lift with other equipment is its own exercise. */
+export const EQUIPMENT = [
+  'barbell',
+  'dumbbell',
+  'machine',
+  'cable',
+  'bodyweight',
+  'kettlebell',
+  'other',
+] as const
+export type Equipment = (typeof EQUIPMENT)[number]
+
+export const EQUIPMENT_LABELS: Record<Equipment, string> = {
+  barbell: 'Barbell',
+  dumbbell: 'Dumbbell',
+  machine: 'Machine',
+  cable: 'Cable',
+  bodyweight: 'Bodyweight',
+  kettlebell: 'Kettlebell',
+  other: 'Other',
+}
+
 /**
  * Cardio activities with their MET value (energy use as a multiple of rest) from the Compendium
  * of Physical Activities. Running uses its speed instead, so its value is only the fallback.

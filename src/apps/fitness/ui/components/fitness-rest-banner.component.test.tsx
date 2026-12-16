@@ -6,23 +6,32 @@ import { RestBanner } from './fitness-rest-banner.component'
 const timer = (overrides: Partial<RestTimer> = {}): RestTimer => ({
   isRunning: true,
   remaining: 75,
+  length: 90,
   start: vi.fn(),
   stop: vi.fn(),
-  addTime: vi.fn(),
+  setLength: vi.fn(),
+  leftIf: vi.fn(),
   ...overrides,
 })
 
-it('counts down while resting and can add time or skip', () => {
-  const rest = timer()
-  render(<RestBanner timer={rest} />)
-  expect(screen.getByRole('timer', { name: 'Rest' })).toHaveTextContent('1:15')
-  fireEvent.click(screen.getByRole('button', { name: '+30 s' }))
-  expect(rest.addTime).toHaveBeenCalledWith(30)
+it('counts down for the exercise, with one-tap lengths and Skip', () => {
+  const onLength = vi.fn()
+  const onSkip = vi.fn()
+  render(<RestBanner timer={timer()} exerciseName="Squat" onLength={onLength} onSkip={onSkip} />)
+  const banner = screen.getByRole('timer', { name: 'Rest' })
+  expect(banner).toHaveTextContent('1:15')
+  expect(banner).toHaveTextContent('Rest · Squat')
+  expect(screen.getByRole('button', { name: '1:30' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: '1:00' })).toHaveAttribute('aria-pressed', 'false')
+  fireEvent.click(screen.getByRole('button', { name: '3:00' }))
+  expect(onLength).toHaveBeenCalledWith(180)
   fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
-  expect(rest.stop).toHaveBeenCalled()
+  expect(onSkip).toHaveBeenCalled()
 })
 
 it('hides when not resting', () => {
-  const { container } = render(<RestBanner timer={timer({ isRunning: false })} />)
+  const { container } = render(
+    <RestBanner timer={timer({ isRunning: false })} onLength={() => {}} onSkip={() => {}} />,
+  )
   expect(container).toBeEmptyDOMElement()
 })

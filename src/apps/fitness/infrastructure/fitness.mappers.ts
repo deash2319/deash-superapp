@@ -3,7 +3,9 @@ import {
   BODY_AREAS,
   CALORIE_SOURCES,
   CARDIO_ACTIVITY_KEYS,
+  EQUIPMENT,
   EXERCISE_CATEGORIES,
+  MUSCLE_GROUPS,
   INJURY_LEVELS,
   INJURY_SIDES,
   ROUTINE_AUTHORS,
@@ -42,11 +44,22 @@ export const exerciseRowSchema = z.object({
   id,
   name: z.string(),
   category: z.enum(EXERCISE_CATEGORIES),
+  // Defaults keep rows read before these columns existed parsing.
+  muscle_group: z.enum(MUSCLE_GROUPS).nullable().default(null),
+  equipment: z.enum(EQUIPMENT).default('other'),
   loaded_areas: z.array(z.enum(BODY_AREAS)),
   step_kg: num,
   library_key: z.string().nullable(),
 })
 export type ExerciseRow = z.infer<typeof exerciseRowSchema>
+
+/** For a row with no muscle group yet: the group its type most likely means. */
+const MUSCLE_GROUP_OF_CATEGORY = {
+  push: 'chest',
+  pull: 'back',
+  legs: 'legs',
+  core: 'core',
+} as const satisfies Record<(typeof EXERCISE_CATEGORIES)[number], (typeof MUSCLE_GROUPS)[number]>
 
 export const toExercise = (input: unknown): Exercise => {
   const row = exerciseRowSchema.parse(input)
@@ -54,6 +67,8 @@ export const toExercise = (input: unknown): Exercise => {
     id: row.id,
     name: row.name,
     category: row.category,
+    muscleGroup: row.muscle_group ?? MUSCLE_GROUP_OF_CATEGORY[row.category],
+    equipment: row.equipment,
     loadedAreas: row.loaded_areas,
     stepKg: row.step_kg,
     libraryKey: row.library_key,
@@ -65,6 +80,8 @@ export const fromExercise = (exercise: Exercise, householdId: string): ExerciseR
   household_id: householdId,
   name: exercise.name,
   category: exercise.category,
+  muscle_group: exercise.muscleGroup,
+  equipment: exercise.equipment,
   loaded_areas: exercise.loadedAreas,
   step_kg: exercise.stepKg,
   library_key: exercise.libraryKey,

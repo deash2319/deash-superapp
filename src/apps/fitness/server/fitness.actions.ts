@@ -15,6 +15,7 @@ import {
 } from '../domain/fitness-workout.entity'
 import type { FitnessContainer, FitnessOverview } from './fitness.container'
 import { getSignedInFitness } from './fitness.queries'
+import { sendFitnessTestAlert } from './fitness.rest-alerts'
 
 // Server actions are functions that run on the server but can be called from the browser like
 // any other function: Next.js turns each call into a request. Every action here does the same
@@ -27,7 +28,14 @@ import { getSignedInFitness } from './fitness.queries'
 
 const id = z.uuid()
 const workoutStartSchema = z.object({ name: z.string().max(200), routineDayId: id.nullable() })
-const setSchema = liftSetInputSchema.extend({ exerciseId: id, workoutId: id })
+const setSchema = liftSetInputSchema.extend({
+  exerciseId: id,
+  workoutId: id,
+  // The phone's own id and time for the set, so a set sent again is saved once (#feedback).
+  id: id.optional(),
+  doneAt: z.coerce.date<Date | string>().optional(),
+})
+const setChangeSchema = liftSetInputSchema.pick({ weightKg: true, reps: true }).extend({ id })
 const caloriesChangeSchema = z.object({ workoutId: id, calories: caloriesSchema.nullable() })
 const newExerciseSchema = z.union([
   z.object({ libraryKey: z.string().max(60) }),
@@ -66,8 +74,30 @@ export const startWorkoutAction = async (input: unknown) =>
 export const logSetAction = async (input: unknown) =>
   run(setSchema, input, (app, set) => app.logSet(set))
 
+export const updateSetAction = async (change: unknown) =>
+  run(setChangeSchema, change, (app, valid) => app.updateSet(valid))
+
 export const deleteSetAction = async (setId: unknown) =>
   run(id, setId, (app, valid) => app.deleteSet(valid))
+
+// ----- rest timer alerts -----
+
+const restAlertSchema = z.object({
+  workoutId: id,
+  exerciseName: z.string().max(60),
+  seconds: z.number().int(),
+})
+
+/** Asks for a push when the rest just started ends, replacing any still pending. */
+export const scheduleRestAlertAction = async (request: unknown) =>
+  run(restAlertSchema, request, (app, valid) => app.scheduleRestAlert(valid))
+
+/** Cancels the pending rest alert: the rest was skipped or the workout ended. */
+export const cancelRestAlertAction = async () =>
+  run(z.undefined(), undefined, (app) => app.cancelRestAlert())
+
+/** Sends a test rest alert to the signed-in person's phones; true when one went out. */
+export const sendRestTestAction = async (): Promise<boolean> => sendFitnessTestAlert()
 
 export const finishWorkoutAction = async (workoutId: unknown) =>
   run(id, workoutId, (app, valid) => app.finishWorkout(valid))

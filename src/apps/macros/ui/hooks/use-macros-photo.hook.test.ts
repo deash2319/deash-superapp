@@ -50,13 +50,31 @@ afterEach(() => {
 
 const file = new File(['x'], 'meal.jpg', { type: 'image/jpeg' })
 
-it('shrinks a photo to a JPEG with a long side of 1024', async () => {
+it('shrinks a photo for the estimate (1024) and a thumbnail for the gallery (480)', async () => {
+  dataUrls = ['data:image/jpeg;base64,small', 'data:image/jpeg;base64,thumb']
   const { result } = renderHook(() => useMacrosPhoto())
   await act(() => result.current.pick(file))
   expect(result.current.preview).toBe('blob:meal')
   expect(result.current.photo).toEqual({ mimeType: 'image/jpeg', base64: 'small' })
+  expect(result.current.thumb).toEqual({ mimeType: 'image/jpeg', base64: 'thumb' })
   expect(result.current.isReading).toBe(false)
-  expect(drawn).toEqual([{ width: 1024, height: 768 }])
+  expect(drawn).toEqual([
+    { width: 1024, height: 768 },
+    { width: 480, height: 360 },
+  ])
+})
+
+it('reads when a photo from the phone was taken, from the file date', async () => {
+  const old = new File(['x'], 'meal.jpg', {
+    type: 'image/jpeg',
+    lastModified: new Date(2026, 0, 2, 13).getTime(),
+  })
+  const { result } = renderHook(() => useMacrosPhoto())
+  await act(() => result.current.pick(old))
+  expect(result.current.takenAt).toEqual(new Date(2026, 0, 2, 13))
+  act(() => result.current.clear())
+  expect(result.current.takenAt).toBeNull()
+  expect(result.current.thumb).toBeNull()
 })
 
 it('tries smaller once when the photo is still too big to send', async () => {

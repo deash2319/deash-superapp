@@ -1,23 +1,53 @@
 'use client'
 
-import { Trash2Icon } from 'lucide-react'
+import { RepeatIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
 import { toast } from '@/lib/ui/toast'
-import type { FoodEntry } from '../../domain/macros-food-entry.entity'
+import { mealForTime, type FoodEntry } from '../../domain/macros-food-entry.entity'
+import { toDateKey } from '../../domain/macros-day.entity'
 import { useMacrosStore } from '../hooks/use-macros-store.hook'
 import { MacrosEntryForm, type EntryFormValues } from './macros-entry-form.component'
 
 type EntrySheetProps = { entry: FoodEntry | null; onClose: () => void }
 
-/** Change or delete one logged food; a delete can be undone from the toast. */
+/**
+ * One logged food: its photo, the numbers to change, Log again (now, with the same numbers and
+ * photo, for a meal eaten often) and Delete, which can be undone from the toast.
+ */
 export const MacrosEntrySheet = ({ entry, onClose }: EntrySheetProps) => {
   const { run } = useMacrosStore()
 
+  const logAgain = async () => {
+    if (!entry) return
+    const now = new Date()
+    const { name, nutrition, note, eatenPercent, estimateSource, aiConfidence, photoPath } = entry
+    const saved = await run(
+      (app) =>
+        app.saveFoodEntry({
+          id: null,
+          draft: {
+            eatenOn: toDateKey(now),
+            eatenAt: now,
+            meal: mealForTime(now),
+            name,
+            nutrition,
+            note,
+            eatenPercent,
+            estimateSource,
+            aiConfidence,
+            photoPath,
+          },
+        }),
+      `Logged ${name} again today`,
+    )
+    if (saved) onClose()
+  }
+
   const save = async (values: EntryFormValues) => {
     if (!entry) return
-    const { eatenOn, eatenAt, portion, estimateSource, aiConfidence } = entry
-    const draft = { eatenOn, eatenAt, portion, estimateSource, aiConfidence }
+    const { eatenOn, eatenAt, eatenPercent, estimateSource, aiConfidence, photoPath } = entry
+    const draft = { eatenOn, eatenAt, eatenPercent, estimateSource, aiConfidence, photoPath }
     const saved = await run(
       (app) =>
         app.saveFoodEntry({
@@ -51,6 +81,15 @@ export const MacrosEntrySheet = ({ entry, onClose }: EntrySheetProps) => {
         entry?.estimateSource === 'ai' ? 'These numbers started as an AI estimate.' : undefined
       }
     >
+      {entry?.photoUrl && (
+        // A signed Supabase address; next/image would need its host set up for thumbnails.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={entry.photoUrl}
+          alt={`Photo of ${entry.name}`}
+          className="aspect-square w-32 self-center rounded-lg object-cover"
+        />
+      )}
       {entry && (
         <MacrosEntryForm
           key={entry.id}
@@ -63,6 +102,10 @@ export const MacrosEntrySheet = ({ entry, onClose }: EntrySheetProps) => {
           submitLabel="Save"
           onSubmit={(values) => void save(values)}
         >
+          <Button type="button" variant="secondary" size="block" onClick={() => void logAgain()}>
+            <RepeatIcon aria-hidden />
+            Log again today
+          </Button>
           <Button type="button" variant="destructive" size="block" onClick={() => void remove()}>
             <Trash2Icon aria-hidden />
             Delete

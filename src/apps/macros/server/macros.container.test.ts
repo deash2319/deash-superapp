@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-repository'
 import { createMemoryFoodEntryRepository } from '../application/macros-food-entry.memory-repository'
 import { createMemoryTargetRepository } from '../application/macros-target.memory-repository'
 import { DEFAULT_TARGETS } from '../domain/macros.constants'
@@ -27,7 +28,11 @@ describe('createMockMacrosContainer', () => {
 describe('createMacrosContainer', () => {
   const build = () =>
     createMacrosContainer(
-      { entries: createMemoryFoodEntryRepository(), targets: createMemoryTargetRepository() },
+      {
+        entries: createMemoryFoodEntryRepository(),
+        targets: createMemoryTargetRepository(),
+        photos: createMemoryPhotoBucket(),
+      },
       { personId: 'p1', newId: () => 'new-id' },
     )
 
@@ -40,7 +45,7 @@ describe('createMacrosContainer', () => {
         eatenAt: NOW,
         meal: 'dinner',
         name: 'Laksa',
-        portion: null,
+        eatenPercent: null,
         nutrition: { calories: 600, proteinG: 25, carbsG: 60, fatG: 30 },
         estimateSource: 'manual',
         aiConfidence: null,

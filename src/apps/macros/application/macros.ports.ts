@@ -1,3 +1,4 @@
+import type { PhotoBucket } from '@/lib/photo/photo-bucket'
 import type { Result } from '@/lib/result'
 import type { MealEstimate } from '../domain/macros-meal-estimate.entity'
 
@@ -23,3 +24,12 @@ export type EstimateMealError = 'not-configured' | 'busy' | 'unsure' | 'failed'
 export type EstimateMealPort = (
   meal: MealDescription,
 ) => Promise<Result<MealEstimate, EstimateMealError>>
+
+/**
+ * Meal thumbnails, kept for the photo gallery. Paths are `<yyyy>/<file>.jpg` inside the
+ * household's folder of the `macros-photos` bucket.
+ */
+export type MealPhotoRepository = PhotoBucket
+
+/** A thumbnail sent with a food to save, shrunk to a small JPEG on the phone. */
+export type MealThumbnail = { mimeType: 'image/jpeg'; base64: string }

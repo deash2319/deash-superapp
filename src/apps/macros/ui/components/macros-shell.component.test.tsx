@@ -24,13 +24,14 @@ it('shows the screen with a tab bar at the bottom', async () => {
   )
   expect(await screen.findByText('Screen')).toBeInTheDocument()
   const nav = screen.getByRole('navigation', { name: 'Macros' })
-  expect(nav).toHaveTextContent('TodayWeekSettings')
+  expect(nav).toHaveTextContent('TodayWeekPhotosSettings')
   expect(screen.getByRole('link', { name: 'Week' })).toHaveAttribute('href', '/macros/week')
 })
 
 it.each([
   ['/macros', 'Today'],
   ['/macros/week', 'Week'],
+  ['/macros/photos', 'Photos'],
   ['/macros/settings', 'Settings'],
 ])('marks the tab for %s', async (pathname, tab) => {
   navigation.pathname = pathname

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-repository'
 import { createMemoryFoodEntryRepository } from './macros-food-entry.memory-repository'
 import { getOverview } from './macros-get-overview.use-case'
 import { saveTargets } from './macros-save-targets.use-case'
@@ -7,6 +8,7 @@ import { createMemoryTargetRepository } from './macros-target.memory-repository'
 const setup = () => {
   const targets = createMemoryTargetRepository()
   const overview = getOverview({
+    photos: createMemoryPhotoBucket(),
     entries: createMemoryFoodEntryRepository(),
     targets,
     personId: 'p1',

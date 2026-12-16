@@ -1,16 +1,11 @@
 import { z } from 'zod'
-import {
-  AI_CONFIDENCES,
-  FOOD_NAME_MAX_LENGTH,
-  PORTION_FACTORS,
-  type AiConfidence,
-  type Portion,
-} from './macros.constants'
+import { AI_CONFIDENCES, FOOD_NAME_MAX_LENGTH, type AiConfidence } from './macros.constants'
 import { nutritionSchema, scaleNutrition, type Nutrition } from './macros-nutrition.entity'
 
 /**
- * The AI's guess at a meal, for a regular portion. It is only a starting point: the log sheet
- * shows the range and lets the numbers be changed before anything is saved.
+ * The AI's guess at a meal, for the portion the photo shows (or the words describe). It is only a
+ * starting point: the log sheet shows the range, takes off what was not eaten, and lets the
+ * numbers be changed before anything is saved.
  */
 export type MealEstimate = {
   /** False when the description or photo does not show food. */
@@ -52,12 +47,16 @@ export const tidyEstimate = (estimate: MealEstimate): MealEstimate => {
   }
 }
 
-/** The estimate's numbers for the portion picked on the sheet. */
-export const estimateForPortion = (estimate: MealEstimate, portion: Portion) => {
-  const factor = PORTION_FACTORS[portion]
+/** The estimate's numbers for the share of the food that was eaten, in percent. */
+export const estimateForEaten = (estimate: MealEstimate, eatenPercent: number) => {
+  const factor = eatenPercent / 100
   return {
     nutrition: scaleNutrition(estimate.nutrition, factor),
     caloriesLow: Math.round(estimate.caloriesLow * factor),
     caloriesHigh: Math.round(estimate.caloriesHigh * factor),
   }
 }
+
+/** How the "how much did you eat" slider reads: "All of it", or "About 60%". */
+export const eatenLabel = (eatenPercent: number) =>
+  eatenPercent >= 100 ? 'All of it' : `About ${eatenPercent}%`

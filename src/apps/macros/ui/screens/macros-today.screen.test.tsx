@@ -60,7 +60,7 @@ it('groups foods by meal', async () => {
   renderToday()
   const lunch = await screen.findByRole('region', { name: 'Lunch' })
   expect(within(lunch).getByText('Chicken rice')).toBeInTheDocument()
-  expect(within(lunch).getByText('AI estimate · Regular')).toBeInTheDocument()
+  expect(within(lunch).getAllByText('AI estimate')[0]).toBeInTheDocument()
 })
 
 it('logs a food typed in by hand', async () => {
@@ -77,7 +77,7 @@ it('logs a food typed in by hand', async () => {
   expect(toast).toHaveBeenCalledWith('Logged Apple')
 })
 
-it('counts a described meal with AI, scales it to a portion and saves it', async () => {
+it('counts a described meal with AI, takes off what was left and saves it', async () => {
   vi.mocked(estimateMealAction).mockResolvedValue({ ok: true, value: estimate })
   renderToday()
   const sheet = await openLogSheet()
@@ -90,12 +90,18 @@ it('counts a described meal with AI, scales it to a portion and saves it', async
   expect(within(sheet).getByText(/Likely 500 to 700/)).toBeInTheDocument()
   expect(estimateMealAction).toHaveBeenCalledWith({ text: 'laksa', photo: null })
 
-  fireEvent.click(within(sheet).getByRole('button', { name: 'Large' }))
-  expect(within(sheet).getByText('Laksa · about 780 kcal')).toBeInTheDocument()
-  expect(within(sheet).getByLabelText(/Calories/)).toHaveValue(780)
+  // The name typed stays when the slider refills the numbers.
+  fireEvent.change(within(sheet).getByLabelText('Food'), { target: { value: 'Laksa, no cockles' } })
+  const slider = within(sheet).getByRole('slider', { name: 'How much did you eat?' })
+  expect(slider).toHaveValue('100')
+  fireEvent.change(slider, { target: { value: '50' } })
+  expect(within(sheet).getByText('Laksa · about 300 kcal')).toBeInTheDocument()
+  expect(within(sheet).getByText(/for the 50% you ate/)).toBeInTheDocument()
+  expect(within(sheet).getByLabelText(/Calories/)).toHaveValue(300)
+  expect(within(sheet).getByLabelText('Food')).toHaveValue('Laksa, no cockles')
 
   fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
-  expect(await screen.findByText('AI estimate · Large')).toBeInTheDocument()
+  expect(await screen.findByText('AI estimate · ate about 50%')).toBeInTheDocument()
 })
 
 it('says why the AI could not count, and keeps the sheet open', async () => {

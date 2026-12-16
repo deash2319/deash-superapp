@@ -10,6 +10,8 @@ import { MacrosStore } from './macros-store.component'
 const photo = vi.hoisted(() => ({
   preview: null as string | null,
   photo: null as { mimeType: 'image/jpeg'; base64: string } | null,
+  thumb: null as { mimeType: 'image/jpeg'; base64: string } | null,
+  takenAt: null as Date | null,
   isReading: false,
   error: null as string | null,
   pick: vi.fn(),
@@ -38,7 +40,14 @@ beforeAll(() => {
 afterAll(() => vi.useRealTimers())
 beforeEach(() => {
   vi.clearAllMocks()
-  Object.assign(photo, { preview: null, photo: null, isReading: false, error: null })
+  Object.assign(photo, {
+    preview: null,
+    photo: null,
+    thumb: null,
+    takenAt: null,
+    isReading: false,
+    error: null,
+  })
 })
 
 /** Lists what was logged on a day, so a test can see where a save went. */
@@ -49,9 +58,10 @@ const DayList = ({ dateKey }: { dateKey: string }) => {
       {data.entries
         .filter((entry) => entry.eatenOn === dateKey)
         .map((entry) => (
-          <li
-            key={entry.id}
-          >{`${entry.name} · ${entry.nutrition.calories} · ${entry.estimateSource}`}</li>
+          <li key={entry.id}>
+            {`${entry.name} · ${entry.nutrition.calories} · ${entry.estimateSource}`}
+            {entry.photoPath && ' · with photo'}
+          </li>
         ))}
     </ul>
   )
@@ -148,4 +158,73 @@ it('starts a hand entry with the words already typed', async () => {
   })
   fireEvent.click(screen.getByRole('button', { name: 'Enter by hand' }))
   expect(screen.getByLabelText('Food')).toHaveValue('Apple')
+})
+
+const withPhoto = (takenAt: Date | null) =>
+  Object.assign(photo, {
+    preview: 'blob:meal',
+    photo: { mimeType: 'image/jpeg', base64: 'big' },
+    thumb: { mimeType: 'image/jpeg', base64: 'dGh1bWI=' },
+    takenAt,
+  })
+
+it('offers the camera or the photo library for a meal photo', async () => {
+  renderSheet()
+  expect(await screen.findByRole('button', { name: 'Take photo' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Choose photo' })).toBeInTheDocument()
+  expect(screen.getByLabelText('Meal photo')).toHaveAttribute('capture', 'environment')
+  expect(screen.getByLabelText('Meal photo from your photos')).not.toHaveAttribute('capture')
+})
+
+it('keeps the meal photo with the entry, for the gallery', async () => {
+  withPhoto(null)
+  renderSheet()
+  expect(await screen.findByText(/keep your hand in the photo/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Enter by hand' }))
+  fireEvent.change(screen.getByLabelText('Food'), { target: { value: 'Toast' } })
+  fireEvent.change(screen.getByLabelText(/Calories/), { target: { value: '200' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText('Toast · 200 · manual · with photo')).toBeInTheDocument()
+})
+
+it('logs a photo from another day on that day when asked, at the time it was taken', async () => {
+  withPhoto(new Date(2026, 11, 10, 13, 15))
+  renderSheet('2026-12-12')
+  expect(await screen.findByText(/Taken on Thu, 10 Dec at 1:15/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Log on Thu, 10 Dec' }))
+  expect(screen.getByText('Logging on Thu, 10 Dec.')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Enter by hand' }))
+  expect(screen.getByRole('button', { name: 'Lunch' })).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.change(screen.getByLabelText('Food'), { target: { value: 'Wanton mee' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await vi.waitFor(() => expect(toast).toHaveBeenCalledWith('Logged Wanton mee'))
+  // Saved on the 10th, so today's list stays empty.
+  expect(screen.getByRole('list', { name: 'Logged', hidden: true })).toBeEmptyDOMElement()
+})
+
+it('keeps the day the sheet was opened for when told to', async () => {
+  withPhoto(new Date(2026, 11, 10, 13, 15))
+  renderSheet('2026-12-12')
+  fireEvent.click(await screen.findByRole('button', { name: 'Keep Today' }))
+  expect(screen.queryByText(/Taken on/)).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Enter by hand' }))
+  fireEvent.change(screen.getByLabelText('Food'), { target: { value: 'Wanton mee' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText(/Wanton mee · 0 · manual/)).toBeInTheDocument()
+})
+
+it('does not ask about a photo taken on the day being logged, or too long ago', async () => {
+  withPhoto(new Date(2026, 11, 12, 9))
+  const { unmount } = render(
+    <MacrosStore start="empty">
+      <MacrosLogSheet open onOpenChange={() => {}} dateKey="2026-12-12" />
+    </MacrosStore>,
+  )
+  expect(await screen.findByText(/keep your hand in the photo/)).toBeInTheDocument()
+  expect(screen.queryByText(/Taken/)).not.toBeInTheDocument()
+  unmount()
+  withPhoto(new Date(2026, 5, 1, 9))
+  renderSheet()
+  expect(await screen.findByText(/keep your hand in the photo/)).toBeInTheDocument()
+  expect(screen.queryByText(/Taken/)).not.toBeInTheDocument()
 })

@@ -9,11 +9,13 @@ const entry: FoodEntry = {
   eatenAt: new Date(2026, 11, 12, 12),
   meal: 'lunch',
   name: 'Laksa',
-  portion: null,
+  eatenPercent: null,
   nutrition: { calories: 590, proteinG: 22, carbsG: 60, fatG: 28 },
   estimateSource: 'manual',
   aiConfidence: null,
   note: null,
+  photoPath: null,
+  photoUrl: null,
 }
 
 describe('memory food entry repository', () => {

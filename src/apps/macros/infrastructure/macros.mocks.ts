@@ -66,11 +66,13 @@ const toEntries = (dateKey: string, foods: SampleFood[], now: Date): FoodEntry[]
       eatenAt: at(dateKey, hour),
       meal,
       name,
-      portion: ai ? ('regular' as const) : null,
+      eatenPercent: ai ? 100 : null,
       nutrition,
       estimateSource: ai ? ('ai' as const) : ('manual' as const),
       aiConfidence: ai ? ('medium' as const) : null,
       note: null,
+      photoPath: null,
+      photoUrl: null,
     }))
     // Nothing later than now, so today never shows dinner before it happens.
     .filter((entry) => entry.eatenAt <= now)

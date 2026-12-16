@@ -7,7 +7,9 @@ Status: building (on Supabase, not yet deployed)
 
 Built new from Deon's design ("Macros · calories"), not ported: the old LOCKD Macros repo was not part of this task. If its data should come over later, both tables carry `source` and `source_ref` for the import.
 
-Kept from the design: today's calories and what is left, protein, carbs and fat bars, an AI estimate with a range and a Small, Regular or Large portion pick, meals grouped through the day, and a big "Snap a meal" button.
+Kept from the design: today's calories and what is left, protein, carbs and fat bars, an AI estimate with a range, meals grouped through the day, and a big "Snap a meal" button.
+
+Photo first (from feedback, Dec 2026): the AI sizes the portion from the photo itself (a hand in the frame gives the scale), so the old Small, Regular or Large pick became a "How much did you eat?" slider (5% to all of it, in steps of 5%, starting at all of it). Moving it updates the estimate, the range, each item and the form's numbers at once, and keeps a name or meal already changed. A meal photo can be taken or chosen from the phone's photos; a photo taken on another day offers to be logged on that day (Log on … / Keep …), at the time it was taken. Every meal photo is kept as a small thumbnail for the Photos tab.
 
 Light and dark: the design's greens and amber in both, as `light-dark()` pairs in `macros.theme.css`, picked with the sun and moon pill or following the phone (ADR-0012). Settings has the "Follow my phone" switch.
 Added: day-by-day navigation, a Week view against the target, editable targets, a quick re-add of recent foods, Undo after delete, and entry by hand when the AI is busy.
@@ -30,15 +32,15 @@ Tables in schema `macros` (household-owned, soft delete, `source` and `source_re
 | Table | Holds |
 |---|---|
 | `targets` | one live row per person: daily calories, protein, carbs and fat |
-| `food_entries` | one row per food eaten: local day, time, meal, name, portion, the four numbers, where they came from (`estimate_source` `manual` or `ai`, with `ai_confidence`), note |
+| `food_entries` | one row per food eaten: local day, time, meal, name, how much was eaten (`eaten_percent`, AI entries), the four numbers, where they came from (`estimate_source` `manual` or `ai`, with `ai_confidence`), note, and the thumbnail (`photo_path`). The old `portion` column stays for older rows and is no longer written. |
 
 Both of us can see both people's rows; `person_id` must be in the household. The day is stored as a plain date (`eaten_on`) so a late-night snack stays on the day the phone showed.
 
-Photos are sent to the AI for the estimate and not kept, so there is no bucket yet. A meal photo history would add a private `macros-photos` bucket.
+Photos are sent to the AI at 1024 px for the estimate and not kept at that size. A 480 px thumbnail is kept in the private `macros-photos` bucket at `<household_id>/<yyyy>/<entry id>.jpg`, written once (no update or delete policy). An entry logged again from the gallery shares its photo. Reading entries signs every photo in one call (`getOverview`).
 
 ## Screens (step 4)
 
-Three tabs in a bottom bar, like Aligner Tracker: Today (day by day, with "Snap a meal"), Week (calories against the target, averages over the days logged) and Settings (daily targets, sample data, and Feedback, which files notes on Our Hub against the screen you came from).
+Four tabs in a bottom bar, like Aligner Tracker: Today (day by day, with "Snap a meal"), Week (calories against the target, averages over the days logged; tap a day to log food on it), Photos (meal thumbnails day by day; tap one to check or fix it, or Log again today) and Settings (daily targets, sample data, and Feedback, which files notes on Our Hub against the screen you came from).
 
 The screens read and write the `macros` tables (see "How data flows" below). Without Supabase settings (local work), they fall back to sample data in the browser (`infrastructure/macros.mocks.ts`): two weeks of Singapore meals, with today matching the design, and Settings offers Reset sample and Start empty. Every screen, component and hook has a test beside it.
 
@@ -59,6 +61,6 @@ The memory repositories (`application/`) run the same use cases for the tests an
 
 ## AI (ADR-0002)
 
-`estimateMeal` (application) asks an `EstimateMealPort` for an estimate of a regular portion; the sheet scales it to the portion picked. The real port is in `server/macros.actions.ts`: a server action that checks someone is signed in, then calls Gemini through `src/integrations/ai`, so the key never reaches the phone. Tests use a fake. AI-filled numbers stay editable and are saved with `estimate_source = 'ai'`.
+`estimateMeal` (application) asks an `EstimateMealPort` for an estimate of what the photo shows (or the words describe); the sheet scales it to how much was eaten. The real port is in `server/macros.actions.ts`: a server action that checks someone is signed in, then calls Gemini through `src/integrations/ai`, so the key never reaches the phone. Tests use a fake. AI-filled numbers stay editable and are saved with `estimate_source = 'ai'`.
 
 The free Gemini tier is small (a few requests a minute, and a daily cap), and Google may use what is sent on that tier to improve its products.

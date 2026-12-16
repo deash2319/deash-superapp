@@ -9,11 +9,13 @@ const ENTRY: FoodEntry = {
   eatenAt: new Date('2026-12-14T05:30:00.000Z'),
   meal: 'lunch',
   name: 'Chicken rice',
-  portion: 'regular',
+  eatenPercent: 100,
   nutrition: { calories: 610, proteinG: 30, carbsG: 72.3, fatG: 22 },
   estimateSource: 'ai',
   aiConfidence: 'medium',
   note: null,
+  photoPath: null,
+  photoUrl: null,
 }
 
 describe('food entry mappers', () => {

@@ -64,6 +64,7 @@ it('offers feedback about each Macros screen from Settings', async () => {
     'Whole app',
     'Today',
     'Week',
+    'Photos',
     'Settings',
   ])
 })

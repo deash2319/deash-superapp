@@ -47,7 +47,7 @@ Bottom tab bar like Aligner's: Today, History, Plan, Me.
 - Form tips on each exercise card: the coach's cues, common mistakes and how to work the lift around your injuries.
 - Workout sheet: Estimate with the coach replaces the calorie figure with one from the sets or cardio actually done, marked as the coach's.
 
-The design's "Fuel today, from Macros" card is left out: apps never import each other, and a combined today view is a shell feature (catalog, Parking lot).
+The design's "Fuel today, from Macros" card is left out: apps never import each other, and a combined today view is a shell feature (catalog, Parking lot). The other way round, each finished workout's calories go to Macros through `core.activity_burns` (ADR-0017).
 
 ## Domain
 
@@ -85,4 +85,5 @@ Calls go through the shared Gemini helper (`src/integrations/ai`) from `server/`
 
 - ADR-0005: data model.
 - ADR-0016: sets saved on the phone first; rest alerts by push every 10 seconds.
+- ADR-0017: a finished workout's calories are shared with Macros through `core.activity_burns` (the workouts repository writes them).
 - Calories: worked out from MET values at once; the coach can refine them; always editable.

@@ -7,9 +7,11 @@ import { Button } from '@/lib/ui/button'
 import { ListRow } from '@/lib/ui/list-row'
 import { EmptyState } from '@/lib/ui/states'
 import { EATEN_PERCENT, MEAL_LABELS } from '../../domain/macros.constants'
+import { burnedOn } from '../../domain/macros-burn.entity'
 import { addDaysToKey, formatDayTitle, type DateKey } from '../../domain/macros-day.entity'
 import type { FoodEntry } from '../../domain/macros-food-entry.entity'
 import { summarizeDay } from '../../domain/macros-summary.entity'
+import { MacrosCalorieBar } from '../components/macros-calorie-bar.component'
 import { MacrosDayNav } from '../components/macros-day-nav.component'
 import { MacrosEntrySheet } from '../components/macros-entry-sheet.component'
 import { MacrosLogSheet } from '../components/macros-log-sheet.component'
@@ -41,7 +43,9 @@ export const MacrosTodayScreen = () => {
   const oldest = addDaysToKey(today, -(DAYS_LOADED - 1))
   const summary = summarizeDay(data.entries, dateKey, data.targets)
   const title = formatDayTitle(dateKey, today)
-  const left = summary.caloriesLeft
+  const burned = burnedOn(data.burns, dateKey)
+  // Exercise earns its calories back: what is left counts what was burnt at the gym.
+  const left = summary.caloriesLeft + burned
   const go = (days: number) => {
     const next = addDaysToKey(dateKey, days)
     setPicked(next === today ? null : next)
@@ -75,6 +79,12 @@ export const MacrosTodayScreen = () => {
           </p>
         )}
       </header>
+
+      <MacrosCalorieBar
+        eaten={summary.totals.calories}
+        burned={burned}
+        target={data.targets.calories}
+      />
 
       <MacrosMacroBars totals={summary.totals} targets={data.targets} />
 

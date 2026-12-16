@@ -16,6 +16,8 @@ const note: FeedbackNote = {
   closeRemark: null,
   closedByName: null,
   authorName: null,
+  photoPath: null,
+  photoUrl: null,
 }
 
 const row = { ...fromFeedbackNote(note, 'h1', 'u1'), created_by: 'u2' }

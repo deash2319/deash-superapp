@@ -17,6 +17,8 @@ const note: FeedbackNote = {
   closeRemark: null,
   closedByName: null,
   authorName: null,
+  photoPath: null,
+  photoUrl: null,
 }
 
 describe('createMemoryFeedbackNoteRepository', () => {

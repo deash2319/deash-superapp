@@ -1,4 +1,4 @@
-import { BanIcon, BugIcon, CheckIcon, LightbulbIcon } from 'lucide-react'
+import { ArchiveIcon, BanIcon, BugIcon, CheckIcon, LightbulbIcon } from 'lucide-react'
 import type { ClosedStatus, FeedbackKind } from './feedback-note.entity'
 
 /** What each kind is called, and its icon, so an idea never reads like a bug. */
@@ -40,3 +40,11 @@ export const ClosedBadge = ({ status }: { status: ClosedStatus }) => {
     </span>
   )
 }
+
+/** Shown on a parked note, so it reads as "later", not forgotten. */
+export const BacklogBadge = () => (
+  <span className={`${pill} text-muted-foreground`}>
+    <ArchiveIcon aria-hidden className="size-3.5" />
+    Backlog
+  </span>
+)

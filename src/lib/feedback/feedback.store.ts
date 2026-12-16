@@ -1,6 +1,6 @@
 import type { Result } from '@/lib/result'
 import type {
-  FeedbackDraft,
+  FeedbackNewNote,
   FeedbackError,
   FeedbackNote,
   FeedbackStatusChange,
@@ -86,7 +86,7 @@ export const createFeedbackStore = (
     getSnapshot: () => state,
     /** Settles once the first read has finished, for tests. */
     ready: () => firstLoad,
-    add: (draft: FeedbackDraft) => run((current) => current.add(draft)),
+    add: (draft: FeedbackNewNote) => run((current) => current.add(draft)),
     /** Closes a note as done or won't do, with a remark, or opens it again. */
     setStatus: (id: string, change: FeedbackStatusChange) =>
       run((current) => current.setStatus(id, change)),

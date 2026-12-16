@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
 import { toast } from '@/lib/ui/toast'
+import { ArchiveIcon, InboxIcon } from 'lucide-react'
 import { CLOSED_COPY, ClosedBadge, KIND_COPY, KindBadge } from './feedback-badges'
 import { formatShortDate, GONE_COPY, OFFLINE_COPY } from './feedback-copy'
 import {
@@ -13,6 +14,7 @@ import {
   screenLabel,
   type ClosedStatus,
   type FeedbackNote,
+  type FeedbackStatus,
 } from './feedback-note.entity'
 import type { FeedbackStoreError } from './feedback.store'
 import { getFeedbackStore } from './use-feedback.hook'
@@ -98,7 +100,7 @@ const ReopenButton = ({ note, storeAppSlug, onDone }: NoteActionsProps) => {
       failed(result.error)
       return
     }
-    const closedAs = note.status === 'open' ? 'done' : note.status
+    const closedAs = note.status === 'wont_do' ? 'wont_do' : 'done'
     toast('Opened again', {
       action: {
         label: 'Undo',
@@ -115,6 +117,40 @@ const ReopenButton = ({ note, storeAppSlug, onDone }: NoteActionsProps) => {
   )
 }
 
+type Move = 'open' | 'backlog'
+
+const MOVE_COPY: Record<Move, { label: string; toast: string; Icon: typeof ArchiveIcon }> = {
+  backlog: { label: 'Move to backlog', toast: 'Moved to backlog', Icon: ArchiveIcon },
+  open: { label: 'Move back to open', toast: 'Moved back to open', Icon: InboxIcon },
+}
+
+/** Undo puts the note back where it was: open or backlog, as both carry no close time. */
+const undoTo = (status: FeedbackStatus): Move => (status === 'backlog' ? 'backlog' : 'open')
+
+/** Parks an open note for later, or brings a parked one back to Open. */
+const MoveButton = ({ note, storeAppSlug, onDone, to }: NoteActionsProps & { to: Move }) => {
+  const { label, toast: done, Icon } = MOVE_COPY[to]
+  const move = async () => {
+    const store = getFeedbackStore(storeAppSlug)
+    const result = await store.setStatus(note.id, { status: to })
+    if (!result.ok) {
+      failed(result.error)
+      return
+    }
+    const back = undoTo(note.status)
+    toast(done, {
+      action: { label: 'Undo', onClick: () => void store.setStatus(note.id, { status: back }) },
+    })
+    onDone()
+  }
+  return (
+    <Button size="block" variant="secondary" onClick={() => void move()}>
+      <Icon aria-hidden />
+      {label}
+    </Button>
+  )
+}
+
 export type FeedbackNoteSheetProps = {
   /** The note to show; null keeps the sheet shut. */
   note: FeedbackNote | null
@@ -125,7 +161,10 @@ export type FeedbackNoteSheetProps = {
   onClose: () => void
 }
 
-/** One note in full: what was written, how it was closed and by whom, and what to do next. */
+/**
+ * One note in full: what was written, how it was closed and by whom, and what to do next: close
+ * it, park it in the backlog or bring it back, open it again, or delete it.
+ */
 export const FeedbackNoteSheet = ({
   note,
   appName,
@@ -162,8 +201,22 @@ export const FeedbackNoteSheet = ({
         </span>
       </p>
       <p className="whitespace-pre-wrap">{note.body}</p>
+      {note.photoUrl && (
+        <a href={note.photoUrl} target="_blank" rel="noreferrer" className="self-start">
+          {/* A signed Supabase address; next/image would need its host set up for one picture. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={note.photoUrl}
+            alt="Screenshot attached to the note"
+            className="max-h-80 rounded-md border object-contain"
+          />
+        </a>
+      )}
+      {note.photoPath && !note.photoUrl && (
+        <p className="type-caption">The screenshot could not be loaded. Reopen to try again.</p>
+      )}
 
-      {note.status !== 'open' && (
+      {(note.status === 'done' || note.status === 'wont_do') && (
         <section
           aria-label="How it was closed"
           className="flex flex-col gap-2 rounded-md bg-secondary p-3"
@@ -182,7 +235,15 @@ export const FeedbackNoteSheet = ({
       {closed ? (
         <ReopenButton note={note} storeAppSlug={storeAppSlug} onDone={onClose} />
       ) : (
-        <CloseForm key={note.id} note={note} storeAppSlug={storeAppSlug} onDone={onClose} />
+        <>
+          <MoveButton
+            note={note}
+            storeAppSlug={storeAppSlug}
+            onDone={onClose}
+            to={note.status === 'backlog' ? 'open' : 'backlog'}
+          />
+          <CloseForm key={note.id} note={note} storeAppSlug={storeAppSlug} onDone={onClose} />
+        </>
       )}
       <Button variant="ghost" onClick={() => void remove()}>
         Delete note

@@ -5,7 +5,7 @@ import { Button } from '@/lib/ui/button'
 import { EmptyState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
 import { KindBadge } from './feedback-badges'
-import { isClosed, type FeedbackNote } from './feedback-note.entity'
+import { isOpen, type FeedbackNote } from './feedback-note.entity'
 import { buildFeedbackPrompt } from './feedback-prompt'
 
 type App = { slug: string; name: string }
@@ -25,7 +25,7 @@ const groupByApp = (notes: readonly FeedbackNote[], nameOf: (slug: string) => st
 }
 
 /**
- * Picks open notes to turn into a prompt for an IDE agent. Every note starts ticked, and copying
+ * Picks open notes (not backlog ones) to turn into a prompt for an IDE agent. Every note starts ticked, and copying
  * the prompt changes nothing about the notes.
  */
 export const FeedbackPromptPicker = ({ notes, apps }: FeedbackPromptPickerProps) => {
@@ -33,7 +33,8 @@ export const FeedbackPromptPicker = ({ notes, apps }: FeedbackPromptPickerProps)
   const [leftOut, setLeftOut] = useState<ReadonlySet<string>>(new Set())
 
   const nameOf = (slug: string) => apps.find((app) => app.slug === slug)?.name ?? slug
-  const open = notes.filter((note) => !isClosed(note))
+  // Backlog notes are parked for later, so they stay out of this round's prompt.
+  const open = notes.filter(isOpen)
   const chosen = open.filter((note) => !leftOut.has(note.id))
   const prompt = buildFeedbackPrompt({ notes: chosen, appName: nameOf })
 

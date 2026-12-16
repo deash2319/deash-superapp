@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { Result } from '@/lib/result'
 import {
   feedbackDraftSchema,
+  feedbackNewNoteSchema,
   feedbackNoteSchema,
   feedbackStatusChangeSchema,
   type FeedbackError,
@@ -41,8 +42,9 @@ const scopeSchema = z.object({ appSlug: feedbackDraftSchema.shape.appSlug.option
 export const listNotes = async (scope: unknown = {}) =>
   (await getSignedInFeedback()).list(scopeSchema.parse(scope))
 
+/** A new note, with the screenshot the phone shrank when one was attached. */
 export const addNote = async (draft: unknown) =>
-  withInput(feedbackDraftSchema, draft, (app, value) => app.add(value))
+  withInput(feedbackNewNoteSchema, draft, (app, value) => app.add(value))
 
 export const setStatus = async (noteId: unknown, change: unknown) =>
   withInput(

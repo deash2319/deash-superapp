@@ -1,7 +1,8 @@
 'use client'
 
-import { BugIcon, LightbulbIcon } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { BugIcon, ImagePlusIcon, LightbulbIcon, XIcon } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { shrinkPhoto, type ShrunkPhoto } from '@/lib/photo/photo-shrink'
 import { Button } from '@/lib/ui/button'
 import { toast } from '@/lib/ui/toast'
 import { FEEDBACK_BODY_MAX, FEEDBACK_KINDS, type FeedbackKind } from './feedback-note.entity'
@@ -11,6 +12,40 @@ import { getFeedbackStore } from './use-feedback.hook'
 const KINDS: Record<FeedbackKind, { label: string; Icon: typeof BugIcon; prompt: string }> = {
   idea: { label: 'Idea', Icon: LightbulbIcon, prompt: 'What would make this better?' },
   bug: { label: 'Bug', Icon: BugIcon, prompt: 'What went wrong, and what did you expect?' },
+}
+
+/** Screenshots stay readable at this size and well under what a server action takes. */
+const SHOT = { maxSide: 1600, maxBase64: 1_200_000, fallbackSide: 1200 }
+
+type Shot = { preview: string; photo: ShrunkPhoto | null; isReading: boolean; failed: boolean }
+
+/** The screenshot picked for the note: a preview to show and the shrunk copy to send. */
+const useScreenshot = () => {
+  const [shot, setShot] = useState<Shot | null>(null)
+  const preview = shot?.preview
+  // Object URLs hold the picture in memory until revoked.
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview)
+    },
+    [preview],
+  )
+  const pick = async (file: File | undefined) => {
+    if (!file) return
+    const url = URL.createObjectURL(file)
+    setShot({ preview: url, photo: null, isReading: true, failed: false })
+    try {
+      const photo = await shrinkPhoto(url, SHOT)
+      setShot((current) =>
+        current?.preview === url ? { ...current, photo, isReading: false } : current,
+      )
+    } catch {
+      setShot((current) =>
+        current?.preview === url ? { ...current, isReading: false, failed: true } : current,
+      )
+    }
+  }
+  return { shot, pick, clear: () => setShot(null) }
 }
 
 const fieldClass =
@@ -43,6 +78,8 @@ export const FeedbackNoteForm = ({
   const [screen, setScreen] = useState(defaultScreen ?? '')
   const [body, setBody] = useState('')
   const [isSaving, setIsSaving] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const { shot, pick, clear } = useScreenshot()
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -52,6 +89,7 @@ export const FeedbackNoteForm = ({
       screen: screen || null,
       kind,
       body,
+      photo: shot?.photo ?? null,
     })
     setIsSaving(false)
     if (!result.ok) {
@@ -141,7 +179,63 @@ export const FeedbackNoteForm = ({
         />
       </label>
 
-      <Button type="submit" size="block" disabled={isSaving || body.trim() === ''}>
+      {/* No `capture`: a screenshot is picked from the phone's photos, not taken now. */}
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        aria-label="Screenshot"
+        tabIndex={-1}
+        onChange={(change) => {
+          void pick(change.target.files?.[0])
+          change.target.value = ''
+        }}
+      />
+      {shot ? (
+        <div className="relative self-start">
+          {/* A local preview of the picked picture; next/image cannot show blob: addresses. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={shot.preview}
+            alt="Screenshot to attach"
+            className="max-h-48 rounded-md border object-contain"
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon"
+            aria-label="Remove screenshot"
+            className="absolute top-2 right-2"
+            onClick={clear}
+          >
+            <XIcon />
+          </Button>
+          {shot.failed && (
+            <p role="alert" className="mt-1 text-sm text-destructive">
+              Could not read that picture. Try another one.
+            </p>
+          )}
+        </div>
+      ) : (
+        <Button
+          type="button"
+          variant="secondary"
+          className="self-start"
+          onClick={() => fileInput.current?.click()}
+        >
+          <ImagePlusIcon aria-hidden />
+          Attach a screenshot
+        </Button>
+      )}
+
+      <Button
+        type="submit"
+        size="block"
+        disabled={
+          isSaving || body.trim() === '' || shot?.isReading === true || shot?.failed === true
+        }
+      >
         Save note
       </Button>
     </form>

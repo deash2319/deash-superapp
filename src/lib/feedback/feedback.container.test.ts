@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createSupabaseFake } from '../../../test/supabase-fake'
 import { createMemoryFeedbackNoteRepository } from './feedback-note.memory-repository'
+import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-repository'
 import {
   createFeedbackContainer,
   createMockFeedbackContainer,
@@ -13,7 +14,10 @@ const draft = { appSlug: 'aligner', screen: null, kind: 'idea', body: 'Bigger ri
 describe('createFeedbackContainer', () => {
   it('runs every use case on the same notes', async () => {
     const notes = createMemoryFeedbackNoteRepository()
-    const app = createFeedbackContainer(notes, { newId: () => 'n1', now: () => now })
+    const app = createFeedbackContainer(notes, createMemoryPhotoBucket(), {
+      newId: () => 'n1',
+      now: () => now,
+    })
     await app.add(draft)
     expect(await app.setStatus('n1', { status: 'done', remark: 'Ring is bigger' })).toMatchObject({
       ok: true,

@@ -3,15 +3,18 @@ import { z } from 'zod'
 export const FEEDBACK_KINDS = ['idea', 'bug'] as const
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number]
 
-export const FEEDBACK_STATUSES = ['open', 'done', 'wont_do'] as const
+export const FEEDBACK_STATUSES = ['open', 'backlog', 'done', 'wont_do'] as const
 export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number]
 
 /** How a note can be closed: worked on, or decided against. */
 export const CLOSED_STATUSES = ['done', 'wont_do'] as const
 export type ClosedStatus = (typeof CLOSED_STATUSES)[number]
 
-/** The two lists a note can be in; done and won't do are both closed. */
-export const FEEDBACK_VIEWS = ['open', 'closed'] as const
+/**
+ * The three lists a note can be in: open (to work on now), backlog (parked for later) and
+ * closed (done or won't do).
+ */
+export const FEEDBACK_VIEWS = ['open', 'backlog', 'closed'] as const
 export type FeedbackView = (typeof FEEDBACK_VIEWS)[number]
 
 /** Matches the check on `core.feedback.body`. */
@@ -19,6 +22,12 @@ export const FEEDBACK_BODY_MAX = 2000
 
 /** Matches the check on `core.feedback.close_remark`. */
 export const FEEDBACK_REMARK_MAX = 1000
+
+/**
+ * Longest a note's photo may be as base64: the phone shrinks a screenshot well below this, and
+ * server actions take 4 MB (next.config.ts).
+ */
+export const FEEDBACK_PHOTO_BASE64_MAX = 1_500_000
 
 /** The slug notes about Our Hub itself are filed under. */
 export const HUB_SLUG = 'shell'
@@ -40,6 +49,24 @@ export const feedbackDraftSchema = z.object({
 
 export type FeedbackDraft = z.input<typeof feedbackDraftSchema>
 
+/** A screenshot sent with a new note, shrunk to a JPEG on the phone. */
+export const feedbackPhotoSchema = z.object({
+  mimeType: z.literal('image/jpeg'),
+  base64: z.string().min(1).max(FEEDBACK_PHOTO_BASE64_MAX),
+})
+
+export type FeedbackPhoto = z.output<typeof feedbackPhotoSchema>
+
+/** What the note form sends: the note, and a screenshot when one was attached. */
+export const feedbackNewNoteSchema = feedbackDraftSchema.extend({
+  photo: feedbackPhotoSchema.nullish().transform((photo) => photo ?? null),
+})
+
+export type FeedbackNewNote = z.input<typeof feedbackNewNoteSchema>
+
+/** Where a note's photo is kept, inside the household's folder: one file per note. */
+export const photoPathFor = (noteId: string) => `${noteId}.jpg`
+
 export const feedbackNoteSchema = feedbackDraftSchema.extend({
   id: z.string().min(1),
   status: z.enum(FEEDBACK_STATUSES),
@@ -54,6 +81,10 @@ export const feedbackNoteSchema = feedbackDraftSchema.extend({
   // Who wrote it, by display name, so each of you can tell your notes apart. Filled in when the
   // notes are read; a note just written, or one from before names were kept, has none.
   authorName: z.string().nullable().default(null),
+  // The screenshot's file, inside the household's folder; null when the note has none.
+  photoPath: z.string().nullable().default(null),
+  // A short-lived address to show the screenshot, filled in when the notes are read.
+  photoUrl: z.string().nullable().default(null),
 })
 
 /** One idea or bug report about an app, or one screen of it. */
@@ -67,9 +98,10 @@ const remarkSchema = z
   .nullish()
   .transform((remark) => remark || null)
 
-/** How a note's status changes: opened again, or closed with an optional remark. */
+/** How a note's status changes: opened again, parked, or closed with an optional remark. */
 export const feedbackStatusChangeSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('open') }),
+  z.object({ status: z.literal('backlog') }),
   z
     .object({ status: z.enum(CLOSED_STATUSES), remark: remarkSchema })
     // Saying no to an idea needs a reason, as the database's check does.
@@ -81,7 +113,14 @@ export const feedbackStatusChangeSchema = z.discriminatedUnion('status', [
 
 export type FeedbackStatusChange = z.input<typeof feedbackStatusChangeSchema>
 
-export const isClosed = (note: FeedbackNote) => note.status !== 'open'
+export const isClosed = (note: FeedbackNote) =>
+  (CLOSED_STATUSES as readonly FeedbackStatus[]).includes(note.status)
+
+/** Parked for later: still to do, but not in this round of work. */
+export const isBacklog = (note: FeedbackNote) => note.status === 'backlog'
+
+/** Open now: neither parked nor closed, so Generate prompt picks it up. */
+export const isOpen = (note: FeedbackNote) => note.status === 'open'
 
 /** Closes a note as done or won't do, with what was done or why not. */
 export const close = (
@@ -90,6 +129,14 @@ export const close = (
   remark: string | null,
   at: Date,
 ): FeedbackNote => ({ ...note, status, doneAt: at, closeRemark: remark, closedByName: null })
+
+/** Parks a note in the backlog. A closed note opens first, so it loses its close time. */
+export const park = (note: FeedbackNote): FeedbackNote => ({
+  ...note,
+  status: 'backlog',
+  doneAt: null,
+  closedByName: null,
+})
 
 /** Opens a note again. Its remark stays, so closing it again starts from it. */
 export const reopen = (note: FeedbackNote): FeedbackNote => ({
@@ -106,7 +153,17 @@ export type FeedbackFilter = {
   kind?: FeedbackKind
 }
 
-const inView = (note: FeedbackNote, view: FeedbackView) => (view === 'closed') === isClosed(note)
+const VIEW_OF: Record<FeedbackStatus, FeedbackView> = {
+  open: 'open',
+  backlog: 'backlog',
+  done: 'closed',
+  wont_do: 'closed',
+}
+
+/** The list a note shows in. */
+export const viewOf = (note: FeedbackNote): FeedbackView => VIEW_OF[note.status]
+
+const inView = (note: FeedbackNote, view: FeedbackView) => viewOf(note) === view
 
 /** Notes that match, newest first, so the latest thought is on top. */
 export const filterNotes = (notes: readonly FeedbackNote[], filter: FeedbackFilter) =>
@@ -116,13 +173,14 @@ export const filterNotes = (notes: readonly FeedbackNote[], filter: FeedbackFilt
     .filter((note) => !filter.kind || note.kind === filter.kind)
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
 
-export const countOpen = (notes: readonly FeedbackNote[]) =>
-  notes.filter((note) => !isClosed(note)).length
+/** Notes to work on now; parked ones are left out, like closed ones. */
+export const countOpen = (notes: readonly FeedbackNote[]) => notes.filter(isOpen).length
 
-/** How many notes are in each list, for the Open and Closed tabs. */
+/** How many notes are in each list, for the Open, Backlog and Closed tabs. */
 export const countByView = (notes: readonly FeedbackNote[]): Record<FeedbackView, number> => {
-  const open = countOpen(notes)
-  return { open, closed: notes.length - open }
+  const counts: Record<FeedbackView, number> = { open: 0, backlog: 0, closed: 0 }
+  for (const note of notes) counts[viewOf(note)] += 1
+  return counts
 }
 
 /** Apps that have notes, so the hub's app filter only offers useful choices. */

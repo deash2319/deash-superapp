@@ -1,26 +1,31 @@
 import { addNote } from './feedback-add-note.use-case'
 import { deleteNote } from './feedback-delete-note.use-case'
 import { importNotes } from './feedback-import-notes.use-case'
+import { listNotes } from './feedback-list-notes.use-case'
 import { createMemoryFeedbackNoteRepository } from './feedback-note.memory-repository'
 import type { FeedbackNoteRepository, FeedbackScope } from './feedback-note.repository'
 import {
   createSupabaseFeedbackNoteRepository,
   type FeedbackDb,
 } from './feedback-note.supabase-repository'
+import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-repository'
+import type { FeedbackPhotoRepository } from './feedback-photo.repository'
+import { createSupabaseFeedbackPhotoRepository } from './feedback-photo.supabase-repository'
 import { restoreNote } from './feedback-restore-note.use-case'
 import { setStatus } from './feedback-set-status.use-case'
 import { createFeedbackMocks } from './feedback.mocks'
 
 type FeedbackContainerOptions = { newId?: () => string; now?: () => Date }
 
-/** Composition root: gives every feedback use case the same notes repository. */
+/** Composition root: gives every feedback use case the same notes and photo repositories. */
 export const createFeedbackContainer = (
   notes: FeedbackNoteRepository,
+  photos: FeedbackPhotoRepository,
   { newId = () => crypto.randomUUID(), now = () => new Date() }: FeedbackContainerOptions = {},
 ) => ({
   /** The household's live notes: one app's, or every app's when no app is given. */
-  list: (scope?: FeedbackScope) => notes.list(scope),
-  add: addNote({ notes, newId, now }),
+  list: (scope?: FeedbackScope) => listNotes({ notes, photos })(scope),
+  add: addNote({ notes, photos, newId, now }),
   setStatus: setStatus({ notes, now }),
   remove: deleteNote({ notes }),
   restore: restoreNote({ notes }),
@@ -34,7 +39,10 @@ export type FeedbackContainer = ReturnType<typeof createFeedbackContainer>
  * acting as the signed-in person, so row-level security decides what they can touch.
  */
 export const createSupabaseFeedbackContainer = (db: FeedbackDb) =>
-  createFeedbackContainer(createSupabaseFeedbackNoteRepository(db))
+  createFeedbackContainer(
+    createSupabaseFeedbackNoteRepository(db),
+    createSupabaseFeedbackPhotoRepository(db),
+  )
 
 /** What sample feedback starts from: the sample notes, or nothing. */
 export type FeedbackMockStart = 'sample' | 'empty'
@@ -52,5 +60,6 @@ export const createMockFeedbackContainer = (
     createMemoryFeedbackNoteRepository({
       seed: start === 'sample' ? createFeedbackMocks(now) : [],
     }),
+    createMemoryPhotoBucket(),
     options,
   )

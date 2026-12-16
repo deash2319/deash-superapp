@@ -62,6 +62,8 @@ describe('HubFeedback', () => {
       closeRemark: null,
       closedByName: null,
       authorName: 'Sam',
+      photoPath: null,
+      photoUrl: null,
     }
     vi.spyOn(getFeedbackStore(), 'getSnapshot').mockReturnValue({
       notes: [written],

@@ -63,3 +63,46 @@ it("closes through the app's own store inside an app", async () => {
   await waitFor(() => expect(noteById('sample-1', 'aligner').status).toBe('done'))
   expect(onClose).toHaveBeenCalled()
 })
+
+it('parks an open note in the backlog, with Undo back to open', async () => {
+  const onClose = vi.fn()
+  render(<FeedbackNoteSheet note={noteById('sample-1')} appName="Aligner" onClose={onClose} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Move to backlog' }))
+  await waitFor(() => expect(noteById('sample-1').status).toBe('backlog'))
+  expect(onClose).toHaveBeenCalled()
+  const [message, options] = toast.mock.calls.at(-1)!
+  expect(message).toBe('Moved to backlog')
+  options.action.onClick()
+  await waitFor(() => expect(noteById('sample-1').status).toBe('open'))
+})
+
+it('brings a backlog note back to open, and can still close it from there', async () => {
+  await getFeedbackStore().setStatus('sample-1', { status: 'backlog' })
+  render(<FeedbackNoteSheet note={noteById('sample-1')} appName="Aligner" onClose={() => {}} />)
+  expect(screen.getByRole('button', { name: 'Close note' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Move back to open' }))
+  await waitFor(() => expect(noteById('sample-1').status).toBe('open'))
+})
+
+it('shows the screenshot, opening full size, or says it could not load', () => {
+  const note = noteById('sample-1')
+  const { unmount } = render(
+    <FeedbackNoteSheet
+      note={{ ...note, photoPath: 'p.jpg', photoUrl: 'https://signed/p' }}
+      appName="Aligner"
+      onClose={() => {}}
+    />,
+  )
+  const picture = screen.getByRole('img', { name: 'Screenshot attached to the note' })
+  expect(picture).toHaveAttribute('src', 'https://signed/p')
+  expect(picture.closest('a')).toHaveAttribute('href', 'https://signed/p')
+  unmount()
+  render(
+    <FeedbackNoteSheet
+      note={{ ...note, photoPath: 'p.jpg', photoUrl: null }}
+      appName="Aligner"
+      onClose={() => {}}
+    />,
+  )
+  expect(screen.getByText(/screenshot could not be loaded/)).toBeInTheDocument()
+})

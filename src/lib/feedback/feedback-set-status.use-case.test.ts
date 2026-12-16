@@ -15,6 +15,8 @@ const note: FeedbackNote = {
   closeRemark: null,
   closedByName: null,
   authorName: null,
+  photoPath: null,
+  photoUrl: null,
 }
 const now = new Date('2026-12-12T10:00:00Z')
 
@@ -47,6 +49,24 @@ describe('setStatus', () => {
     expect(await set('n1', { status: 'wont_do', remark: 'Too busy a screen' })).toMatchObject({
       ok: true,
       value: { status: 'wont_do', closeRemark: 'Too busy a screen' },
+    })
+  })
+
+  it('parks a note in the backlog and brings it back to open', async () => {
+    const { notes, set } = start()
+    expect(await set('n1', { status: 'backlog' })).toMatchObject({
+      ok: true,
+      value: { status: 'backlog', doneAt: null },
+    })
+    expect(await notes.findById('n1')).toMatchObject({ status: 'backlog' })
+    expect(await set('n1', { status: 'open' })).toMatchObject({ value: { status: 'open' } })
+  })
+
+  it('closes a parked note straight from the backlog', async () => {
+    const { set } = start()
+    await set('n1', { status: 'backlog' })
+    expect(await set('n1', { status: 'done' })).toMatchObject({
+      value: { status: 'done', doneAt: now },
     })
   })
 

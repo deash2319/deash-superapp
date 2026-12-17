@@ -6,10 +6,12 @@ import { Input } from '@/lib/ui/input'
 import { ListRow } from '@/lib/ui/list-row'
 import { Sheet } from '@/lib/ui/sheet'
 import {
+  byMostDone,
   EXERCISE_LIBRARY,
   LIBRARY_KEYS,
   exerciseDraftSchema,
   exerciseLabel,
+  timesDone,
   type Exercise,
 } from '../../domain/fitness-exercise.entity'
 import {
@@ -78,7 +80,10 @@ type AddExerciseSheetProps = {
   onClose: () => void
 }
 
-/** Pick another exercise for today's workout, from the household's list or a new one. */
+/**
+ * Pick another exercise for today's workout, from the household's list (the ones you do most
+ * first) or a new one.
+ */
 export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerciseSheetProps) => {
   const { data, run } = useFitnessStore()
   const [error, setError] = useState('')
@@ -87,7 +92,8 @@ export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerc
   const choices = data.exercises
     .filter((exercise) => !excludeIds.includes(exercise.id))
     .filter((exercise) => matches(exercise, muscle, equipment))
-    .sort((a, b) => a.name.localeCompare(b.name))
+    // The ones done most often come first, so the usual picks need no scrolling.
+    .sort(byMostDone(timesDone(data.liftSets)))
   const knownKeys = new Set(data.exercises.map((exercise) => exercise.libraryKey))
   const missing = LIBRARY_KEYS.filter(
     (key) => !knownKeys.has(key) && matches(EXERCISE_LIBRARY[key], muscle, equipment),

@@ -2,6 +2,7 @@
 
 import { CloudOffIcon, HeartPulseIcon, PlayIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
+import { usePushStatus, type PushStatus } from '@/lib/push/use-push.hook'
 import { Button } from '@/lib/ui/button'
 import { toast } from '@/lib/ui/toast'
 import { DEFAULT_REST_SECONDS } from '../../domain/fitness.constants'
@@ -23,6 +24,12 @@ import { useNow } from '../hooks/use-fitness-now.hook'
 import { useRestLengths } from '../hooks/use-fitness-rest-lengths.hook'
 import { useRestTimer } from '../hooks/use-fitness-rest-timer.hook'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
+
+/**
+ * Phone states where a rest alert would not reach this phone but turning alerts on in Me would
+ * help. Not when the server has no keys or the browser can't notify at all: Me can't fix those.
+ */
+const ALERTS_OFF: readonly PushStatus[] = ['off', 'blocked', 'needs-install']
 
 const Stat = ({ label, value }: { label: string; value: string }) => (
   <div className="flex flex-1 flex-col rounded-xl bg-card p-3">
@@ -114,6 +121,7 @@ const OpenWorkout = ({ workout, onFinished }: OpenWorkoutProps) => {
   const { data, run, sets, restAlerts } = useFitnessStore()
   const now = useNow()
   const timer = useRestTimer()
+  const alertsOff = ALERTS_OFF.includes(usePushStatus('fitness'))
   const rest = useRestLengths()
   const [extraIds, setExtraIds] = useState<string[]>([])
   const [isAdding, setIsAdding] = useState(false)
@@ -239,6 +247,7 @@ const OpenWorkout = ({ workout, onFinished }: OpenWorkoutProps) => {
         exerciseName={nameOf(restFor)}
         onLength={changeRest}
         onSkip={skipRest}
+        alertsOff={alertsOff}
       />
     </section>
   )

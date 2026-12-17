@@ -233,3 +233,25 @@ export const isSameExercise = (
   a: Pick<Exercise, 'name' | 'equipment'>,
   b: Pick<Exercise, 'name' | 'equipment'>,
 ) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase() && a.equipment === b.equipment
+
+/**
+ * How many workouts each exercise was done in, from the logged sets: the times it was done, not
+ * the sets, so five sets in one session count once.
+ */
+export const timesDone = (
+  sets: readonly { exerciseId: string; workoutId: string }[],
+): ReadonlyMap<string, number> => {
+  const workouts = new Map<string, Set<string>>()
+  for (const set of sets) {
+    const seen = workouts.get(set.exerciseId) ?? new Set<string>()
+    seen.add(set.workoutId)
+    workouts.set(set.exerciseId, seen)
+  }
+  return new Map([...workouts].map(([exerciseId, seen]) => [exerciseId, seen.size]))
+}
+
+/** Sorts the exercises done most often first, then by name, so the usual picks are on top. */
+export const byMostDone =
+  (counts: ReadonlyMap<string, number>) =>
+  (a: Pick<Exercise, 'id' | 'name'>, b: Pick<Exercise, 'id' | 'name'>) =>
+    (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) || a.name.localeCompare(b.name)

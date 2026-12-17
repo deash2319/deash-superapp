@@ -47,9 +47,9 @@ it('puts the goal line at the same height as a bar that just meets the goal', ()
   const line = screen.getByTestId('aligner-goal-line')
   const bars = screen.getAllByRole('listitem').map((item) => item.firstElementChild as HTMLElement)
   expect(parseFloat(line.style.bottom)).toBeCloseTo(parseFloat(plotHeight(22 * 60)), 3)
-  expect(bars[0].style.height).toBe(plotHeight(24 * 60))
+  expect(bars[0]!.style.height).toBe(plotHeight(24 * 60))
   // The short day sits below the line, measured against the same plot.
-  expect(parseFloat(bars[4].style.height)).toBeLessThan(parseFloat(line.style.bottom))
+  expect(parseFloat(bars[4]!.style.height)).toBeLessThan(parseFloat(line.style.bottom))
 })
 
 it('keeps the day names out of the plot the bars are measured in', () => {

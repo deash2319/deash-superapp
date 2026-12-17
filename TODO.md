@@ -12,6 +12,7 @@
 - [ ] Send 2–3 meals where the Macros estimate and ChatGPT disagreed (photo + both answers), so the estimate can be fixed
 - [ ] Accept or change ADR-0016 (Gym local-first sets, rest alerts) and ADR-0017 (activity burns in core)
 - [ ] After the migrations reach production: move the Aligner "AI compare" note to Backlog on the hub
+- [ ] Test the 17 Dec fixes on the phone, then close their notes on the hub (each has a remark ready): feedback presets and Not fixed yet, Aligner goal line, Gym alerts hint and exercise order
 - [ ] Gym rest alerts reach no phone yet: open Gym from its Home Screen icon, Me, Rest alerts, Turn on, Send a test
 - [ ] Pick how planks are logged: timed sets (A) or as cardio (B), plan of 17 Dec
 - [ ] Say which screen "groups not showing the display name" is on in Gym (the screenshot can't be opened from Claude)

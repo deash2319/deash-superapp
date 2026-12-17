@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  byMostDone,
   EXERCISE_LIBRARY,
   exerciseDraftSchema,
   exerciseFromLibrary,
@@ -8,6 +9,7 @@ import {
   isSameExercise,
   LIBRARY_KEYS,
   roundToStep,
+  timesDone,
 } from './fitness-exercise.entity'
 
 describe('exercise library', () => {
@@ -98,5 +100,33 @@ describe('exerciseLabel and isSameExercise', () => {
   it('gives every library lift a muscle group, chest included', () => {
     const groups = new Set(LIBRARY_KEYS.map((key) => exerciseFromLibrary(key, key).muscleGroup))
     expect(groups.has('chest')).toBe(true)
+  })
+})
+
+describe('exercises done most often first', () => {
+  const sets = [
+    { exerciseId: 'row', workoutId: 'w1' },
+    { exerciseId: 'row', workoutId: 'w1' },
+    { exerciseId: 'row', workoutId: 'w1' },
+    { exerciseId: 'press', workoutId: 'w1' },
+    { exerciseId: 'press', workoutId: 'w2' },
+  ]
+
+  it('counts the workouts an exercise was done in, not its sets', () => {
+    const counts = timesDone(sets)
+    expect(counts.get('row')).toBe(1)
+    expect(counts.get('press')).toBe(2)
+    expect(counts.get('squat')).toBeUndefined()
+  })
+
+  it('sorts by times done, then by name for ties and exercises never done', () => {
+    const exercises = [
+      { id: 'squat', name: 'Squat' },
+      { id: 'row', name: 'Row' },
+      { id: 'curl', name: 'Curl' },
+      { id: 'press', name: 'Press' },
+    ]
+    const sorted = [...exercises].sort(byMostDone(timesDone(sets))).map((e) => e.id)
+    expect(sorted).toEqual(['press', 'row', 'curl', 'squat'])
   })
 })

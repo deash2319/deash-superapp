@@ -1,5 +1,5 @@
 import { ImageIcon } from 'lucide-react'
-import { BacklogBadge, ClosedBadge, KindBadge } from './feedback-badges'
+import { BacklogBadge, ClosedBadge, FollowUpBadge, KindBadge } from './feedback-badges'
 import { formatShortDate } from './feedback-copy'
 import { screenLabel, type FeedbackNote } from './feedback-note.entity'
 
@@ -33,6 +33,7 @@ export const FeedbackNoteCard = ({
             <ClosedBadge status={note.status} />
           )}
           {note.status === 'backlog' && <BacklogBadge />}
+          {note.status === 'follow_up' && <FollowUpBadge />}
           {note.photoPath && (
             <ImageIcon aria-label="Has a screenshot" role="img" className="size-4 shrink-0" />
           )}
@@ -49,6 +50,11 @@ export const FeedbackNoteCard = ({
         <span className="line-clamp-3 whitespace-pre-wrap">{note.body}</span>
         {(note.status === 'done' || note.status === 'wont_do') && note.closeRemark && (
           <span className="line-clamp-2 border-l-2 pl-2 type-caption">{note.closeRemark}</span>
+        )}
+        {note.status === 'follow_up' && note.followUpNote && (
+          <span className="line-clamp-2 border-l-2 pl-2 type-caption">
+            Still wrong: {note.followUpNote}
+          </span>
         )}
       </button>
     </li>

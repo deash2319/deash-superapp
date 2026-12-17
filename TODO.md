@@ -12,7 +12,10 @@
 - [ ] Send 2–3 meals where the Macros estimate and ChatGPT disagreed (photo + both answers), so the estimate can be fixed
 - [ ] Accept or change ADR-0016 (Gym local-first sets, rest alerts) and ADR-0017 (activity burns in core)
 - [ ] After the migrations reach production: move the Aligner "AI compare" note to Backlog on the hub
-- [ ] After the next deploy: install Gym on the phone, Me, Rest alerts on, Send a test
+- [ ] Test the 17 Dec fixes on the phone, then close their notes on the hub (each has a remark ready): feedback presets and Not fixed yet, Aligner goal line, Gym alerts hint and exercise order
+- [ ] Gym rest alerts reach no phone yet: open Gym from its Home Screen icon, Me, Rest alerts, Turn on, Send a test
+- [ ] Pick how planks are logged: timed sets (A) or as cardio (B), plan of 17 Dec
+- [ ] Say which screen "groups not showing the display name" is on in Gym (the screenshot can't be opened from Claude)
 - [ ] Accept or change ADR-0014 (private Ask history)
 - [ ] After the next deploy: Ashleigh opens Aligner from its Home Screen icon, Settings, Turn on reminders, then Send a test
 - [ ] Give the green light to deploy production when you want the merged apps live; everything merged ships in one deploy (ADR-0009)

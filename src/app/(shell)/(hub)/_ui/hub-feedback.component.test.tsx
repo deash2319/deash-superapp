@@ -49,6 +49,27 @@ describe('HubFeedback', () => {
     expect(screen.getByText('Calendar · Whole app')).toBeInTheDocument()
   })
 
+  it('starts a new note on the app and kind the board is showing', async () => {
+    render(<HubFeedback apps={apps} />)
+    fireEvent.click(await screen.findByRole('radio', { name: 'Bugs' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by app' }), {
+      target: { value: 'aligner' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    const form = screen.getByRole('dialog', { name: 'New note' })
+    expect(within(form).getByRole('combobox', { name: 'App' })).toHaveValue('aligner')
+    expect(within(form).getByRole('radio', { name: 'Bug' })).toBeChecked()
+  })
+
+  it('starts on the first app as an idea with no filter picked', async () => {
+    render(<HubFeedback apps={apps} />)
+    await screen.findByRole('radio', { name: 'Open (2)' })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    const form = screen.getByRole('dialog', { name: 'New note' })
+    expect(within(form).getByRole('combobox', { name: 'App' })).toHaveValue('shell')
+    expect(within(form).getByRole('radio', { name: 'Idea' })).toBeChecked()
+  })
+
   it('shows who wrote each note, so both of yours are told apart', async () => {
     const written: FeedbackNote = {
       id: 'n1',
@@ -60,6 +81,7 @@ describe('HubFeedback', () => {
       createdAt: new Date('2026-12-12T10:00:00Z'),
       doneAt: null,
       closeRemark: null,
+      followUpNote: null,
       closedByName: null,
       authorName: 'Sam',
       photoPath: null,

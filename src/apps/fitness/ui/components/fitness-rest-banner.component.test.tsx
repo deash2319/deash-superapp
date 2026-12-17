@@ -35,3 +35,17 @@ it('hides when not resting', () => {
   )
   expect(container).toBeEmptyDOMElement()
 })
+
+it('says when this phone has rest alerts off, with a way to Me', () => {
+  render(<RestBanner timer={timer()} onLength={() => {}} onSkip={() => {}} alertsOff />)
+  expect(screen.getByText(/Rest alerts are off on this phone/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Turn them on in Me' })).toHaveAttribute(
+    'href',
+    '/fitness/me',
+  )
+})
+
+it('says nothing about alerts when they are on', () => {
+  render(<RestBanner timer={timer()} onLength={() => {}} onSkip={() => {}} />)
+  expect(screen.queryByText(/Rest alerts are off/)).not.toBeInTheDocument()
+})

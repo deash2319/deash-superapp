@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { FeedbackBoard } from './feedback-board'
+import { FeedbackBoard, kindForNewNote } from './feedback-board'
 import { getFeedbackStore, startSampleFeedback } from './use-feedback.hook'
 
 const apps = [
@@ -57,6 +57,24 @@ describe('FeedbackBoard on the hub', () => {
     })
     expect(cards()).toHaveLength(1)
     expect(screen.getByText('Calendar · Week')).toBeInTheDocument()
+  })
+
+  it('tells the page which kind and app it is filtered to', async () => {
+    const onFilterChange = vi.fn()
+    render(<FeedbackBoard apps={apps} onFilterChange={onFilterChange} />)
+    fireEvent.click(await screen.findByRole('radio', { name: 'Bugs' }))
+    expect(onFilterChange).toHaveBeenLastCalledWith({ kind: 'bug', appSlug: '' })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by app' }), {
+      target: { value: 'aligner' },
+    })
+    expect(onFilterChange).toHaveBeenLastCalledWith({ kind: 'bug', appSlug: 'aligner' })
+  })
+
+  it('lists a follow-up with the open notes', async () => {
+    await getFeedbackStore().setStatus('sample-3', { status: 'follow_up', note: 'Still no count' })
+    render(<FeedbackBoard apps={apps} />)
+    expect(await screen.findByRole('radio', { name: 'Open (3)' })).toBeChecked()
+    expect(screen.getByText('Still wrong: Still no count')).toBeInTheDocument()
   })
 
   it('shows closed notes with how they were closed and the remark', async () => {
@@ -178,5 +196,13 @@ describe("FeedbackBoard in one app's Settings", () => {
     await waitFor(() => expect(cards()).toHaveLength(2))
     fireEvent.click(screen.getByRole('button', { name: 'Show all 3' }))
     expect(cards()).toHaveLength(3)
+  })
+})
+
+describe('kindForNewNote', () => {
+  it('is a bug while looking at bugs, otherwise an idea', () => {
+    expect(kindForNewNote('bug')).toBe('bug')
+    expect(kindForNewNote('idea')).toBe('idea')
+    expect(kindForNewNote('all')).toBe('idea')
   })
 })

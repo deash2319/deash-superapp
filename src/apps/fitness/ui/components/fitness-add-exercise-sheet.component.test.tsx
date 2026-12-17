@@ -23,6 +23,17 @@ describe('AddExerciseSheet', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('lists the exercises done most often first, not by name', async () => {
+    renderSheet()
+    const list = await screen.findByRole('list', { name: 'Exercises' })
+    const names = within(list)
+      .getAllByRole('button')
+      .map((button) => button.textContent ?? '')
+    // The sample data has bench press in six workouts and the others in five or fewer.
+    expect(names[0]).toMatch(/^Bench press/)
+    expect(names.findIndex((name) => name.startsWith('Back squat'))).toBeGreaterThan(0)
+  })
+
   it('leaves out exercises already in the workout', async () => {
     renderSheet(['ex-bench_press'])
     const list = await screen.findByRole('list', { name: 'Exercises' })

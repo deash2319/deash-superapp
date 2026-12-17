@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { Button } from '@/lib/ui/button'
 import { REST_PRESETS } from '../../domain/fitness-rest-alert.entity'
 import { formatDuration } from '../../domain/fitness-workout.entity'
@@ -12,13 +13,24 @@ type RestBannerProps = {
   /** A preset was tapped: the rest becomes that long. */
   onLength: (seconds: number) => void
   onSkip: () => void
+  /**
+   * This phone isn't signed up for rest alerts, so nothing will buzz when the screen is off:
+   * the banner says so and links to Me, where they are turned on.
+   */
+  alertsOff?: boolean
 }
 
 /**
  * The rest countdown between sets, pinned above the tab bar while it runs, with one-tap lengths
  * (1, 1.5, 2 and 3 minutes). The chosen length is remembered for that exercise.
  */
-export const RestBanner = ({ timer, exerciseName, onLength, onSkip }: RestBannerProps) => {
+export const RestBanner = ({
+  timer,
+  exerciseName,
+  onLength,
+  onSkip,
+  alertsOff = false,
+}: RestBannerProps) => {
   if (!timer.isRunning) return null
   return (
     <div
@@ -49,6 +61,14 @@ export const RestBanner = ({ timer, exerciseName, onLength, onSkip }: RestBanner
           </Button>
         ))}
       </div>
+      {alertsOff && (
+        <p className="type-caption">
+          Rest alerts are off on this phone, so it won&apos;t buzz with the screen off.{' '}
+          <Link href="/fitness/me" className="font-medium underline underline-offset-2">
+            Turn them on in Me
+          </Link>
+        </p>
+      )}
     </div>
   )
 }

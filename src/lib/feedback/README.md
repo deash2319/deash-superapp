@@ -27,6 +27,24 @@ Feedback tab (`/feedback`). Each note keeps the app slug and the screen it is ab
   deleted) into `core.feedback`, then clears them from the browser. Moving twice adds nothing,
   and never brings back a note deleted since.
 
+## Presets
+- A new note starts on what the board is showing: with the Bugs filter on it starts as a Bug,
+  otherwise as an Idea; on the hub, with an app picked in the filter, it starts on that app.
+  Both can still be changed in the form. `<FeedbackBoard onFilterChange>` reports the filters;
+  `kindForNewNote` turns the kind filter into the form's `defaultKind`.
+
+## Follow up
+- A note closed as Done has **Not fixed yet** in its sheet, for a fix that didn't work. It asks
+  "What's still wrong?" (needed) and puts the note back in Open with a Follow up badge, the card
+  showing "Still wrong: …". Undo closes it as Done again with its remark.
+- The sheet of a follow-up shows the earlier close remark as "Tried before" and the note as
+  "Still wrong", then the usual Move to backlog and Close.
+- Generate prompt picks follow-ups up with the open notes and adds "Follow-up: the last fix
+  didn't work.", "Tried before: …" and "Still wrong: …", so the IDE doesn't repeat the fix.
+- In the table: `status` is `follow_up`, with no `done_at`; `follow_up_note` (1–1,000
+  characters, needed for `follow_up`) holds what is still wrong and stays after the next close.
+  Migration `core_feedback_follow_up`, pgTAP `011-core-feedback-follow-up`.
+
 ## Backlog
 - A note can be parked with **Move to backlog** in its sheet: it stays to do, but leaves the Open
   list and Generate prompt, so the next round of work only picks up what is meant for now.
@@ -50,7 +68,7 @@ Feedback tab (`/feedback`). Each note keeps the app slug and the screen it is ab
 - Close it as **Done** (remark optional) or **Won't do** (remark needed), up to 1,000 characters.
   The sheet then shows how it was closed, who closed it and when, with the remark.
 - Reopening keeps the remark, and the next close starts from it.
-- In the table: `status` is `open`, `backlog`, `done` or `wont_do`; `done_at` and `done_by`
+- In the table: `status` is `open`, `follow_up`, `backlog`, `done` or `wont_do`; `done_at` and `done_by`
   record when and who closed it (for either way of closing); `close_remark` holds the remark.
 
 ## Hub and Settings

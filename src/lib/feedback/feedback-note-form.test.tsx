@@ -34,6 +34,13 @@ describe('FeedbackNoteForm', () => {
     expect(note).toHaveAttribute('placeholder', 'What went wrong, and what did you expect?')
   })
 
+  it('starts on the kind it is given, which can still be changed', () => {
+    render(<FeedbackNoteForm appSlug="aligner" defaultKind="bug" onSaved={() => {}} />)
+    expect(screen.getByRole('radio', { name: 'Bug' })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: 'Idea' }))
+    expect(screen.getByRole('radio', { name: 'Idea' })).toBeChecked()
+  })
+
   it('files a note about the whole app when no screens are offered', async () => {
     const onSaved = vi.fn()
     render(<FeedbackNoteForm appSlug="aligner" onSaved={onSaved} />)

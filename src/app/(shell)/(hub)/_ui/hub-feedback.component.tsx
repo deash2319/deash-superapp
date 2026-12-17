@@ -2,7 +2,11 @@
 
 import { ClipboardListIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
-import { FeedbackBoard } from '@/lib/feedback/feedback-board'
+import {
+  FeedbackBoard,
+  kindForNewNote,
+  type FeedbackBoardFilter,
+} from '@/lib/feedback/feedback-board'
 import { HUB_SLUG } from '@/lib/feedback/feedback-note.entity'
 import { FeedbackNoteForm } from '@/lib/feedback/feedback-note-form'
 import { FeedbackPromptPicker } from '@/lib/feedback/feedback-prompt-picker'
@@ -17,6 +21,8 @@ type HubFeedbackProps = { apps: readonly App[] }
 /** Every idea and bug report from the apps, both of yours, to decide what to work on next. */
 export const HubFeedback = ({ apps }: HubFeedbackProps) => {
   const [isAdding, setIsAdding] = useState(false)
+  // What the board shows, so a new note starts on that app and kind; both can still be changed.
+  const [filter, setFilter] = useState<FeedbackBoardFilter>({ kind: 'all', appSlug: '' })
   const { notes } = useFeedback()
 
   return (
@@ -40,7 +46,8 @@ export const HubFeedback = ({ apps }: HubFeedbackProps) => {
           }
         >
           <FeedbackNoteForm
-            appSlug={apps[0]?.slug ?? HUB_SLUG}
+            appSlug={filter.appSlug || (apps[0]?.slug ?? HUB_SLUG)}
+            defaultKind={kindForNewNote(filter.kind)}
             apps={apps}
             onSaved={() => setIsAdding(false)}
           />
@@ -58,7 +65,7 @@ export const HubFeedback = ({ apps }: HubFeedbackProps) => {
       >
         {notes ? <FeedbackPromptPicker notes={notes} apps={apps} /> : <LoadingState />}
       </Sheet>
-      <FeedbackBoard apps={apps} />
+      <FeedbackBoard apps={apps} onFilterChange={setFilter} />
     </div>
   )
 }

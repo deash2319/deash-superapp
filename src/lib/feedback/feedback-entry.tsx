@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
-import { FeedbackBoard } from './feedback-board'
+import { FeedbackBoard, kindForNewNote, type KindFilter } from './feedback-board'
+import type { FeedbackKind } from './feedback-note.entity'
 import { FeedbackNoteForm } from './feedback-note-form'
 import { closestScreen, lastScreen, type FeedbackScreen } from './feedback-screen'
 
@@ -17,9 +18,15 @@ type FeedbackEntryProps = {
 }
 
 // Rendered only while the sheet is open, so the last screen is read in the browser, when needed.
-const EntryForm = ({ appSlug, screens, onSaved }: FeedbackEntryProps & { onSaved: () => void }) => (
+const EntryForm = ({
+  appSlug,
+  screens,
+  defaultKind,
+  onSaved,
+}: FeedbackEntryProps & { defaultKind: FeedbackKind; onSaved: () => void }) => (
   <FeedbackNoteForm
     appSlug={appSlug}
+    defaultKind={defaultKind}
     screens={screens}
     defaultScreen={closestScreen(screens, lastScreen(appSlug))}
     storeAppSlug={appSlug}
@@ -35,6 +42,8 @@ const EntryForm = ({ appSlug, screens, onSaved }: FeedbackEntryProps & { onSaved
  */
 export const FeedbackEntry = ({ appSlug, screens }: FeedbackEntryProps) => {
   const [isOpen, setIsOpen] = useState(false)
+  // The board's kind filter, so a note written while looking at bugs starts as a bug.
+  const [kind, setKind] = useState<KindFilter>('all')
   return (
     <section
       aria-labelledby="feedback-heading"
@@ -52,9 +61,18 @@ export const FeedbackEntry = ({ appSlug, screens }: FeedbackEntryProps) => {
         onOpenChange={setIsOpen}
         trigger={<Button variant="secondary">Write a note</Button>}
       >
-        <EntryForm appSlug={appSlug} screens={screens} onSaved={() => setIsOpen(false)} />
+        <EntryForm
+          appSlug={appSlug}
+          screens={screens}
+          defaultKind={kindForNewNote(kind)}
+          onSaved={() => setIsOpen(false)}
+        />
       </Sheet>
-      <FeedbackBoard appSlug={appSlug} limit={APP_NOTES_SHOWN} />
+      <FeedbackBoard
+        appSlug={appSlug}
+        limit={APP_NOTES_SHOWN}
+        onFilterChange={(filter) => setKind(filter.kind)}
+      />
     </section>
   )
 }

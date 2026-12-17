@@ -54,6 +54,7 @@ export const createFeedbackMocks = (now: Date): FeedbackRow[] =>
       createdAt: new Date(now.getTime() - age * DAY_MS),
       doneAt: closed ? new Date(now.getTime() - (age - 1) * DAY_MS) : null,
       closeRemark: closed?.remark ?? null,
+      followUpNote: null,
       closedByName: null,
       authorName: null,
       photoPath: null,

@@ -36,6 +36,56 @@ const SAVE_FAILED = "This phone allowed notifications, but saving it didn't work
 const FAILED = "That didn't work. Try again."
 
 /**
+ * Where notifications stand on this phone for one app, and its subscription when they are on.
+ * Reads only: nothing is saved, so screens can ask without touching the server.
+ */
+export const checkPush = async (
+  phone: PushBrowser,
+  appSlug: string,
+  publicKey: string | undefined,
+): Promise<{ status: PushStatus; subscription: PushSubscription | null }> => {
+  if (!publicKey) return { status: 'not-configured', subscription: null }
+  const support = pushSupport(phone)
+  if (support !== 'supported') return { status: support, subscription: null }
+  if (phone.Notification?.permission === 'denied') return { status: 'blocked', subscription: null }
+  const subscription = await findPushSubscription(phone, appSlug)
+  return subscription ? { status: 'on', subscription } : { status: 'off', subscription: null }
+}
+
+type UsePushStatusOptions = {
+  /** Defaults to NEXT_PUBLIC_VAPID_PUBLIC_KEY. */
+  publicKey?: string
+  browser?: () => PushBrowser
+}
+
+/**
+ * Whether notifications for one app are on for this phone, read only, for screens that want to
+ * say so (Gym's rest banner). Turning them on stays in that app's Settings.
+ */
+export const usePushStatus = (
+  appSlug: string,
+  {
+    publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+    browser = realBrowser,
+  }: UsePushStatusOptions = {},
+) => {
+  const [status, setStatus] = useState<PushStatus>('checking')
+  useEffect(() => {
+    let cancelled = false
+    checkPush(browser(), appSlug, publicKey)
+      .then(({ status: next }) => next)
+      .catch(() => 'off' as const)
+      .then((next) => {
+        if (!cancelled) setStatus(next)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [appSlug, publicKey, browser])
+  return status
+}
+
+/**
  * Notifications for one mini-app on this phone: what state they are in, and turning them on
  * or off. On opening it also re-saves a phone that is already on, so the server always has
  * its current keys.
@@ -48,15 +98,12 @@ export const usePush = ({ appSlug, publicKey, server, browser = realBrowser }: U
   useEffect(() => {
     let cancelled = false
     const check = async (): Promise<PushStatus> => {
-      if (!publicKey) return 'not-configured'
       const phone = browser()
-      const support = pushSupport(phone)
-      if (support !== 'supported') return support
-      if (phone.Notification?.permission === 'denied') return 'blocked'
-      const subscription = await findPushSubscription(phone, appSlug)
-      if (!subscription) return 'off'
-      await server.save(toPushDraft(appSlug, subscription, phone.navigator.userAgent))
-      return 'on'
+      const { status: found, subscription } = await checkPush(phone, appSlug, publicKey)
+      if (subscription) {
+        await server.save(toPushDraft(appSlug, subscription, phone.navigator.userAgent))
+      }
+      return found
     }
     check()
       .catch(() => 'off' as const)

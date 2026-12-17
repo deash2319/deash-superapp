@@ -14,6 +14,7 @@ const note = (id: string, photoPath: string | null): FeedbackNote => ({
   createdAt: new Date('2026-12-15T10:00:00Z'),
   doneAt: null,
   closeRemark: null,
+  followUpNote: null,
   closedByName: null,
   authorName: null,
   photoPath,

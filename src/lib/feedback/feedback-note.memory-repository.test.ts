@@ -15,6 +15,7 @@ const note: FeedbackNote = {
   createdAt: new Date('2026-12-10T10:00:00Z'),
   doneAt: null,
   closeRemark: null,
+  followUpNote: null,
   closedByName: null,
   authorName: null,
   photoPath: null,

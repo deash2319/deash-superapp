@@ -13,6 +13,7 @@ const note: FeedbackNote = {
   createdAt: new Date('2026-12-10T10:00:00Z'),
   doneAt: null,
   closeRemark: null,
+  followUpNote: null,
   closedByName: null,
   authorName: null,
   photoPath: null,
@@ -37,6 +38,25 @@ describe('setStatus', () => {
       ok: true,
       value: { status: 'open', doneAt: null, closeRemark: 'Added colours' },
     })
+  })
+
+  it('sends a done note back as a follow-up, and refuses one with nothing said', async () => {
+    const { notes, set } = start()
+    await set('n1', { status: 'done', remark: 'Added colours' })
+    expect(await set('n1', { status: 'follow_up', note: '' })).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
+    expect(await set('n1', { status: 'follow_up', note: 'Only on the week view' })).toMatchObject({
+      ok: true,
+      value: {
+        status: 'follow_up',
+        doneAt: null,
+        closeRemark: 'Added colours',
+        followUpNote: 'Only on the week view',
+      },
+    })
+    expect(await notes.findById('n1')).toMatchObject({ status: 'follow_up' })
   })
 
   it("closes a note as won't do only with a remark", async () => {

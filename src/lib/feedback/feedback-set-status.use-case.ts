@@ -1,6 +1,7 @@
 import type { Result } from '@/lib/result'
 import {
   close,
+  followUp,
   park,
   feedbackStatusChangeSchema,
   reopen,
@@ -14,7 +15,8 @@ type SetStatusDeps = { notes: FeedbackNoteRepository; now: () => Date }
 
 /**
  * Closes a note as done or won't do, with a remark on what was done or why not, parks it in the
- * backlog, or opens it again. Won't do without a remark is refused as invalid input.
+ * backlog, opens it again, or sends a done note back as not fixed yet with what is still wrong.
+ * Won't do without a remark, or a follow-up without a note, is refused as invalid input.
  */
 export const setStatus =
   ({ notes, now }: SetStatusDeps) =>
@@ -32,7 +34,9 @@ export const setStatus =
         ? reopen(note)
         : wanted.status === 'backlog'
           ? park(note)
-          : close(note, wanted.status, wanted.remark, now())
+          : wanted.status === 'follow_up'
+            ? followUp(note, wanted.note)
+            : close(note, wanted.status, wanted.remark, now())
     await notes.save(next)
     return { ok: true, value: next }
   }

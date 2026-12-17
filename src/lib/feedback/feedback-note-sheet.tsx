@@ -4,17 +4,19 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
 import { toast } from '@/lib/ui/toast'
-import { ArchiveIcon, InboxIcon } from 'lucide-react'
-import { CLOSED_COPY, ClosedBadge, KIND_COPY, KindBadge } from './feedback-badges'
+import { ArchiveIcon, InboxIcon, RotateCcwIcon } from 'lucide-react'
+import { CLOSED_COPY, ClosedBadge, FollowUpBadge, KIND_COPY, KindBadge } from './feedback-badges'
 import { formatShortDate, GONE_COPY, OFFLINE_COPY } from './feedback-copy'
 import {
   CLOSED_STATUSES,
+  FEEDBACK_FOLLOW_UP_MAX,
   FEEDBACK_REMARK_MAX,
   isClosed,
   screenLabel,
   type ClosedStatus,
   type FeedbackNote,
   type FeedbackStatus,
+  type FeedbackStatusChange,
 } from './feedback-note.entity'
 import type { FeedbackStoreError } from './feedback.store'
 import { getFeedbackStore } from './use-feedback.hook'
@@ -117,6 +119,62 @@ const ReopenButton = ({ note, storeAppSlug, onDone }: NoteActionsProps) => {
   )
 }
 
+/**
+ * For a done note whose fix didn't work: says what is still wrong and puts it back in Open as a
+ * follow-up. Undo closes it as done again, with its remark.
+ */
+const NotFixedForm = ({ note, storeAppSlug, onDone }: NoteActionsProps) => {
+  const [isWriting, setIsWriting] = useState(false)
+  const [still, setStill] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setIsSaving(true)
+    const store = getFeedbackStore(storeAppSlug)
+    const result = await store.setStatus(note.id, { status: 'follow_up', note: still })
+    setIsSaving(false)
+    if (!result.ok) {
+      failed(result.error)
+      return
+    }
+    toast('Back in Open as a follow-up', {
+      action: {
+        label: 'Undo',
+        onClick: () => void store.setStatus(note.id, { status: 'done', remark: note.closeRemark }),
+      },
+    })
+    onDone()
+  }
+
+  if (!isWriting) {
+    return (
+      <Button size="block" variant="secondary" onClick={() => setIsWriting(true)}>
+        <RotateCcwIcon aria-hidden />
+        Not fixed yet
+      </Button>
+    )
+  }
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3 border-t pt-4">
+      <label className="flex flex-col gap-1.5 type-caption">
+        What&apos;s still wrong?
+        <textarea
+          rows={3}
+          maxLength={FEEDBACK_FOLLOW_UP_MAX}
+          placeholder="What happens now, and what did you expect?"
+          value={still}
+          onChange={(change) => setStill(change.target.value)}
+          className={fieldClass}
+        />
+      </label>
+      <Button type="submit" size="block" disabled={isSaving || !still.trim()}>
+        Send back as follow-up
+      </Button>
+    </form>
+  )
+}
+
 type Move = 'open' | 'backlog'
 
 const MOVE_COPY: Record<Move, { label: string; toast: string; Icon: typeof ArchiveIcon }> = {
@@ -137,9 +195,12 @@ const MoveButton = ({ note, storeAppSlug, onDone, to }: NoteActionsProps & { to:
       failed(result.error)
       return
     }
-    const back = undoTo(note.status)
+    const back: FeedbackStatusChange =
+      note.status === 'follow_up' && note.followUpNote
+        ? { status: 'follow_up', note: note.followUpNote }
+        : { status: undoTo(note.status) }
     toast(done, {
-      action: { label: 'Undo', onClick: () => void store.setStatus(note.id, { status: back }) },
+      action: { label: 'Undo', onClick: () => void store.setStatus(note.id, back) },
     })
     onDone()
   }
@@ -232,8 +293,32 @@ export const FeedbackNoteSheet = ({
         </section>
       )}
 
+      {note.status === 'follow_up' && (
+        <section aria-label="Follow-up" className="flex flex-col gap-2 rounded-md bg-secondary p-3">
+          <p className="flex flex-wrap items-center gap-2 type-caption">
+            <FollowUpBadge />
+            <span>The last fix didn&apos;t work.</span>
+          </p>
+          {note.closeRemark && (
+            <p className="whitespace-pre-wrap">
+              <span className="type-caption">Tried before: </span>
+              {note.closeRemark}
+            </p>
+          )}
+          <p className="whitespace-pre-wrap">
+            <span className="type-caption">Still wrong: </span>
+            {note.followUpNote}
+          </p>
+        </section>
+      )}
+
       {closed ? (
-        <ReopenButton note={note} storeAppSlug={storeAppSlug} onDone={onClose} />
+        <>
+          <ReopenButton note={note} storeAppSlug={storeAppSlug} onDone={onClose} />
+          {note.status === 'done' && (
+            <NotFixedForm key={note.id} note={note} storeAppSlug={storeAppSlug} onDone={onClose} />
+          )}
+        </>
       ) : (
         <>
           <MoveButton

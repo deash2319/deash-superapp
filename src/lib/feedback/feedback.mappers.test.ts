@@ -18,6 +18,7 @@ const note: FeedbackNote = {
   createdAt: new Date('2026-12-12T10:00:00.000Z'),
   doneAt: null,
   closeRemark: null,
+  followUpNote: null,
   closedByName: null,
   authorName: null,
   photoPath: null,
@@ -60,6 +61,13 @@ describe('feedback mappers', () => {
     expect(written).not.toHaveProperty('created_by')
     expect(written).toMatchObject({ household_id: 'h1', done_by: null })
     expect(toFeedbackNote({ ...written, created_by: null })).toEqual(note)
+  })
+
+  it('reads and writes what is still wrong on a follow-up, with no one as closer', () => {
+    const back = { ...note, status: 'follow_up' as const, followUpNote: 'No buzz' }
+    const written = fromFeedbackNote(back, 'h1', 'u1')
+    expect(written).toMatchObject({ status: 'follow_up', follow_up_note: 'No buzz', done_by: null })
+    expect(toFeedbackNote({ ...written, created_by: null })).toEqual(back)
   })
 
   it('records who ticked a note off', () => {

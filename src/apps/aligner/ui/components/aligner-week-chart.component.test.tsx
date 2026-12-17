@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { AlignerWeekChart } from './aligner-week-chart.component'
+import { AlignerWeekChart, plotHeight } from './aligner-week-chart.component'
 
 const now = new Date(2026, 11, 12, 12, 0)
 
@@ -39,4 +39,26 @@ it('labels each bar with the hours worn, today so far last', () => {
 it('names the goal the dashed line stands for', () => {
   render(<AlignerWeekChart treatment={treatment} breaks={[]} now={now} />)
   expect(screen.getByText('Dashed line: your 22h goal')).toBeInTheDocument()
+})
+
+it('puts the goal line at the same height as a bar that just meets the goal', () => {
+  // 10 Dec: 21h worn, an hour short of the 22h goal.
+  render(<AlignerWeekChart treatment={treatment} breaks={[breakOn(10)]} now={now} />)
+  const line = screen.getByTestId('aligner-goal-line')
+  const bars = screen.getAllByRole('listitem').map((item) => item.firstElementChild as HTMLElement)
+  expect(parseFloat(line.style.bottom)).toBeCloseTo(parseFloat(plotHeight(22 * 60)), 3)
+  expect(bars[0]!.style.height).toBe(plotHeight(24 * 60))
+  // The short day sits below the line, measured against the same plot.
+  expect(parseFloat(bars[4]!.style.height)).toBeLessThan(parseFloat(line.style.bottom))
+})
+
+it('keeps the day names out of the plot the bars are measured in', () => {
+  render(<AlignerWeekChart treatment={treatment} breaks={[]} now={now} />)
+  const plot = screen.getByTestId('aligner-week-plot')
+  expect(plot.textContent).toBe('')
+})
+
+it('never draws a bar taller than the day', () => {
+  expect(plotHeight(30 * 60)).toBe('100%')
+  expect(plotHeight(-5)).toBe('0%')
 })

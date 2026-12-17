@@ -21,6 +21,7 @@ const note = (overrides: Partial<FeedbackNote>): FeedbackNote => ({
   createdAt: new Date('2026-12-13T04:00:00Z'),
   doneAt: null,
   closeRemark: null,
+  followUpNote: null,
   closedByName: null,
   authorName: 'Ashleigh',
   photoPath: null,

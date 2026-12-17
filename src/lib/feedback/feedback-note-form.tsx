@@ -54,6 +54,8 @@ const fieldClass =
 export type FeedbackNoteFormProps = {
   /** The app the note is about; with `apps`, the one picked first. */
   appSlug: string
+  /** The kind picked first; the person can still change it. Idea when left out. */
+  defaultKind?: FeedbackKind
   /** Offers a choice of app, for notes written on the hub. */
   apps?: readonly { slug: string; name: string }[]
   /** Offers a choice of screen; without it the note is about the whole app. */
@@ -67,13 +69,14 @@ export type FeedbackNoteFormProps = {
 /** Writes one idea or bug report into Feedback on Our Hub. */
 export const FeedbackNoteForm = ({
   appSlug: defaultApp,
+  defaultKind = 'idea',
   apps,
   screens = [],
   defaultScreen = null,
   storeAppSlug,
   onSaved,
 }: FeedbackNoteFormProps) => {
-  const [kind, setKind] = useState<FeedbackKind>('idea')
+  const [kind, setKind] = useState<FeedbackKind>(defaultKind)
   const [appSlug, setAppSlug] = useState(defaultApp)
   const [screen, setScreen] = useState(defaultScreen ?? '')
   const [body, setBody] = useState('')

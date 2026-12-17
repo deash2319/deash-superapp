@@ -13,6 +13,7 @@ const note: FeedbackNote = {
   createdAt: new Date('2026-12-12T04:00:00Z'),
   doneAt: null,
   closeRemark: null,
+  followUpNote: null,
   closedByName: null,
   authorName: 'Ashleigh',
   photoPath: null,
@@ -67,4 +68,11 @@ it('keeps the remark of a reopened note out of the card', () => {
 it('marks a note that has a screenshot', () => {
   show({ photoPath: 'n.jpg' })
   expect(screen.getByRole('img', { name: 'Has a screenshot' })).toBeInTheDocument()
+})
+
+it('marks a follow-up and shows what is still wrong', () => {
+  show({ status: 'follow_up', closeRemark: 'Push at rest end', followUpNote: 'No buzz on iPhone' })
+  expect(screen.getByText('Follow up')).toBeInTheDocument()
+  expect(screen.getByText('Still wrong: No buzz on iPhone')).toBeInTheDocument()
+  expect(screen.queryByText('Push at rest end')).not.toBeInTheDocument()
 })

@@ -12,6 +12,7 @@ const note = (overrides: Partial<FeedbackNote>): FeedbackNote => ({
   createdAt: new Date('2026-12-13T04:00:00Z'),
   doneAt: null,
   closeRemark: null,
+  followUpNote: null,
   closedByName: null,
   authorName: 'Ashleigh',
   photoPath: null,
@@ -97,6 +98,28 @@ PRs for my review.
       appName: (slug) => slug,
     })
     expect(prompt).toMatch(/ref \w{8} · screenshot on Our Hub/)
+  })
+
+  it('tells the IDE what was tried before and what is still wrong on a follow-up', () => {
+    const prompt = buildFeedbackPrompt({
+      notes: [
+        note({
+          status: 'follow_up',
+          closeRemark: 'Push at rest end',
+          followUpNote: 'No buzz on iPhone',
+        }),
+      ],
+      appName,
+    })
+    expect(prompt).toContain(
+      [
+        'Compare shows two blank boxes.',
+        "Follow-up: the last fix didn't work.",
+        'Tried before: Push at rest end',
+        'Still wrong: No buzz on iPhone',
+        '→ Reproduce it',
+      ].join('\n'),
+    )
   })
 
   it('keeps the rules and steps even with nothing chosen', () => {

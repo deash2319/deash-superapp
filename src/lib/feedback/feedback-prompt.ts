@@ -67,7 +67,16 @@ const describeNote = (
     // The IDE cannot open the picture, so say where to find it.
     note.photoPath ? 'screenshot on Our Hub' : null,
   ].filter(Boolean)
-  return [meta.join(' · '), note.body.trim(), ask].join('\n')
+  // A second round: say what was tried and what is still wrong, so the fix isn't repeated.
+  const followUp =
+    note.status === 'follow_up'
+      ? [
+          `Follow-up: the last fix didn't work.`,
+          note.closeRemark ? `Tried before: ${note.closeRemark.trim()}` : null,
+          note.followUpNote ? `Still wrong: ${note.followUpNote.trim()}` : null,
+        ].filter(Boolean)
+      : []
+  return [meta.join(' · '), note.body.trim(), ...followUp, ask].join('\n')
 }
 
 /**

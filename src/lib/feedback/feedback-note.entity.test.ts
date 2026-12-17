@@ -8,8 +8,10 @@ import {
   feedbackNoteSchema,
   feedbackStatusChangeSchema,
   filterNotes,
+  followUp,
   isBacklog,
   isClosed,
+  isFollowUp,
   isOpen,
   park,
   reopen,
@@ -28,6 +30,7 @@ const note = (overrides: Partial<FeedbackNote> = {}): FeedbackNote => ({
   createdAt: new Date('2026-12-10T10:00:00Z'),
   doneAt: null,
   closeRemark: null,
+  followUpNote: null,
   closedByName: null,
   authorName: null,
   photoPath: null,
@@ -137,6 +140,47 @@ describe('close and reopen', () => {
     const opened = reopen(close(note(), 'done', 'Fixed', at))
     expect(opened).toMatchObject({ status: 'open', doneAt: null, closeRemark: 'Fixed' })
     expect(isClosed(opened)).toBe(false)
+  })
+})
+
+describe('follow up', () => {
+  const at = new Date('2026-12-12T09:00:00Z')
+
+  it('sends a done note back as open work, keeping what was tried', () => {
+    const back = followUp(close(note(), 'done', 'Push at rest end', at), 'No buzz on iPhone')
+    expect(back).toMatchObject({
+      status: 'follow_up',
+      doneAt: null,
+      closedByName: null,
+      closeRemark: 'Push at rest end',
+      followUpNote: 'No buzz on iPhone',
+    })
+    expect(isFollowUp(back)).toBe(true)
+    expect(isOpen(back)).toBe(true)
+    expect(isClosed(back)).toBe(false)
+    expect(viewOf(back)).toBe('open')
+  })
+
+  it('keeps the follow-up note once the note is closed again', () => {
+    const again = close(followUp(note(), 'Still wrong'), 'done', 'Fixed for real', at)
+    expect(again).toMatchObject({ status: 'done', followUpNote: 'Still wrong' })
+  })
+
+  it('needs to say what is still wrong', () => {
+    expect(feedbackStatusChangeSchema.safeParse({ status: 'follow_up', note: '  ' }).success).toBe(
+      false,
+    )
+    expect(feedbackStatusChangeSchema.safeParse({ status: 'follow_up' }).success).toBe(false)
+    expect(feedbackStatusChangeSchema.parse({ status: 'follow_up', note: ' No buzz ' })).toEqual({
+      status: 'follow_up',
+      note: 'No buzz',
+    })
+  })
+
+  it('reads a note saved before follow-ups existed', () => {
+    const { followUpNote, ...older } = note()
+    void followUpNote
+    expect(feedbackNoteSchema.parse(older).followUpNote).toBeNull()
   })
 })
 

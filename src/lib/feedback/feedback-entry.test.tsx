@@ -64,3 +64,19 @@ it('has no way to other apps’ feedback', () => {
   render(<FeedbackEntry appSlug="aligner" screens={screens} />)
   expect(screen.queryByRole('link', { name: /feedback/i })).not.toBeInTheDocument()
 })
+
+it('starts a new note as a bug while the Bugs filter is on', async () => {
+  render(<FeedbackEntry appSlug="aligner" screens={screens} />)
+  fireEvent.click(await screen.findByRole('radio', { name: 'Bugs' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Write a note' }))
+  const form = screen.getByRole('dialog', { name: 'New note' })
+  expect(within(form).getByRole('radio', { name: 'Bug' })).toBeChecked()
+})
+
+it('starts a new note as an idea with All or Ideas picked', async () => {
+  render(<FeedbackEntry appSlug="aligner" screens={screens} />)
+  fireEvent.click(await screen.findByRole('radio', { name: 'Ideas' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Write a note' }))
+  const form = screen.getByRole('dialog', { name: 'New note' })
+  expect(within(form).getByRole('radio', { name: 'Idea' })).toBeChecked()
+})

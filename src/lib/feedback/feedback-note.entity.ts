@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const FEEDBACK_KINDS = ['idea', 'bug'] as const
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number]
 
-export const FEEDBACK_STATUSES = ['open', 'backlog', 'done', 'wont_do'] as const
+export const FEEDBACK_STATUSES = ['open', 'follow_up', 'backlog', 'done', 'wont_do'] as const
 export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number]
 
 /** How a note can be closed: worked on, or decided against. */
@@ -22,6 +22,9 @@ export const FEEDBACK_BODY_MAX = 2000
 
 /** Matches the check on `core.feedback.close_remark`. */
 export const FEEDBACK_REMARK_MAX = 1000
+
+/** Matches the check on `core.feedback.follow_up_note`. */
+export const FEEDBACK_FOLLOW_UP_MAX = 1000
 
 /**
  * Longest a note's photo may be as base64: the phone shrinks a screenshot well below this, and
@@ -76,6 +79,9 @@ export const feedbackNoteSchema = feedbackDraftSchema.extend({
   // What was done, or why not. Kept when the note is opened again, so the next close starts
   // from it.
   closeRemark: z.string().nullable().default(null),
+  // What was still wrong when a done note came back as not fixed yet. Kept after it is closed
+  // again, so a later look shows why it took a second round.
+  followUpNote: z.string().nullable().default(null),
   // Who closed it, by display name; filled in when the notes are read, like authorName.
   closedByName: z.string().nullable().default(null),
   // Who wrote it, by display name, so each of you can tell your notes apart. Filled in when the
@@ -98,9 +104,14 @@ const remarkSchema = z
   .nullish()
   .transform((remark) => remark || null)
 
-/** How a note's status changes: opened again, parked, or closed with an optional remark. */
+/** How a note's status changes: opened again, parked, sent back as not fixed, or closed. */
 export const feedbackStatusChangeSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('open') }),
+  // Not fixed yet: says what is still wrong, as the database's check does.
+  z.object({
+    status: z.literal('follow_up'),
+    note: z.string().trim().min(1).max(FEEDBACK_FOLLOW_UP_MAX),
+  }),
   z.object({ status: z.literal('backlog') }),
   z
     .object({ status: z.enum(CLOSED_STATUSES), remark: remarkSchema })
@@ -119,8 +130,11 @@ export const isClosed = (note: FeedbackNote) =>
 /** Parked for later: still to do, but not in this round of work. */
 export const isBacklog = (note: FeedbackNote) => note.status === 'backlog'
 
-/** Open now: neither parked nor closed, so Generate prompt picks it up. */
-export const isOpen = (note: FeedbackNote) => note.status === 'open'
+/** Open now: neither parked nor closed, so Generate prompt picks it up. Follow-ups count. */
+export const isOpen = (note: FeedbackNote) => note.status === 'open' || note.status === 'follow_up'
+
+/** Back from done because the fix didn't work: open again, with what is still wrong. */
+export const isFollowUp = (note: FeedbackNote) => note.status === 'follow_up'
 
 /** Closes a note as done or won't do, with what was done or why not. */
 export const close = (
@@ -136,6 +150,18 @@ export const park = (note: FeedbackNote): FeedbackNote => ({
   status: 'backlog',
   doneAt: null,
   closedByName: null,
+})
+
+/**
+ * Sends a done note back as not fixed yet, with what is still wrong. It is open work again, so it
+ * loses its close time; its close remark stays, so the next attempt sees what was tried.
+ */
+export const followUp = (note: FeedbackNote, still: string): FeedbackNote => ({
+  ...note,
+  status: 'follow_up',
+  doneAt: null,
+  closedByName: null,
+  followUpNote: still,
 })
 
 /** Opens a note again. Its remark stays, so closing it again starts from it. */
@@ -155,6 +181,7 @@ export type FeedbackFilter = {
 
 const VIEW_OF: Record<FeedbackStatus, FeedbackView> = {
   open: 'open',
+  follow_up: 'open',
   backlog: 'backlog',
   done: 'closed',
   wont_do: 'closed',

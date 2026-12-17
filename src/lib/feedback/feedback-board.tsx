@@ -29,9 +29,20 @@ export type FeedbackBoardProps = {
   appSlug?: string
   /** Shows this many notes at first, with a button for the rest. */
   limit?: number
+  /**
+   * Called when the kind or app filter changes, so a new note can start on what is being looked
+   * at: the Bugs filter makes it a bug, an app picked on the hub makes it about that app.
+   */
+  onFilterChange?: (filter: FeedbackBoardFilter) => void
 }
 
-type KindFilter = FeedbackKind | 'all'
+export type KindFilter = FeedbackKind | 'all'
+
+/** What the board is filtered to; an empty `appSlug` means every app. */
+export type FeedbackBoardFilter = { kind: KindFilter; appSlug: string }
+
+/** The kind a new note starts as: a bug while looking at bugs, otherwise an idea. */
+export const kindForNewNote = (kind: KindFilter): FeedbackKind => (kind === 'bug' ? 'bug' : 'idea')
 
 const EMPTY_COPY: Record<FeedbackView, { title: string; message: string }> = {
   open: { title: 'Nothing open', message: 'Write a note when something could be better.' },
@@ -49,13 +60,27 @@ const EMPTY_COPY: Record<FeedbackView, { title: string; message: string }> = {
  * Open, backlog and closed notes, filtered by kind (and by app on the hub). Tapping a note opens it in
  * full, to close it with a remark, open it again or delete it.
  */
-export const FeedbackBoard = ({ apps = [], appSlug, limit }: FeedbackBoardProps) => {
+export const FeedbackBoard = ({
+  apps = [],
+  appSlug,
+  limit,
+  onFilterChange,
+}: FeedbackBoardProps) => {
   const { notes, hasFailed } = useFeedback(appSlug)
   const [view, setView] = useState<FeedbackView>('open')
   const [kind, setKind] = useState<KindFilter>('all')
   const [appFilter, setAppFilter] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
+
+  const changeKind = (next: KindFilter) => {
+    setKind(next)
+    onFilterChange?.({ kind: next, appSlug: appFilter })
+  }
+  const changeApp = (next: string) => {
+    setAppFilter(next)
+    onFilterChange?.({ kind, appSlug: next })
+  }
 
   const nameOf = (slug: string) => apps.find((app) => app.slug === slug)?.name ?? slug
 
@@ -97,7 +122,7 @@ export const FeedbackBoard = ({ apps = [], appSlug, limit }: FeedbackBoardProps)
             name={`feedback-kind-${appSlug ?? 'all'}`}
             label="Kind"
             value={kind}
-            onChange={setKind}
+            onChange={changeKind}
             options={[
               { value: 'all', label: 'All' },
               { value: 'idea', label: KIND_COPY.idea.plural },
@@ -110,7 +135,7 @@ export const FeedbackBoard = ({ apps = [], appSlug, limit }: FeedbackBoardProps)
             <span className="sr-only">Filter by app</span>
             <select
               value={appFilter}
-              onChange={(change) => setAppFilter(change.target.value)}
+              onChange={(change) => changeApp(change.target.value)}
               className="h-12 w-full rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <option value="">All apps</option>

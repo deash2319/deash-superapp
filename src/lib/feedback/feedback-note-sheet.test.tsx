@@ -106,3 +106,53 @@ it('shows the screenshot, opening full size, or says it could not load', () => {
   )
   expect(screen.getByText(/screenshot could not be loaded/)).toBeInTheDocument()
 })
+
+it('sends a done note back as a follow-up with what is still wrong, with Undo', async () => {
+  const onClose = vi.fn()
+  render(<FeedbackNoteSheet note={noteById('sample-3')} appName="Our Hub" onClose={onClose} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Not fixed yet' }))
+  const send = screen.getByRole('button', { name: 'Send back as follow-up' })
+  expect(send).toBeDisabled()
+  fireEvent.change(screen.getByRole('textbox', { name: "What's still wrong?" }), {
+    target: { value: 'The count is missing on the phone' },
+  })
+  fireEvent.click(send)
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(noteById('sample-3')).toMatchObject({
+    status: 'follow_up',
+    doneAt: null,
+    followUpNote: 'The count is missing on the phone',
+    closeRemark: 'Sample: added the count to the Feedback tab.',
+  })
+  const [, options] = toast.mock.calls.at(-1)!
+  ;(options as { action: { onClick: () => void } }).action.onClick()
+  await waitFor(() => expect(noteById('sample-3').status).toBe('done'))
+})
+
+it("offers no follow-up on a note closed as won't do", () => {
+  render(<FeedbackNoteSheet note={noteById('sample-4')} appName="" onClose={() => {}} />)
+  expect(screen.queryByRole('button', { name: 'Not fixed yet' })).not.toBeInTheDocument()
+})
+
+it('shows a follow-up with what was tried and what is still wrong, ready to close again', () => {
+  render(
+    <FeedbackNoteSheet
+      note={{
+        ...noteById('sample-3'),
+        status: 'follow_up',
+        doneAt: null,
+        followUpNote: 'Still no count',
+      }}
+      appName="Our Hub"
+      onClose={() => {}}
+    />,
+  )
+  const section = screen.getByRole('region', { name: 'Follow-up' })
+  expect(within(section).getByText('Follow up')).toBeInTheDocument()
+  expect(
+    within(section).getByText('Sample: added the count to the Feedback tab.'),
+  ).toBeInTheDocument()
+  expect(within(section).getByText('Still no count')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Close note' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Move to backlog/ })).toBeInTheDocument()
+})

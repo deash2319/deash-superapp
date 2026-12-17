@@ -31,6 +31,7 @@ describe('addNote', () => {
         createdAt: now,
         doneAt: null,
         closeRemark: null,
+        followUpNote: null,
         closedByName: null,
         authorName: null,
         photoPath: null,

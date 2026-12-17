@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-17 — Feedback round: presets, follow-ups, Aligner goal line, Gym alerts hint
+
+- Feedback: a new note starts as a Bug with the Bugs filter on, and on the app picked in the hub's filter. Done notes have **Not fixed yet** (`follow_up` status, `follow_up_note`), back in Open with what was tried and what is still wrong, also in Generate prompt. Migration `core_feedback_follow_up`, pgTAP 011.
+- Aligner: the dashed goal line and the bars now share one plot; day names moved below, so bars no longer sit about 20 px too high.
+- Gym: the rest banner says when this phone has rest alerts off (production: alerts sent, 0 phones signed up), with a link to Me; Add exercise lists the most-done exercises first.
+- Checked: both of you already see each other's notes. Planks (timed sets) parked in the roadmap for a data-model choice. Plan: `plans/2026-12-17-feedback-round-17-dec.md`. Notes stay open with a remark until Deon has tested each fix.
+
 ## 2026-12-17 — Macros: open a day from Week, square thumbnails, change a meal's photo
 
 - Week days open that day on Today (`/macros?day=`), with Back to today; the arrows keep the address in step.

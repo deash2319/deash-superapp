@@ -1,5 +1,6 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { connection } from 'next/server'
 import { cache } from 'react'
 import { z } from 'zod'
 import type { Result } from '@/lib/result'
@@ -42,6 +43,9 @@ const findHouseholdId = async (client: SupabaseClient, userId: string) => {
  */
 export const getViewer = cache(async (): Promise<Result<Viewer, ViewerError>> => {
   if (!supabaseEnv()) return { ok: false, error: 'signed-out' }
+  // The Supabase client reads the clock as it starts; tell Next this is per request, so a
+  // page that reaches here without its own `connection()` is not treated as prerenderable.
+  await connection()
   const client = await createClient()
   const { data } = await client.auth.getClaims()
   const sub = data?.claims.sub

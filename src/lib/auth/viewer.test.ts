@@ -22,7 +22,18 @@ const query = {
 const client = { auth: { getClaims }, ...query }
 
 vi.mock('@/lib/supabase/env', () => ({ supabaseEnv: () => env() }))
-vi.mock('@/lib/supabase/server', () => ({ createClient: async () => client }))
+const calls: string[] = []
+const connection = vi.fn(async () => {
+  calls.push('connection')
+})
+
+vi.mock('next/server', () => ({ connection: () => connection() }))
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: async () => {
+    calls.push('createClient')
+    return client
+  },
+}))
 
 describe('getViewer', () => {
   beforeEach(() => {
@@ -30,6 +41,14 @@ describe('getViewer', () => {
     getClaims.mockResolvedValue({ data: { claims: { sub: ME, household_id: HOME } } })
     membership.mockReset()
     membership.mockResolvedValue({ data: { household_id: OTHER_HOME }, error: null })
+  })
+
+  it('marks the request as per person before starting the Supabase client', async () => {
+    // The client reads the clock as it starts; without this, a prerendered page such as
+    // Ask's past chats fails with "unstable value Date.now()" (seen in production 16 Dec 2026).
+    calls.length = 0
+    await getViewer()
+    expect(calls.slice(0, 2)).toEqual(['connection', 'createClient'])
   })
 
   it('reads the household from the token without a query', async () => {

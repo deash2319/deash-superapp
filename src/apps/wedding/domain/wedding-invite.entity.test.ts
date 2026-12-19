@@ -58,7 +58,7 @@ describe('invite drafts', () => {
 
   it('takes only the listed dietary needs and RSVPs', () => {
     expect(inviteDraftSchema.safeParse({ ...draft, dietary: ['keto'] }).success).toBe(false)
-    expect(inviteDraftSchema.safeParse({ ...draft, rsvp: 'maybe' }).success).toBe(false)
+    expect(inviteDraftSchema.safeParse({ ...draft, rsvp: 'unsure' }).success).toBe(false)
   })
 })
 

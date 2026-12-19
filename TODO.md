@@ -1,6 +1,8 @@
 # TODO — Phase 0
 
 ## Claude
+- [ ] Wedding: after the guest page ships, a migration that drops the invites' old columns (attends_church, attends_dinner, rsvp, dietary, dietary_other)
+- [ ] Wedding: planner screens for groups, categories, templates, codes and WhatsApp drafts
 - [ ] Our Hub assistant: add Calendar, Money, Macros, Fitness and Wedding as sources, each read labelling whose data is whose with ADR-0013's scope (both people for all but Money; the asker's Mine, Us and Split only for Money)
 - [ ] Our Hub assistant: record the model and token counts on each run once `src/integrations/ai` reports them (ADR-0014)
 - [ ] Calendar: run the old deashcal import (dry run first), then turn on summaries in Calendar Settings on both phones after the next deploy
@@ -9,6 +11,9 @@
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
+- [ ] Wedding guest page: try the current planner on both phones first (plan of 20 Dec, Task 0), then review the branch and accept or change ADR-0018
+- [ ] Set `WEDDING_GUEST_HASH_SECRET` in Vercel (any long random string), and add `wedding_public` to the exposed schemas in Supabase Data API settings
+- [ ] After the deploy: `select wedding.seed_test_guests();` in the SQL editor, then open /rsvp with TestFamily1, TestClose1 and TestFriend1 on both phones; `select wedding.turn_off_test_guests();` when done
 - [ ] Send 2–3 meals where the Macros estimate and ChatGPT disagreed (photo + both answers), so the estimate can be fixed
 - [ ] Accept or change ADR-0016 (Gym local-first sets, rest alerts) and ADR-0017 (activity burns in core)
 - [ ] After the migrations reach production: move the Aligner "AI compare" note to Backlog on the hub

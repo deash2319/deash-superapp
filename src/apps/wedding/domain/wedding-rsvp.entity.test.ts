@@ -12,7 +12,9 @@ describe('canAnswer', () => {
     expect(canAnswer(both, '2027-04-01', '2027-03-31')).toBe(false)
   })
   it('is false for an event they are not invited to', () => {
-    expect(canAnswer({ attendsChurch: false, attendsDinner: false }, '2027-01-01', null)).toBe(false)
+    expect(canAnswer({ attendsChurch: false, attendsDinner: false }, '2027-01-01', null)).toBe(
+      false,
+    )
     expect(canAnswer({ attendsChurch: true, attendsDinner: false }, '2027-01-01', null)).toBe(true)
   })
 })

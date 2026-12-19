@@ -28,7 +28,7 @@ export const seatGuest =
       invites.findById(guest.inviteId),
     ])
     if (!table || !invite) return { ok: false, error: 'not-found' }
-    if (!isSeatable(invite)) return { ok: false, error: 'not-at-dinner' }
+    if (!isSeatable(guest)) return { ok: false, error: 'not-at-dinner' }
     if (guestsAt(table.id, await guests.list()).length >= table.seats) {
       return { ok: false, error: 'table-full' }
     }

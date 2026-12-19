@@ -33,7 +33,9 @@ export const templateFor = (
   categories: readonly { templateId: string | null }[],
 ) => {
   if (guestTemplateId) return { templateId: guestTemplateId, conflict: false }
-  const ids = [...new Set(categories.map((category) => category.templateId).filter((id) => id !== null))]
+  const ids = [
+    ...new Set(categories.map((category) => category.templateId).filter((id) => id !== null)),
+  ]
   if (ids.length > 1) return { templateId: null, conflict: true }
   return { templateId: ids[0] ?? null, conflict: false }
 }

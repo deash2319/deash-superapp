@@ -4,9 +4,9 @@
  * it lives with the other outside-world code.
  */
 import type { DietaryNeed, Rsvp } from '../domain/wedding.constants'
-import { addDaysToKey, toDateKey } from '../domain/wedding-day.entity'
+import { addDaysToKey, fromDateKey, toDateKey } from '../domain/wedding-day.entity'
 import type { Expense } from '../domain/wedding-expense.entity'
-import type { Guest, Invite } from '../domain/wedding-invite.entity'
+import { NEW_GUEST_FIELDS, type Guest, type Invite } from '../domain/wedding-invite.entity'
 import type { WeddingSettings } from '../domain/wedding-settings.entity'
 import type { Table } from '../domain/wedding-table.entity'
 import type { Todo } from '../domain/wedding-todo.entity'
@@ -111,27 +111,30 @@ export const createWeddingMocks = (now: Date) => {
   const guests: Guest[] = []
   INVITES.forEach(([name, people, church, dinner, rsvp, dietary, table], index) => {
     const inviteId = `invite-${index + 1}`
-    invites.push({
-      id: inviteId,
-      name,
-      attendsChurch: church,
-      attendsDinner: dinner,
-      rsvp,
-      dietary,
-      dietaryOther: null,
-      notes: null,
-    })
+    invites.push({ id: inviteId, name, notes: null })
     people.forEach((person, position) => {
       guests.push({
+        ...NEW_GUEST_FIELDS,
         id: `guest-${index + 1}-${position + 1}`,
         inviteId,
         name: person,
         position,
         tableId: table === null ? null : `table-${table}`,
         seatedAt: table === null ? null : daysAgo(now, 10, index),
+        attendsChurch: church,
+        attendsDinner: dinner,
+        rsvp,
+        dietary,
       })
     })
   })
+  // Mei answered maybe on the guest page and asked us to check back in three months.
+  const mei = guests.find((guest) => guest.name === 'Mei')
+  if (mei) {
+    const month = fromDateKey(today)
+    mei.rsvp = 'maybe'
+    mei.checkBackOn = toDateKey(new Date(month.getFullYear(), month.getMonth() + 3, 1))
+  }
   const vendors: Vendor[] = VENDORS.map(([name, category, contact], index) => ({
     id: `vendor-${index + 1}`,
     name,

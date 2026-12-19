@@ -3,7 +3,9 @@ import { fillTemplate, templateFor, whatsAppLink } from './wedding-message-templ
 
 describe('fillTemplate', () => {
   it('fills {{name}} and {{code}} and lists {{personal}} as missing', () => {
-    expect(fillTemplate('Hi {{name}}, {{personal}} Code: {{ code }}', { name: 'Ben', code: 'Tan1' })).toEqual({
+    expect(
+      fillTemplate('Hi {{name}}, {{personal}} Code: {{ code }}', { name: 'Ben', code: 'Tan1' }),
+    ).toEqual({
       text: 'Hi Ben, {{personal}} Code: Tan1',
       missing: ['personal'],
     })
@@ -15,7 +17,9 @@ describe('fillTemplate', () => {
 
 describe('whatsAppLink', () => {
   it('adds 65 to a Singapore number and encodes the text', () => {
-    expect(whatsAppLink('9123 4567', 'Hi & bye')).toBe('https://wa.me/6591234567?text=Hi%20%26%20bye')
+    expect(whatsAppLink('9123 4567', 'Hi & bye')).toBe(
+      'https://wa.me/6591234567?text=Hi%20%26%20bye',
+    )
   })
   it('keeps a number that already has a country code', () => {
     expect(whatsAppLink('+60 12-345 6789', 'x')).toBe('https://wa.me/60123456789?text=x')
@@ -32,6 +36,9 @@ describe('templateFor', () => {
     expect(templateFor(null, [casual, formal])).toEqual({ templateId: null, conflict: true })
   })
   it("uses the categories' one template when they agree", () => {
-    expect(templateFor(null, [casual, { templateId: null }, casual])).toEqual({ templateId: 'casual', conflict: false })
+    expect(templateFor(null, [casual, { templateId: null }, casual])).toEqual({
+      templateId: 'casual',
+      conflict: false,
+    })
   })
 })

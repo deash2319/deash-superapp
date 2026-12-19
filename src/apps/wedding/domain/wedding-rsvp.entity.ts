@@ -29,4 +29,3 @@ export const checkBackMonths = (today: DateKey, count: number): DateKey[] => {
     toDateKey(new Date(first.getFullYear(), first.getMonth() + index + 1, 1)),
   )
 }
-

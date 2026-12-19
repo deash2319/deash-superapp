@@ -86,13 +86,10 @@ describe('changing the planner', () => {
         id: null,
         draft: {
           name: 'Sample pair',
-          attendsChurch: true,
-          attendsDinner: true,
-          rsvp: 'yes',
           dietary: [],
           dietaryOther: null,
           notes: null,
-          guestNames: ['One'],
+          people: [{ name: 'One', attendsChurch: true, attendsDinner: true, rsvp: 'yes' }],
         },
       }),
     ).toMatchObject({ ok: true })

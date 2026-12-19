@@ -1,17 +1,22 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { Guest, Invite } from '../domain/wedding-invite.entity'
+import type { Guest, Invite, PersonDraft } from '../domain/wedding-invite.entity'
 import { createMemoryRowRepository } from './wedding-row.memory-repository'
 import { deleteInvite, saveInvite } from './wedding-save-invite.use-case'
 
-const draft = {
-  name: 'Sample family',
+const person = (name: string, overrides: Partial<PersonDraft> = {}): PersonDraft => ({
+  name,
   attendsChurch: true,
   attendsDinner: true,
-  rsvp: 'yes' as const,
-  dietary: [],
+  rsvp: 'yes',
+  ...overrides,
+})
+
+const draft = {
+  name: 'Sample family',
+  dietary: ['halal' as const],
   dietaryOther: null,
   notes: null,
-  guestNames: ['Ana', 'Ben'],
+  people: [person('Ana'), person('Ben')],
 }
 
 let invites: ReturnType<typeof createMemoryRowRepository<Invite>>
@@ -28,12 +33,36 @@ beforeEach(() => {
 const sortedGuests = async () => (await guests.list()).sort((a, b) => a.position - b.position)
 
 describe('saveInvite', () => {
-  it('adds an invite with a guest for each name', async () => {
-    const result = await saveInvite({ invites, guests, newId })({ id: null, draft })
-    expect(result).toMatchObject({ ok: true, value: { id: 'id-1', name: 'Sample family' } })
+  it('adds a group with a guest for each person, with their own parts and answer', async () => {
+    const result = await saveInvite({ invites, guests, newId })({
+      id: null,
+      draft: {
+        ...draft,
+        people: [person('Ana'), person('Ben', { attendsDinner: false, rsvp: 'maybe' })],
+      },
+    })
+    expect(result).toEqual({ ok: true, value: { id: 'id-1', name: 'Sample family', notes: null } })
     expect(await sortedGuests()).toMatchObject([
-      { id: 'id-2', inviteId: 'id-1', name: 'Ana', position: 0, tableId: null },
-      { id: 'id-3', inviteId: 'id-1', name: 'Ben', position: 1, tableId: null },
+      {
+        id: 'id-2',
+        inviteId: 'id-1',
+        name: 'Ana',
+        position: 0,
+        tableId: null,
+        attendsDinner: true,
+        rsvp: 'yes',
+        dietary: ['halal'],
+        side: 'both',
+      },
+      {
+        id: 'id-3',
+        inviteId: 'id-1',
+        name: 'Ben',
+        position: 1,
+        tableId: null,
+        attendsDinner: false,
+        rsvp: 'maybe',
+      },
     ])
   })
 
@@ -44,22 +73,42 @@ describe('saveInvite', () => {
     await guests.save({ ...ana, tableId: 't1', seatedAt })
     await saveInvite({ invites, guests, newId })({
       id: 'id-1',
-      draft: { ...draft, guestNames: ['Ana Rivera'] },
+      draft: { ...draft, people: [person('Ana Rivera')] },
     })
     expect(await guests.list()).toEqual([{ ...ana, name: 'Ana Rivera', tableId: 't1', seatedAt }])
   })
 
-  it('unseats everyone when the invite says No or skips dinner', async () => {
+  it('unseats only the person who says No, and keeps their code', async () => {
     await saveInvite({ invites, guests, newId })({ id: null, draft })
     const ana = (await guests.findById('id-2')) as Guest
-    await guests.save({ ...ana, tableId: 't1', seatedAt: new Date() })
-    await saveInvite({ invites, guests, newId })({ id: 'id-1', draft: { ...draft, rsvp: 'no' } })
-    expect((await guests.findById('id-2'))?.tableId).toBeNull()
+    const ben = (await guests.findById('id-3')) as Guest
+    await guests.save({ ...ana, tableId: 't1', seatedAt: new Date(), code: 'Ana1234' })
+    await guests.save({ ...ben, tableId: 't1', seatedAt: new Date() })
+    await saveInvite({ invites, guests, newId })({
+      id: 'id-1',
+      draft: { ...draft, people: [person('Ana', { rsvp: 'no' }), person('Ben')] },
+    })
+    expect(await guests.findById('id-2')).toMatchObject({ tableId: null, code: 'Ana1234' })
+    expect((await guests.findById('id-3'))?.tableId).toBe('t1')
+  })
+
+  it('drops the check-back month when a maybe changes', async () => {
+    await saveInvite({ invites, guests, newId })({ id: null, draft })
+    const ana = (await guests.findById('id-2')) as Guest
+    await guests.save({ ...ana, rsvp: 'maybe', checkBackOn: '2027-06-01' })
+    const save = saveInvite({ invites, guests, newId })
+    await save({
+      id: 'id-1',
+      draft: { ...draft, people: [person('Ana', { rsvp: 'maybe' }), person('Ben')] },
+    })
+    expect((await guests.findById('id-2'))?.checkBackOn).toBe('2027-06-01')
+    await save({ id: 'id-1', draft })
+    expect((await guests.findById('id-2'))?.checkBackOn).toBeNull()
   })
 
   it('refuses bad input and an unknown invite', async () => {
     const save = saveInvite({ invites, guests, newId })
-    expect(await save({ id: null, draft: { ...draft, guestNames: [] } })).toEqual({
+    expect(await save({ id: null, draft: { ...draft, people: [] } })).toEqual({
       ok: false,
       error: 'invalid-input',
     })

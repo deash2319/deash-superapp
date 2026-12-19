@@ -2,10 +2,25 @@ import { describe, expect, it } from 'vitest'
 import { guestPageSchema, isNewSince, normaliseCode, sectionOf } from './wedding-guest-page.entity'
 
 const raw = {
-  me: { id: 'g1', name: 'Ben', greeting: 'Hi Ben!', howWeKnow: null, lastVisitAt: null, lastAnswers: [] },
+  me: {
+    id: 'g1',
+    name: 'Ben',
+    greeting: 'Hi Ben!',
+    howWeKnow: null,
+    lastVisitAt: null,
+    lastAnswers: [],
+  },
   group: [
-    { id: 'g1', name: 'Ben', attendsChurch: true, attendsDinner: false, rsvp: 'waiting', checkBackOn: null,
-      answeredAt: null, answeredByName: null },
+    {
+      id: 'g1',
+      name: 'Ben',
+      attendsChurch: true,
+      attendsDinner: false,
+      rsvp: 'waiting',
+      checkBackOn: null,
+      answeredAt: null,
+      answeredByName: null,
+    },
   ],
   songs: [],
   sections: [{ key: 'dietary', status: 'coming_soon', title: null, body: null, liveFrom: null }],
@@ -23,14 +38,22 @@ describe('guestPageSchema', () => {
 })
 
 describe('isNewSince', () => {
-  const section = { key: 'location' as const, status: 'live' as const, title: null, body: null, liveFrom: '2027-02-01T00:00:00Z' }
+  const section = {
+    key: 'location' as const,
+    status: 'live' as const,
+    title: null,
+    body: null,
+    liveFrom: '2027-02-01T00:00:00Z',
+  }
   it('is true when liveFrom is after the last visit', () => {
     expect(isNewSince(section, new Date('2027-01-10T00:00:00Z'))).toBe(true)
     expect(isNewSince(section, new Date('2027-03-01T00:00:00Z'))).toBe(false)
   })
   it('is false on a first visit, and for a section not live', () => {
     expect(isNewSince(section, null)).toBe(false)
-    expect(isNewSince({ ...section, status: 'coming_soon' }, new Date('2027-01-10T00:00:00Z'))).toBe(false)
+    expect(
+      isNewSince({ ...section, status: 'coming_soon' }, new Date('2027-01-10T00:00:00Z')),
+    ).toBe(false)
   })
 })
 

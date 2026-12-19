@@ -1,6 +1,7 @@
 import type { Result } from '@/lib/result'
 import type { WeddingError } from '../domain/wedding.constants'
 import {
+  NEW_GUEST_FIELDS,
   guestsOf,
   inviteDraftSchema,
   isSeatable,
@@ -13,13 +14,14 @@ import type { WeddingRepositories } from './wedding-repositories.repository'
 
 type InviteDeps = Pick<WeddingRepositories, 'invites' | 'guests'> & { newId: NewId }
 
-/** An invite to save: `id` null adds it, an id changes that invite. */
+/** A group to save: `id` null adds it, an id changes that group. */
 export type InviteInput = { id: string | null; draft: InviteDraft }
 
 /**
- * Adds or changes an invite and the people on it. Names line up with the guests already there
- * by order, so a renamed person keeps their seat; people taken off are deleted. When the invite
- * is no longer coming to dinner, or says No, its people lose their seats.
+ * Adds or changes a group and the people in it. People line up with the guests already there by
+ * order, so a renamed person keeps their seat, code and phone; people taken off are deleted. A
+ * person no longer coming to dinner, or who says No, loses their seat. A changed answer drops the
+ * check-back month unless it is still a maybe.
  */
 export const saveInvite =
   ({ invites, guests, newId }: InviteDeps) =>
@@ -29,22 +31,34 @@ export const saveInvite =
     const existing = id ? await invites.findById(id) : null
     if (id && !existing) return { ok: false, error: 'not-found' }
 
-    const { guestNames, ...fields } = parsed.data
+    const { people, dietary, dietaryOther, ...fields } = parsed.data
     const invite: Invite = { ...fields, id: existing?.id ?? newId() }
     await invites.save(invite)
 
     const current = guestsOf(invite.id, await guests.list())
-    const seatable = isSeatable(invite)
     await Promise.all(
-      guestNames.map((name, position) => {
+      people.map((person, position) => {
         const before = current[position]
-        const guest: Guest = before
-          ? { ...before, name, position }
-          : { id: newId(), inviteId: invite.id, name, position, tableId: null, seatedAt: null }
-        return guests.save(seatable ? guest : { ...guest, tableId: null, seatedAt: null })
+        const base: Guest = before ?? {
+          ...NEW_GUEST_FIELDS,
+          id: newId(),
+          inviteId: invite.id,
+          name: person.name,
+          position,
+          dietary: [],
+        }
+        const guest: Guest = {
+          ...base,
+          ...person,
+          position,
+          dietary,
+          dietaryOther,
+          checkBackOn: person.rsvp === 'maybe' ? base.checkBackOn : null,
+        }
+        return guests.save(isSeatable(guest) ? guest : { ...guest, tableId: null, seatedAt: null })
       }),
     )
-    await Promise.all(current.slice(guestNames.length).map((guest) => guests.softDelete(guest.id)))
+    await Promise.all(current.slice(people.length).map((guest) => guests.softDelete(guest.id)))
     return { ok: true, value: invite }
   }
 

@@ -18,16 +18,7 @@ import {
 
 const roundTrip = <T>(mapper: RowMapper<T>, value: T) => mapper.toRow(mapper.fromRow(value))
 
-const INVITE: Invite = {
-  id: 'i1',
-  name: 'The Wongs',
-  attendsChurch: true,
-  attendsDinner: false,
-  rsvp: 'yes',
-  dietary: ['halal', 'no_peanuts'],
-  dietaryOther: 'No shellfish',
-  notes: null,
-}
+const INVITE: Invite = { id: 'i1', name: 'The Wongs', notes: null }
 const GUEST: Guest = {
   id: 'g1',
   inviteId: 'i1',
@@ -35,6 +26,16 @@ const GUEST: Guest = {
   position: 1,
   tableId: 't1',
   seatedAt: new Date('2030-01-05T04:00:00.000Z'),
+  attendsChurch: true,
+  attendsDinner: false,
+  rsvp: 'maybe',
+  checkBackOn: '2027-06-01',
+  dietary: ['halal', 'no_peanuts'],
+  dietaryOther: 'No shellfish',
+  side: 'ash',
+  code: 'Ana1234',
+  phone: '91234567',
+  templateId: 'tpl-1',
 }
 const TABLE: Table = { id: 't1', name: 'Table 1', seats: 8, position: 0 }
 const VENDOR: Vendor = {
@@ -87,7 +88,19 @@ describe('wedding mappers', () => {
       position: 1,
       table_id: 't1',
       seated_at: '2030-01-05T04:00:00.000Z',
+      attends_church: true,
+      attends_dinner: false,
+      rsvp: 'maybe',
+      check_back_on: '2027-06-01',
+      dietary: ['halal', 'no_peanuts'],
+      dietary_other: 'No shellfish',
+      side: 'ash',
+      code: 'Ana1234',
+      phone: '91234567',
+      template_id: 'tpl-1',
     })
+    // The guest page writes who answered and when; the planner never sends them.
+    expect(GUEST_ROWS.fromRow(GUEST)).not.toHaveProperty('answered_at')
     expect(EXPENSE_ROWS.fromRow(EXPENSE)).toMatchObject({ amount_cents: 150_050, vendor_id: 'v1' })
   })
 
@@ -110,7 +123,8 @@ describe('wedding mappers', () => {
   })
 
   it('turns down a row with an unknown value', () => {
-    expect(() => INVITE_ROWS.toRow({ ...INVITE_ROWS.fromRow(INVITE), rsvp: 'maybe' })).toThrow()
+    expect(() => GUEST_ROWS.toRow({ ...GUEST_ROWS.fromRow(GUEST), rsvp: 'unsure' })).toThrow()
+    expect(() => GUEST_ROWS.toRow({ ...GUEST_ROWS.fromRow(GUEST), side: 'neither' })).toThrow()
     expect(() => VENDOR_ROWS.toRow({ ...VENDOR_ROWS.fromRow(VENDOR), category: 'cake' })).toThrow()
   })
 })

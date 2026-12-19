@@ -37,7 +37,9 @@ it('counts people by where they are invited and how they answered', async () => 
 
 it('shows each group with its people, dietary needs, badges and answer', async () => {
   await renderGuests()
-  expect(row('The Rivera family')).toHaveTextContent('Ana Rivera · YesBen Rivera · YesCara Rivera · Yes')
+  expect(row('The Rivera family')).toHaveTextContent(
+    'Ana Rivera · YesBen Rivera · YesCara Rivera · Yes',
+  )
   expect(row('Priya & Sam')).toHaveTextContent('Vegetarian')
   expect(row('Priya & Sam')).toHaveTextContent('Church and dinner')
   expect(row('Pastor Lim')).toHaveTextContent('Church only')

@@ -6,7 +6,15 @@
 import type { DietaryNeed, Rsvp } from '../domain/wedding.constants'
 import { addDaysToKey, fromDateKey, toDateKey } from '../domain/wedding-day.entity'
 import type { Expense } from '../domain/wedding-expense.entity'
+import type { GuestPageSeed } from '../application/wedding-guest-page.memory-repository'
 import { NEW_GUEST_FIELDS, type Guest, type Invite } from '../domain/wedding-invite.entity'
+import {
+  TEST_GROUPS,
+  TEST_REPLY_BY,
+  TEST_STORY,
+  TEST_WEDDING_DATE,
+  testSections,
+} from './wedding-test-guests.mocks'
 import type { WeddingSettings } from '../domain/wedding-settings.entity'
 import type { Table } from '../domain/wedding-table.entity'
 import type { Todo } from '../domain/wedding-todo.entity'
@@ -166,3 +174,45 @@ export const createWeddingMocks = (now: Date) => {
 }
 
 export type WeddingMocks = ReturnType<typeof createWeddingMocks>
+
+/** The guest page's sample data: the three test groups (TestFamily1, TestClose1, TestFriend1). */
+export const createGuestPageMocks = (now: Date): GuestPageSeed => {
+  const invites: Invite[] = []
+  const guests: Guest[] = []
+  const placeholders: GuestPageSeed['placeholders'] = {}
+  let number = 0
+  TEST_GROUPS.forEach((group) => {
+    const inviteId = `test-${group.key}`
+    invites.push({ id: inviteId, name: group.name, notes: null })
+    group.guests.forEach((person, position) => {
+      const id = `test-guest-${++number}`
+      guests.push({
+        ...NEW_GUEST_FIELDS,
+        dietary: [],
+        id,
+        inviteId,
+        name: person.name,
+        position,
+        attendsChurch: person.church,
+        attendsDinner: person.dinner,
+        side: person.side,
+        code: person.code,
+        templateId: `test-template-${person.template}`,
+      })
+      placeholders[id] = { ...person.placeholders }
+    })
+  })
+  return {
+    settings: {
+      weddingDate: TEST_WEDDING_DATE,
+      budgetCents: null,
+      defaultTableSeats: 6,
+      replyBy: TEST_REPLY_BY,
+    },
+    invites,
+    guests,
+    placeholders,
+    sections: testSections(now),
+    story: TEST_STORY,
+  }
+}

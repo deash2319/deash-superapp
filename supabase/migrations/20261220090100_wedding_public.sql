@@ -30,8 +30,8 @@ language sql stable set search_path = '' as $$
 $$;
 
 -- Opens a session for the guest with this code (spaces and capitals ignored) and returns its
--- token, or null for a code nobody has. Ten wrong codes from one client in 15 minutes and every
--- code is refused for a while.
+-- token, or null for a code nobody has. Ten wrong codes from one client, or 200 from everyone,
+-- in 15 minutes and every code is refused for a while.
 create function wedding_public.open_session(p_code text, p_client_hash text)
 returns text
 language plpgsql volatile security definer set search_path = '' as $$
@@ -45,6 +45,13 @@ begin
 
   if (select count(*) from wedding.code_attempts
       where client_hash = p_client_hash and not ok and tried_at > now() - interval '15 minutes') >= 10 then
+    raise exception using errcode = 'P0001', message = 'rate-limited';
+  end if;
+  -- The publishable key is public, so a caller can make up client hashes: 200 wrong codes from
+  -- everyone together in 15 minutes and the door shuts for all. This also caps how fast
+  -- code_attempts can grow.
+  if (select count(*) from wedding.code_attempts
+      where not ok and tried_at > now() - interval '15 minutes') >= 200 then
     raise exception using errcode = 'P0001', message = 'rate-limited';
   end if;
 

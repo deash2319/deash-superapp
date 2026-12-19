@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(27);
 
 -- Fixtures: one household with two groups and a settings row.
 insert into core.households (id, name) values ('10000000-0000-0000-0000-000000000001', 'Home');
@@ -59,6 +59,18 @@ select throws_ok($$ select wedding_public.open_session('Wrong11', 'client-2') $$
 select throws_ok($$ select wedding_public.open_session('Tan1234', 'client-2') $$,
   'P0001', 'rate-limited', 'a right code is refused too while limited');
 select isnt(wedding_public.open_session('Lee0001', 'client-3'), null, 'another client is not blocked');
+
+-- Anyone holding the publishable key can call open_session with made-up client hashes, so there
+-- is also a cap on wrong codes from everyone together.
+reset role;
+insert into wedding.code_attempts (client_hash, ok)
+  select 'spread-' || n, false from generate_series(1, 200) n;
+set local role anon;
+select throws_ok($$ select wedding_public.open_session('Guess0001', 'fresh-client') $$,
+  'P0001', 'rate-limited', 'open_session is refused for everyone after too many wrong codes overall');
+reset role;
+delete from wedding.code_attempts where client_hash like 'spread-%';
+set local role anon;
 
 -- The page.
 create temp table pages (who text primary key, page jsonb) on commit drop;

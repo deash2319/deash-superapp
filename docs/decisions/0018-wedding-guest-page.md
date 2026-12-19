@@ -10,7 +10,7 @@ Options:
 
 Decision: C.
 - Functions: `open_session(code, client_hash)`, `page(token)`, `save_rsvp(token, guest_id, rsvp, check_back_on)`, `add_song(token, url, title, artist)`, `remove_song(token, song_id)`, `close_session(token)`. Each resolves the token first (`_me`, which `anon` cannot run) and checks any `guest_id` is in the same group. Errors are `P0001` with a short key the app maps to copy.
-- Codes ignore spaces and capitals and are unique among live guests. Ten wrong codes from one client (its IP hashed with `WEDDING_GUEST_HASH_SECRET`) in 15 minutes and every code is refused for a while.
+- Codes ignore spaces and capitals and are unique among live guests. Ten wrong codes from one client (its IP hashed with `WEDDING_GUEST_HASH_SECRET`) in 15 minutes and every code is refused for a while; so is everyone after 200 wrong codes overall, because anyone with the publishable key can call the function with made-up client hashes.
 - The token lives in an httpOnly, secure, same-site cookie `wedding_guest`, path `/rsvp`, 180 days. `/rsvp` skips the sign-in rewrite in `src/proxy.ts`.
 - Answers close after `settings.reply_by` (Singapore day), checked in the database. Every answer is kept in `rsvp_answers` with who gave it; the latest is on the guest.
 - Photos live in the private `wedding-page` bucket. The one service-role use is a server-only helper that signs one-hour links for the paths `page(token)` returned.

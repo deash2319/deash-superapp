@@ -26,6 +26,7 @@ const seed: GuestPageSeed = {
     weddingDate: '2027-11-27',
     budgetCents: null,
     defaultTableSeats: 6,
+    dinnerPaxLimit: null,
     replyBy: '2027-03-31',
   },
   invites: [

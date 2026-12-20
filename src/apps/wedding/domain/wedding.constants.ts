@@ -4,6 +4,7 @@ export const WEDDING_ERRORS = [
   'not-found',
   'table-full',
   'not-at-dinner',
+  'name-taken',
   'signed-out',
   'no-household',
 ] as const
@@ -47,6 +48,31 @@ export const RSVP_LABELS: Record<Rsvp, string> = {
 /** Whose guest someone is. Never none. */
 export const SIDES = ['deon', 'ash', 'both'] as const
 export type Side = (typeof SIDES)[number]
+
+/**
+ * Where someone stands for the dinner, which has a pax limit (ADR-0019): in, a maybe we haven't
+ * decided on, or church only.
+ */
+export const DINNER_PLANS = ['in', 'maybe', 'out'] as const
+export type DinnerPlan = (typeof DINNER_PLANS)[number]
+
+export const DINNER_PLAN_LABELS: Record<DinnerPlan, string> = {
+  in: 'Dinner',
+  maybe: 'Maybe',
+  out: 'Church only',
+}
+
+export const SIDE_LABELS: Record<Side, string> = {
+  deon: 'Deon',
+  ash: 'Ash',
+  both: 'Both',
+}
+
+/** The most people a dinner limit can be set to; the database checks it too. */
+export const MAX_DINNER_PAX = 2000
+
+/** Lengths of a category's name; the database checks it too. */
+export const CATEGORY_NAME_MAX_LENGTH = 60
 
 /** A category is a circle (SAICO, uni, family) or a role (best man). */
 export const CATEGORY_KINDS = ['circle', 'role'] as const

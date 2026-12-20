@@ -63,7 +63,9 @@ describe('the Supabase container', () => {
     expect(overview.invites).toEqual([])
     expect(overview.settings.defaultTableSeats).toBe(6)
     expect(tables.sort()).toEqual([
+      'wedding.categories',
       'wedding.expenses',
+      'wedding.guest_categories',
       'wedding.guests',
       'wedding.invites',
       'wedding.settings',

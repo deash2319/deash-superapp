@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import type { Category, GuestCategory } from '../domain/wedding-category.entity'
 import type { Expense } from '../domain/wedding-expense.entity'
 import type { Guest, Invite } from '../domain/wedding-invite.entity'
 import type { Table } from '../domain/wedding-table.entity'
@@ -16,6 +17,8 @@ it('reads every list, sorted for the screens, with default settings until saved'
     settings: createMemorySettingsRepository(),
     invites: createMemoryRowRepository([invite('b', 'zoe'), invite('a', 'Ana')]),
     guests: createMemoryRowRepository<Guest>(),
+    categories: createMemoryRowRepository<Category>(),
+    guestCategories: createMemoryRowRepository<GuestCategory>(),
     tables: createMemoryRowRepository<Table>([
       { id: 't2', name: 'Two', seats: 6, position: 1 },
       { id: 't1', name: 'One', seats: 6, position: 0 },
@@ -24,7 +27,12 @@ it('reads every list, sorted for the screens, with default settings until saved'
     expenses: createMemoryRowRepository<Expense>(),
     todos: createMemoryRowRepository<Todo>(),
   })()
-  expect(overview.settings).toEqual({ weddingDate: null, budgetCents: null, defaultTableSeats: 6 })
+  expect(overview.settings).toEqual({
+    weddingDate: null,
+    budgetCents: null,
+    defaultTableSeats: 6,
+    dinnerPaxLimit: null,
+  })
   expect(overview.invites.map((each) => each.id)).toEqual(['a', 'b'])
   expect(overview.tables.map((each) => each.id)).toEqual(['t1', 't2'])
   expect(overview.vendors.map((each) => each.id)).toEqual(['v1', 'v2'])

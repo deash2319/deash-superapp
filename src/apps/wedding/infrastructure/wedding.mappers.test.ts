@@ -5,6 +5,8 @@ import type { Table } from '../domain/wedding-table.entity'
 import type { Todo } from '../domain/wedding-todo.entity'
 import type { Vendor } from '../domain/wedding-vendor.entity'
 import {
+  CATEGORY_ROWS,
+  GUEST_CATEGORY_ROWS,
   EXPENSE_ROWS,
   fromSettings,
   GUEST_ROWS,
@@ -28,6 +30,7 @@ const GUEST: Guest = {
   seatedAt: new Date('2030-01-05T04:00:00.000Z'),
   attendsChurch: true,
   attendsDinner: false,
+  dinnerUndecided: true,
   rsvp: 'maybe',
   checkBackOn: '2027-06-01',
   dietary: ['halal', 'no_peanuts'],
@@ -90,6 +93,7 @@ describe('wedding mappers', () => {
       seated_at: '2030-01-05T04:00:00.000Z',
       attends_church: true,
       attends_dinner: false,
+      dinner_undecided: true,
       rsvp: 'maybe',
       check_back_on: '2027-06-01',
       dietary: ['halal', 'no_peanuts'],
@@ -108,18 +112,56 @@ describe('wedding mappers', () => {
     const row = { ...EXPENSE_ROWS.fromRow(EXPENSE), amount_cents: '150050' }
     expect(EXPENSE_ROWS.toRow(row).amountCents).toBe(150_050)
     expect(
-      toSettings({ id: 's', wedding_date: null, budget_cents: '800000', default_table_seats: 6 }),
-    ).toEqual({ weddingDate: null, budgetCents: 800_000, defaultTableSeats: 6 })
+      toSettings({
+        id: 's',
+        wedding_date: null,
+        budget_cents: '800000',
+        default_table_seats: 6,
+        dinner_pax_limit: null,
+      }),
+    ).toEqual({
+      weddingDate: null,
+      budgetCents: 800_000,
+      defaultTableSeats: 6,
+      dinnerPaxLimit: null,
+    })
   })
 
   it('maps settings both ways', () => {
-    const settings = { weddingDate: '2030-06-06', budgetCents: null, defaultTableSeats: 8 }
+    const settings = {
+      weddingDate: '2030-06-06',
+      budgetCents: null,
+      defaultTableSeats: 8,
+      dinnerPaxLimit: 180,
+    }
     expect(fromSettings(settings)).toEqual({
       wedding_date: '2030-06-06',
       budget_cents: null,
       default_table_seats: 8,
+      dinner_pax_limit: 180,
     })
     expect(toSettings({ id: 's', ...fromSettings(settings) })).toEqual(settings)
+  })
+
+  it('maps groups and who is in them both ways', () => {
+    const category = { id: 'c1', name: 'SAICO', kind: 'circle' as const, position: 2 }
+    expect(CATEGORY_ROWS.fromRow(category)).toEqual(category)
+    expect(roundTrip(CATEGORY_ROWS, category)).toEqual(category)
+    const link = { id: 'l1', guestId: 'g1', categoryId: 'c1' }
+    expect(GUEST_CATEGORY_ROWS.fromRow(link)).toEqual({
+      id: 'l1',
+      guest_id: 'g1',
+      category_id: 'c1',
+    })
+    expect(roundTrip(GUEST_CATEGORY_ROWS, link)).toEqual(link)
+  })
+
+  it('never writes a maybe for someone in for dinner', () => {
+    const both = { ...GUEST, attendsDinner: true, dinnerUndecided: true }
+    expect(GUEST_ROWS.fromRow(both)).toMatchObject({
+      attends_dinner: true,
+      dinner_undecided: false,
+    })
   })
 
   it('turns down a row with an unknown value', () => {

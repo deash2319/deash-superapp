@@ -34,6 +34,11 @@ export type Guest = {
   seatedAt: Date | null
   attendsChurch: boolean
   attendsDinner: boolean
+  /**
+   * On the dinner shortlist but not invited to dinner yet (ADR-0019). Never true while
+   * `attendsDinner` is; see `dinnerPlanOf`.
+   */
+  dinnerUndecided: boolean
   rsvp: Rsvp
   /** For a maybe: the month (its first day) they asked us to check back. */
   checkBackOn: DateKey | null
@@ -52,6 +57,7 @@ export const NEW_GUEST_FIELDS = {
   seatedAt: null,
   attendsChurch: true,
   attendsDinner: true,
+  dinnerUndecided: false,
   rsvp: 'waiting',
   checkBackOn: null,
   dietary: [],

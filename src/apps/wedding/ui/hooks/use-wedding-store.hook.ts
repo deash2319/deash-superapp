@@ -46,6 +46,7 @@ export const WEDDING_ERROR_COPY: Record<WeddingError, string> = {
   'not-found': 'That is gone already. Try again.',
   'table-full': 'That table is full. Add a seat or pick another table.',
   'not-at-dinner': 'Only guests coming to dinner can get a seat.',
+  'name-taken': 'There is already a group with that name.',
   'signed-out': 'Sign in again to keep planning.',
   'no-household': 'Your account is not in a household yet, so nothing can be saved.',
 }

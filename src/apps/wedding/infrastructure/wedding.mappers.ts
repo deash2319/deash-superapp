@@ -4,7 +4,14 @@
  * shows up as a clear error instead of a wrong number on screen.
  */
 import { z } from 'zod'
-import { CATEGORIES, DIETARY_NEEDS, RSVPS, SIDES } from '../domain/wedding.constants'
+import {
+  CATEGORIES,
+  CATEGORY_KINDS,
+  DIETARY_NEEDS,
+  RSVPS,
+  SIDES,
+} from '../domain/wedding.constants'
+import type { Category, GuestCategory } from '../domain/wedding-category.entity'
 import type { Expense } from '../domain/wedding-expense.entity'
 import type { Guest, Invite } from '../domain/wedding-invite.entity'
 import type { WeddingSettings } from '../domain/wedding-settings.entity'
@@ -27,13 +34,15 @@ export type RowMapper<T> = {
   fromRow: (value: T) => Record<string, unknown>
 }
 
-export const SETTINGS_COLUMNS = 'id, wedding_date, budget_cents, default_table_seats'
+export const SETTINGS_COLUMNS =
+  'id, wedding_date, budget_cents, default_table_seats, dinner_pax_limit'
 
 const settingsRowSchema = z.object({
   id: z.string(),
   wedding_date: z.string().nullable(),
   budget_cents: cents.nullable(),
   default_table_seats: z.number().int(),
+  dinner_pax_limit: z.number().int().nullable(),
 })
 
 export const toSettings = (row: unknown): WeddingSettings => {
@@ -42,6 +51,7 @@ export const toSettings = (row: unknown): WeddingSettings => {
     weddingDate: parsed.wedding_date,
     budgetCents: parsed.budget_cents,
     defaultTableSeats: parsed.default_table_seats,
+    dinnerPaxLimit: parsed.dinner_pax_limit,
   }
 }
 
@@ -49,6 +59,7 @@ export const fromSettings = (settings: WeddingSettings) => ({
   wedding_date: settings.weddingDate,
   budget_cents: settings.budgetCents,
   default_table_seats: settings.defaultTableSeats,
+  dinner_pax_limit: settings.dinnerPaxLimit,
 })
 
 const inviteRowSchema = z.object({
@@ -74,6 +85,7 @@ const guestRowSchema = z.object({
   seated_at: time,
   attends_church: z.boolean(),
   attends_dinner: z.boolean(),
+  dinner_undecided: z.boolean(),
   rsvp: z.enum(RSVPS),
   check_back_on: z.string().nullable(),
   dietary: z.array(z.enum(DIETARY_NEEDS)),
@@ -91,7 +103,7 @@ const guestRowSchema = z.object({
 export const GUEST_ROWS: RowMapper<Guest> = {
   table: 'guests',
   columns:
-    'id, invite_id, name, position, table_id, seated_at, attends_church, attends_dinner, rsvp, check_back_on, dietary, dietary_other, side, code, phone, template_id',
+    'id, invite_id, name, position, table_id, seated_at, attends_church, attends_dinner, dinner_undecided, rsvp, check_back_on, dietary, dietary_other, side, code, phone, template_id',
   toRow: (row) => {
     const parsed = guestRowSchema.parse(row)
     return {
@@ -103,6 +115,7 @@ export const GUEST_ROWS: RowMapper<Guest> = {
       seatedAt: toDate(parsed.seated_at),
       attendsChurch: parsed.attends_church,
       attendsDinner: parsed.attends_dinner,
+      dinnerUndecided: parsed.dinner_undecided,
       rsvp: parsed.rsvp,
       checkBackOn: parsed.check_back_on,
       dietary: parsed.dietary,
@@ -122,6 +135,8 @@ export const GUEST_ROWS: RowMapper<Guest> = {
     seated_at: toIso(guest.seatedAt),
     attends_church: guest.attendsChurch,
     attends_dinner: guest.attendsDinner,
+    // Never a maybe while in for dinner; the database refuses both at once (ADR-0019).
+    dinner_undecided: guest.attendsDinner ? false : guest.dinnerUndecided,
     rsvp: guest.rsvp,
     check_back_on: guest.checkBackOn,
     dietary: guest.dietary,
@@ -131,6 +146,42 @@ export const GUEST_ROWS: RowMapper<Guest> = {
     phone: guest.phone,
     template_id: guest.templateId,
   }),
+}
+
+const categoryRowSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.enum(CATEGORY_KINDS),
+  position: z.number().int(),
+})
+
+/** A group people belong to (ADR-0019). Its message template is left to the template screens. */
+export const CATEGORY_ROWS: RowMapper<Category> = {
+  table: 'categories',
+  columns: 'id, name, kind, position',
+  toRow: (row) => categoryRowSchema.parse(row),
+  fromRow: (category) => ({
+    id: category.id,
+    name: category.name,
+    kind: category.kind,
+    position: category.position,
+  }),
+}
+
+const guestCategoryRowSchema = z.object({
+  id: z.string(),
+  guest_id: z.string(),
+  category_id: z.string(),
+})
+
+export const GUEST_CATEGORY_ROWS: RowMapper<GuestCategory> = {
+  table: 'guest_categories',
+  columns: 'id, guest_id, category_id',
+  toRow: (row) => {
+    const parsed = guestCategoryRowSchema.parse(row)
+    return { id: parsed.id, guestId: parsed.guest_id, categoryId: parsed.category_id }
+  },
+  fromRow: (link) => ({ id: link.id, guest_id: link.guestId, category_id: link.categoryId }),
 }
 
 const tableRowSchema = z.object({

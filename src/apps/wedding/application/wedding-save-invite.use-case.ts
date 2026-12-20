@@ -9,6 +9,7 @@ import {
   type Invite,
   type InviteDraft,
 } from '../domain/wedding-invite.entity'
+import { withConsistentPlan } from '../domain/wedding-dinner.entity'
 import type { NewId } from './wedding.ports'
 import type { WeddingRepositories } from './wedding-repositories.repository'
 
@@ -47,14 +48,15 @@ export const saveInvite =
           position,
           dietary: [],
         }
-        const guest: Guest = {
+        // A dinner maybe stays a maybe until they're moved in (ADR-0019).
+        const guest: Guest = withConsistentPlan({
           ...base,
           ...person,
           position,
           dietary,
           dietaryOther,
           checkBackOn: person.rsvp === 'maybe' ? base.checkBackOn : null,
-        }
+        })
         return guests.save(isSeatable(guest) ? guest : { ...guest, tableId: null, seatedAt: null })
       }),
     )

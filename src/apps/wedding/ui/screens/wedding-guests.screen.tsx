@@ -20,6 +20,7 @@ import {
 import { formatMonth } from '../../domain/wedding-rsvp.entity'
 import { guestCounts } from '../../domain/wedding-summary.entity'
 import { WeddingAddLink } from '../components/wedding-add-button.component'
+import { WeddingGuestViews } from '../components/wedding-guest-views.component'
 import { WeddingPersonAnswers } from '../components/wedding-person-answers.component'
 import { WeddingPageHeader } from '../components/wedding-page-header.component'
 import { WeddingSummaryBand } from '../components/wedding-summary-band.component'
@@ -203,6 +204,7 @@ export const WeddingGuestsScreen = () => {
         title="Guest list"
         action={<WeddingAddLink href="/wedding/guests/new">+ Add guest</WeddingAddLink>}
       />
+      <WeddingGuestViews current="/wedding/guests" />
       <div
         role="group"
         aria-label="Show"

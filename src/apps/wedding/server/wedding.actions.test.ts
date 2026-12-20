@@ -1,12 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getViewer } from '@/lib/auth/viewer'
 import {
+  addGuestsAction,
+  deleteCategoryAction,
   deleteExpenseAction,
   deleteInviteAction,
   deleteTableAction,
   deleteTodoAction,
   deleteVendorAction,
   getWeddingOverviewAction,
+  mergeGuestsAction,
+  renameGuestAction,
+  saveCategoryAction,
+  setDinnerPlanAction,
+  setGuestSideAction,
+  tagGuestsAction,
   saveExpenseAction,
   saveInviteAction,
   saveSettingsAction,
@@ -76,6 +84,7 @@ describe('changing the planner', () => {
         weddingDate: '2030-06-06',
         budgetCents: null,
         defaultTableSeats: 8,
+        dinnerPaxLimit: null,
       }),
     ).toMatchObject({ ok: true })
     expect(await saveTableAction({ id: null, draft: { name: 'Table 1', seats: 6 } })).toMatchObject(
@@ -140,5 +149,67 @@ describe('changing the planner', () => {
   it('stops when the person is signed out', async () => {
     signIn(null)
     expect(await deleteTodoAction(ID)).toEqual({ ok: false, error: 'signed-out' })
+  })
+})
+
+describe('the dinner plan', () => {
+  // One container for the whole test, so what one action saves the next can read.
+  beforeEach(() => {
+    const app = createMockWeddingContainer('empty', new Date(2030, 0, 15))
+    vi.mocked(createSupabaseWeddingContainer).mockImplementation(() => app)
+  })
+
+  it('adds people, groups them, moves them and keeps one of two with a name', async () => {
+    const group = await saveCategoryAction({ id: null, name: 'SAICO' })
+    expect(group).toMatchObject({ ok: true, value: { name: 'SAICO' } })
+    const categoryId = group.ok ? group.value.id : ''
+    const added = await addGuestsAction({
+      names: ['Mel', 'Mel'],
+      side: 'ash',
+      categoryId,
+      plan: 'in',
+    })
+    expect(added).toMatchObject({ ok: true, value: [{ name: 'Mel' }, { name: 'Mel' }] })
+    const [first, second] = added.ok ? added.value.map((guest) => guest.id) : []
+    expect(await setDinnerPlanAction({ guestIds: [first!], plan: 'maybe' })).toEqual({
+      ok: true,
+      value: 1,
+    })
+    expect(await setGuestSideAction({ guestIds: [second!], side: 'deon' })).toEqual({
+      ok: true,
+      value: 1,
+    })
+    expect(await tagGuestsAction({ guestIds: [first!], categoryId, on: false })).toEqual({
+      ok: true,
+      value: 1,
+    })
+    expect(await renameGuestAction({ guestId: second!, name: 'Mel Tan' })).toMatchObject({
+      ok: true,
+      value: { name: 'Mel Tan' },
+    })
+    expect(await mergeGuestsAction({ keepId: first!, removeId: second! })).toMatchObject({
+      ok: true,
+      value: { side: 'both', attendsDinner: true },
+    })
+    expect(await deleteCategoryAction(categoryId)).toEqual({ ok: true, value: undefined })
+    const overview = await getWeddingOverviewAction()
+    expect(overview).toMatchObject({ ok: true, value: { categories: [], guestCategories: [] } })
+    expect(overview.ok && overview.value.guests).toHaveLength(1)
+  })
+
+  it('turns down a bad request before opening the database', async () => {
+    const bad = { ok: false, error: 'invalid-input' }
+    expect(await setDinnerPlanAction({ guestIds: ['guest-1'], plan: 'in' })).toEqual(bad)
+    expect(await setDinnerPlanAction({ guestIds: [ID], plan: 'soon' as never })).toEqual(bad)
+    expect(await setGuestSideAction({ guestIds: [], side: 'ash' })).toEqual(bad)
+    expect(await renameGuestAction({ guestId: 'x', name: 'A' })).toEqual(bad)
+    expect(await mergeGuestsAction({ keepId: ID, removeId: 'x' })).toEqual(bad)
+    expect(await addGuestsAction({ names: [], side: 'ash', categoryId: null, plan: 'in' })).toEqual(
+      bad,
+    )
+    expect(await saveCategoryAction({ id: 'x', name: 'A' })).toEqual(bad)
+    expect(await deleteCategoryAction('x')).toEqual(bad)
+    expect(await tagGuestsAction({ guestIds: [ID], categoryId: 'x', on: true })).toEqual(bad)
+    expect(getViewer).not.toHaveBeenCalled()
   })
 })

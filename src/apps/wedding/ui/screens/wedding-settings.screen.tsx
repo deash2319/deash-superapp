@@ -5,7 +5,8 @@ import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
 import { ThemeEntry } from '@/lib/theme/theme-entry'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
-import { MAX_TABLE_SEATS } from '../../domain/wedding.constants'
+import { MAX_DINNER_PAX, MAX_TABLE_SEATS } from '../../domain/wedding.constants'
+import { parsePaxLimit } from '../../domain/wedding-dinner.entity'
 import { centsToInput, toCents } from '../../domain/wedding-amount.entity'
 import { settingsSchema, type WeddingSettings } from '../../domain/wedding-settings.entity'
 import { FIELD_INPUT, FIELD_LABEL } from '../components/wedding-form-parts.component'
@@ -17,6 +18,7 @@ import { useWeddingStore } from '../hooks/use-wedding-store.hook'
 const FEEDBACK_SCREENS = [
   { path: '/wedding', label: 'Home' },
   { path: '/wedding/guests', label: 'Guests' },
+  { path: '/wedding/guests/dinner', label: 'Dinner plan' },
   { path: '/wedding/seating', label: 'Seating' },
   { path: '/wedding/expenses', label: 'Expenses' },
   { path: '/wedding/vendors', label: 'Vendors' },
@@ -24,16 +26,20 @@ const FEEDBACK_SCREENS = [
   { path: '/wedding/settings', label: 'Settings' },
 ] as const
 
-/** What the form sends: a blank budget means none; a budget that isn't a number is turned down. */
+/**
+ * What the form sends: a blank budget or dinner limit means none; a budget that isn't a number
+ * is turned down (the limit is checked on its own, with its own message).
+ */
 export const toSettings = (
   weddingDate: string,
   budget: string,
   defaultTableSeats: number,
+  dinnerPaxLimit: number | null = null,
 ): WeddingSettings | null => {
   const trimmed = budget.trim()
   const budgetCents = trimmed === '' ? null : toCents(trimmed)
   if (trimmed !== '' && budgetCents === null) return null
-  return { weddingDate: weddingDate || null, budgetCents, defaultTableSeats }
+  return { weddingDate: weddingDate || null, budgetCents, defaultTableSeats, dinnerPaxLimit }
 }
 
 const PlannerForm = () => {
@@ -45,12 +51,18 @@ const PlannerForm = () => {
     settings.budgetCents === null ? '' : centsToInput(settings.budgetCents),
   )
   const [seats, setSeats] = useState(settings.defaultTableSeats)
+  const [paxLimit, setPaxLimit] = useState(
+    settings.dinnerPaxLimit === null ? '' : String(settings.dinnerPaxLimit),
+  )
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    const next = toSettings(weddingDate, budget, seats)
+    const limit = parsePaxLimit(paxLimit)
+    if (limit === 'invalid')
+      return setError(`Enter the dinner limit as a number of people, up to ${MAX_DINNER_PAX}.`)
+    const next = toSettings(weddingDate, budget, seats, limit)
     if (!next) return setError('Enter the budget as a number, like 8000.')
     const parsed = settingsSchema.safeParse(next)
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Check the settings.')
@@ -83,6 +95,19 @@ const PlannerForm = () => {
         autoComplete="off"
         placeholder="$0"
         onChange={(event) => setBudget(event.target.value)}
+        className={FIELD_INPUT}
+      />
+
+      <label htmlFor={`${id}-pax`} className={FIELD_LABEL}>
+        Dinner limit, in people (optional)
+      </label>
+      <Input
+        id={`${id}-pax`}
+        value={paxLimit}
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder="180"
+        onChange={(event) => setPaxLimit(event.target.value)}
         className={FIELD_INPUT}
       />
 

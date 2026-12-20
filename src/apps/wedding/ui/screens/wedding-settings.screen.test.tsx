@@ -47,12 +47,15 @@ it('reads the settings form', () => {
     weddingDate: '2030-06-06',
     budgetCents: 800_000,
     defaultTableSeats: 8,
+    dinnerPaxLimit: null,
   })
   expect(toSettings('', ' ', 6)).toEqual({
     weddingDate: null,
     budgetCents: null,
     defaultTableSeats: 6,
+    dinnerPaxLimit: null,
   })
+  expect(toSettings('', '', 6, 180)).toMatchObject({ dinnerPaxLimit: 180 })
   expect(toSettings('', 'lots', 6)).toBeNull()
 })
 
@@ -126,4 +129,15 @@ it('lets each person go back to following the phone from Settings', async () => 
   expect(document.documentElement).not.toHaveAttribute('data-theme')
   expect(themeServer.save).toHaveBeenCalledWith('wedding', 'system')
   localStorage.clear()
+})
+
+it('saves the dinner limit, and turns down one that is not a number of people', async () => {
+  await renderSettings()
+  const limit = screen.getByLabelText('Dinner limit, in people (optional)')
+  fireEvent.change(limit, { target: { value: 'about 180' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Enter the dinner limit')
+  fireEvent.change(limit, { target: { value: '180' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+  await vi.waitFor(() => expect(toast).toHaveBeenCalledWith('Settings saved'))
 })

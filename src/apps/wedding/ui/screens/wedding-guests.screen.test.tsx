@@ -26,7 +26,7 @@ it('counts people by where they are invited and how they answered', async () => 
   await renderGuests()
   const filters = screen.getByRole('group', { name: 'Show' })
   expect(filters).toHaveTextContent('All 22Church 16Dinner 17Not inviting 1')
-  expect(screen.getByText('RSVPs: 14 yes · 1 no · 6 waiting')).toBeInTheDocument()
+  expect(screen.getByText('RSVPs: 14 yes · 1 no · 1 maybe · 5 waiting')).toBeInTheDocument()
   const totals = screen.getByRole('region', { name: 'Guest totals' })
   expect(totals).toHaveTextContent('At church16At dinner17Not inviting1')
   expect(screen.getByRole('link', { name: '+ Add guest' })).toHaveAttribute(
@@ -35,14 +35,23 @@ it('counts people by where they are invited and how they answered', async () => 
   )
 })
 
-it('shows each invite with its people, dietary needs, badges and answer', async () => {
+it('shows each group with its people, dietary needs, badges and answer', async () => {
   await renderGuests()
-  expect(row('The Rivera family')).toHaveTextContent('Ana Rivera, Ben Rivera, Cara Rivera')
+  expect(row('The Rivera family')).toHaveTextContent(
+    'Ana Rivera · YesBen Rivera · YesCara Rivera · Yes',
+  )
   expect(row('Priya & Sam')).toHaveTextContent('Vegetarian')
   expect(row('Priya & Sam')).toHaveTextContent('Church and dinner')
   expect(row('Pastor Lim')).toHaveTextContent('Church only')
   expect(row('Noah')).toHaveTextContent(/No$/)
   expect(row('Cousin Dev')).toHaveTextContent('Not inviting')
+})
+
+it("guests list shows each person's RSVP chip, with Maybe and its month", async () => {
+  await renderGuests()
+  // Sample "today" is 15 Jan 2030; Mei asked us to check back three months on.
+  expect(row('Mei & Tom')).toHaveTextContent('Mei · Maybe (April 2030)Tom · Waiting')
+  expect(row('Mei & Tom')).toHaveTextContent(/Mixed$/)
 })
 
 it('filters the list', async () => {
@@ -59,10 +68,10 @@ it('changes an answer and where they are invited straight from the list', async 
   await renderGuests()
   fireEvent.click(row('Kai'))
   expect(row('Kai')).toHaveAttribute('aria-expanded', 'true')
-  const editor = screen.getByRole('group', { name: 'RSVP' }).closest('div[id]') as HTMLElement
+  const editor = screen.getByRole('group', { name: 'Kai' }).closest('div[id]') as HTMLElement
   expect(within(editor).getByText('Gluten-free')).toBeInTheDocument()
   fireEvent.click(within(editor).getByRole('button', { name: 'Yes' }))
-  expect(await screen.findByText('RSVPs: 15 yes · 1 no · 5 waiting')).toBeInTheDocument()
+  expect(await screen.findByText('RSVPs: 15 yes · 1 no · 1 maybe · 4 waiting')).toBeInTheDocument()
   fireEvent.click(within(editor).getByRole('button', { name: 'Dinner' }))
   expect(await screen.findByRole('button', { name: 'Dinner 16' })).toBeInTheDocument()
   expect(row('Kai')).toHaveTextContent('Church only')
@@ -71,7 +80,7 @@ it('changes an answer and where they are invited straight from the list', async 
     '/wedding/guests/invite-8',
   )
   fireEvent.click(row('Kai'))
-  expect(screen.queryByRole('group', { name: 'RSVP' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: 'Kai' })).not.toBeInTheDocument()
 })
 
 it('starts with an empty list', async () => {

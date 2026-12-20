@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { EmptyState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
-import { RSVP_LABELS, type Rsvp } from '../../domain/wedding.constants'
+import { RSVP_LABELS } from '../../domain/wedding.constants'
 import {
   dietaryText,
   GUEST_FILTER_LABELS,
@@ -12,33 +12,50 @@ import {
   guestsOf,
   isNotInviting,
   matchesFilter,
+  type Guest,
   type GuestFilter,
   type Invite,
+  type PersonDraft,
 } from '../../domain/wedding-invite.entity'
+import { formatMonth } from '../../domain/wedding-rsvp.entity'
 import { guestCounts } from '../../domain/wedding-summary.entity'
 import { WeddingAddLink } from '../components/wedding-add-button.component'
-import { WeddingChoice, WeddingChoiceGroup } from '../components/wedding-choice.component'
+import { WeddingPersonAnswers } from '../components/wedding-person-answers.component'
 import { WeddingPageHeader } from '../components/wedding-page-header.component'
 import { WeddingSummaryBand } from '../components/wedding-summary-band.component'
 import { useWeddingStore } from '../hooks/use-wedding-store.hook'
 
-const RsvpPill = ({ invite }: { invite: Invite }) => {
-  const notInviting = isNotInviting(invite)
+/** The group's answer when everyone invited agrees; "Mixed" when they don't. */
+const groupAnswer = (people: readonly Guest[]) => {
+  const invited = people.filter((guest) => !isNotInviting(guest))
+  if (invited.length === 0) return { label: 'Not inviting', rsvp: null }
+  const answers = new Set(invited.map((guest) => guest.rsvp))
+  if (answers.size > 1) return { label: 'Mixed', rsvp: null }
+  const rsvp = invited[0]?.rsvp ?? 'waiting'
+  return { label: RSVP_LABELS[rsvp], rsvp }
+}
+
+const RsvpPill = ({ people }: { people: readonly Guest[] }) => {
+  const { label, rsvp } = groupAnswer(people)
   return (
     <span
       className={cn(
         'min-w-[68px] shrink-0 rounded-full border border-muted-foreground px-2 py-1.5 text-center text-xs font-semibold text-muted-foreground',
-        !notInviting &&
-          invite.rsvp === 'yes' &&
-          'border-primary bg-primary text-primary-foreground',
-        !notInviting &&
-          invite.rsvp === 'no' &&
-          'border-(--wedding-earth) bg-(--wedding-earth) text-white',
+        rsvp === 'yes' && 'border-primary bg-primary text-primary-foreground',
+        rsvp === 'no' && 'border-(--wedding-earth) bg-(--wedding-earth) text-white',
       )}
     >
-      {notInviting ? 'Not inviting' : RSVP_LABELS[invite.rsvp]}
+      {label}
     </span>
   )
+}
+
+/** "May · Maybe (June 2027)", one per person under the group's name. */
+const personAnswerText = (guest: Guest) => {
+  if (isNotInviting(guest)) return `${guest.name} · Not inviting`
+  const month =
+    guest.rsvp === 'maybe' && guest.checkBackOn ? ` (${formatMonth(guest.checkBackOn)})` : ''
+  return `${guest.name} · ${RSVP_LABELS[guest.rsvp]}${month}`
 }
 
 const Badge = ({ on, letter }: { on: boolean; letter: string }) => (
@@ -53,18 +70,20 @@ const Badge = ({ on, letter }: { on: boolean; letter: string }) => (
   </span>
 )
 
-/** Where they are invited, in words for screen readers. */
-const comingToText = (invite: Invite) => {
-  if (invite.attendsChurch && invite.attendsDinner) return 'Church and dinner'
-  if (invite.attendsChurch) return 'Church only'
-  if (invite.attendsDinner) return 'Dinner only'
+/** Where the group is invited, in words for screen readers. */
+const comingToText = (people: readonly Guest[]) => {
+  const church = people.some((guest) => guest.attendsChurch)
+  const dinner = people.some((guest) => guest.attendsDinner)
+  if (church && dinner) return 'Church and dinner'
+  if (church) return 'Church only'
+  if (dinner) return 'Dinner only'
   return 'Not invited to either'
 }
 
-type GuestRowProps = { invite: Invite; people: string[]; isOpen: boolean; onToggle: () => void }
+type GuestRowProps = { invite: Invite; people: Guest[]; isOpen: boolean; onToggle: () => void }
 
 const GuestRow = ({ invite, people, isOpen, onToggle }: GuestRowProps) => {
-  const dietary = dietaryText(invite)
+  const dietary = people[0] ? dietaryText(people[0]) : null
   return (
     <button
       type="button"
@@ -84,58 +103,67 @@ const GuestRow = ({ invite, people, isOpen, onToggle }: GuestRowProps) => {
           {invite.name}
         </span>
         {people.length > 1 && (
-          <span className="truncate text-xs text-muted-foreground">{people.join(', ')}</span>
+          <span className="flex flex-col text-xs text-muted-foreground">
+            {people.map((guest) => (
+              <span key={guest.id}>{personAnswerText(guest)}</span>
+            ))}
+          </span>
+        )}
+        {people.length === 1 && people[0]?.rsvp === 'maybe' && people[0].checkBackOn && (
+          <span className="text-xs text-muted-foreground">{personAnswerText(people[0])}</span>
         )}
         {dietary && <span className="text-xs font-semibold text-(--wedding-earth)">{dietary}</span>}
       </span>
-      <span className="sr-only">{comingToText(invite)}</span>
+      <span className="sr-only">{comingToText(people)}</span>
       <span className="flex gap-1">
-        <Badge on={invite.attendsChurch} letter="C" />
-        <Badge on={invite.attendsDinner} letter="D" />
+        <Badge on={people.some((guest) => guest.attendsChurch)} letter="C" />
+        <Badge on={people.some((guest) => guest.attendsDinner)} letter="D" />
       </span>
-      <RsvpPill invite={invite} />
+      <RsvpPill people={people} />
     </button>
   )
 }
 
-type QuickEditProps = { invite: Invite; people: string[] }
+type QuickEditProps = { invite: Invite; people: Guest[] }
 
-/** Coming to and RSVP change straight away from the list; the rest is on the guest's page. */
+/** Each person's parts and RSVP change straight away from the list; the rest is on Edit. */
 const QuickEdit = ({ invite, people }: QuickEditProps) => {
   const { run } = useWeddingStore()
-  const change = (changes: Partial<Pick<Invite, 'attendsChurch' | 'attendsDinner' | 'rsvp'>>) =>
+  const change = (index: number, changes: Partial<Omit<PersonDraft, 'name'>>) =>
     void run((app) =>
-      app.saveInvite({ id: invite.id, draft: { ...invite, ...changes, guestNames: people } }),
+      app.saveInvite({
+        id: invite.id,
+        draft: {
+          name: invite.name,
+          notes: invite.notes,
+          dietary: people[0]?.dietary ?? [],
+          dietaryOther: people[0]?.dietaryOther ?? null,
+          people: people.map((guest, at) => ({
+            name: guest.name,
+            attendsChurch: guest.attendsChurch,
+            attendsDinner: guest.attendsDinner,
+            rsvp: guest.rsvp,
+            ...(at === index ? changes : {}),
+          })),
+        },
+      }),
     )
-  const dietary = dietaryText(invite)
+  const dietary = people[0] ? dietaryText(people[0]) : null
   return (
     <div id={`guest-${invite.id}`} className="pb-3.5">
-      <WeddingChoiceGroup label="Coming to">
-        <WeddingChoice
-          pressed={invite.attendsChurch}
-          onClick={() => change({ attendsChurch: !invite.attendsChurch })}
-        >
-          Church
-        </WeddingChoice>
-        <WeddingChoice
-          pressed={invite.attendsDinner}
-          onClick={() => change({ attendsDinner: !invite.attendsDinner })}
-        >
-          Dinner
-        </WeddingChoice>
-      </WeddingChoiceGroup>
-      <WeddingChoiceGroup label="RSVP">
-        {(['yes', 'no', 'waiting'] as const satisfies readonly Rsvp[]).map((rsvp) => (
-          <WeddingChoice
-            key={rsvp}
-            pressed={invite.rsvp === rsvp}
-            tone={rsvp === 'no' ? 'earth' : 'sage'}
-            onClick={() => change({ rsvp })}
-          >
-            {RSVP_LABELS[rsvp]}
-          </WeddingChoice>
+      <ul className="flex flex-col gap-3">
+        {people.map((guest, index) => (
+          <li key={guest.id} className="flex flex-col gap-1.5">
+            <p className="text-sm font-semibold">{guest.name}</p>
+            <WeddingPersonAnswers
+              label={guest.name}
+              person={guest}
+              checkBackOn={guest.checkBackOn}
+              onChange={(changes) => change(index, changes)}
+            />
+          </li>
         ))}
-      </WeddingChoiceGroup>
+      </ul>
       <p className="mt-4 mb-1.5 text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
         Dietary needs
       </p>
@@ -153,20 +181,20 @@ const QuickEdit = ({ invite, people }: QuickEditProps) => {
   )
 }
 
-/** Everyone on the list by invite, with what they are invited to and how they answered. */
+/** Everyone on the list by group, with what they are invited to and how they answered. */
 export const WeddingGuestsScreen = () => {
   const { data } = useWeddingStore()
   const [filter, setFilter] = useState<GuestFilter>('all')
   const [openId, setOpenId] = useState<string | null>(null)
   const counts = guestCounts(data.invites, data.guests)
-  const peopleOf = (invite: Invite) => guestsOf(invite.id, data.guests).map((guest) => guest.name)
+  const peopleOf = (invite: Invite) => guestsOf(invite.id, data.guests)
   const filterCount: Record<GuestFilter, number> = {
-    all: data.guests.length,
+    all: counts.invited + counts.notInviting,
     church: counts.church,
     dinner: counts.dinner,
     'not-inviting': counts.notInviting,
   }
-  const shown = data.invites.filter((invite) => matchesFilter(invite, filter))
+  const shown = data.invites.filter((invite) => matchesFilter(peopleOf(invite), filter))
 
   return (
     <main className="flex flex-1 flex-col">
@@ -201,7 +229,7 @@ export const WeddingGuestsScreen = () => {
         ) : (
           <>
             <p className="pt-3 pb-1.5 text-[13px] text-muted-foreground">
-              {`RSVPs: ${counts.yes} yes · ${counts.no} no · ${counts.waiting} waiting`}
+              {`RSVPs: ${counts.yes} yes · ${counts.no} no · ${counts.maybe} maybe · ${counts.waiting} waiting`}
             </p>
             {shown.length === 0 && (
               <p className="py-6 text-center text-sm text-muted-foreground">No one here yet.</p>

@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { Guest } from '../domain/wedding-invite.entity'
+import { NEW_GUEST_FIELDS, type Guest } from '../domain/wedding-invite.entity'
 import type { Table } from '../domain/wedding-table.entity'
 import { createMemoryRowRepository } from './wedding-row.memory-repository'
 import { deleteTable, saveTable } from './wedding-save-table.use-case'
 
 const seated = (id: string, minute: number): Guest => ({
+  ...NEW_GUEST_FIELDS,
+  dietary: [],
   id,
   inviteId: 'i1',
   name: id,

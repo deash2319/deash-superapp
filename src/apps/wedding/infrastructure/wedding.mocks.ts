@@ -4,9 +4,17 @@
  * it lives with the other outside-world code.
  */
 import type { DietaryNeed, Rsvp } from '../domain/wedding.constants'
-import { addDaysToKey, toDateKey } from '../domain/wedding-day.entity'
+import { addDaysToKey, fromDateKey, toDateKey } from '../domain/wedding-day.entity'
 import type { Expense } from '../domain/wedding-expense.entity'
-import type { Guest, Invite } from '../domain/wedding-invite.entity'
+import type { GuestPageSeed } from '../application/wedding-guest-page.memory-repository'
+import { NEW_GUEST_FIELDS, type Guest, type Invite } from '../domain/wedding-invite.entity'
+import {
+  TEST_GROUPS,
+  TEST_REPLY_BY,
+  TEST_STORY,
+  TEST_WEDDING_DATE,
+  testSections,
+} from './wedding-test-guests.mocks'
 import type { WeddingSettings } from '../domain/wedding-settings.entity'
 import type { Table } from '../domain/wedding-table.entity'
 import type { Todo } from '../domain/wedding-todo.entity'
@@ -111,27 +119,30 @@ export const createWeddingMocks = (now: Date) => {
   const guests: Guest[] = []
   INVITES.forEach(([name, people, church, dinner, rsvp, dietary, table], index) => {
     const inviteId = `invite-${index + 1}`
-    invites.push({
-      id: inviteId,
-      name,
-      attendsChurch: church,
-      attendsDinner: dinner,
-      rsvp,
-      dietary,
-      dietaryOther: null,
-      notes: null,
-    })
+    invites.push({ id: inviteId, name, notes: null })
     people.forEach((person, position) => {
       guests.push({
+        ...NEW_GUEST_FIELDS,
         id: `guest-${index + 1}-${position + 1}`,
         inviteId,
         name: person,
         position,
         tableId: table === null ? null : `table-${table}`,
         seatedAt: table === null ? null : daysAgo(now, 10, index),
+        attendsChurch: church,
+        attendsDinner: dinner,
+        rsvp,
+        dietary,
       })
     })
   })
+  // Mei answered maybe on the guest page and asked us to check back in three months.
+  const mei = guests.find((guest) => guest.name === 'Mei')
+  if (mei) {
+    const month = fromDateKey(today)
+    mei.rsvp = 'maybe'
+    mei.checkBackOn = toDateKey(new Date(month.getFullYear(), month.getMonth() + 3, 1))
+  }
   const vendors: Vendor[] = VENDORS.map(([name, category, contact], index) => ({
     id: `vendor-${index + 1}`,
     name,
@@ -163,3 +174,45 @@ export const createWeddingMocks = (now: Date) => {
 }
 
 export type WeddingMocks = ReturnType<typeof createWeddingMocks>
+
+/** The guest page's sample data: the three test groups (TestFamily1, TestClose1, TestFriend1). */
+export const createGuestPageMocks = (now: Date): GuestPageSeed => {
+  const invites: Invite[] = []
+  const guests: Guest[] = []
+  const placeholders: GuestPageSeed['placeholders'] = {}
+  let number = 0
+  TEST_GROUPS.forEach((group) => {
+    const inviteId = `test-${group.key}`
+    invites.push({ id: inviteId, name: group.name, notes: null })
+    group.guests.forEach((person, position) => {
+      const id = `test-guest-${++number}`
+      guests.push({
+        ...NEW_GUEST_FIELDS,
+        dietary: [],
+        id,
+        inviteId,
+        name: person.name,
+        position,
+        attendsChurch: person.church,
+        attendsDinner: person.dinner,
+        side: person.side,
+        code: person.code,
+        templateId: `test-template-${person.template}`,
+      })
+      placeholders[id] = { ...person.placeholders }
+    })
+  })
+  return {
+    settings: {
+      weddingDate: TEST_WEDDING_DATE,
+      budgetCents: null,
+      defaultTableSeats: 6,
+      replyBy: TEST_REPLY_BY,
+    },
+    invites,
+    guests,
+    placeholders,
+    sections: testSections(now),
+    story: TEST_STORY,
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Guest } from './wedding-invite.entity'
+import { NEW_GUEST_FIELDS, type Guest } from './wedding-invite.entity'
 import {
   guestsAt,
   guestsToUnseat,
@@ -10,6 +10,8 @@ import {
 } from './wedding-table.entity'
 
 const seated = (id: string, tableId: string | null, minute: number): Guest => ({
+  ...NEW_GUEST_FIELDS,
+  dietary: [],
   id,
   inviteId: 'i1',
   name: id,

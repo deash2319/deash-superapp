@@ -22,13 +22,13 @@ describe('the mock container', () => {
       id: null,
       draft: {
         name: 'Sample pair',
-        attendsChurch: false,
-        attendsDinner: true,
-        rsvp: 'yes',
         dietary: [],
         dietaryOther: null,
         notes: null,
-        guestNames: ['One', 'Two'],
+        people: [
+          { name: 'One', attendsChurch: false, attendsDinner: true, rsvp: 'yes' },
+          { name: 'Two', attendsChurch: false, attendsDinner: true, rsvp: 'yes' },
+        ],
       },
     })
     expect(table.ok && invite.ok).toBe(true)

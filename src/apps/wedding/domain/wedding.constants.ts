@@ -34,10 +34,43 @@ export const CATEGORY_LABELS: Record<Category, string> = {
 }
 
 /** An invite's answer. */
-export const RSVPS = ['waiting', 'yes', 'no'] as const
+export const RSVPS = ['waiting', 'yes', 'no', 'maybe'] as const
 export type Rsvp = (typeof RSVPS)[number]
 
-export const RSVP_LABELS: Record<Rsvp, string> = { waiting: 'Waiting', yes: 'Yes', no: 'No' }
+export const RSVP_LABELS: Record<Rsvp, string> = {
+  waiting: 'Waiting',
+  yes: 'Yes',
+  no: 'No',
+  maybe: 'Maybe',
+}
+
+/** Whose guest someone is. Never none. */
+export const SIDES = ['deon', 'ash', 'both'] as const
+export type Side = (typeof SIDES)[number]
+
+/** A category is a circle (SAICO, uni, family) or a role (best man). */
+export const CATEGORY_KINDS = ['circle', 'role'] as const
+export type CategoryKind = (typeof CATEGORY_KINDS)[number]
+
+/** The parts of the guest page, each live, coming soon ("check back later") or hidden. */
+export const SECTION_KEYS = [
+  'greeting',
+  'countdown',
+  'how_we_know',
+  'story',
+  'rsvp',
+  'songs',
+  'dietary',
+  'location',
+  'wishes',
+] as const
+export type SectionKey = (typeof SECTION_KEYS)[number]
+
+export const SECTION_STATUSES = ['live', 'coming_soon', 'hidden'] as const
+export type SectionStatus = (typeof SECTION_STATUSES)[number]
+
+/** A guest's code: typed by us, 4 to 40 letters, digits or dashes; capitals don't matter. */
+export const CODE_PATTERN = /^[A-Za-z0-9-]{4,40}$/
 
 /** The dietary needs offered as chips; anything else is typed into "Other". */
 export const DIETARY_NEEDS = ['vegetarian', 'vegan', 'halal', 'no_peanuts', 'gluten_free'] as const

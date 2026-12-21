@@ -11,8 +11,8 @@
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
-- [ ] Wedding dinner plan: set the dinner limit on the meter, go through the "Same name" filter (merge or rename), and accept or change ADR-0019
-- [ ] Wedding guest page: try the current planner on both phones first (plan of 20 Dec, Task 0), then review the branch and accept or change ADR-0018
+- [ ] Wedding dinner plan: set the dinner limit on the meter, and go through the "Same name" filter (merge or rename)
+- [ ] Wedding: try the planner and the guest page on both phones (plan of 20 Dec, Task 0)
 - [ ] Set `WEDDING_GUEST_HASH_SECRET` in Vercel (any long random string), and add `wedding_public` to the exposed schemas in Supabase Data API settings
 - [ ] After the deploy: `select wedding.seed_test_guests();` in the SQL editor, then open /rsvp with TestFamily1, TestClose1 and TestFriend1 on both phones; `select wedding.turn_off_test_guests();` when done
 - [ ] Send 2–3 meals where the Macros estimate and ChatGPT disagreed (photo + both answers), so the estimate can be fixed

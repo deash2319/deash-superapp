@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-21 — Aligner: photos from the album
+
+- Aligner's photo sheet has an Album button under each angle (camera still opens when the photo is tapped), like Macros' Choose photo.
+- An album photo taken on an earlier day offers to save a new week for that day (Use … / Keep today); a saved week keeps its day.
+- Shared: the EXIF date reader moved to `src/lib/photo/photo-taken-at.ts`, and the hidden photo input to `src/lib/ui/photo-file-input.tsx` (Macros uses both). Macros' picker got its missing tests.
+
 ## 2026-12-20 — Wedding: dinner plan
 
 - Guests tab has a Dinner plan view: headcount against the dinner limit (new `settings.dinner_pax_limit`), one tap per person between Dinner, Maybe and Church (`guests.dinner_undecided`, ADR-0019 proposed), filters by side, group and same name, move a whole group or a selection, rename, groups and "Same person" merge, and quick add for pasted names.

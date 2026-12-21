@@ -3,6 +3,7 @@
 import { CameraIcon, ImagesIcon } from 'lucide-react'
 import { useRef } from 'react'
 import { Button } from '@/lib/ui/button'
+import { PhotoFileInput } from '@/lib/ui/photo-file-input'
 
 type PhotoPickerProps = {
   onPick: (file: File | undefined) => void
@@ -22,25 +23,10 @@ export const MacrosPhotoPicker = ({
 }: PhotoPickerProps) => {
   const camera = useRef<HTMLInputElement>(null)
   const library = useRef<HTMLInputElement>(null)
-  const input = (ref: typeof camera, label: string, capture?: 'environment') => (
-    <input
-      ref={ref}
-      type="file"
-      accept="image/*"
-      capture={capture}
-      className="sr-only"
-      tabIndex={-1}
-      aria-label={label}
-      onChange={(event) => {
-        onPick(event.target.files?.[0])
-        event.target.value = ''
-      }}
-    />
-  )
   return (
     <div className="grid grid-cols-2 gap-2">
-      {input(camera, 'Meal photo', 'environment')}
-      {input(library, 'Meal photo from your photos')}
+      <PhotoFileInput ref={camera} label="Meal photo" capture="environment" onPick={onPick} />
+      <PhotoFileInput ref={library} label="Meal photo from your photos" onPick={onPick} />
       <Button type="button" variant="secondary" onClick={() => camera.current?.click()}>
         <CameraIcon aria-hidden />
         {takeLabel}

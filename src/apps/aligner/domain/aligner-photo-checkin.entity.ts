@@ -36,3 +36,21 @@ export const photoPathsOf = (checkins: readonly PhotoCheckin[]) =>
   checkins.flatMap((checkin) =>
     PHOTO_ANGLES.map((angle) => checkin.photos[angle]).filter((path) => path !== null),
   )
+
+type AlbumDayInput = {
+  /** When the photo picked from the album was taken, if it says. */
+  takenAt: Date | null
+  /** The day the new check-in is for (today, when it is opened from the Photos screen). */
+  takenOn: string
+  startedAt: Date
+}
+
+/**
+ * The earlier day a new check-in could be saved for, going by a photo picked from the album:
+ * null when the photo doesn't say, was taken that same day or later, or before the treatment.
+ */
+export const albumDayToOffer = ({ takenAt, takenOn, startedAt }: AlbumDayInput) => {
+  if (!takenAt) return null
+  const day = toTakenOn(takenAt)
+  return day < takenOn && day >= toTakenOn(startedAt) ? day : null
+}

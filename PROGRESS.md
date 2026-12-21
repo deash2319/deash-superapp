@@ -5,6 +5,7 @@
 - Ask now reads Calendar, Fitness, Macros, Money and Wedding Planner as well as Aligner, through each app's `server/<slug>.assistant.ts`, listed in `src/apps/assistant-sources.ts`. What each reads is in `src/lib/assistant/README.md`.
 - Scope is ADR-0013's: both people's data, labelled `asker` / `otherPerson`, for Aligner, Fitness and Macros; every event for Calendar; everything for Wedding; for Money only the asker's own Mine plus Us. Money's tests feed the summary the other person's rows on purpose to prove they never appear.
 - The answer prompt says the other person's Mine is private (prompt version `2026-12-21.1`). The empty Ask screen shows one question from each of four apps. Reads write nothing and send no ids, notes, photos, phone numbers or guest codes.
+- Docs caught up: TODO (done items out, ADR-0013 and 0015 and PR #95 in, Gym → Fitness), the app catalog, CLAUDE.md (ADR list, Ask reads, what "the docs" means), Aligner's README and the new-app README template now have an Ask section.
 
 ## 2026-12-21 — Aligner: photos from the album
 
@@ -53,12 +54,14 @@
 - Gym: sets save on the phone first and sync in the background (ADR-0016); tap a set to edit; one exercise open, others folded; rest chips remembered per lift with push at rest end (10-second job); muscle groups (Chest) and equipment.
 - Shell: All apps is now a house button on the left edge of every app. Migrations 2026121610–13; pgTAP 008–010, macros 002, fitness 002–003.
 
+## 2026-12-15 — Faster opening: server loads and the household in the token (#85–#94)
+
+- ADR-0015 (proposed): the Custom Access Token hook `core.custom_access_token_hook` puts `household_id` in the token, and `getViewer()` reads it, with one membership query when it is missing.
+- `getHubContext()` reads members, names, colours and theme choices once per request; each app's layout loads its first screen on the server inside `AppFrame`.
+- Every app saves changes in the background after updating the screen. Functions run in Tokyo (hnd1).
+- Open: the hook still isn't adding the claim for either of us (16 Dec); PR #95 (retry a just-renewed sign-in) waits on Deon.
+
 ## 2026-12-15 — Light and dark in every app
 
 - Calendar, Gym, Macros, Money and Wedding Planner now use `light-dark()` pairs, so the sun and moon pill switches each of them, and each has "Follow my phone" in Settings.
 - Gym has a new light look (pale green page, white cards, lime buttons, dark lime for lime text). Calendar's main buttons are soft pink in both modes, and its pill sits in the header row. Wedding has sand cards in light and a deeper dark. Money keeps teal, plum and blue per view in both.
-
-## 2026-12-15 — Light and dark: the sun and moon pill
-
-- Every app and Our Hub now have a pill at the top right: sun on the left, moon on the right, one tap switches that app between light and dark for you. Until the first tap it follows the phone. Screens leave room for it at the top.
-- Settings' Appearance is now one "Follow my phone" switch, in Aligner and the Hub's Settings. ADR-0012 amended.

@@ -6,16 +6,18 @@ Everything belongs to the household, except private rows like Money's Mine (ADR-
 ## Index
 | Slug | Name | Status | Usage | Old home | Notes |
 |---|---|---|---|---|---|
-| fitness | Gym (workouts: lift + cardio) | on Supabase, not yet deployed | at the gym / on a run | LOCKD (Next.js + Supabase) | Strong-style lifting plus cardio as a second workout kind: routines, sets/reps/weight, duration/distance, history, PRs, body weight. AI coach: calories burnt, form tips, routines from 3-rep maxes around injuries (ADR-0005). |
-| macros | Macros (calories) | on Supabase, not yet deployed | every meal | LOCKD (Next.js + Supabase); first version built new from Deon's design | Log food + calories/macros, daily target. **First AI consumer:** a photo or a few words → calorie and macro estimate (ADR-0002). |
-| calendar | Shared calendar (deashcal) | on Supabase, not yet deployed | daily | Next.js + Supabase | Agenda, week and month; quick add in plain words; who it is for shown by colour badges. Bottom bar for the three views; Feedback in Settings. Real data not migrated yet. |
+| fitness | Fitness (workouts: lift + cardio; was Gym) | live | at the gym / on a run | LOCKD (Next.js + Supabase) | Strong-style lifting plus cardio as a second workout kind: routines, sets/reps/weight, duration/distance, history, PRs, body weight. AI coach: calories burnt, form tips, routines from 3-rep maxes around injuries (ADR-0005). |
+| macros | Macros (calories) | live | every meal | LOCKD (Next.js + Supabase); first version built new from Deon's design | Log food + calories/macros, daily target. **First AI consumer:** a photo or a few words → calorie and macro estimate (ADR-0002). |
+| calendar | Calendar (was deashcal) | live | daily | Next.js + Supabase | Agenda, week and month; quick add in plain words; who it is for shown by colour badges. Bottom bar for the three views; Feedback in Settings. Old deashcal events imported (14 Dec); summaries at 7:30 AM and 9 PM. |
 | crochet | sleepyloops (yarn/crochet stash) | to port | rare | Next.js + Supabase | photos; has its own brand/logo |
 | travel | Travel planner | to port | rare | Next.js + Supabase | Phase 1 pilot B candidate. Absorbs per-trip Telegram topics. |
 | pins | Place pins | to port | weekly | Next.js + Supabase | TikTok/IG saves **+ what we ate there** (absorbs food diary and "foodtotry"). |
 | inbox | Notes / quick capture | new | daily | Telegram supergroup | One tagged notes feed replaces the too-specific Telegram topics. |
-| aligner | Aligner Tracker | on Supabase | several times a day | HTML/JS + Supabase | Wear time against a daily goal, trays, weekly left/front/right photos. One treatment per wearer. Screens read and write Supabase (#13); real data import next. |
-| money | Money (Mine, Us, Split) | on Supabase, not yet deployed | daily | new | Your own spending (private to you, ADR-0008), shared spending and who owes whom, item-by-item bill splits, pots, CSV statement import. |
-| wedding | Wedding Planner | building | weekly until the wedding | new | Guests in groups, each person with church, dinner, RSVP (yes, no, maybe), side and categories; dinner seating, budget and payments due, vendors, to-do. Built from Deon's design. A public guest page at `/rsvp` opens with each guest's own code (ADR-0018). |
+| aligner | Aligner Tracker | live | several times a day | HTML/JS + Supabase | Wear time against a daily goal, trays, weekly left/front/right photos. One treatment per wearer. Real data imported (14 Dec); reminders, AI photo compare, album photos. |
+| money | Money (Mine, Us, Split) | live | daily | new | Your own spending (private to you, ADR-0008), shared spending and who owes whom, item-by-item bill splits, pots, CSV statement import. |
+| wedding | Wedding Planner | live | weekly until the wedding | new | Guests in groups, each person with church, dinner, RSVP (yes, no, maybe), side and categories; dinner seating, budget and payments due, vendors, to-do. Built from Deon's design. A public guest page at `/rsvp` opens with each guest's own code (ADR-0018). |
+
+Our Hub Ask can read all six live apps (ADR-0013; Money only the asker's own Mine plus Us); what each read holds is in `src/lib/assistant/README.md`.
 
 Display names for Fitness/Macros are placeholders — keep the LOCKD brand family (shared logo mark, different accent colour per app). Slugs, schema names and file prefixes are fixed by ADR-0001; file names by ADR-0004.
 

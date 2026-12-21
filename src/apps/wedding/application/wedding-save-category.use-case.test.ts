@@ -41,6 +41,25 @@ describe('saveCategory', () => {
     })
   })
 
+  it('saveCategory adds a role when asked', async () => {
+    expect(await save()({ id: null, name: 'VIP', kind: 'role' })).toMatchObject({
+      ok: true,
+      value: { name: 'VIP', kind: 'role' },
+    })
+  })
+
+  it('saveCategory changes only the kind when the name is the same', async () => {
+    expect(await save()({ id: 'c1', name: 'SAICO', kind: 'role' })).toEqual({
+      ok: true,
+      value: { id: 'c1', name: 'SAICO', kind: 'role', position: 0 },
+    })
+    // Leaving the kind out keeps it as it is.
+    expect(await save()({ id: 'c1', name: 'SAICO dancers' })).toMatchObject({
+      ok: true,
+      value: { name: 'SAICO dancers', kind: 'role' },
+    })
+  })
+
   it('answers the group already there for a name typed again', async () => {
     expect(await save()({ id: null, name: 'saico' })).toMatchObject({
       ok: true,

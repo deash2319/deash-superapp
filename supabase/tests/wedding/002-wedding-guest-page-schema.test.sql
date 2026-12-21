@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(11);
 
 -- Fixtures: two households, one member each.
 insert into auth.users (id, email) values
@@ -39,20 +39,6 @@ select lives_ok(
   $$ update wedding.guests set rsvp = 'maybe', check_back_on = '2027-06-01'
      where id = '30000000-0000-0000-0000-000000000001' $$,
   'rsvp accepts maybe');
-
--- Backfill: the migration's block, run again on a fresh invite.
-insert into wedding.invites (id, household_id, name, rsvp, attends_church, attends_dinner, dietary) values
-  ('20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001', 'Lim', 'yes', false, true,
-   array['halal']);
-insert into wedding.guests (household_id, invite_id, name) values
-  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'Lim 1'),
-  ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'Lim 2');
-select wedding.backfill_guests_from_invites();
-select is(
-  (select count(*) from wedding.guests
-   where invite_id = '20000000-0000-0000-0000-000000000002'
-     and rsvp = 'yes' and attends_dinner and not attends_church and dietary = array['halal']),
-  2::bigint, 'backfill copies invite rsvp, church, dinner and dietary to its guests');
 
 select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace

@@ -1,5 +1,5 @@
 # ADR-0019: Wedding dinner plan
-Date: 2026-12-20 · Status: proposed
+Date: 2026-12-20 · Status: accepted (Deon, 2026-12-21)
 
 Context: Everyone on our lists is invited to the church; the dinner venue has a pax limit, so we need to sort people into "in for dinner", "maybe" and "church only" and watch the count against the limit. Guests already have `attends_dinner`, which the guest page, seating and counts read.
 
@@ -13,3 +13,5 @@ Decision: B. A guest's dinner plan is `in` (attends_dinner), `maybe` (dinner_und
 - Whose list someone came from is their `side` (deon, ash, both). Two people with the same name are flagged as a possible duplicate; "Same person" keeps one, gives it both sides' groups and side `both`, and soft-deletes the other. Different people are told apart by renaming.
 
 Consequences: The planner can move people between in, maybe and out without touching the guest page. Moving someone out or to maybe also frees their dinner seat. Real guest names never go into the repository (it is public); lists are loaded into production with an idempotent script kept outside the repo.
+
+Kinds: a group is a circle unless it describes what someone is to us rather than where we know them from; VIP is a role (Deon: "infer and implement", 2026-12-21). Groups are added, renamed, marked circle or role, and deleted (soft) on Guests → Groups.

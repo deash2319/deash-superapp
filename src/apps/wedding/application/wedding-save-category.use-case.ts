@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { Result } from '@/lib/result'
-import type { WeddingError } from '../domain/wedding.constants'
+import type { CategoryKind, WeddingError } from '../domain/wedding.constants'
 import {
   categoryNameSchema,
   sameCategoryName,
@@ -9,16 +9,19 @@ import {
 import type { NewId } from './wedding.ports'
 import type { WeddingRepositories } from './wedding-repositories.repository'
 
-/** A group to save: `id` null adds it, an id renames that group. */
-export type CategoryInput = { id: string | null; name: string }
+/**
+ * A group to save: `id` null adds it, an id renames that group. `kind` marks it a circle or a role;
+ * left out, a new group is a circle and an existing one keeps its kind.
+ */
+export type CategoryInput = { id: string | null; name: string; kind?: CategoryKind }
 
 /**
- * Adds a group, or renames one. Adding a name that's already there answers that group, so typing
+ * Adds a group, or renames one and sets whether it is a circle or a role. Adding a name that's already there answers that group, so typing
  * "SAICO" twice never makes two; renaming onto another group's name is turned down.
  */
 export const saveCategory =
   ({ categories, newId }: Pick<WeddingRepositories, 'categories'> & { newId: NewId }) =>
-  async ({ id, name }: CategoryInput): Promise<Result<Category, WeddingError>> => {
+  async ({ id, name, kind }: CategoryInput): Promise<Result<Category, WeddingError>> => {
     const parsed = categoryNameSchema.safeParse(name)
     if (!parsed.success) return { ok: false, error: 'invalid-input' }
     const all = await categories.list()
@@ -28,7 +31,7 @@ export const saveCategory =
       const added: Category = {
         id: newId(),
         name: parsed.data,
-        kind: 'circle',
+        kind: kind ?? 'circle',
         position: all.reduce((last, category) => Math.max(last, category.position + 1), 0),
       }
       await categories.save(added)
@@ -37,7 +40,7 @@ export const saveCategory =
     const existing = all.find((category) => category.id === id)
     if (!existing) return { ok: false, error: 'not-found' }
     if (same && same.id !== id) return { ok: false, error: 'name-taken' }
-    const renamed = { ...existing, name: parsed.data }
+    const renamed = { ...existing, name: parsed.data, kind: kind ?? existing.kind }
     await categories.save(renamed)
     return { ok: true, value: renamed }
   }

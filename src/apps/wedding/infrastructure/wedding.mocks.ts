@@ -134,12 +134,16 @@ export const createWeddingMocks = (now: Date) => {
     seats: 6,
     position: index,
   }))
-  const categories: Category[] = CATEGORY_NAMES.map((name, index) => ({
-    id: `category-${index + 1}`,
-    name,
-    kind: 'circle',
-    position: index,
-  }))
+  const categories: Category[] = [
+    ...CATEGORY_NAMES.map((name, index) => ({
+      id: `category-${index + 1}`,
+      name,
+      kind: 'circle' as const,
+      position: index,
+    })),
+    // A role: what someone is to us rather than where we know them from (ADR-0019).
+    { id: 'category-vip', name: 'VIP', kind: 'role', position: CATEGORY_NAMES.length },
+  ]
   const guestCategories: GuestCategory[] = []
   const invites: Invite[] = []
   const guests: Guest[] = []

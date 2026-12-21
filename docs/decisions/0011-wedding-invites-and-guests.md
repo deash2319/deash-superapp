@@ -15,6 +15,6 @@ Decision: C (Deon approved the plan with invites that hold several people, 2026-
 - Dietary needs are per invite: a fixed list (`vegetarian`, `vegan`, `halal`, `no_peanuts`, `gluten_free`) plus one free-text `dietary_other`.
 - Expenses and vendors share one list of payments: a vendor's deposit and balance are its payments in `wedding.expenses`, paid when `paid_on` is set.
 
-Amended 2026-12-20 (ADR-0018): RSVP (now with `maybe` and a check-back month), dietary needs, church and dinner are per guest; an invite is shown as a group and keeps its name and notes. Guests also have a side (`deon`, `ash`, `both`), their own code, a phone and a template; categories (circles and roles) link to guests through `guest_categories`. The invite's old columns are dropped in a later migration.
+Amended 2026-12-20 (ADR-0018): RSVP (now with `maybe` and a check-back month), dietary needs, church and dinner are per guest; an invite is shown as a group and keeps its name and notes. Guests also have a side (`deon`, `ash`, `both`), their own code, a phone and a template; categories (circles and roles) link to guests through `guest_categories`. The invite's old columns were dropped on 2026-12-21 (`wedding_drop_invite_answers`).
 
 Consequences: Seating and counts are exact per person. Adding a family takes one invite and a name per person. A guest's dietary need is the invite's; if one person in a family differs, it goes in `dietary_other` or the notes.

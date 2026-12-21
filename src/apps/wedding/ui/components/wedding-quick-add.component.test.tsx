@@ -68,7 +68,7 @@ it('adds people into a new group, on one side, with one plan', async () => {
   await vi.waitFor(() => expect(onDone).toHaveBeenCalled())
   expect(toast).toHaveBeenCalledWith('Added Mel')
   expect(screen.getByTestId('readout')).toHaveTextContent(
-    '1|both|true|Family,Church friends,Uni,Work,SAICO',
+    '1|both|true|Family,Church friends,Uni,Work,VIP,SAICO',
   )
   expect(within(form).getByLabelText('Names')).toHaveValue('')
 })

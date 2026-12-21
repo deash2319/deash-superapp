@@ -26,7 +26,7 @@
 - [ ] After the next deploy: Ashleigh opens Aligner from its Home Screen icon, Settings, Turn on reminders, then Send a test
 - [ ] Give the green light to deploy production when you want the merged apps live; everything merged ships in one deploy (ADR-0009)
 - [ ] Add `aligner`, `calendar`, `fitness`, `macros` and `money` to the exposed schemas in Supabase Data API settings
-- [ ] After that deploy, try Aligner Tracker, Calendar (with smart add), Gym (with the AI coach), Macros and Money on both phones
+- [ ] After that deploy, try Aligner Tracker (photos from the album too), Calendar (with smart add), Gym (with the AI coach), Macros and Money on both phones
 - [ ] Accept or reject ADR-0005 (Gym data model)
 - [ ] Install two apps on both phones and sign in on each (remove and re-add any older icons)
 - [ ] Delete the Supabase secret key that was pasted into chat, if still active

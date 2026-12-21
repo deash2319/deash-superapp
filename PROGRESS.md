@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-21 — Aligner: photos from the album
+
+- Aligner's photo sheet has an Album button under each angle (camera still opens when the photo is tapped), like Macros' Choose photo.
+- An album photo taken on an earlier day offers to save a new week for that day (Use … / Keep today); a saved week keeps its day.
+- Shared: the EXIF date reader moved to `src/lib/photo/photo-taken-at.ts`, and the hidden photo input to `src/lib/ui/photo-file-input.tsx` (Macros uses both). Macros' picker got its missing tests.
+
 ## 2026-12-21 — Wedding: decisions accepted, Groups screen, old group answers dropped
 
 - ADR-0018 (guest page) and ADR-0019 (dinner plan) accepted by Deon; ADR-0018 now says where the secret key lives and how it could leak.

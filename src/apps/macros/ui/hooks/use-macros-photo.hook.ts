@@ -8,7 +8,7 @@ import {
   type PhotoSize,
 } from '../../domain/macros-thumbnail.entity'
 import type { MealDescription, MealThumbnail } from '../../server/macros.container'
-import { readPhotoTakenAt } from './macros-photo-taken-at'
+import { readPhotoTakenAt } from '@/lib/photo/photo-taken-at'
 
 type MealPhoto = NonNullable<MealDescription['photo']>
 

@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import type { Result } from '@/lib/result'
 import type { WeddingError } from '../domain/wedding.constants'
-import { DINNER_PLANS, SIDES } from '../domain/wedding.constants'
+import { CATEGORY_KINDS, DINNER_PLANS, SIDES } from '../domain/wedding.constants'
 import type { Category } from '../domain/wedding-category.entity'
 import type { Expense } from '../domain/wedding-expense.entity'
 import type { Guest, Invite } from '../domain/wedding-invite.entity'
@@ -111,7 +111,13 @@ export const saveCategoryAction = async (
   input: CategoryInput,
 ): Promise<Result<Category, WeddingError>> =>
   withWedding(
-    z.object({ id: idSchema.nullable(), name: z.string() }).safeParse(input).success,
+    z
+      .object({
+        id: idSchema.nullable(),
+        name: z.string(),
+        kind: z.enum(CATEGORY_KINDS).optional(),
+      })
+      .safeParse(input).success,
     (app) => app.saveCategory(input),
   )
 

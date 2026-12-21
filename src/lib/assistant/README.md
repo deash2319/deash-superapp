@@ -15,7 +15,7 @@ Ask on Our Hub (`/ask`) answers questions from the apps' data. This folder holds
 
 ## What Ask can read
 
-Every app in the registry has reads, built in `src/apps/<slug>/server/<slug>.assistant.ts`, exported from the app's `index.ts` and listed in `src/apps/assistant-sources.ts` (a test fails if an app is missing). All run as the person asking, write nothing, and send no ids, notes, photos, phone numbers or guest codes. Days are the asker's, in their time zone.
+Every app in the registry has reads, built in `src/apps/<slug>/server/<slug>.assistant.ts`, exported from the app's `index.ts` and listed in `src/apps/assistant-sources.ts` (a test checks all six are listed; a newly scaffolded app joins once it has reads). All run as the person asking, write nothing, and send no ids, notes, photos, phone numbers or guest codes. Days are the asker's, in their time zone.
 
 | App | Read | Holds | Whose (ADR-0013) |
 | --- | --- | --- | --- |

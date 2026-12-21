@@ -13,10 +13,16 @@ describe('assistantSources', () => {
     }
   })
 
-  it('lets Ask read every app in the registry', () => {
-    expect(assistantSources.map((source) => source.slug).sort()).toEqual(
-      appRegistry.map((app) => app.slug).sort(),
-    )
+  // A list, not the registry: a newly scaffolded app has no reads until it is built.
+  it('lets Ask read all six apps', () => {
+    expect(assistantSources.map((source) => source.slug)).toEqual([
+      'aligner',
+      'calendar',
+      'fitness',
+      'macros',
+      'money',
+      'wedding',
+    ])
   })
 
   it('gives every read a unique id that starts with its app slug', () => {

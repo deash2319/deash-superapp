@@ -31,7 +31,7 @@ kebab-case files, type after a dot (ADR-0004): `<slug>-<name>.<type>` (`macros-m
 ## AI
 - `ai` helper lives in `src/integrations/ai` (server-only, provider-swappable, Gemini free tier first). Use cases reach it through a port in `application/<slug>.ports.ts`; test with a fake.
 - AI output is zod-validated; AI-filled values are always editable and marked (`estimate_source`).
-- Our Hub Ask reads every app through read-only reads in `server/<slug>.assistant.ts`, exported from the app's `index.ts` and listed in `src/apps/assistant-sources.ts` (a test fails if a registered app is missing). Who sees whose data is ADR-0013: Money gives only the asker's own Mine plus Us, never the other person's Mine. Each app's README has an "Our Hub Ask" section; the full list is in `src/lib/assistant/README.md`.
+- Our Hub Ask reads every app through read-only reads in `server/<slug>.assistant.ts`, exported from the app's `index.ts` and listed in `src/apps/assistant-sources.ts` (a test checks all six are listed). Who sees whose data is ADR-0013: Money gives only the asker's own Mine plus Us, never the other person's Mine. Each app's README has an "Our Hub Ask" section; the full list is in `src/lib/assistant/README.md`.
 
 ## Tests
 Every function, hook, component and screen gets a colocated `<file>.test.ts(x)` next to it in `src/apps/<slug>/` (standards §8): Vitest for domain, use cases with in-memory fakes, memory repositories, mocks and the container; Testing Library for hooks, components and screens; pgTAP for RLS; one Playwright smoke per app. Only type-only files, `index.ts` and the theme are exempt. CI must be green before review.

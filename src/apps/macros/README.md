@@ -15,7 +15,7 @@ Today opens on the day in the address and keeps the address in step as the arrow
 
 Light and dark: the design's greens and amber in both, as `light-dark()` pairs in `macros.theme.css`, picked with the sun and moon pill or following the phone (ADR-0012). Settings has the "Follow my phone" switch.
 Added: day-by-day navigation, a Week view against the target, editable targets, a quick re-add of recent foods, Undo after delete, and entry by hand when the AI is busy.
-Exercise from Gym: a calorie bar under the day's total shows everything eaten, with the part burnt at the gym striped at its top and the rest coloured; staying under the dashed target line with the coloured part means the target was hit, and "about … left" adds back what was burnt. Gym shares burns through `core.activity_burns` (ADR-0017), so the apps still never import each other.
+Exercise from Fitness: a calorie bar under the day's total shows everything eaten, with the part burnt by exercise striped at its top and the rest coloured; staying under the dashed target line with the coloured part means the target was hit, and "about … left" adds back what was burnt. Fitness shares burns through `core.activity_burns` (ADR-0017), so the apps still never import each other.
 
 User feedback: not asked yet.
 
@@ -66,3 +66,14 @@ The memory repositories (`application/`) run the same use cases for the tests an
 `estimateMeal` (application) asks an `EstimateMealPort` for an estimate of what the photo shows (or the words describe); the sheet scales it to how much was eaten. The real port is in `server/macros.actions.ts`: a server action that checks someone is signed in, then calls Gemini through `src/integrations/ai`, so the key never reaches the phone. Tests use a fake. AI-filled numbers stay editable and are saved with `estimate_source = 'ai'`.
 
 The free Gemini tier is small (a few requests a minute, and a daily cap), and Google may use what is sent on that tier to improve its products.
+
+## Our Hub Ask
+
+Ask on Our Hub reads Macros through `server/macros.assistant.ts` (ADR-0013: both people's food logs, labelled). Each read returns `asker` (the person asking) and `otherPerson` (the other household member, with their name, or null), read with the asker's session so RLS decides what it sees. Days are the asker's days, in their time zone.
+
+| Read | Holds |
+| --- | --- |
+| `macros.today` | targets, today's calories, protein, carbs and fat, calories left, exercise burnt, and each meal's foods with their calories and protein |
+| `macros.week` | each of the last 7 days' totals and exercise burnt, days logged, averages over logged days, days near the calorie target |
+
+No photos are signed or sent, and notes and ids stay out. Asking writes nothing.

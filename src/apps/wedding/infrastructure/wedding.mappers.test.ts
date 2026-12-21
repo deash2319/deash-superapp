@@ -170,3 +170,10 @@ describe('wedding mappers', () => {
     expect(() => VENDOR_ROWS.toRow({ ...VENDOR_ROWS.fromRow(VENDOR), category: 'cake' })).toThrow()
   })
 })
+
+describe('invite rows', () => {
+  it('invite rows read and write without the old columns', () => {
+    expect(INVITE_ROWS.columns).toBe('id, name, notes')
+    expect(Object.keys(INVITE_ROWS.fromRow(INVITE)).sort()).toEqual(['id', 'name', 'notes'])
+  })
+})

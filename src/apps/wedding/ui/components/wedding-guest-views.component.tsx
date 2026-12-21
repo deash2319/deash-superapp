@@ -3,9 +3,10 @@ import Link from 'next/link'
 const VIEWS = [
   { href: '/wedding/guests', label: 'Guest list' },
   { href: '/wedding/guests/dinner', label: 'Dinner plan' },
+  { href: '/wedding/guests/groups', label: 'Groups' },
 ] as const
 
-/** Switches the Guests tab between the full list and the dinner plan. */
+/** Switches the Guests tab between the full list, the dinner plan and the groups. */
 export const WeddingGuestViews = ({ current }: { current: (typeof VIEWS)[number]['href'] }) => (
   <nav aria-label="Guest views" className="px-6 pb-2">
     <div className="flex rounded-full bg-secondary p-1">

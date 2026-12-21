@@ -32,19 +32,22 @@ select throws_ok(
   '23514', null, 'a table has at least one seat by default');
 
 -- Invites and guests
+-- What each person is invited to and answered is on the guest (ADR-0011 amendment); the invite
+-- (a group) has only its name and notes.
 select lives_ok(
-  $$insert into wedding.invites
-      (id, household_id, name, attends_church, attends_dinner, rsvp, dietary, dietary_other)
+  $$insert into wedding.invites (id, household_id, name)
     values ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-      'Sample family', true, true, 'yes', array['vegetarian', 'halal'], 'No shellfish')$$,
-  'a member can add an invite with dietary needs');
+      'Sample family')$$,
+  'a member can add an invite');
 select throws_ok(
-  $$insert into wedding.invites (household_id, name, rsvp)
-    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Someone', 'maybe')$$,
-  '23514', null, 'RSVP is waiting, yes or no');
+  $$insert into wedding.guests (household_id, invite_id, name, rsvp)
+    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      'Someone', 'unsure')$$,
+  '23514', null, 'RSVP is waiting, yes, no or maybe');
 select throws_ok(
-  $$insert into wedding.invites (household_id, name, dietary)
-    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Someone', array['keto'])$$,
+  $$insert into wedding.guests (household_id, invite_id, name, dietary)
+    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      'Someone', array['keto'])$$,
   '23514', null, 'dietary needs come from the list; anything else goes in dietary_other');
 select throws_ok(
   $$insert into wedding.invites (household_id, name)

@@ -6,6 +6,19 @@
 - Scope is ADR-0013's: both people's data, labelled `asker` / `otherPerson`, for Aligner, Fitness and Macros; every event for Calendar; everything for Wedding; for Money only the asker's own Mine plus Us. Money's tests feed the summary the other person's rows on purpose to prove they never appear.
 - The answer prompt says the other person's Mine is private (prompt version `2026-12-21.1`). The empty Ask screen shows one question from each of four apps. Reads write nothing and send no ids, notes, photos, phone numbers or guest codes.
 
+## 2026-12-21 — Aligner: photos from the album
+
+- Aligner's photo sheet has an Album button under each angle (camera still opens when the photo is tapped), like Macros' Choose photo.
+- An album photo taken on an earlier day offers to save a new week for that day (Use … / Keep today); a saved week keeps its day.
+- Shared: the EXIF date reader moved to `src/lib/photo/photo-taken-at.ts`, and the hidden photo input to `src/lib/ui/photo-file-input.tsx` (Macros uses both). Macros' picker got its missing tests.
+
+## 2026-12-21 — Wedding: decisions accepted, Groups screen, old group answers dropped
+
+- ADR-0018 (guest page) and ADR-0019 (dinner plan) accepted by Deon; ADR-0018 now says where the secret key lives and how it could leak.
+- Guests → Groups: every group with its people count; add, rename, mark circle or role, delete (its people stay on the list). VIP is a role in the sample data; on the live list it's Deon's to mark.
+- Migration `wedding_drop_invite_answers` drops `invites.attends_church`, `attends_dinner`, `rsvp`, `dietary`, `dietary_other` and the backfill function; it refuses if any live group still holds an answer (none did on 21 Dec). pgTAP 006.
+- Checked: pgTAP wedding 001–006 and vitest pass locally; build and e2e not run here (fonts offline). Plan: `plans/2026-12-21-wedding-adrs-groups-and-cleanup.md`.
+
 ## 2026-12-20 — Wedding: dinner plan
 
 - Guests tab has a Dinner plan view: headcount against the dinner limit (new `settings.dinner_pax_limit`), one tap per person between Dinner, Maybe and Church (`guests.dinner_undecided`, ADR-0019 proposed), filters by side, group and same name, move a whole group or a selection, rename, groups and "Same person" merge, and quick add for pasted names.
@@ -49,14 +62,3 @@
 
 - Every app and Our Hub now have a pill at the top right: sun on the left, moon on the right, one tap switches that app between light and dark for you. Until the first tap it follows the phone. Screens leave room for it at the top.
 - Settings' Appearance is now one "Follow my phone" switch, in Aligner and the Hub's Settings. ADR-0012 amended.
-
-## 2026-12-14 — Our Hub: Ask knows who is asking and reads both aligner treatments
-
-- Ask's answer prompt now names the person asking and the other person in the household, so "my" and "Ash's" mean the right person. Names come from the profiles; without them Ask says it doesn't know who is asking.
-- Aligner's two reads return the asker's treatment and the other wearer's, each labelled (ADR-0013), so Deon can ask about Ash's aligners. Prompt version `2026-12-14.2`.
-
-## 2026-12-14 — Our Hub: Ask saves each person's chats
-
-- Ask now saves every chat, private to the person asking (ADR-0014, proposed). A chat gets its own address (`/ask/<id>`) after the first answer, so a reload keeps it; Past chats (`/ask/history`) lists them to open, rename or delete with Undo.
-- A question the AI couldn't answer stays in the chat with "Try again". Follow-ups take earlier turns from the saved chat, not from the phone.
-- Migration `core_add_assistant_history`: `core.assistant_sessions`, `_messages` and `_runs` (each attempt's status, failed step, reason, reads and timings, never the data read). pgTAP `006-core-assistant-history`.

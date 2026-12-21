@@ -2,6 +2,17 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-14 — Our Hub: Ask knows who is asking and reads both aligner treatments
+
+- Ask's answer prompt now names the person asking and the other person in the household, so "my" and "Ash's" mean the right person. Names come from the profiles; without them Ask says it doesn't know who is asking.
+- Aligner's two reads return the asker's treatment and the other wearer's, each labelled (ADR-0013), so Deon can ask about Ash's aligners. Prompt version `2026-12-14.2`.
+
+## 2026-12-14 — Our Hub: Ask saves each person's chats
+
+- Ask now saves every chat, private to the person asking (ADR-0014, proposed). A chat gets its own address (`/ask/<id>`) after the first answer, so a reload keeps it; Past chats (`/ask/history`) lists them to open, rename or delete with Undo.
+- A question the AI couldn't answer stays in the chat with "Try again". Follow-ups take earlier turns from the saved chat, not from the phone.
+- Migration `core_add_assistant_history`: `core.assistant_sessions`, `_messages` and `_runs` (each attempt's status, failed step, reason, reads and timings, never the data read). pgTAP `006-core-assistant-history`.
+
 ## 2026-12-14 — Feedback: Generate prompt on the hub
 
 - "Generate prompt" opens a picker of every open note, grouped by app with Idea and Bug badges, all ticked, with Select all and Select none, a count and a preview. Copy prompt copies a prompt to paste into an IDE agent and changes no note.

@@ -14,7 +14,7 @@ The old `supabase.sql` is older than the app: it lacks `photo_checkins`, `push_s
 - Change: data belongs to the household, so both of us can see it, with one treatment per wearer; sign-in moves to the shell's email code; photo paths start with the household.
 - Rebuilt: push reminders when aligners are out for 30 minutes and 1 hour (see Integrations). The old sender was not in the repo files, and a subscription only works for the site that made it, so old phone sign-ups could not move: the wearer turns reminders on again from Settings.
 
-User feedback: not asked yet.
+User feedback: photos can come from the phone's album as well as the camera (Dec 2026). Each angle on the photo sheet has an Album button under it; tapping the photo still opens the camera. On a new week, the first album photo that says when it was taken, if that was an earlier day since the treatment began, offers to save the week for that day (Use … / Keep today), so it lands in the right week and Compare dates it right. A saved week keeps its day. The date reader is shared with Macros in `src/lib/photo/photo-taken-at.ts`.
 
 ## Top tasks (step 2)
 

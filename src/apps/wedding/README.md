@@ -21,6 +21,7 @@ A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do
 | `/wedding`           | Home     | the countdown, and a card for each part of the planner                      |
 | `/wedding/guests`    | Guests   | invites with Church and Dinner, RSVP and dietary needs; add and edit        |
 | `/wedding/guests/dinner` | Dinner plan | everyone sorted into Dinner, Maybe and Church only against the dinner limit; groups, sides, same-name flags, quick add |
+| `/wedding/guests/groups` | Groups | every group with its people count: add, rename, mark circle or role, delete (people stay) |
 | `/wedding/guests/new`, `/wedding/guests/[inviteId]` | Add guest | name, each person on the invite, Coming to, RSVP, dietary needs, notes |
 | `/wedding/seating`   | Seating  | dinner tables with their guests, "Not seated yet", add and edit a table     |
 | `/wedding/seating/new`, `/wedding/seating/[tableId]` | Edit table | name, seats, who sits there, default seats for new tables |
@@ -44,7 +45,7 @@ On Guests, tapping a group opens each person's Church, Dinner and RSVP right in 
 
 ## Dinner plan (`/wedding/guests/dinner`, ADR-0019)
 
-Everyone on our lists is invited to the church; the dinner has a pax limit. The Guests tab has two views, Guest list and Dinner plan, switched at the top. The dinner plan shows:
+Everyone on our lists is invited to the church; the dinner has a pax limit. The Guests tab has three views, Guest list, Dinner plan and Groups, switched at the top. The dinner plan shows:
 
 - **The headcount against the limit:** people in for dinner who haven't answered No, out of `settings.dinner_pax_limit` (set from the meter or Settings). The bar turns amber from 90% and red over the limit; under it, the split by side and what every maybe coming would make it.
 - **One tap per person:** each row has Dinner, Maybe and Church; the change shows at once and saves behind it. Moving someone out of dinner frees their seat. "Maybe" is `guests.dinner_undecided`; it is never true while `attends_dinner` is.
@@ -81,7 +82,7 @@ Schema `wedding` (ADR-0011). Every table is household-owned, with soft delete an
 | Table      | Holds                                                                                                 |
 | ---------- | ----------------------------------------------------------------------------------------------------- |
 | `settings` | one live row per household: wedding date, budget, seats a new table gets (6), dinner pax limit       |
-| `invites`  | a group: a person, couple or family, with its name and notes (its old per-invite columns are dropped later) |
+| `invites`  | a group: a person, couple or family, with its name and notes |
 | `guests`   | each person: church and dinner (and `dinner_undecided` for a dinner maybe), RSVP (waiting, yes, no, maybe) and check-back month, dietary needs, side, code, phone, template, and their dinner table |
 | `categories`, `guest_categories` | circles (SAICO, uni) and roles (best man); each guest in any number |
 | `templates`, `guest_placeholders` | invite message bodies with `{{placeholders}}`, and each guest's own words for them (also the page's greeting and "how we know you") |

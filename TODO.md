@@ -1,7 +1,6 @@
 # TODO — Phase 0
 
 ## Claude
-- [ ] Wedding: after the guest page ships, a migration that drops the invites' old columns (attends_church, attends_dinner, rsvp, dietary, dietary_other)
 - [ ] Wedding: planner screens for groups, categories, templates, codes and WhatsApp drafts
 - [ ] Our Hub assistant: add Calendar, Money, Macros, Fitness and Wedding as sources, each read labelling whose data is whose with ADR-0013's scope (both people for all but Money; the asker's Mine, Us and Split only for Money)
 - [ ] Our Hub assistant: record the model and token counts on each run once `src/integrations/ai` reports them (ADR-0014)
@@ -11,6 +10,7 @@
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
+- [ ] Wedding: after the next deploy, open Guests → Groups and mark VIP (and any other role) as Role
 - [ ] Wedding dinner plan: set the dinner limit on the meter, and go through the "Same name" filter (merge or rename)
 - [ ] Wedding: try the planner and the guest page on both phones (plan of 20 Dec, Task 0)
 - [ ] Set `WEDDING_GUEST_HASH_SECRET` in Vercel (any long random string), and add `wedding_public` to the exposed schemas in Supabase Data API settings

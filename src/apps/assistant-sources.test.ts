@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { assistantSources } from './assistant-sources'
+import type { AssistantSource } from '@/lib/assistant/assistant.types'
+import { ASK_SUGGESTIONS, askSuggestions, assistantSources } from './assistant-sources'
 import { appRegistry } from './registry'
 
 describe('assistantSources', () => {
@@ -10,6 +11,12 @@ describe('assistantSources', () => {
     for (const source of assistantSources) {
       expect(appRegistry.find((app) => app.slug === source.slug)?.name).toBe(source.name)
     }
+  })
+
+  it('lets Ask read every app in the registry', () => {
+    expect(assistantSources.map((source) => source.slug).sort()).toEqual(
+      appRegistry.map((app) => app.slug).sort(),
+    )
   })
 
   it('gives every read a unique id that starts with its app slug', () => {
@@ -25,5 +32,37 @@ describe('assistantSources', () => {
       expect(read.label.length).toBeGreaterThan(0)
       expect(read.description.length).toBeGreaterThan(20)
     }
+  })
+
+  it('gives every app at least one example question', () => {
+    for (const source of assistantSources) expect(source.suggestions.length).toBeGreaterThan(0)
+  })
+})
+
+describe('askSuggestions', () => {
+  const source = (slug: string, suggestions: string[]): AssistantSource => ({
+    slug,
+    name: slug,
+    reads: [],
+    suggestions,
+  })
+
+  it('takes each app’s first question before anyone’s second', () => {
+    expect(
+      askSuggestions(
+        [source('a', ['a1', 'a2']), source('b', ['b1']), source('c', ['c1', 'c2'])],
+        4,
+      ),
+    ).toEqual(['a1', 'b1', 'c1', 'a2'])
+  })
+
+  it('shows four questions from four apps on the real screen', () => {
+    const shown = askSuggestions()
+    expect(shown).toHaveLength(ASK_SUGGESTIONS)
+    expect(shown).toEqual(assistantSources.slice(0, 4).map((s) => s.suggestions[0]))
+  })
+
+  it('copes with no apps', () => {
+    expect(askSuggestions([], 4)).toEqual([])
   })
 })

@@ -3,7 +3,6 @@
 ## Claude
 - [ ] Wedding: after the guest page ships, a migration that drops the invites' old columns (attends_church, attends_dinner, rsvp, dietary, dietary_other)
 - [ ] Wedding: planner screens for groups, categories, templates, codes and WhatsApp drafts
-- [ ] Our Hub assistant: add Calendar, Money, Macros, Fitness and Wedding as sources, each read labelling whose data is whose with ADR-0013's scope (both people for all but Money; the asker's Mine, Us and Split only for Money)
 - [ ] Our Hub assistant: record the model and token counts on each run once `src/integrations/ai` reports them (ADR-0014)
 - [ ] Calendar: run the old deashcal import (dry run first), then turn on summaries in Calendar Settings on both phones after the next deploy
 - [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)

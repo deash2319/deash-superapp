@@ -97,6 +97,17 @@ Categories for vendors and payments: venue, attire, flowers, photo, church, food
 
 The database checks names, amounts, RSVP, dietary values and categories, and that a guest's invite and table are in the same household. Seat limits are kept by the app (ADR-0011).
 
+## Our Hub Ask
+
+Ask on Our Hub reads Wedding Planner through `server/wedding.assistant.ts` (ADR-0013: everything, all shared by both of you), read with the asker's session so RLS decides what it sees. Days are the asker's, in their time zone.
+
+| Read | Holds |
+| --- | --- |
+| `wedding.plan` | date and days to go, budget (paid, still to pay, left), guest counts by RSVP, dinner headcount against the venue limit, seating, open to-dos (up to 25, with counts), payments still to make (up to 15) and each vendor's money |
+| `wedding.guests` | one line per person: group, RSVP, church and dinner, dinner plan, table, dietary needs, side, circles |
+
+Phone numbers, guest-page codes, contact names, notes and ids are never sent, and asking writes nothing.
+
 ## Decisions
 
 - Guests are invites: one invite can hold several people, and seats and counts are people (plan approved by Deon, 2026-12-14).

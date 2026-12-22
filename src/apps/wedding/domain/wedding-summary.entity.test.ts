@@ -18,22 +18,28 @@ const guest = (
   inviteId,
   name: id,
   position,
-  rsvp: 'yes',
+  churchRsvp: 'yes',
+  dinnerRsvp: 'yes',
   ...overrides,
   seatedAt: overrides.tableId ? new Date(2030, 0, 1) : null,
 })
 
 const invites = [invite('family'), invite('church-only'), invite('declined'), invite('not-asked')]
-const churchOnly = { attendsDinner: false, rsvp: 'waiting' } as const
-const neither = { attendsChurch: false, attendsDinner: false, rsvp: 'waiting' } as const
+const churchOnly = { attendsDinner: false, churchRsvp: 'waiting', dinnerRsvp: 'waiting' } as const
+const neither = {
+  attendsChurch: false,
+  attendsDinner: false,
+  churchRsvp: 'waiting',
+  dinnerRsvp: 'waiting',
+} as const
 const guests = [
   guest('f1', 'family', { tableId: 't1' }),
   guest('f3', 'family', {}, 2),
-  guest('f2', 'family', { rsvp: 'maybe', checkBackOn: '2027-06-01' }, 1),
-  // A sister who said no, in the same family: not offered a seat.
-  guest('f4', 'family', { rsvp: 'no' }, 3),
+  guest('f2', 'family', { churchRsvp: 'maybe', dinnerRsvp: 'maybe' }, 1),
+  // A sister who comes to church but said no to dinner, in the same family: not offered a seat.
+  guest('f4', 'family', { dinnerRsvp: 'no' }, 3),
   guest('c1', 'church-only', churchOnly),
-  guest('d1', 'declined', { rsvp: 'no' }),
+  guest('d1', 'declined', { churchRsvp: 'no', dinnerRsvp: 'no' }),
   guest('n1', 'not-asked', neither),
 ]
 const tables: Table[] = [
@@ -42,16 +48,12 @@ const tables: Table[] = [
 ]
 
 describe('wedding summaries', () => {
-  it('summary counts yes, maybe and waiting per person', () => {
+  it('counts church and dinner answers apart', () => {
     expect(guestCounts(invites, guests)).toEqual({
       invited: 6,
-      church: 6,
-      dinner: 5,
-      yes: 2,
-      no: 2,
-      maybe: 1,
-      waiting: 1,
       notInviting: 1,
+      church: { invited: 6, yes: 3, no: 1, maybe: 1, waiting: 1 },
+      dinner: { invited: 5, yes: 2, no: 2, maybe: 1, waiting: 0 },
     })
   })
 

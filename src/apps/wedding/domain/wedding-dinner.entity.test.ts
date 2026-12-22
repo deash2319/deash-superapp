@@ -14,6 +14,7 @@ import {
   planFields,
   sectionSummary,
   takesDinnerSeat,
+  waitlistOf,
   withConsistentPlan,
   withDinnerPlan,
 } from './wedding-dinner.entity'
@@ -62,21 +63,51 @@ describe('dinner plan', () => {
     expect(withDinnerPlan(seated, 'in')).toMatchObject({ tableId: 't1', attendsDinner: true })
   })
 
+  it('taking someone off dinner resets only their dinner answer', () => {
+    const answered = guest('a', {
+      churchRsvp: 'yes',
+      dinnerRsvp: 'maybe',
+      dinnerCheckBackOn: '2027-02-01',
+    })
+    expect(withDinnerPlan(answered, 'out')).toMatchObject({
+      churchRsvp: 'yes',
+      dinnerRsvp: 'waiting',
+      dinnerCheckBackOn: null,
+    })
+  })
+
+  it('the switch to Dinner sets no personal date', () => {
+    const waiting = guest('a', { ...maybe, waitlistPosition: 3 })
+    expect(withDinnerPlan(waiting, 'in')).toMatchObject({ replyBy: null, waitlistPosition: null })
+    const invitedLater = guest('b', { replyBy: '2027-04-01' })
+    expect(withDinnerPlan(invitedLater, 'out').replyBy).toBe('2027-04-01')
+    // Moving someone to the waitlist clears their own date.
+    expect(withDinnerPlan(invitedLater, 'maybe').replyBy).toBeNull()
+  })
+
+  it('a church No with a dinner Yes still takes a seat', () => {
+    expect(takesDinnerSeat(guest('a', { churchRsvp: 'no', dinnerRsvp: 'yes' }))).toBe(true)
+  })
+
+  it('a dinner No with a church Yes frees the seat', () => {
+    expect(takesDinnerSeat(guest('a', { churchRsvp: 'yes', dinnerRsvp: 'no' }))).toBe(false)
+  })
+
   it('counts a seat for everyone in who has not said No', () => {
     expect(takesDinnerSeat(guest('a'))).toBe(true)
-    expect(takesDinnerSeat(guest('b', { rsvp: 'no' }))).toBe(false)
+    expect(takesDinnerSeat(guest('b', { dinnerRsvp: 'no' }))).toBe(false)
     expect(takesDinnerSeat(guest('c', maybe))).toBe(false)
   })
 })
 
 describe('dinnerCounts', () => {
-  it('counts each plan, the headcount by side, and the headcount with every maybe', () => {
+  it('counts each plan, the headcount by side, and the headcount with the whole waitlist', () => {
     const counts = dinnerCounts([
-      guest('a', { side: 'deon' }),
+      guest('a', { side: 'deon', churchRsvp: 'no' }),
       guest('b', { side: 'ash' }),
-      guest('c', { side: 'ash', rsvp: 'no' }),
+      guest('c', { side: 'ash', dinnerRsvp: 'no' }),
       guest('d', { ...maybe, side: 'both' }),
-      guest('e', { ...maybe, rsvp: 'no' }),
+      guest('e', { ...maybe, churchRsvp: 'no' }),
       guest('f', out),
     ])
     expect(counts).toEqual({
@@ -86,7 +117,7 @@ describe('dinnerCounts', () => {
       out: 1,
       saidNo: 1,
       bySide: { deon: 1, ash: 1, both: 0 },
-      withMaybes: 3,
+      withMaybes: 4,
     })
   })
 })
@@ -199,7 +230,21 @@ describe('filters and sections', () => {
   })
 
   it('sums up a section for its heading', () => {
-    expect(sectionSummary([ana, ben, cal])).toBe('1 dinner · 1 maybe · 1 church only')
+    expect(sectionSummary([ana, ben, cal])).toBe('1 dinner · 1 waitlist · 1 church only')
     expect(sectionSummary([ana])).toBe('1 dinner')
+  })
+})
+
+describe('waitlistOf', () => {
+  it('lists the waitlist by place, people with none last, then by name', () => {
+    const list = waitlistOf([
+      guest('Cal', { ...maybe }),
+      guest('Ana', { ...maybe, waitlistPosition: 1 }),
+      guest('Ben', { ...maybe }),
+      guest('Dee', { ...maybe, waitlistPosition: 0 }),
+      guest('Eve'),
+      guest('Fay', out),
+    ])
+    expect(list.map((each) => each.id)).toEqual(['Dee', 'Ana', 'Ben', 'Cal'])
   })
 })

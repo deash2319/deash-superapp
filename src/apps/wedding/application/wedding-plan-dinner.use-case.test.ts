@@ -5,7 +5,9 @@ import {
   mergeGuests,
   renameGuest,
   setDinnerPlan,
+  setGuestAnswer,
   setGuestSide,
+  setWaitlistOrder,
 } from './wedding-plan-dinner.use-case'
 import { createMemoryRowRepository } from './wedding-row.memory-repository'
 
@@ -54,6 +56,27 @@ describe('setDinnerPlan', () => {
     expect(await guests.findById('b')).toMatchObject({ dinnerUndecided: false })
   })
 
+  it('the switch to Dinner sets no personal date', async () => {
+    await setDinnerPlan({ guests })({ guestIds: ['b'], plan: 'in' })
+    expect((await guests.findById('b'))?.replyBy).toBeNull()
+  })
+
+  it('an invite from the waitlist gives 14 days', async () => {
+    await guests.save(guest('b', { attendsDinner: false, dinnerUndecided: true, waitlistPosition: 0 }))
+    await setDinnerPlan({ guests })({ guestIds: ['b'], plan: 'in', replyBy: '2027-04-03' })
+    expect(await guests.findById('b')).toMatchObject({
+      attendsDinner: true,
+      replyBy: '2027-04-03',
+      waitlistPosition: null,
+    })
+  })
+
+  it('refuses a reply-by date that is not a date', async () => {
+    expect(
+      await setDinnerPlan({ guests })({ guestIds: ['b'], plan: 'in', replyBy: 'soon' }),
+    ).toEqual({ ok: false, error: 'invalid-input' })
+  })
+
   it('leaves people already there alone', async () => {
     expect(await setDinnerPlan({ guests })({ guestIds: ['a', 'b'], plan: 'in' })).toEqual({
       ok: true,
@@ -77,6 +100,59 @@ describe('setDinnerPlan', () => {
       ok: false,
       error: 'not-found',
     })
+  })
+})
+
+describe('setGuestAnswer', () => {
+  it('keeps a seat with a dinner Yes and releases it with a No, never touching church', async () => {
+    await guests.save(guest('a', { tableId: 't1', seatedAt: new Date(), churchRsvp: 'maybe' }))
+    const answer = setGuestAnswer({ guests })
+    expect(await answer({ guestIds: ['a'], event: 'dinner', rsvp: 'yes' })).toEqual({
+      ok: true,
+      value: 1,
+    })
+    expect(await guests.findById('a')).toMatchObject({ dinnerRsvp: 'yes', tableId: 't1' })
+    await answer({ guestIds: ['a'], event: 'dinner', rsvp: 'no' })
+    expect(await guests.findById('a')).toMatchObject({
+      dinnerRsvp: 'no',
+      tableId: null,
+      churchRsvp: 'maybe',
+    })
+  })
+
+  it('refuses anyone not invited to that event, and bad input', async () => {
+    const answer = setGuestAnswer({ guests })
+    expect(await answer({ guestIds: ['a', 'b'], event: 'dinner', rsvp: 'yes' })).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
+    expect((await guests.findById('a'))?.dinnerRsvp).toBe('waiting')
+    expect(
+      await answer({ guestIds: ['a'], event: 'party' as 'dinner', rsvp: 'yes' }),
+    ).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await answer({ guestIds: ['gone'], event: 'church', rsvp: 'yes' })).toEqual({
+      ok: false,
+      error: 'not-found',
+    })
+  })
+})
+
+describe('setWaitlistOrder', () => {
+  it('saves the order as 0, 1, 2', async () => {
+    await guests.save(guest('c', { attendsDinner: false, dinnerUndecided: true }))
+    expect(await setWaitlistOrder({ guests })({ guestIds: ['c', 'b'] })).toEqual({
+      ok: true,
+      value: 2,
+    })
+    expect((await guests.findById('c'))?.waitlistPosition).toBe(0)
+    expect((await guests.findById('b'))?.waitlistPosition).toBe(1)
+  })
+
+  it('refuses anyone not on the waitlist, repeats and unknown people', async () => {
+    const order = setWaitlistOrder({ guests })
+    expect(await order({ guestIds: ['b', 'a'] })).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await order({ guestIds: ['b', 'b'] })).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await order({ guestIds: ['gone'] })).toEqual({ ok: false, error: 'not-found' })
   })
 })
 

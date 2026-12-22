@@ -1,16 +1,27 @@
 import { z } from 'zod'
 import type { Result } from '@/lib/result'
-import { DINNER_PLANS, NAME_MAX_LENGTH, NOTES_MAX_LENGTH, SIDES } from '../domain/wedding.constants'
-import type { DinnerPlan, Side, WeddingError } from '../domain/wedding.constants'
+import {
+  DINNER_PLANS,
+  NAME_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+  RSVPS,
+  SIDES,
+  WEDDING_EVENTS,
+} from '../domain/wedding.constants'
+import type { DinnerPlan, Rsvp, Side, WeddingError, WeddingEvent } from '../domain/wedding.constants'
+import { isDateKey, type DateKey } from '../domain/wedding-day.entity'
 import { dinnerPlanOf, withDinnerPlan } from '../domain/wedding-dinner.entity'
-import { guestsOf, type Guest } from '../domain/wedding-invite.entity'
+import { guestsOf, isInvitedTo, withAnswer, type Guest } from '../domain/wedding-invite.entity'
 import type { NewId } from './wedding.ports'
 import type { WeddingRepositories } from './wedding-repositories.repository'
 
 const guestIdsSchema = z.array(z.string().min(1)).min(1).max(1000)
 
-/** People to move, and where. */
-export type DinnerPlanInput = { guestIds: string[]; plan: DinnerPlan }
+/**
+ * People to move, and where. `replyBy`, when given, is saved as everyone moved's own reply-by
+ * date (an invite from the waitlist); left out, their date is left alone (ADR-0020).
+ */
+export type DinnerPlanInput = { guestIds: string[]; plan: DinnerPlan; replyBy?: DateKey | null }
 
 /** The people found for these ids, or null when any of them is gone. */
 const findAll = async (repository: WeddingRepositories['guests'], ids: readonly string[]) => {
@@ -19,22 +30,83 @@ const findAll = async (repository: WeddingRepositories['guests'], ids: readonly 
   return found.length === wanted.size ? found : null
 }
 
+const dateKeySchema = z.string().refine(isDateKey)
+
 /**
- * Moves people to dinner, maybe or church only (ADR-0019). Anyone moved out of dinner loses their
- * seat. Answers the number of people moved.
+ * Moves people to dinner, the waitlist or church only (ADR-0019). Anyone moved out of dinner loses
+ * their seat and their dinner answer; anyone moved to the waitlist loses a personal reply-by date
+ * (ADR-0020). Answers the number of people moved.
  */
 export const setDinnerPlan =
   ({ guests }: Pick<WeddingRepositories, 'guests'>) =>
   async (input: DinnerPlanInput): Promise<Result<number, WeddingError>> => {
     const parsed = z
-      .object({ guestIds: guestIdsSchema, plan: z.enum(DINNER_PLANS) })
+      .object({
+        guestIds: guestIdsSchema,
+        plan: z.enum(DINNER_PLANS),
+        replyBy: dateKeySchema.nullable().optional(),
+      })
+      .safeParse(input)
+    if (!parsed.success) return { ok: false, error: 'invalid-input' }
+    const { plan, replyBy } = parsed.data
+    const found = await findAll(guests, parsed.data.guestIds)
+    if (!found) return { ok: false, error: 'not-found' }
+    const moving = found.filter((guest) => dinnerPlanOf(guest) !== plan)
+    await Promise.all(
+      moving.map((guest) => {
+        const moved = withDinnerPlan(guest, plan)
+        return guests.save(replyBy === undefined ? moved : { ...moved, replyBy })
+      }),
+    )
+    return { ok: true, value: moving.length }
+  }
+
+/** One answer to one event, given for people from the planner. */
+export type GuestAnswerInput = { guestIds: string[]; event: WeddingEvent; rsvp: Rsvp }
+
+/**
+ * Saves an answer to church or dinner for people, as when keeping or releasing an overdue dinner
+ * seat. Refuses anyone not invited to that event; a dinner No gives up the seat (ADR-0020).
+ */
+export const setGuestAnswer =
+  ({ guests }: Pick<WeddingRepositories, 'guests'>) =>
+  async (input: GuestAnswerInput): Promise<Result<number, WeddingError>> => {
+    const parsed = z
+      .object({ guestIds: guestIdsSchema, event: z.enum(WEDDING_EVENTS), rsvp: z.enum(RSVPS) })
+      .safeParse(input)
+    if (!parsed.success) return { ok: false, error: 'invalid-input' }
+    const { event, rsvp } = parsed.data
+    const found = await findAll(guests, parsed.data.guestIds)
+    if (!found) return { ok: false, error: 'not-found' }
+    if (found.some((guest) => !isInvitedTo(guest, event))) return { ok: false, error: 'invalid-input' }
+    await Promise.all(found.map((guest) => guests.save(withAnswer(guest, event, rsvp))))
+    return { ok: true, value: found.length }
+  }
+
+/** Everyone on the dinner waitlist, in their new order. */
+export type WaitlistOrderInput = { guestIds: string[] }
+
+/** Saves the waitlist's order: 0 for the first id, then 1, 2… Refuses anyone not on it. */
+export const setWaitlistOrder =
+  ({ guests }: Pick<WeddingRepositories, 'guests'>) =>
+  async (input: WaitlistOrderInput): Promise<Result<number, WeddingError>> => {
+    const parsed = z
+      .object({ guestIds: guestIdsSchema })
+      .refine((value) => new Set(value.guestIds).size === value.guestIds.length)
       .safeParse(input)
     if (!parsed.success) return { ok: false, error: 'invalid-input' }
     const found = await findAll(guests, parsed.data.guestIds)
     if (!found) return { ok: false, error: 'not-found' }
-    const moving = found.filter((guest) => dinnerPlanOf(guest) !== parsed.data.plan)
-    await Promise.all(moving.map((guest) => guests.save(withDinnerPlan(guest, parsed.data.plan))))
-    return { ok: true, value: moving.length }
+    if (found.some((guest) => dinnerPlanOf(guest) !== 'maybe'))
+      return { ok: false, error: 'invalid-input' }
+    const byId = new Map(found.map((guest) => [guest.id, guest]))
+    await Promise.all(
+      parsed.data.guestIds.map((id, waitlistPosition) => {
+        const guest = byId.get(id)
+        return guest ? guests.save({ ...guest, waitlistPosition }) : Promise.resolve()
+      }),
+    )
+    return { ok: true, value: found.length }
   }
 
 /** People to put on one side's list. */

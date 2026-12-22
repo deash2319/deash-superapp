@@ -31,8 +31,12 @@ const GUEST: Guest = {
   attendsChurch: true,
   attendsDinner: false,
   dinnerUndecided: true,
-  rsvp: 'maybe',
-  checkBackOn: '2027-06-01',
+  churchRsvp: 'maybe',
+  churchCheckBackOn: '2027-06-01',
+  dinnerRsvp: 'waiting',
+  dinnerCheckBackOn: null,
+  replyBy: '2027-04-14',
+  waitlistPosition: 2,
   dietary: ['halal', 'no_peanuts'],
   dietaryOther: 'No shellfish',
   side: 'ash',
@@ -94,8 +98,12 @@ describe('wedding mappers', () => {
       attends_church: true,
       attends_dinner: false,
       dinner_undecided: true,
-      rsvp: 'maybe',
-      check_back_on: '2027-06-01',
+      church_rsvp: 'maybe',
+      church_check_back_on: '2027-06-01',
+      dinner_rsvp: 'waiting',
+      dinner_check_back_on: null,
+      reply_by: '2027-04-14',
+      waitlist_position: 2,
       dietary: ['halal', 'no_peanuts'],
       dietary_other: 'No shellfish',
       side: 'ash',
@@ -105,6 +113,9 @@ describe('wedding mappers', () => {
     })
     // The guest page writes who answered and when; the planner never sends them.
     expect(GUEST_ROWS.fromRow(GUEST)).not.toHaveProperty('answered_at')
+    // The old single answer is neither read nor written (ADR-0020).
+    expect(GUEST_ROWS.fromRow(GUEST)).not.toHaveProperty('rsvp')
+    expect(GUEST_ROWS.columns).not.toMatch(/\brsvp\b|\bcheck_back_on\b/)
     expect(EXPENSE_ROWS.fromRow(EXPENSE)).toMatchObject({ amount_cents: 150_050, vendor_id: 'v1' })
   })
 
@@ -118,12 +129,14 @@ describe('wedding mappers', () => {
         budget_cents: '800000',
         default_table_seats: 6,
         dinner_pax_limit: null,
+        reply_by: null,
       }),
     ).toEqual({
       weddingDate: null,
       budgetCents: 800_000,
       defaultTableSeats: 6,
       dinnerPaxLimit: null,
+      replyBy: null,
     })
   })
 
@@ -133,12 +146,14 @@ describe('wedding mappers', () => {
       budgetCents: null,
       defaultTableSeats: 8,
       dinnerPaxLimit: 180,
+      replyBy: '2030-03-31',
     }
     expect(fromSettings(settings)).toEqual({
       wedding_date: '2030-06-06',
       budget_cents: null,
       default_table_seats: 8,
       dinner_pax_limit: 180,
+      reply_by: '2030-03-31',
     })
     expect(toSettings({ id: 's', ...fromSettings(settings) })).toEqual(settings)
   })
@@ -165,7 +180,7 @@ describe('wedding mappers', () => {
   })
 
   it('turns down a row with an unknown value', () => {
-    expect(() => GUEST_ROWS.toRow({ ...GUEST_ROWS.fromRow(GUEST), rsvp: 'unsure' })).toThrow()
+    expect(() => GUEST_ROWS.toRow({ ...GUEST_ROWS.fromRow(GUEST), dinner_rsvp: 'unsure' })).toThrow()
     expect(() => GUEST_ROWS.toRow({ ...GUEST_ROWS.fromRow(GUEST), side: 'neither' })).toThrow()
     expect(() => VENDOR_ROWS.toRow({ ...VENDOR_ROWS.fromRow(VENDOR), category: 'cake' })).toThrow()
   })

@@ -13,16 +13,20 @@ describe('wedding settings', () => {
       budgetCents: null,
       defaultTableSeats: 6,
       dinnerPaxLimit: null,
+      replyBy: null,
     })
   })
 
-  it('checks the date, the budget, the seats and the dinner limit', () => {
+  it('checks the date, the budget, the seats, the dinner limit and the reply-by date', () => {
     const valid = {
       weddingDate: '2030-06-01',
       budgetCents: 800000,
       defaultTableSeats: 8,
       dinnerPaxLimit: 180,
+      replyBy: '2030-03-31',
     }
+    expect(settingsSchema.safeParse({ ...valid, replyBy: null }).success).toBe(true)
+    expect(settingsSchema.safeParse({ ...valid, replyBy: 'March' }).success).toBe(false)
     expect(settingsSchema.safeParse(valid).success).toBe(true)
     expect(settingsSchema.safeParse({ ...valid, weddingDate: '2030-13-01' }).success).toBe(false)
     expect(settingsSchema.safeParse({ ...valid, budgetCents: -1 }).success).toBe(false)

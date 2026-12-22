@@ -27,18 +27,26 @@ export const withConsistentPlan = <T extends Planned>(guest: T): T =>
 
 /**
  * The guest moved to a plan. Anyone who isn't in for dinner loses their seat; everyone stays
- * invited to the church (the lists are church guests first).
+ * invited to the church (the lists are church guests first). Leaving dinner resets the dinner
+ * answer, leaving the waitlist drops their place on it, and joining it clears any personal
+ * reply-by date (ADR-0020).
  */
-export const withDinnerPlan = (guest: Guest, plan: DinnerPlan): Guest => ({
-  ...guest,
-  ...planFields(plan),
-  attendsChurch: true,
-  ...(plan === 'in' ? {} : { tableId: null, seatedAt: null }),
-})
+export const withDinnerPlan = (guest: Guest, plan: DinnerPlan): Guest => {
+  const from = dinnerPlanOf(guest)
+  return {
+    ...guest,
+    ...planFields(plan),
+    attendsChurch: true,
+    ...(plan === 'in' ? {} : { tableId: null, seatedAt: null }),
+    ...(from === 'in' && plan !== 'in' ? { dinnerRsvp: 'waiting', dinnerCheckBackOn: null } : {}),
+    ...(from === 'maybe' && plan !== 'maybe' ? { waitlistPosition: null } : {}),
+    ...(plan === 'maybe' ? { replyBy: null } : {}),
+  }
+}
 
-/** Counts a seat: in for dinner and hasn't said No. */
-export const takesDinnerSeat = (guest: Pick<Guest, 'attendsDinner' | 'rsvp'>) =>
-  guest.attendsDinner && guest.rsvp !== 'no'
+/** Counts a seat: in for dinner and hasn't said No to dinner. The church answer never counts. */
+export const takesDinnerSeat = (guest: Pick<Guest, 'attendsDinner' | 'dinnerRsvp'>) =>
+  guest.attendsDinner && guest.dinnerRsvp !== 'no'
 
 export type DinnerCounts = {
   /** People taking a dinner seat: in, and not a No. */
@@ -46,29 +54,27 @@ export type DinnerCounts = {
   in: number
   maybe: number
   out: number
-  /** In for dinner but answered No, so not counted. */
+  /** In for dinner but answered No to it, so not counted. */
   saidNo: number
   /** The headcount by whose list they're on. */
   bySide: Record<Side, number>
-  /** The headcount if every maybe came in (maybes who said No left out). */
+  /** The headcount if everyone on the waitlist came in. */
   withMaybes: number
 }
 
 export const dinnerCounts = (guests: readonly Guest[]): DinnerCounts => {
   const seated = guests.filter(takesDinnerSeat)
   const plans = guests.map(dinnerPlanOf)
-  const maybesComing = guests.filter(
-    (guest) => dinnerPlanOf(guest) === 'maybe' && guest.rsvp !== 'no',
-  ).length
+  const waitlisted = guests.filter((guest) => dinnerPlanOf(guest) === 'maybe').length
   const side = (which: Side) => seated.filter((guest) => guest.side === which).length
   return {
     headcount: seated.length,
     in: plans.filter((plan) => plan === 'in').length,
     maybe: plans.filter((plan) => plan === 'maybe').length,
     out: plans.filter((plan) => plan === 'out').length,
-    saidNo: guests.filter((guest) => guest.attendsDinner && guest.rsvp === 'no').length,
+    saidNo: guests.filter((guest) => guest.attendsDinner && guest.dinnerRsvp === 'no').length,
     bySide: { deon: side('deon'), ash: side('ash'), both: side('both') },
-    withMaybes: seated.length + maybesComing,
+    withMaybes: seated.length + waitlisted,
   }
 }
 
@@ -216,6 +222,16 @@ export type DinnerSection = {
 
 const byName = (a: Guest, b: Guest) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })
 
+/** The dinner waitlist in its order: lowest place first, people with none last, then by name. */
+export const waitlistOf = (guests: readonly Guest[]) =>
+  guests
+    .filter((guest) => dinnerPlanOf(guest) === 'maybe')
+    .sort(
+      (a, b) =>
+        (a.waitlistPosition ?? Number.POSITIVE_INFINITY) -
+          (b.waitlistPosition ?? Number.POSITIVE_INFINITY) || byName(a, b),
+    )
+
 /**
  * People under their first group in the categories' order (so nobody shows twice), each group's
  * people by name, and anyone in no group last under "No group". Empty groups are left out.
@@ -242,12 +258,12 @@ export const dinnerSections = (
   return none ? [...named, { key: 'none', title: 'No group', guests: none.sort(byName) }] : named
 }
 
-/** How a section stands, for its heading: "5 dinner · 2 maybe · 1 church only". */
+/** How a section stands, for its heading: "5 dinner · 2 waitlist · 1 church only". */
 export const sectionSummary = (guests: readonly Guest[]) => {
   const counts = dinnerCounts(guests)
   return [
     counts.in > 0 && `${counts.in} dinner`,
-    counts.maybe > 0 && `${counts.maybe} maybe`,
+    counts.maybe > 0 && `${counts.maybe} waitlist`,
     counts.out > 0 && `${counts.out} church only`,
   ]
     .filter(Boolean)

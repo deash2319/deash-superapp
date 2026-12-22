@@ -3,7 +3,14 @@
 import { z } from 'zod'
 import type { Result } from '@/lib/result'
 import type { WeddingError } from '../domain/wedding.constants'
-import { CATEGORY_KINDS, DINNER_PLANS, SIDES } from '../domain/wedding.constants'
+import {
+  CATEGORY_KINDS,
+  DINNER_PLANS,
+  RSVPS,
+  SIDES,
+  WEDDING_EVENTS,
+} from '../domain/wedding.constants'
+import { isDateKey } from '../domain/wedding-day.entity'
 import type { Category } from '../domain/wedding-category.entity'
 import type { Expense } from '../domain/wedding-expense.entity'
 import type { Guest, Invite } from '../domain/wedding-invite.entity'
@@ -16,7 +23,9 @@ import {
   type CategoryInput,
   type DinnerPlanInput,
   type ExpenseInput,
+  type GuestAnswerInput,
   type GuestSideInput,
+  type WaitlistOrderInput,
   type MergeGuestsInput,
   type RenameGuestInput,
   type TagGuestsInput,
@@ -66,8 +75,31 @@ export const setDinnerPlanAction = async (
   input: DinnerPlanInput,
 ): Promise<Result<number, WeddingError>> =>
   withWedding(
-    z.object({ guestIds: idsSchema, plan: z.enum(DINNER_PLANS) }).safeParse(input).success,
+    z
+      .object({
+        guestIds: idsSchema,
+        plan: z.enum(DINNER_PLANS),
+        replyBy: z.string().refine(isDateKey).nullable().optional(),
+      })
+      .safeParse(input).success,
     (app) => app.setDinnerPlan(input),
+  )
+
+export const setGuestAnswerAction = async (
+  input: GuestAnswerInput,
+): Promise<Result<number, WeddingError>> =>
+  withWedding(
+    z
+      .object({ guestIds: idsSchema, event: z.enum(WEDDING_EVENTS), rsvp: z.enum(RSVPS) })
+      .safeParse(input).success,
+    (app) => app.setGuestAnswer(input),
+  )
+
+export const setWaitlistOrderAction = async (
+  input: WaitlistOrderInput,
+): Promise<Result<number, WeddingError>> =>
+  withWedding(z.object({ guestIds: idsSchema }).safeParse(input).success, (app) =>
+    app.setWaitlistOrder(input),
   )
 
 export const setGuestSideAction = async (

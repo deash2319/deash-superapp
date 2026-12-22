@@ -14,8 +14,25 @@ it('builds a sample planner dated around today', () => {
   expect(guestCounts(mocks.invites, mocks.guests)).toMatchObject({ invited: 21, notInviting: 1 })
   expect(seatingCounts(mocks.invites, mocks.guests, mocks.tables)).toMatchObject({
     seated: 11,
-    toSeat: 5,
+    // Kai comes to the church but said no to dinner, so isn't offered a seat.
+    toSeat: 4,
   })
+})
+
+it('answers church and dinner apart, with an ordered waitlist', () => {
+  const { guests } = createWeddingMocks(now)
+  expect(guests.find((guest) => guest.name === 'Kai')).toMatchObject({
+    churchRsvp: 'yes',
+    dinnerRsvp: 'no',
+  })
+  // Someone at church only has no dinner answer.
+  expect(guests.find((guest) => guest.name === 'Pastor Lim')).toMatchObject({
+    churchRsvp: 'yes',
+    dinnerRsvp: 'waiting',
+  })
+  const ordered = guests.filter((guest) => guest.waitlistPosition !== null)
+  expect(ordered.map((guest) => guest.waitlistPosition)).toEqual([0, 1])
+  expect(ordered.every((guest) => guest.dinnerUndecided)).toBe(true)
 })
 
 it('ties every guest, payment and seat to a row that exists', () => {

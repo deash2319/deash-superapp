@@ -7,7 +7,9 @@ import {
   mergeGuests,
   renameGuest,
   setDinnerPlan,
+  setGuestAnswer,
   setGuestSide,
+  setWaitlistOrder,
 } from '../application/wedding-plan-dinner.use-case'
 import {
   deleteCategory,
@@ -43,7 +45,9 @@ export type { WeddingOverview } from '../application/wedding-get-overview.use-ca
 export type { AddGuestsInput } from '../application/wedding-add-guests.use-case'
 export type {
   DinnerPlanInput,
+  GuestAnswerInput,
   GuestSideInput,
+  WaitlistOrderInput,
   MergeGuestsInput,
   RenameGuestInput,
 } from '../application/wedding-plan-dinner.use-case'
@@ -79,6 +83,8 @@ export const createWeddingContainer = (
     saveInvite: saveInvite({ invites, guests, newId }),
     deleteInvite: deleteInvite({ invites, guests }),
     setDinnerPlan: setDinnerPlan({ guests }),
+    setGuestAnswer: setGuestAnswer({ guests }),
+    setWaitlistOrder: setWaitlistOrder({ guests }),
     setGuestSide: setGuestSide({ guests }),
     renameGuest: renameGuest({ invites, guests }),
     mergeGuests: mergeGuests({ invites, guests, guestCategories, newId }),

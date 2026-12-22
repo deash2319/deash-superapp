@@ -32,6 +32,7 @@ it('reads every list, sorted for the screens, with default settings until saved'
     budgetCents: null,
     defaultTableSeats: 6,
     dinnerPaxLimit: null,
+    replyBy: null,
   })
   expect(overview.invites.map((each) => each.id)).toEqual(['a', 'b'])
   expect(overview.tables.map((each) => each.id)).toEqual(['t1', 't2'])

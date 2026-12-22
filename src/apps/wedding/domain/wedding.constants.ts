@@ -34,7 +34,7 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   other: 'Other',
 }
 
-/** An invite's answer. */
+/** A person's answer to one event. */
 export const RSVPS = ['waiting', 'yes', 'no', 'maybe'] as const
 export type Rsvp = (typeof RSVPS)[number]
 
@@ -56,11 +56,24 @@ export type Side = (typeof SIDES)[number]
 export const DINNER_PLANS = ['in', 'maybe', 'out'] as const
 export type DinnerPlan = (typeof DINNER_PLANS)[number]
 
+/** In the planner the dinner maybe is the Waitlist, so it isn't mistaken for a guest's own "Maybe" (ADR-0020). */
 export const DINNER_PLAN_LABELS: Record<DinnerPlan, string> = {
   in: 'Dinner',
-  maybe: 'Maybe',
+  maybe: 'Waitlist',
   out: 'Church only',
 }
+
+/** The two parts of the day, each answered apart (ADR-0020). */
+export const WEDDING_EVENTS = ['church', 'dinner'] as const
+export type WeddingEvent = (typeof WEDDING_EVENTS)[number]
+
+export const EVENT_LABELS: Record<WeddingEvent, string> = {
+  church: 'Church',
+  dinner: 'Dinner',
+}
+
+/** Days someone invited from the waitlist, or made church only when it closes, gets to reply. */
+export const WAITLIST_REPLY_DAYS = 14
 
 export const SIDE_LABELS: Record<Side, string> = {
   deon: 'Deon',

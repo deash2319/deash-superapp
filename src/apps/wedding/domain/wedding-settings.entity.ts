@@ -4,13 +4,15 @@ import { daysBetween, isDateKey, type DateKey } from './wedding-day.entity'
 
 /**
  * The household's one settings row: the date, the budget, seats for a new table, and how many
- * people the dinner venue takes (null until set, ADR-0019).
+ * people the dinner venue takes (null until set, ADR-0019), and the shared reply-by date.
  */
 export type WeddingSettings = {
   weddingDate: DateKey | null
   budgetCents: number | null
   defaultTableSeats: number
   dinnerPaxLimit: number | null
+  /** The shared reply-by date: guests can change their answers until this day. */
+  replyBy: DateKey | null
 }
 
 export const DEFAULT_SETTINGS: WeddingSettings = {
@@ -18,6 +20,7 @@ export const DEFAULT_SETTINGS: WeddingSettings = {
   budgetCents: null,
   defaultTableSeats: DEFAULT_TABLE_SEATS,
   dinnerPaxLimit: null,
+  replyBy: null,
 }
 
 export const settingsSchema = z.object({
@@ -34,6 +37,7 @@ export const settingsSchema = z.object({
     .min(1, 'The dinner takes at least one person.')
     .max(MAX_DINNER_PAX, `Up to ${MAX_DINNER_PAX} people.`)
     .nullable(),
+  replyBy: z.string().refine(isDateKey, 'Pick a date.').nullable(),
 })
 
 /** Days from today to the wedding: 0 on the day, negative after it, null with no date set. */

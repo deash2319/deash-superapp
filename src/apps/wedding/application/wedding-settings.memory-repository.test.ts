@@ -9,6 +9,7 @@ it('has no settings until they are saved', async () => {
     budgetCents: 800000,
     defaultTableSeats: 8,
     dinnerPaxLimit: null,
+    replyBy: null,
   }
   await settings.save(saved)
   expect(await settings.find()).toEqual(saved)

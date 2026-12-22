@@ -15,6 +15,7 @@ import { MacrosCalorieBar } from '../components/macros-calorie-bar.component'
 import { dayFromAddress, dayHref } from '../components/macros-day-href'
 import { MacrosDayNav } from '../components/macros-day-nav.component'
 import { MacrosEntrySheet } from '../components/macros-entry-sheet.component'
+import { MacrosBatchSheet } from '../components/macros-batch-sheet.component'
 import { MacrosLogSheet } from '../components/macros-log-sheet.component'
 import { MacrosMacroBars } from '../components/macros-macro-bars.component'
 import { DAYS_LOADED } from '../components/macros-store.component'
@@ -48,6 +49,7 @@ export const MacrosTodayScreen = ({ day }: TodayProps) => {
   // Null follows today, so the screen moves on at midnight.
   const [picked, setPicked] = useState<DateKey | null>(() => dayFromAddress(day, { today, oldest }))
   const [isLogging, setIsLogging] = useState(false)
+  const [isBatching, setIsBatching] = useState(false)
   const [editing, setEditing] = useState<FoodEntry | null>(null)
 
   const dateKey = picked ?? today
@@ -164,7 +166,13 @@ export const MacrosTodayScreen = ({ day }: TodayProps) => {
         </Button>
       </div>
 
-      <MacrosLogSheet open={isLogging} onOpenChange={setIsLogging} dateKey={dateKey} />
+      <MacrosLogSheet
+        open={isLogging}
+        onOpenChange={setIsLogging}
+        dateKey={dateKey}
+        onAddSeveral={() => setIsBatching(true)}
+      />
+      <MacrosBatchSheet open={isBatching} onOpenChange={setIsBatching} dateKey={dateKey} />
       <MacrosEntrySheet entry={editing} onClose={() => setEditing(null)} />
     </main>
   )

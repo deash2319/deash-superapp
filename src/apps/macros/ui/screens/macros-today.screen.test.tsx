@@ -204,3 +204,11 @@ it('opens on today for a day it cannot show', async () => {
   )
   expect(await screen.findByText(/^Today · /)).toBeInTheDocument()
 })
+
+it('opens the sheet for several photos from the log sheet', async () => {
+  renderToday()
+  const sheet = await openLogSheet()
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Add several photos' }))
+  expect(await screen.findByRole('dialog', { name: 'Add several photos' })).toBeInTheDocument()
+  expect(screen.queryByRole('dialog', { name: 'Log food' })).not.toBeInTheDocument()
+})

@@ -1,6 +1,6 @@
 'use client'
 
-import { PencilIcon, SparklesIcon } from 'lucide-react'
+import { ImagesIcon, PencilIcon, SparklesIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
@@ -73,7 +73,9 @@ const EstimateCard = ({ estimate, eatenPercent, onEaten }: EstimateCardProps) =>
         <ul className="type-caption">
           {estimate.items.map((item) => (
             <li key={item.name}>
-              {item.name}: about {kcal(Math.round(item.calories * factor))} kcal
+              {item.name}
+              {item.grams ? ` (about ${Math.round(item.grams * factor)} g)` : ''}: about{' '}
+              {kcal(Math.round(item.calories * factor))} kcal
             </li>
           ))}
         </ul>
@@ -92,6 +94,8 @@ type LogSheetProps = {
   dateKey: DateKey
   /** The sheet's title; it says which day when food is added to an earlier one. */
   title?: string
+  /** Opens the sheet for several photos at once; without it the button is left out. */
+  onAddSeveral?: () => void
 }
 
 /**
@@ -104,6 +108,7 @@ export const MacrosLogSheet = ({
   onOpenChange,
   dateKey: openedFor,
   title = 'Log food',
+  onAddSeveral,
 }: LogSheetProps) => {
   const { data, run } = useMacrosStore()
   const today = useMacrosToday()
@@ -238,7 +243,22 @@ export const MacrosLogSheet = ({
               <MacrosThumbnailCrop photo={photo} onRemove={photo.clear} />
             )
           ) : (
-            <MacrosPhotoPicker onPick={pickPhoto} />
+            <>
+              <MacrosPhotoPicker onPick={pickPhoto} />
+              {onAddSeveral && (
+                <Button
+                  variant="ghost"
+                  size="block"
+                  onClick={() => {
+                    close(false)
+                    onAddSeveral()
+                  }}
+                >
+                  <ImagesIcon aria-hidden />
+                  Add several photos
+                </Button>
+              )}
+            </>
           )}
           {photo.preview && (
             <p className="type-caption">

@@ -36,6 +36,18 @@ describe('PhotoFileInput', () => {
     expect(onPick).toHaveBeenCalledWith(undefined)
   })
 
+  it('takes several photos at once when asked to', () => {
+    const onPick = vi.fn()
+    const onPickMany = vi.fn()
+    render(<PhotoFileInput label="Photos" onPick={onPick} onPickMany={onPickMany} />)
+    const input = screen.getByLabelText<HTMLInputElement>('Photos')
+    expect(input).toHaveAttribute('multiple')
+    const files = [photo(), photo()]
+    fireEvent.change(input, { target: { files } })
+    expect(onPickMany).toHaveBeenCalledWith(files)
+    expect(onPick).not.toHaveBeenCalled()
+  })
+
   it('hands its element to a ref, so a button can open it', () => {
     const ref = createRef<HTMLInputElement>()
     render(<PhotoFileInput ref={ref} label="Photo" onPick={vi.fn()} />)

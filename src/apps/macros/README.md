@@ -65,6 +65,10 @@ The memory repositories (`application/`) run the same use cases for the tests an
 
 `estimateMeal` (application) asks an `EstimateMealPort` for an estimate of what the photo shows (or the words describe); the sheet scales it to how much was eaten. The real port is in `server/macros.actions.ts`: a server action that checks someone is signed in, then calls Gemini through `src/integrations/ai`, so the key never reaches the phone. Tests use a fake. AI-filled numbers stay editable and are saved with `estimate_source = 'ai'`.
 
+The prompt (`SYSTEM` in `server/macros.actions.ts`, version of 22 Dec, from the "not as accurate as ChatGPT" feedback) has the model work item by item: name each part, estimate its weight in grams from the hand, plate and cutlery, work out its calories as eaten, add the hidden calories (frying oil, oily rice, gravy, coconut milk, sauces, drink sugar), then add the parts up. Each item comes back with its `grams`, shown in the sheet as "Fried noodles (about 300 g): about 520 kcal". Same free Gemini models.
+
+Several photos at once (feedback of 21 Dec): "Add several photos" on the log sheet opens `MacrosBatchSheet`. Up to 10 photos are picked from the phone's photos; `useMacrosPhotoBatch` reads and counts them one at a time (the free tier allows a few calls a minute), and each gets its name, numbers and a meal from the time it was taken (`photoBatchDay`: on the day it was taken if the app shows that day, else on the day opened). Each row has a meal picker, More (the usual form, to change the numbers) and Remove; a failed one has Try again. Save all logs the ready ones as AI entries with their square thumbnails, framed on the food. Logging one photo is unchanged.
+
 The free Gemini tier is small (a few requests a minute, and a daily cap), and Google may use what is sent on that tier to improve its products.
 
 ## Our Hub Ask

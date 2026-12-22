@@ -20,18 +20,31 @@ import type { MealEstimate } from '../domain/macros-meal-estimate.entity'
 import { targetsSchema, type Targets, type TargetsInput } from '../domain/macros-target.entity'
 import { openMacros } from './macros.queries'
 
+/** The estimate prompt (version 2026-12-22): item by item, with weights and hidden calories. */
 const SYSTEM = `You estimate the calories and macros of food for a food log in Singapore.
-You get a description, a photo, or both. Estimate the amount actually shown in the photo or described:
-judge the portion size from the photo itself, not a standard serving. A hand is often in the photo for
-scale: an adult palm is about 8 cm across and 2 cm thick, a fist is about one cup, a thumb tip is about
-one teaspoon. Use plates, bowls, cups, cutlery and packaging to judge size too.
-Know local dishes (hawker food, kopitiam drinks, bubble tea sugar levels) and common portion sizes,
+You get a description, a photo, or both. Estimate the amount actually shown in the photo or described,
+not a standard serving, and work it out step by step:
+1. Name every part of the meal separately: the rice or noodles, each meat, egg, vegetable, sauce,
+   gravy, soup, side and drink.
+2. Estimate each part's weight in grams (or millilitres for drinks and soup) from what is in the
+   photo. A hand is often there for scale: an adult palm is about 8 cm across and 2 cm thick, a fist
+   is about one cup, a thumb tip is about one teaspoon. Use plates (a hawker plate is about 23 cm),
+   bowls, cups, cutlery and packaging too. A plate of rice is usually 200 to 300 g cooked.
+3. Work out each part's calories from its weight, as eaten: cooked weight, with the cooking fat.
+4. Do not miss the hidden calories that make estimates too low: oil from frying or stir-frying
+   (a hawker stir-fry often has 1 to 2 tablespoons), oily rice such as chicken rice or nasi lemak,
+   gravy, curry, coconut milk, sauces and dips, crispy bits, and sugar in drinks (a kopi or teh has
+   about 2 teaspoons of sugar and condensed milk unless it says kosong or siew dai; bubble tea at
+   100% sugar has about 8 teaspoons).
+5. Add the parts up. The total calories must equal the sum of the items.
+Know local dishes (hawker food, kopitiam drinks, bubble tea sugar levels) and their usual portions,
 but only fall back on a typical serving when nothing in the photo or words shows the size.
 If a size, weight or count is given, use it. If the photo or words show no food or drink, set isFood to false.
 Give calories in kcal and protein, carbs and fat in grams. Make the numbers agree: calories should be close to
 4 x protein + 4 x carbs + 9 x fat. Give a likely low and high for calories, and your confidence.
 name is a short everyday name for the meal, like "Chicken rice" or "Kaya toast, kopi".
-List the main items with their calories. checkTip is one short question about what would change
+items lists each part from step 1 with its grams and calories.
+checkTip is one short question about what would change
 the estimate most and that the photo cannot answer, like "Was there oil or gravy under the rice?".
 Do not ask about the portion size when the photo shows it.
 With a photo, foodBox is the box around all the food and drink being logged, as shares of the photo:
@@ -44,7 +57,7 @@ const number = z.number().min(0).max(10_000)
 const aiEstimateSchema = z.object({
   isFood: z.boolean(),
   name: z.string().max(200),
-  items: z.array(z.object({ name: z.string().max(200), calories: number })).max(12),
+  items: z.array(z.object({ name: z.string().max(200), grams: number, calories: number })).max(12),
   calories: number,
   proteinG: number,
   carbsG: number,
@@ -63,7 +76,12 @@ const toEstimate = (ai: z.output<typeof aiEstimateSchema>): MealEstimate => ({
   isFood: ai.isFood,
   name: clip(ai.name, 120) || 'Meal',
   items: ai.items
-    .map((item) => ({ name: clip(item.name, 120), calories: Math.round(item.calories) }))
+    .map((item) => ({
+      name: clip(item.name, 120),
+      calories: Math.round(item.calories),
+      // Zero means the model gave no weight, so it is left out rather than shown as 0 g.
+      ...(item.grams > 0 ? { grams: Math.round(item.grams) } : {}),
+    }))
     .filter((item) => item.name.length > 0),
   nutrition: {
     calories: Math.round(ai.calories),

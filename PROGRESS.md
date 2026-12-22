@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-22 — Open feedback, PR 2: Macros
+
+- Estimate prompt works item by item: each part's weight in grams, its calories as eaten, the hidden calories (oil, gravy, coconut milk, sauces, drink sugar), then the sum. Items show their grams in the sheet.
+- Add several photos (up to 10) from the log sheet: each is counted in turn with its name, numbers and a meal from when it was taken; More changes one, Save all logs the ready ones. `PhotoFileInput` takes `onPickMany`.
+- No database change. Not checked here: real photos on a phone (no browser in this workspace).
+
 ## 2026-12-22 — Open feedback, PR 1: Aligner
 
 - Plan for all 18 open feedback notes in `plans/2026-12-22-open-feedback.md` (8 already fixed in #101, #103, #104; 10 in four PRs).
@@ -59,10 +65,3 @@
 - Planner: church, dinner, RSVP (with maybe) and dietary moved onto each person (ADR-0011 amended); groups show "Mixed" and the check-back month. New tables for categories, templates, placeholders, answer history, sessions, visits, songs, page sections and story.
 - Test guests (TestFamily1, TestClose1, TestFriend1) in sample mode and via `wedding.seed_test_guests()`; guest list import from one CSV (`pnpm import:wedding-guests`).
 - Checked: pgTAP wedding 001–004 and vitest pass locally; the build and the guest page e2e couldn't run here (fonts offline; e2e needs a deployed site). Plan: `plans/2026-12-20-wedding-guest-page.md`.
-
-## 2026-12-17 — Feedback round: presets, follow-ups, Aligner goal line, Gym alerts hint
-
-- Feedback: a new note starts as a Bug with the Bugs filter on, and on the app picked in the hub's filter. Done notes have **Not fixed yet** (`follow_up` status, `follow_up_note`), back in Open with what was tried and what is still wrong, also in Generate prompt. Migration `core_feedback_follow_up`, pgTAP 011.
-- Aligner: the dashed goal line and the bars now share one plot; day names moved below, so bars no longer sit about 20 px too high.
-- Gym: the rest banner says when this phone has rest alerts off (production: alerts sent, 0 phones signed up), with a link to Me; Add exercise lists the most-done exercises first.
-- Checked: both of you already see each other's notes. Planks (timed sets) parked in the roadmap for a data-model choice. Plan: `plans/2026-12-17-feedback-round-17-dec.md`. Notes stay open with a remark until Deon has tested each fix.

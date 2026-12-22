@@ -12,8 +12,11 @@ export type MealEstimate = {
   /** False when the description or photo does not show food. */
   isFood: boolean
   name: string
-  /** What the AI thinks is on the plate, so a wrong guess is easy to spot. */
-  items: { name: string; calories: number }[]
+  /**
+   * What the AI thinks is on the plate, so a wrong guess is easy to spot. `grams` is its guess at
+   * each part's weight (feedback of 16 Dec: closer to ChatGPT); left out when it gave none.
+   */
+  items: { name: string; calories: number; grams?: number }[]
   nutrition: Nutrition
   caloriesLow: number
   caloriesHigh: number
@@ -31,7 +34,13 @@ export const mealEstimateSchema = z.object({
   isFood: z.boolean(),
   name: z.string().trim().max(FOOD_NAME_MAX_LENGTH),
   items: z
-    .array(z.object({ name: z.string().trim().min(1).max(FOOD_NAME_MAX_LENGTH), calories }))
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(FOOD_NAME_MAX_LENGTH),
+        calories,
+        grams: z.number().min(0).max(5000).optional(),
+      }),
+    )
     .max(12),
   nutrition: nutritionSchema,
   caloriesLow: calories,

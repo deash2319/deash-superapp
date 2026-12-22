@@ -116,6 +116,28 @@ it('sends the photo with the words, and shows a low-confidence estimate to check
   expect(screen.getByText(/Likely 550 to 780\. Was there an egg on top\?/)).toBeInTheDocument()
 })
 
+it("shows each part's weight and calories when the AI gives several", async () => {
+  vi.mocked(estimateMealAction).mockResolvedValue({
+    ok: true,
+    value: {
+      ...ESTIMATE,
+      items: [
+        { name: 'Fried noodles', grams: 300, calories: 520 },
+        { name: 'Fried egg', calories: 130 },
+      ],
+    },
+  })
+  renderSheet()
+  fireEvent.change(await screen.findByLabelText('What did you eat?'), {
+    target: { value: 'mee goreng with egg' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Count it with AI' }))
+  expect(
+    await screen.findByText(/Fried noodles \(about 300 g\): about 520 kcal/),
+  ).toBeInTheDocument()
+  expect(screen.getByText(/Fried egg: about 130 kcal/)).toBeInTheDocument()
+})
+
 it('waits for the photo to be read before counting', async () => {
   photo.preview = 'blob:meal'
   photo.isReading = true

@@ -12,23 +12,33 @@ type PhotoFileInputProps = {
    */
   capture?: 'environment'
   onPick: (file: File | undefined) => void
+  /** With it the input takes several photos at once and passes them all here, not to `onPick`. */
+  onPickMany?: (files: File[]) => void
 }
 
 /**
  * A hidden photo input, opened by a button or a label around it. It is emptied after each pick,
  * so picking the same photo again still counts.
  */
-export const PhotoFileInput = ({ ref, label, capture, onPick }: PhotoFileInputProps) => (
+export const PhotoFileInput = ({
+  ref,
+  label,
+  capture,
+  onPick,
+  onPickMany,
+}: PhotoFileInputProps) => (
   <input
     ref={ref}
     type="file"
     accept="image/*"
+    multiple={onPickMany !== undefined}
     capture={capture}
     className="sr-only"
     tabIndex={-1}
     aria-label={label}
     onChange={(event) => {
-      onPick(event.target.files?.[0])
+      if (onPickMany) onPickMany([...(event.target.files ?? [])])
+      else onPick(event.target.files?.[0])
       event.target.value = ''
     }}
   />

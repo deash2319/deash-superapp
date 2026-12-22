@@ -37,8 +37,8 @@ const AI_ANSWER = {
   isFood: true,
   name: '  Chicken rice  ',
   items: [
-    { name: 'Rice', calories: 310.4 },
-    { name: ' ', calories: 10 },
+    { name: 'Rice', grams: 250.4, calories: 310.4 },
+    { name: ' ', grams: 0, calories: 10 },
   ],
   calories: 610.4,
   proteinG: 30.04,
@@ -66,7 +66,7 @@ describe('estimateMealAction', () => {
       value: {
         isFood: true,
         name: 'Chicken rice',
-        items: [{ name: 'Rice', calories: 310 }],
+        items: [{ name: 'Rice', calories: 310, grams: 250 }],
         nutrition: { calories: 610, proteinG: 30, carbsG: 72.3, fatG: 22 },
         caloriesLow: 520,
         caloriesHigh: 701,
@@ -78,6 +78,25 @@ describe('estimateMealAction', () => {
     const request = vi.mocked(generateObject).mock.calls[0]?.[0]
     expect(request?.task).toBe('macros-estimate')
     expect(request?.messages).toEqual([{ role: 'user', text: 'chicken rice', images: [] }])
+  })
+
+  it('asks for each part with its weight, and for the hidden calories', async () => {
+    vi.mocked(generateObject).mockResolvedValue({ ok: true, value: AI_ANSWER } as never)
+    await estimateMealAction({ text: 'chicken rice', photo: null })
+    const system = vi.mocked(generateObject).mock.calls[0]?.[0].system ?? ''
+    expect(system).toContain('weight in grams')
+    expect(system).toContain('hidden calories')
+    expect(system).toContain('sum of the items')
+  })
+
+  it('leaves out a weight the model did not give', async () => {
+    vi.mocked(generateObject).mockResolvedValue({
+      ok: true,
+      value: { ...AI_ANSWER, items: [{ name: 'Kopi', grams: 0, calories: 120 }] },
+    } as never)
+    const result = await estimateMealAction({ text: 'kopi', photo: null })
+    expect(result).toMatchObject({ ok: true, value: { items: [{ name: 'Kopi', calories: 120 }] } })
+    expect(result.ok && result.value.items[0]).not.toHaveProperty('grams')
   })
 
   it('passes on where the food is in the photo, for the thumbnail', async () => {

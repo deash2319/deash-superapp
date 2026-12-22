@@ -20,6 +20,13 @@ describe('AllAppsLink', () => {
     expect(link()).toHaveClass('fixed', 'left-0')
   })
 
+  it('leaves wide screens to the shared sidebar', () => {
+    installed(false)
+    render(<AllAppsLink />)
+
+    expect(link()).toHaveClass('lg:hidden')
+  })
+
   it('is hidden in an app opened from its own icon', () => {
     installed(true)
     render(<AllAppsLink />)

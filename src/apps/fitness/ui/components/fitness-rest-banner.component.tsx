@@ -36,7 +36,7 @@ export const RestBanner = ({
     <div
       role="timer"
       aria-label="Rest"
-      className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 mx-auto flex max-w-lg flex-col gap-2 border-t bg-card px-5 py-3"
+      className="fixed right-0 left-(--sidebar-room,0px) bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 mx-auto flex max-w-lg flex-col gap-2 border-t bg-card px-5 py-3"
     >
       <div className="flex items-center gap-3">
         <span className="flex flex-1 flex-col">

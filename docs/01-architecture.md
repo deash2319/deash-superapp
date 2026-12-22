@@ -105,6 +105,8 @@ export const manifest = {
 } as const satisfies AppManifest
 ```
 
+`tabs` (optional) lists an app's main screens for the sidebar and its bottom bar.
+
 ## Per-app install (separate home-screen icons)
 Each mini-app installs as its own icon that opens straight into that app.
 - `/manifests/[slug]` returns a web manifest built from `<slug>.manifest.ts`: distinct `id`, `name`, `short_name`, `icons`, `start_url: '/<slug>'`, `scope: '/<slug>'` (scope is a prefix match, so a trailing slash would exclude the start page; no slug may start another), `display: 'standalone'`, `theme_color`/`background_color` from the app theme.

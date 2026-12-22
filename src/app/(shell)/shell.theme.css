@@ -24,9 +24,6 @@
   --hub-hero: light-dark(#3b2a4a, #2e2538);
   --hub-hero-foreground: #ffffff;
   --hub-hero-muted: #e4d8ee;
-  --hub-sidebar: light-dark(#2b2230, #120f16);
-  --hub-sidebar-foreground: #e4d8ee;
-  --hub-sidebar-active: light-dark(#4a3b58, #3b2f4a);
   --hub-avatar: #d96c8a;
   --hub-avatar-foreground: #ffffff;
   font-family: var(--font-dm-sans), sans-serif;

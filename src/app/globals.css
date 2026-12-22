@@ -62,6 +62,25 @@
   --border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
   --input: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%));
   --ring: light-dark(oklch(0.708 0 0), oklch(0.556 0 0));
+  /* The desktop sidebar beside every app and the hub (ADR-0021). Here, not under
+     [data-app='shell'], because that selector also colours the whole page. */
+  --hub-sidebar: light-dark(#2b2230, #120f16);
+  --hub-sidebar-foreground: #e4d8ee;
+  --hub-sidebar-active: light-dark(#4a3b58, #3b2f4a);
+}
+
+/*
+ * How much room the desktop sidebar takes, for bars fixed to the window: they sit beside it with
+ * `left-(--sidebar-room,0px)`. Set on :root so overlays rendered outside the page see it too.
+ */
+@media (width >= 64rem) {
+  :root:has([data-sidebar='open']) {
+    --sidebar-room: 16.25rem;
+  }
+
+  :root:has([data-sidebar='folded']) {
+    --sidebar-room: 4.5rem;
+  }
 }
 
 :root[data-theme='light'] {

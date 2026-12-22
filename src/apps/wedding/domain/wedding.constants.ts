@@ -136,3 +136,18 @@ export const TABLE_NAME_MAX_LENGTH = 60
 export const TODO_MAX_LENGTH = 200
 export const NOTES_MAX_LENGTH = 500
 export const PHONE_MAX_LENGTH = 40
+
+/**
+ * The six main screens, in the order of the bottom bar. The bar and the desktop sidebar both read
+ * this list (ADR-0021); the bar adds its icons by `href`. Settings sits behind Home's gear on
+ * phones, so only the manifest's list adds it.
+ */
+export const WEDDING_TABS = [
+  { href: '/wedding', label: 'Home' },
+  { href: '/wedding/guests', label: 'Guests' },
+  { href: '/wedding/seating', label: 'Seating' },
+  { href: '/wedding/expenses', label: 'Expenses' },
+  { href: '/wedding/vendors', label: 'Vendors' },
+  { href: '/wedding/todo', label: 'To-do' },
+] as const
+export type WeddingTabHref = (typeof WEDDING_TABS)[number]['href']

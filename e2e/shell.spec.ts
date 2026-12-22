@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-test('a signed-out visitor signs in without leaving the address they opened', async ({ page }) => {
+test('a signed-out visitor signs in without leaving the address they opened', async ({
+  page,
+}, testInfo) => {
   await page.goto('/fitness')
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
   await expect(page).toHaveURL(/\/fitness$/)
@@ -16,10 +18,21 @@ test('a signed-out visitor signs in without leaving the address they opened', as
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
   await expect(page).toHaveURL(/\/fitness$/)
 
-  await page.getByRole('link', { name: 'All apps' }).click()
+  // Phones go back by the All apps tab; from 1024 px the sidebar's Home replaces it (ADR-0021).
+  const sidebar = page.getByRole('navigation', { name: 'Sidebar' })
+  if (testInfo.project.name === 'desktop') {
+    await expect(page.getByRole('link', { name: 'All apps' })).toBeHidden()
+    await sidebar.getByRole('link', { name: 'Home' }).click()
+  } else {
+    await page.getByRole('link', { name: 'All apps' }).click()
+  }
   await expect(page.getByRole('heading', { name: 'Our mini apps' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Hi, Deon' })).toBeVisible()
-  await page.getByRole('link', { name: 'Settings' }).click()
+  await (
+    testInfo.project.name === 'desktop'
+      ? sidebar.getByRole('link', { name: 'Settings' })
+      : page.getByRole('link', { name: 'Settings' })
+  ).click()
   await expect(page.getByRole('heading', { name: 'Coming soon' })).toBeVisible()
 })
 
@@ -36,8 +49,12 @@ test('each app installs under its own manifest and icon', async ({ page, request
   expect((await request.get('/manifests/nothing')).status()).toBe(404)
 })
 
-test('an app opened from its own icon hides the way back to the hub', async ({ page }) => {
+test('an app opened from its own icon hides the way back to the hub', async ({
+  page,
+}, testInfo) => {
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  // The All apps tab exists on phones only; from 1024 px the sidebar replaces it (ADR-0021).
+  test.skip(testInfo.project.name === 'desktop', 'the All apps tab is for phones')
   // Stands in for an installed icon, which a test browser cannot create.
   await page.addInitScript(() => {
     const real = window.matchMedia.bind(window)

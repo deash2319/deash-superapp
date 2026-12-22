@@ -24,22 +24,33 @@ const enter = async (page: Page, code: string) => {
 const card = (page: Page, name: string) =>
   page.getByRole('listitem').filter({ has: page.getByRole('heading', { name, level: 3 }) })
 
-test('TestFamily1 answers for the whole family', async ({ page }) => {
+/** One person's church or dinner block: church and dinner are answered apart (ADR-0020). */
+const block = (page: Page, name: string, event: 'church' | 'dinner') =>
+  card(page, name).getByRole('group', { name: `Is ${name} coming to ${event}?` })
+
+test('TestFamily1 answers church and dinner for the whole family', async ({ page }) => {
   await enter(page, 'testfamily1')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hi Uncle Ben! (test greeting)')
-  const may = card(page, 'Auntie May Test')
-  await may.getByRole('button', { name: 'Maybe' }).click()
-  await may.getByLabel('Check back with me in').selectOption({ label: 'June 2027' })
-  await card(page, 'Leo Test').getByRole('button', { name: 'Yes' }).click()
+  const mayChurch = block(page, 'Auntie May Test', 'church')
+  await mayChurch.getByRole('button', { name: 'Maybe' }).click()
+  await mayChurch.getByLabel('Check back with me in').selectOption({ label: 'June 2027' })
+  await block(page, 'Auntie May Test', 'dinner').getByRole('button', { name: 'No' }).click()
+  await block(page, 'Leo Test', 'church').getByRole('button', { name: 'Yes' }).click()
+  await block(page, 'Leo Test', 'dinner').getByRole('button', { name: 'Maybe' }).click()
 
   await page.reload()
-  await expect(may.getByRole('button', { name: 'Maybe' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(may.getByLabel('Check back with me in')).toHaveValue('2027-06-01')
-  await expect(may).toContainText('Answered by Uncle Ben Test')
-  await expect(card(page, 'Leo Test').getByRole('button', { name: 'Yes' })).toHaveAttribute(
+  await expect(mayChurch.getByRole('button', { name: 'Maybe' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
+  await expect(mayChurch.getByLabel('Check back with me in')).toHaveValue('2027-06-01')
+  await expect(
+    block(page, 'Auntie May Test', 'dinner').getByRole('button', { name: 'No' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(card(page, 'Auntie May Test')).toContainText('Answered by Uncle Ben Test')
+  await expect(
+    block(page, 'Leo Test', 'dinner').getByRole('button', { name: 'Maybe' }),
+  ).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('second visit shows welcome back with the last answers', async ({ page }) => {

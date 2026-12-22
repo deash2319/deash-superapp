@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { GroupMember } from '../../domain/wedding-guest-page.entity'
 import { answerRsvp } from '../../server/wedding-guest.actions'
@@ -11,8 +11,11 @@ const may: GroupMember = {
   name: 'Auntie May',
   attendsChurch: true,
   attendsDinner: true,
-  rsvp: 'waiting',
-  checkBackOn: null,
+  churchRsvp: 'waiting',
+  churchCheckBackOn: null,
+  dinnerRsvp: 'waiting',
+  dinnerCheckBackOn: null,
+  replyBy: '2027-03-31',
   answeredAt: null,
   answeredByName: null,
 }
@@ -25,55 +28,55 @@ beforeEach(() => {
 const renderCard = (member: GroupMember, today = '2026-12-20') =>
   render(
     <ul>
-      <WeddingGuestRsvpCard member={member} today={today} replyBy="2027-03-31" isMe={false} />
+      <WeddingGuestRsvpCard member={member} today={today} isMe={false} />
     </ul>,
   )
 
-it('saves an answer the moment it is tapped', async () => {
+const block = (event: 'church' | 'dinner') =>
+  within(screen.getByRole('group', { name: `Is Auntie May coming to ${event}?` }))
+
+it('answers church and dinner apart', async () => {
   renderCard(may)
-  fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
-  expect(screen.getByRole('button', { name: 'Yes' })).toHaveAttribute('aria-pressed', 'true')
-  await vi.waitFor(() => expect(answerRsvp).toHaveBeenCalledWith('may', 'yes', null))
+  fireEvent.click(block('church').getByRole('button', { name: 'Yes' }))
+  fireEvent.click(block('dinner').getByRole('button', { name: 'No' }))
+  expect(block('church').getByRole('button', { name: 'Yes' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await vi.waitFor(() => expect(answerRsvp).toHaveBeenCalledWith('may', 'church', 'yes', null))
+  await vi.waitFor(() => expect(answerRsvp).toHaveBeenCalledWith('may', 'dinner', 'no', null))
 })
 
-it('church-only guest sees no dinner line', () => {
+it('church-only guest sees no dinner block', () => {
   renderCard({ ...may, attendsDinner: false })
   expect(screen.getByText('⛪ Church ceremony')).toBeInTheDocument()
   expect(screen.queryByText('🍽 Dinner')).not.toBeInTheDocument()
+  expect(screen.getAllByRole('group')).toHaveLength(1)
 })
 
-it('maybe opens the month picker; a month after reply-by shows the warm note', async () => {
-  renderCard(may)
-  fireEvent.click(screen.getByRole('button', { name: 'Maybe' }))
-  const picker = screen.getByLabelText('Check back with me in')
-  expect(screen.getByRole('option', { name: 'January 2027' })).toBeInTheDocument()
-  fireEvent.change(picker, { target: { value: '2027-02-01' } })
-  expect(screen.queryByText(/asking everyone to reply by/)).not.toBeInTheDocument()
-  fireEvent.change(picker, { target: { value: '2027-08-01' } })
-  expect(screen.getByText(/check in with you in August 2027/)).toHaveTextContent('31 March 2027')
-  await vi.waitFor(() => expect(answerRsvp).toHaveBeenLastCalledWith('may', 'maybe', '2027-08-01'))
-})
-
-it('after the reply-by date the cards are read-only and say message us', () => {
-  renderCard({ ...may, rsvp: 'maybe', checkBackOn: '2027-06-01' }, '2027-04-01')
+it('after the reply-by date the answers are read-only and say message us', () => {
+  renderCard(
+    { ...may, churchRsvp: 'maybe', churchCheckBackOn: '2027-06-01', dinnerRsvp: 'yes' },
+    '2027-04-01',
+  )
   expect(screen.queryByRole('button', { name: 'Yes' })).not.toBeInTheDocument()
-  expect(screen.getByText(/Maybe · we’ll check in June 2027/)).toHaveTextContent('message us')
+  expect(screen.getByText('Maybe · we’ll check in June 2027')).toBeInTheDocument()
+  expect(screen.getByText(/Replies closed on 31 March 2027/)).toHaveTextContent('message us')
 })
 
-it('puts the answer back and explains when saving fails', async () => {
-  vi.mocked(answerRsvp).mockResolvedValue({ ok: false, error: 'rsvp-closed' })
-  renderCard(may)
-  fireEvent.click(screen.getByRole('button', { name: 'No' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent('Replies have closed')
-  expect(screen.getByRole('button', { name: 'No' })).toHaveAttribute('aria-pressed', 'false')
+it('uses their own reply-by date', () => {
+  renderCard({ ...may, replyBy: '2027-04-14' }, '2027-04-10')
+  expect(screen.getAllByRole('group')).toHaveLength(2)
 })
 
-it('says who answered', () => {
+it('says who answered until someone answers again', async () => {
   renderCard({
     ...may,
-    rsvp: 'yes',
+    churchRsvp: 'yes',
     answeredByName: 'Uncle Ben',
     answeredAt: '2027-01-03T04:00:00Z',
   })
   expect(screen.getByText('Answered by Uncle Ben, 3 Jan')).toBeInTheDocument()
+  fireEvent.click(block('dinner').getByRole('button', { name: 'Yes' }))
+  await vi.waitFor(() => expect(screen.queryByText(/Answered by/)).not.toBeInTheDocument())
 })

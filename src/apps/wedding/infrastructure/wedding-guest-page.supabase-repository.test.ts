@@ -55,12 +55,27 @@ describe('Supabase guest page', () => {
       { data: null, error: { message: 'rsvp-closed', code: 'P0001' } },
     )
     expect(await repo.open('x', 'hash')).toEqual({ ok: false, error: 'rate-limited' })
-    expect(await repo.saveRsvp('t', 'g1', 'yes', null)).toEqual({ ok: false, error: 'rsvp-closed' })
+    expect(await repo.saveRsvp('t', 'g1', 'dinner', 'yes', null)).toEqual({
+      ok: false,
+      error: 'rsvp-closed',
+    })
+  })
+
+  it('names the event it answers', async () => {
+    const { repo, calls } = fakeSupabase({ data: null, error: null })
+    await repo.saveRsvp('t', 'g1', 'church', 'maybe', '2027-06-01')
+    expect(calls[0]?.args).toEqual({
+      p_token: 't',
+      p_guest_id: 'g1',
+      p_event: 'church',
+      p_rsvp: 'maybe',
+      p_check_back_on: '2027-06-01',
+    })
   })
 
   it('throws on errors the page cannot explain', async () => {
     const { repo } = fakeSupabase({ data: null, error: { message: 'boom', code: '500' } })
-    await expect(repo.saveRsvp('t', 'g1', 'yes', null)).rejects.toThrow('boom')
+    await expect(repo.saveRsvp('t', 'g1', 'church', 'yes', null)).rejects.toThrow('boom')
   })
 
   it('reads the page, or null for a bad token', async () => {

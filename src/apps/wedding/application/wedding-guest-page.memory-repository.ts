@@ -1,6 +1,8 @@
 import type { DateKey } from '../domain/wedding-day.entity'
 import type { GuestPage, Section } from '../domain/wedding-guest-page.entity'
-import { guestsOf, type Guest, type Invite } from '../domain/wedding-invite.entity'
+import { guestsOf, isInvitedTo, withAnswer, type Guest, type Invite } from '../domain/wedding-invite.entity'
+import { replyByFor } from '../domain/wedding-rsvp.entity'
+import type { WeddingEvent } from '../domain/wedding.constants'
 import { normaliseCode } from '../domain/wedding-guest-page.entity'
 import type { WeddingSettings } from '../domain/wedding-settings.entity'
 import type { GuestPageRepository, SongRequest } from './wedding-guest-page.repository'
@@ -20,7 +22,8 @@ type Song = SongRequest & { id: string; guestId: string; at: number; isDeleted: 
 type Answer = {
   guestId: string
   answeredBy: string
-  rsvp: Guest['rsvp']
+  event: WeddingEvent
+  rsvp: Guest['churchRsvp']
   checkBackOn: DateKey | null
   at: Date
 }
@@ -31,7 +34,10 @@ const WINDOW_MS = 15 * 60 * 1000
 /**
  * The guest page on memory, with the same rules as the `wedding_public` functions: codes ignore
  * spaces and capitals, ten wrong codes in 15 minutes lock a client out, a token sees only its
- * group, and answers close after the reply-by date.
+ * group, and answers close after each person's reply-by date. Church and dinner are answered
+ * apart (ADR-0020): someone on the dinner waitlist is held (their code opens nothing and their
+ * group doesn't see them), someone at church only is shown nothing about dinner, a dinner maybe
+ * can't check back after their reply-by date, and a dinner No gives up the seat.
  */
 export const createMemoryGuestPageRepository = (
   seed: GuestPageSeed,
@@ -55,7 +61,11 @@ export const createMemoryGuestPageRepository = (
     const invite = seed.invites.find((each) => each.id === guest?.inviteId)
     return guest && invite ? guest : null
   }
-  const groupOf = (guest: Guest) => guestsOf(guest.inviteId, guests)
+  // HACK: memory has no "message sent" yet, so everyone on the waitlist is held here — remove
+  // when the planner records messages (the database lifts the hold with message_sent_at).
+  const isHeld = (guest: Guest) => guest.dinnerUndecided
+  const groupOf = (guest: Guest) =>
+    guestsOf(guest.inviteId, guests).filter((person) => person.id === guest.id || !isHeld(person))
   const nameOf = (id: string | undefined) => guests.find((guest) => guest.id === id)?.name ?? null
 
   return {
@@ -67,7 +77,8 @@ export const createMemoryGuestPageRepository = (
       )
       if (failures.length >= LIMIT) return { ok: false, error: 'rate-limited' }
       const guest = guests.find(
-        (each) => each.code !== null && normaliseCode(each.code) === normaliseCode(code),
+        (each) =>
+          each.code !== null && normaliseCode(each.code) === normaliseCode(code) && !isHeld(each),
       )
       attempts.push({ client: clientHash, ok: Boolean(guest), at: clock.now().getTime() })
       if (!guest) return { ok: false, error: 'wrong-code' }
@@ -82,28 +93,35 @@ export const createMemoryGuestPageRepository = (
       const before = visits.get(guest.id) ?? []
       const lastVisitAt = before.at(-1) ?? null
       const group = groupOf(guest)
+      const atDinner = guest.attendsDinner
       const dietaryLive = seed.sections.some(
         (each) => each.key === 'dietary' && each.status === 'live',
       )
-      const lastAnswers = group.flatMap((person) => {
-        const mine = answers.filter(
-          (answer) =>
-            answer.guestId === person.id &&
-            answer.answeredBy === guest.id &&
-            (lastVisitAt === null || answer.at <= lastVisitAt),
-        )
-        const last = mine.at(-1)
-        return last
-          ? [
-              {
-                guestId: person.id,
-                name: person.name,
-                rsvp: last.rsvp,
-                checkBackOn: last.checkBackOn,
-              },
-            ]
-          : []
-      })
+      const events: WeddingEvent[] = atDinner ? ['church', 'dinner'] : ['church']
+      const lastAnswers = group.flatMap((person) =>
+        events.flatMap((event) => {
+          const last = answers
+            .filter(
+              (answer) =>
+                answer.guestId === person.id &&
+                answer.event === event &&
+                answer.answeredBy === guest.id &&
+                (lastVisitAt === null || answer.at <= lastVisitAt),
+            )
+            .at(-1)
+          return last
+            ? [
+                {
+                  guestId: person.id,
+                  name: person.name,
+                  event,
+                  rsvp: last.rsvp,
+                  checkBackOn: last.checkBackOn,
+                },
+              ]
+            : []
+        }),
+      )
       visits.set(guest.id, [...before, clock.now()])
       const groupIds = new Set(group.map((person) => person.id))
       return {
@@ -121,9 +139,12 @@ export const createMemoryGuestPageRepository = (
             id: person.id,
             name: person.name,
             attendsChurch: person.attendsChurch,
-            attendsDinner: person.attendsDinner,
-            rsvp: person.rsvp,
-            checkBackOn: person.checkBackOn,
+            attendsDinner: person.attendsDinner && atDinner,
+            churchRsvp: person.churchRsvp,
+            churchCheckBackOn: person.churchCheckBackOn,
+            dinnerRsvp: atDinner ? person.dinnerRsvp : 'waiting',
+            dinnerCheckBackOn: atDinner ? person.dinnerCheckBackOn : null,
+            replyBy: replyByFor(person, seed.settings.replyBy),
             answeredAt: answered?.at.toISOString() ?? null,
             answeredByName: nameOf(answered?.by),
             ...(dietaryLive ? { dietary: person.dietary, dietaryOther: person.dietaryOther } : {}),
@@ -139,7 +160,9 @@ export const createMemoryGuestPageRepository = (
             byName: nameOf(song.guestId) ?? '',
             mine: song.guestId === guest.id,
           })),
-        sections: seed.sections.filter((section) => section.status !== 'hidden'),
+        sections: seed.sections.filter(
+          (section) => section.status !== 'hidden' && (section.key !== 'songs' || atDinner),
+        ),
         story: seed.story,
         wedding: {
           date: seed.settings.weddingDate,
@@ -149,23 +172,32 @@ export const createMemoryGuestPageRepository = (
       }
     },
 
-    saveRsvp: async (token, guestId, rsvp, checkBackOn) => {
+    saveRsvp: async (token, guestId, event, rsvp, checkBackOn) => {
       const guest = me(token)
       if (!guest) return { ok: false, error: 'signed-out' }
-      if (seed.settings.replyBy !== null && clock.today() > seed.settings.replyBy) {
-        return { ok: false, error: 'rsvp-closed' }
-      }
-      const target = groupOf(guest).find((person) => person.id === guestId)
+      const index = guests.findIndex(
+        (person) => person.id === guestId && groupOf(guest).some((each) => each.id === person.id),
+      )
+      const target = guests[index]
       if (!target) return { ok: false, error: 'not-in-group' }
-      if (!target.attendsChurch && !target.attendsDinner) return { ok: false, error: 'not-invited' }
-      target.rsvp = rsvp
-      target.checkBackOn = rsvp === 'maybe' && checkBackOn ? `${checkBackOn.slice(0, 7)}-01` : null
+      const invited =
+        event === 'church' ? target.attendsChurch : isInvitedTo(target, 'dinner') && guest.attendsDinner
+      if (!invited) return { ok: false, error: 'not-invited' }
+      const replyBy = replyByFor(target, seed.settings.replyBy)
+      if (replyBy !== null && clock.today() > replyBy) return { ok: false, error: 'rsvp-closed' }
+      const month = rsvp === 'maybe' && checkBackOn ? `${checkBackOn.slice(0, 7)}-01` : null
+      if (event === 'dinner' && month !== null && replyBy !== null && month > replyBy) {
+        return { ok: false, error: 'invalid-input' }
+      }
+      const answered = withAnswer(target, event, rsvp, month)
+      guests[index] = answered
       answeredBy.set(target.id, { by: guest.id, at: clock.now() })
       answers.push({
         guestId: target.id,
         answeredBy: guest.id,
+        event,
         rsvp,
-        checkBackOn: target.checkBackOn,
+        checkBackOn: month,
         at: clock.now(),
       })
       return { ok: true, value: undefined }

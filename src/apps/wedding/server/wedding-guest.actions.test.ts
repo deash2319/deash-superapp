@@ -67,7 +67,7 @@ describe('guest page actions', () => {
   })
 
   it('answers, requests songs and leaves with the cookie’s session', async () => {
-    expect(await answerRsvp('test-guest-1', 'yes', null)).toEqual({
+    expect(await answerRsvp('test-guest-1', 'church', 'yes', null)).toEqual({
       ok: false,
       error: 'signed-out',
     })
@@ -75,8 +75,15 @@ describe('guest page actions', () => {
     const page = await loadGuestPage()
     const may = page?.group[1]
     if (!may) throw new Error('no group')
-    expect(await answerRsvp(may.id, 'maybe', '2027-06-01')).toEqual({ ok: true, value: undefined })
-    expect(await answerRsvp(may.id, 'waiting' as never, null)).toEqual({
+    expect(await answerRsvp(may.id, 'church', 'maybe', '2027-06-01')).toEqual({
+      ok: true,
+      value: undefined,
+    })
+    expect(await answerRsvp(may.id, 'church', 'waiting' as never, null)).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
+    expect(await answerRsvp(may.id, 'party' as never, 'yes', null)).toEqual({
       ok: false,
       error: 'invalid-input',
     })

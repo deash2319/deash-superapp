@@ -66,10 +66,11 @@ export const createSupabaseGuestPageRepository = (client: SupabaseClient): Guest
       if (error) throw new Error(`wedding guest page error: ${error.message}`)
       return data === null ? null : guestPageSchema.parse(data)
     },
-    saveRsvp: (token, guestId, rsvp, checkBackOn) =>
+    saveRsvp: (token, guestId, event, rsvp, checkBackOn) =>
       done('save_rsvp', {
         p_token: token,
         p_guest_id: guestId,
+        p_event: event,
         p_rsvp: rsvp,
         p_check_back_on: checkBackOn,
       }),

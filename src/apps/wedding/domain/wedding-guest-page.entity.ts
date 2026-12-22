@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import { RSVPS, SECTION_KEYS, SECTION_STATUSES, type SectionKey } from './wedding.constants'
+import {
+  RSVPS,
+  SECTION_KEYS,
+  SECTION_STATUSES,
+  WEDDING_EVENTS,
+  type SectionKey,
+} from './wedding.constants'
 
 /**
  * What the guest page shows one guest, as `wedding_public.page` sends it (ADR-0018). Parsed with
@@ -19,8 +25,14 @@ const memberSchema = z.object({
   name: z.string(),
   attendsChurch: z.boolean(),
   attendsDinner: z.boolean(),
-  rsvp: z.enum(RSVPS),
-  checkBackOn: z.string().nullable(),
+  // Church and dinner answered apart (ADR-0020). The function still sends the old `rsvp` and
+  // `checkBackOn` until the cleanup migration; zod drops them.
+  churchRsvp: z.enum(RSVPS),
+  churchCheckBackOn: z.string().nullable(),
+  dinnerRsvp: z.enum(RSVPS),
+  dinnerCheckBackOn: z.string().nullable(),
+  /** Their own reply-by date, or the shared one when they have none. */
+  replyBy: z.string().nullable(),
   answeredAt: z.string().nullable(),
   answeredByName: z.string().nullable(),
 })
@@ -37,6 +49,7 @@ export const guestPageSchema = z.object({
       z.object({
         guestId: z.string(),
         name: z.string(),
+        event: z.enum(WEDDING_EVENTS),
         rsvp: z.enum(RSVPS),
         checkBackOn: z.string().nullable(),
       }),

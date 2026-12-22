@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-22 — Wedding on desktop, PR 3: Guest list and Groups
+
+- Side panel for forms (`wedding-side-panel.component.tsx`, `use-wedding-side-panel.hook.ts`): Close, focus to the heading and back to the row, the unsaved-changes question (R7). `/wedding/guests/<id>` and `/new` open the list with the panel on desktop (R6).
+- `WeddingGuestForm` and `WeddingGroupEditor` are components of their own with `onDone` and `onDirtyChange`; `WeddingFormFooter` has a panel placement.
+- Guest list: hook `use-wedding-guest-list.hook.ts` (filters, counts, quick save); desktop table with Church and Dinner selects that save at once, busy while saving or while the form holds typing, back to the saved answer if refused. Groups: hook, table and editor in the panel. Phone markup unchanged.
+- e2e: the desktop project adds a guest with the "+ Add guest" button. No database change.
+
 ## 2026-12-22 — Wedding on desktop, PR 2: Dinner plan
 
 - `use-wedding-dinner-plan.hook.ts` holds the dinner plan's state and actions; `WeddingDinnerPhone` is the old markup unchanged, `WeddingDinnerDesktop` the three-column view, picked by `useWeddingIsDesktop` (1024 px).
@@ -59,10 +66,3 @@
 - Guest page: one block per event; a dinner maybe checks back only up to the reply-by date; someone at church only sees nothing about dinner; people on the waitlist are held.
 - Planner: Church/Dinner switches with their own answers, answer chips with counts under the Church and Dinner filters, C and D badges coloured by answer, a reply-by date in Settings. Dinner plan: the maybe reads Waitlist, with an ordered list (Invite gives 14 days, Close makes the rest church only) and overdue seats to keep or release.
 - Migration `20261222100000_wedding_event_answers` is additive (copied from the handover); pgTAP wedding 007 passes locally. The old `rsvp`, `check_back_on` and four-argument `save_rsvp` go in a cleanup after the deploy.
-
-## 2026-12-21 — Our Hub: Ask reads all six apps
-
-- Ask now reads Calendar, Fitness, Macros, Money and Wedding Planner as well as Aligner, through each app's `server/<slug>.assistant.ts`, listed in `src/apps/assistant-sources.ts`. What each reads is in `src/lib/assistant/README.md`.
-- Scope is ADR-0013's: both people's data, labelled `asker` / `otherPerson`, for Aligner, Fitness and Macros; every event for Calendar; everything for Wedding; for Money only the asker's own Mine plus Us. Money's tests feed the summary the other person's rows on purpose to prove they never appear.
-- The answer prompt says the other person's Mine is private (prompt version `2026-12-21.1`). The empty Ask screen shows one question from each of four apps. Reads write nothing and send no ids, notes, photos, phone numbers or guest codes.
-- Docs caught up: TODO (done items out, ADR-0013 and 0015 and PR #95 in, Gym → Fitness), the app catalog, CLAUDE.md (ADR list, Ask reads, what "the docs" means), Aligner's README and the new-app README template now have an Ask section.

@@ -22,7 +22,9 @@ test('the Wedding Planner saves guests and seats to the database', async ({ page
       : page.getByRole('navigation', { name: 'Wedding Planner' })
   await expect(tabs).toBeVisible()
   await tabs.getByRole('link', { name: 'Guests' }).click()
-  await page.getByRole('link', { name: '+ Add guest' }).click()
+  // On desktop "+ Add guest" opens the form in a panel beside the list (ADR-0021).
+  const isDesktop = testInfo.project.name === 'desktop'
+  await page.getByRole(isDesktop ? 'button' : 'link', { name: '+ Add guest' }).click()
   await page.getByLabel('Name', { exact: true }).fill(guestName)
   await page.getByRole('button', { name: 'Save guest' }).click()
   await expect(page.getByRole('heading', { name: 'Guest list', level: 1 })).toBeVisible()

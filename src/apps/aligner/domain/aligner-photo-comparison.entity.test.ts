@@ -23,6 +23,7 @@ const checkin = (
 const reading: ComparisonReading = {
   summary: 'The front teeth look straighter.',
   overall: 'more-aligned',
+  alignment: [],
   angles: [{ angle: 'left', clarity: 'clear', changes: ['Canine moved in'] }],
   photoNotes: [],
 }
@@ -84,6 +85,13 @@ describe('tidyReading', () => {
       ['left'],
     )
     expect(tidy?.angles).toEqual([])
+  })
+
+  it('keeps up to five alignment points, without empty ones', () => {
+    const tidy = tidyReading({ ...reading, alignment: [' ', 'a', 'b', 'c', 'd', 'e', 'f'] }, [
+      'left',
+    ])
+    expect(tidy?.alignment).toEqual(['a', 'b', 'c', 'd', 'e'])
   })
 
   it('gives null when there is no summary', () => {

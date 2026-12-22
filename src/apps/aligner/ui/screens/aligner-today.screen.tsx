@@ -94,7 +94,7 @@ export const AlignerTodayScreen = ({ day: dayKey }: AlignerTodayScreenProps) => 
         canOpenSettings={!isReadOnly}
       />
 
-      <AlignerWeekStrip input={{ treatment, breaks, trayChanges, now }} />
+      <AlignerWeekStrip input={{ treatment, breaks, trayChanges, now }} day={day} />
 
       <div className="flex items-center justify-between">
         <Button

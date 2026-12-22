@@ -112,3 +112,12 @@ it('says when no day has finished yet', () => {
   renderMonth({ now: dec(7, 20) })
   expect(screen.getByText('No finished days yet')).toBeInTheDocument()
 })
+
+it('opens on the month it is given, kept within the treatment', () => {
+  const { unmount } = render(<AlignerMonthCalendar input={input} initialMonth={dec(10)} />)
+  expect(screen.getByText('December 2026')).toBeInTheDocument()
+  unmount()
+  // Before the treatment started: the first month instead.
+  render(<AlignerMonthCalendar input={input} initialMonth={new Date(2026, 9, 3)} />)
+  expect(screen.getByText('December 2026')).toBeInTheDocument()
+})

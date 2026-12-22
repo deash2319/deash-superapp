@@ -15,6 +15,7 @@ const SUMMARY_MAX = 800
 const NOTE_MAX = 300
 const NOTES_PER_ANGLE = 3
 const PHOTO_NOTES_MAX = 3
+const ALIGNMENT_MAX = 5
 
 const note = z.string().trim().min(1).max(NOTE_MAX)
 
@@ -26,6 +27,11 @@ const note = z.string().trim().min(1).max(NOTE_MAX)
 export const comparisonReadingSchema = z.object({
   summary: z.string().trim().min(1).max(SUMMARY_MAX),
   overall: z.enum(COMPARISON_OVERALL),
+  /**
+   * The main changes in how the teeth line up, read across every view together (feedback,
+   * 14 Dec). Readings saved before 22 Dec have none, so it defaults to empty.
+   */
+  alignment: z.array(note).max(ALIGNMENT_MAX).default([]),
   angles: z
     .array(
       z.object({
@@ -44,6 +50,7 @@ export type ComparisonReading = z.output<typeof comparisonReadingSchema>
 export type RawComparisonReading = {
   summary: string
   overall: ComparisonOverall
+  alignment: readonly string[]
   angles: readonly { angle: PhotoAngle; clarity: ComparisonClarity; changes: readonly string[] }[]
   photoNotes: readonly string[]
 }
@@ -94,6 +101,7 @@ export const tidyReading = (
   return {
     summary,
     overall: raw.overall,
+    alignment: clipNotes(raw.alignment, ALIGNMENT_MAX),
     angles,
     photoNotes: clipNotes(raw.photoNotes, PHOTO_NOTES_MAX),
   }

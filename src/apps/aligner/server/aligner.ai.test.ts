@@ -41,6 +41,7 @@ describe('geminiPhotoComparer', () => {
       value: {
         summary: ' Straighter. ',
         overall: 'more-aligned',
+        alignment: [' Upper front gap closing ', ''],
         angles: [
           { angle: 'front', clarity: 'clear', changes: ['Not sent'] },
           { angle: 'right', clarity: 'slight', changes: ['Gap smaller'] },
@@ -53,6 +54,7 @@ describe('geminiPhotoComparer', () => {
       value: {
         summary: 'Straighter.',
         overall: 'more-aligned',
+        alignment: ['Upper front gap closing'],
         angles: [{ angle: 'right', clarity: 'slight', changes: ['Gap smaller'] }],
         photoNotes: [],
       },
@@ -61,6 +63,7 @@ describe('geminiPhotoComparer', () => {
     expect(request?.task).toBe('aligner-compare')
     expect(request?.system).toBe(COMPARE_SYSTEM)
     expect(COMPARE_SYSTEM).toContain('Do not give medical or dental advice')
+    expect(COMPARE_SYSTEM).toContain('upper and lower teeth')
   })
 
   it.each([

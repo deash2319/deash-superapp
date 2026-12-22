@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { CalendarInput } from '../../domain/aligner-calendar.entity'
 import { AlignerTrayList, formatDailyAverage, recapParts } from './aligner-tray-list.component'
@@ -89,5 +89,25 @@ describe('AlignerTrayList', () => {
   it('has no buttons when viewing', () => {
     render(<AlignerTrayList input={input} />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+})
+
+describe('opening a tray in the calendar', () => {
+  it('asks week or month, and gives back the tray and its first day', () => {
+    const onView = vi.fn()
+    render(<AlignerTrayList input={input} onView={onView} />)
+    fireEvent.click(screen.getByRole('button', { name: /Tray 2/ }))
+    const sheet = screen.getByRole('dialog', { name: 'Tray 2' })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'View month' }))
+    expect(onView).toHaveBeenCalledWith({ view: 'Month', day: dec(14) })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('opens the tray in use from its first finished day', () => {
+    const onView = vi.fn()
+    render(<AlignerTrayList input={input} onView={onView} />)
+    fireEvent.click(screen.getByRole('button', { name: /Tray 3/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'View week' }))
+    expect(onView).toHaveBeenCalledWith({ view: 'Week', day: dec(21) })
   })
 })

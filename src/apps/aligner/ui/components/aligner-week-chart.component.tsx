@@ -3,6 +3,7 @@ import {
   formatDay,
   formatHoursMinutes,
   formatShortDay,
+  isSameDay,
   startOfDay,
 } from '../../domain/aligner-day.entity'
 import type { OutBreak } from '../../domain/aligner-out-break.entity'
@@ -16,16 +17,30 @@ const DAY_MINUTES = 24 * 60
 export const plotHeight = (minutes: number) =>
   `${(Math.min(Math.max(minutes, 0), DAY_MINUTES) / DAY_MINUTES) * 100}%`
 
-type AlignerWeekChartProps = { treatment: Treatment; breaks: readonly OutBreak[]; now: Date }
+type AlignerWeekChartProps = {
+  treatment: Treatment
+  breaks: readonly OutBreak[]
+  now: Date
+  /** The last of the seven days shown, such as the end of a tray's first week; today by default. */
+  endDay?: Date
+}
 
-/** Hours worn on each of the last seven days, against the daily goal. */
-export const AlignerWeekChart = ({ treatment, breaks, now }: AlignerWeekChartProps) => {
+/** Hours worn on each of seven days, the last seven unless an end day is given, against the goal. */
+export const AlignerWeekChart = ({
+  treatment,
+  breaks,
+  now,
+  endDay = now,
+}: AlignerWeekChartProps) => {
   const goalMinutes = treatment.goalHours * 60
   const week = Array.from({ length: 7 }, (_, index) => {
-    const day = addDays(startOfDay(now), index - 6)
+    const day = addDays(startOfDay(endDay), index - 6)
     const { wornMinutes } = wearDay({ day, treatmentStartedAt: treatment.startedAt, breaks, now })
-    return { day, wornMinutes, isToday: index === 6 }
+    return { day, wornMinutes, isToday: isSameDay(day, now) }
   })
+  const first = week[0]?.day ?? endDay
+  const last = week.at(-1)?.day ?? endDay
+  const endsToday = isSameDay(last, now)
 
   // The bars and the goal line share one plot of fixed height, and the day names sit in their
   // own row below it, so a bar of the goal's length ends exactly on the line.
@@ -67,6 +82,11 @@ export const AlignerWeekChart = ({ treatment, breaks, now }: AlignerWeekChartPro
           ))}
         </div>
       </div>
+      {!endsToday && (
+        <p className="type-caption" aria-live="polite">
+          {formatDay(first)} to {formatDay(last)}
+        </p>
+      )}
       <p className="type-caption">Dashed line: your {treatment.goalHours}h goal</p>
     </>
   )

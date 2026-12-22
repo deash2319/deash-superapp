@@ -51,3 +51,15 @@ it('draws the days still to come with no tray', () => {
   expect(container.querySelectorAll('[data-face="outside"]')).toHaveLength(3)
   expect(container.querySelectorAll('[data-tray-colour="peach"]')).toHaveLength(4)
 })
+
+it('shows the week of the day on screen, not always this week', () => {
+  const { container } = render(<AlignerWeekStrip input={input} day={dec(16, 12)} />)
+  // 14 to 20 Dec: all of tray 2, so every face has its colour and none is still to come.
+  expect(container.querySelectorAll('[data-face="outside"]')).toHaveLength(0)
+  expect(screen.getByRole('link').getAttribute('aria-label')).toMatch(/^Week of /)
+})
+
+it('still says this week for another day of this week', () => {
+  render(<AlignerWeekStrip input={input} day={dec(22, 12)} />)
+  expect(screen.getByRole('link').getAttribute('aria-label')).toMatch(/^This week/)
+})

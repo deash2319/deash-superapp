@@ -107,6 +107,7 @@ describe('comparing two weeks', () => {
     const reading: ComparisonReading = {
       summary: 'Same.',
       overall: 'about-the-same',
+      alignment: [],
       angles: [],
       photoNotes: [],
     }

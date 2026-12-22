@@ -20,6 +20,11 @@ export const aiComparisonSchema = z.object({
   overall: z
     .enum(COMPARISON_OVERALL)
     .describe('The overall change in how straight and even the teeth look, from the photos only.'),
+  alignment: z
+    .array(z.string())
+    .describe(
+      'Three to five short points on how the alignment changed, reading every view together: upper and lower teeth, gaps, crowding, rotated or tipped teeth, the midline and the bite where visible. Name the teeth by place, such as "upper front teeth" or "lower left side". Say when a point is slight.',
+    ),
   angles: z
     .array(
       z.object({
@@ -46,8 +51,11 @@ export const aiComparisonSchema = z.object({
 
 export const COMPARE_SYSTEM = [
   'You compare two sets of photos of the same person wearing clear aligners, taken weeks apart.',
-  'Each set has up to three views: left, front and right. Compare each view with the same view from the other week.',
-  'Describe only what you can see: gaps, crowding, rotation, how the teeth line up, and the bite where visible.',
+  'Each set has up to three views: left, front and right. Compare each view with the same view from the other week,',
+  'then read all the views together for a thorough picture of how the alignment changed.',
+  'Look at the upper and lower teeth in turn: gaps opening or closing, crowding easing, teeth turning or tipping',
+  'into line, the arch shape, whether the upper and lower midlines line up, and the bite where visible.',
+  'Describe only what you can see.',
   'Say when a change is slight or when the photos cannot show it. Do not guess or exaggerate progress.',
   'Note differences in lighting, distance or camera angle that make the comparison less certain.',
   'Write plain, kind sentences for the wearer. Do not give medical or dental advice, diagnose anything,',

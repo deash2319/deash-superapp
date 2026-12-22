@@ -41,17 +41,26 @@ const toRows = (cells: (CalendarDay | null)[]) => {
   )
 }
 
-type AlignerMonthCalendarProps = { input: CalendarInput }
+type AlignerMonthCalendarProps = {
+  input: CalendarInput
+  /** The month to open on, such as a tray's first day; this month when left out. */
+  initialMonth?: Date
+}
 
 /**
  * A month of faces on tray bands, from the month treatment started to this one. Each day of the
  * treatment opens on Today. The legend always uses the tray in use now (Deon, 22 Dec).
  */
-export const AlignerMonthCalendar = ({ input }: AlignerMonthCalendarProps) => {
+export const AlignerMonthCalendar = ({ input, initialMonth }: AlignerMonthCalendarProps) => {
   const { treatment, now } = input
   const thisMonth = firstOfMonth(now)
   const firstMonth = firstOfMonth(treatment.startedAt)
-  const [month, setMonth] = useState(thisMonth)
+  const [month, setMonth] = useState(() => {
+    if (!initialMonth) return thisMonth
+    const asked = firstOfMonth(initialMonth)
+    if (asked < firstMonth) return firstMonth
+    return asked > thisMonth ? thisMonth : asked
+  })
   const cells = calendarMonth(input, month)
   const { onGoal, rated } = goalCount(cells)
   const labels = ratingLabels(treatment.goalHours)

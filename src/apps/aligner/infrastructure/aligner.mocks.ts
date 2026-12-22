@@ -159,6 +159,7 @@ export const mockPhotoComparer: PhotoComparer = async ({ earlier, later }) => ({
   value: {
     summary: `Sample reading from ${earlier.takenOn} to ${later.takenOn}: the teeth look a little more even.`,
     overall: 'more-aligned',
+    alignment: ['The upper front teeth look a little more even.'],
     angles: later.photos.map(({ angle }) => ({
       angle,
       clarity: angle === 'front' ? 'clear' : 'slight',

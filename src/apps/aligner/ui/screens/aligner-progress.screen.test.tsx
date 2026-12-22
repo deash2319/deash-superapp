@@ -89,3 +89,14 @@ it("shows someone else's progress with nothing to change", async () => {
   }
   expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument()
 })
+
+it('opens a tray from Your trays as its week in the wear card', async () => {
+  renderProgress()
+  const trays = await screen.findByRole('region', { name: 'Your trays' })
+  const [, earlier] = within(trays).getAllByRole('button', { name: /^Tray \d/ })
+  fireEvent.click(earlier!)
+  fireEvent.click(screen.getByRole('button', { name: 'View week' }))
+  const wear = screen.getByRole('region', { name: 'Wear time' })
+  expect(within(wear).getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(wear).getByText(/ to /)).toBeInTheDocument()
+})

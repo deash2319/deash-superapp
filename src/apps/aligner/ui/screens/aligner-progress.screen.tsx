@@ -3,12 +3,12 @@
 import { alignerChanges } from '../../server/aligner.container'
 import { formatDay } from '../../domain/aligner-day.entity'
 import { trayInfo, treatmentProgress, weekOfTreatment } from '../../domain/aligner-treatment.entity'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { AlignerTitle } from '../components/aligner-title.component'
 import { AlignerStartTraySheet } from '../components/aligner-start-tray-sheet.component'
 import { AlignerTrayList } from '../components/aligner-tray-list.component'
-import { AlignerWearCard } from '../components/aligner-wear-card.component'
+import { AlignerWearCard, type WearFocus } from '../components/aligner-wear-card.component'
 import { useAlignerNow } from '../hooks/use-aligner-now.hook'
 import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 
@@ -23,6 +23,14 @@ export const AlignerProgressScreen = () => {
   const isLastTray = treatment.currentTray >= treatment.totalTrays
 
   const [isStarting, setIsStarting] = useState(false)
+  // A tray picked in Your trays opens its week or month in the wear card; the count gives the
+  // card a fresh key so picking the same tray twice still reopens it.
+  const [focus, setFocus] = useState<{ focus: WearFocus; count: number } | null>(null)
+  const wearRef = useRef<HTMLDivElement>(null)
+  const viewTray = (next: WearFocus) => {
+    setFocus((current) => ({ focus: next, count: (current?.count ?? 0) + 1 }))
+    wearRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }
   const input = { treatment, breaks, trayChanges, now }
 
   const startTray = () => {
@@ -89,10 +97,13 @@ export const AlignerProgressScreen = () => {
         )}
       </section>
 
-      <AlignerWearCard input={input} />
+      <div ref={wearRef} className="scroll-mt-4">
+        <AlignerWearCard key={focus?.count ?? 0} input={input} focus={focus?.focus} />
+      </div>
 
       <AlignerTrayList
         input={input}
+        onView={viewTray}
         onChangeTotal={
           isReadOnly
             ? undefined

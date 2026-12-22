@@ -4,7 +4,8 @@ import { DINNER_PLANS, type DinnerPlan } from '../../domain/wedding.constants'
 /** Short words that fit three to a row on a phone. */
 export const PLAN_SHORT_LABELS: Record<DinnerPlan, string> = {
   in: 'Dinner',
-  maybe: 'Maybe',
+  // The dinner maybe is the Waitlist, so it isn't mistaken for a guest's own "Maybe" (ADR-0020).
+  maybe: 'Waitlist',
   out: 'Church',
 }
 
@@ -22,7 +23,7 @@ type WeddingPlanSwitchProps = {
   disabled?: boolean
 }
 
-/** Dinner, Maybe or Church (only): one tap moves a person between them. */
+/** Dinner, Waitlist or Church (only): one tap moves a person between them. */
 export const WeddingPlanSwitch = ({ label, plan, onChange, disabled }: WeddingPlanSwitchProps) => (
   <div
     role="group"

@@ -2,11 +2,16 @@ import 'server-only'
 import type { AssistantContext, AssistantSource } from '@/lib/assistant/assistant.types'
 import { wallClockIn } from '@/lib/time-zone/wall-clock'
 import type { WeddingOverview } from '../application/wedding-get-overview.use-case'
-import { CATEGORY_LABELS, RSVP_LABELS, SIDE_LABELS } from '../domain/wedding.constants'
+import {
+  CATEGORY_LABELS,
+  RSVP_LABELS,
+  SIDE_LABELS,
+  type WeddingEvent,
+} from '../domain/wedding.constants'
 import { formatMoney } from '../domain/wedding-amount.entity'
 import { dinnerCounts, dinnerPlanOf } from '../domain/wedding-dinner.entity'
 import { isPaid, paymentStatus, paymentStatusLabel } from '../domain/wedding-expense.entity'
-import { dietaryText, guestsOf } from '../domain/wedding-invite.entity'
+import { answerFor, dietaryText, guestsOf, isInvitedTo } from '../domain/wedding-invite.entity'
 import { daysToGo } from '../domain/wedding-settings.entity'
 import { budgetSummary, guestCounts, seatingCounts } from '../domain/wedding-summary.entity'
 import { splitTodos } from '../domain/wedding-todo.entity'
@@ -60,8 +65,8 @@ export const summarisePlan = (overview: WeddingOverview, today: string) => {
     dinner: {
       headcount: dinner.headcount,
       venueLimit: settings.dinnerPaxLimit,
-      maybes: dinner.maybe,
-      headcountIfMaybesCome: dinner.withMaybes,
+      waitlist: dinner.maybe,
+      headcountIfWaitlistComes: dinner.withMaybes,
       bySide: dinner.bySide,
     },
     seating: seatingCounts(invites, guests, tables),
@@ -91,7 +96,8 @@ export const summarisePlan = (overview: WeddingOverview, today: string) => {
 }
 
 /**
- * One short line per person on the list, by group: their answer, what they're invited to, their
+ * One short line per person on the list, by group: their church and dinner answers, what they're
+ * invited to, their
  * dinner plan, table, dietary needs, whose side and their circles. Lines, not objects, so the
  * whole list fits the AI's data budget. No phone numbers or guest-page codes.
  */
@@ -108,11 +114,17 @@ export const summariseGuests = (overview: WeddingOverview) => {
       const invitedTo = [guest.attendsChurch && 'church', guest.attendsDinner && 'dinner']
         .filter(Boolean)
         .join(' + ')
+      const answer = (event: WeddingEvent) =>
+        isInvitedTo(guest, event)
+          ? `${event} ${RSVP_LABELS[answerFor(guest, event).rsvp].toLowerCase()}`
+          : `${event} not invited`
+      const plan = dinnerPlanOf(guest)
       const parts = [
         `group: ${invite.name}`,
-        `RSVP ${RSVP_LABELS[guest.rsvp].toLowerCase()}`,
+        answer('church'),
+        answer('dinner'),
         `invited to ${invitedTo || 'nothing (not inviting)'}`,
-        `dinner ${dinnerPlanOf(guest)}`,
+        `dinner plan ${plan === 'maybe' ? 'waitlist' : plan}`,
         guest.tableId ? `table ${tableNames.get(guest.tableId) ?? '?'}` : null,
         dietaryText(guest),
         `side ${SIDE_LABELS[guest.side]}`,
@@ -136,7 +148,7 @@ export const createWeddingAssistantSource = ({ slug, name }: AppNames): Assistan
       label: `${name}: plan`,
       description:
         'The wedding plan, shared by both people: wedding date and days to go, budget (paid, ' +
-        'still to pay, left), guest counts by RSVP, dinner headcount against the venue limit, ' +
+        'still to pay, left), church and dinner answers counted apart, dinner headcount against the venue limit and waitlist, ' +
         'seating, open to-dos, payments still to make with due dates, and each vendor with ' +
         'what has been paid and is still owed.',
       run: async (context) => summarisePlan(await loadWedding(), todayIn(context)),
@@ -145,7 +157,7 @@ export const createWeddingAssistantSource = ({ slug, name }: AppNames): Assistan
       id: 'wedding.guests',
       label: `${name}: guest list`,
       description:
-        'Every person on the wedding guest list, one line each: their group, RSVP, whether ' +
+        'Every person on the wedding guest list, one line each: their group, church and dinner answers, whether ' +
         'invited to church and dinner, dinner plan, table, dietary needs, whose side and their ' +
         'circles. Use for questions about a named guest or who is coming.',
       run: async () => summariseGuests(await loadWedding()),

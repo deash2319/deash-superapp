@@ -23,7 +23,9 @@ export const WeddingGuestHomeScreen = ({ page }: { page: GuestPage }) => {
   const { me, wedding } = page
   const lastVisitAt = me.lastVisitAt ? new Date(me.lastVisitAt) : null
   const today = wedding?.today ?? ''
-  const replyBy = wedding?.replyBy ?? null
+  // My own reply-by date when I was invited later, otherwise the shared one (ADR-0020).
+  const replyBy =
+    page.group.find((member) => member.id === me.id)?.replyBy ?? wedding?.replyBy ?? null
   const days = wedding?.date && today ? daysBetween(today, wedding.date) : null
   const section = (key: Parameters<typeof sectionOf>[1]) => sectionOf(page, key)
   const answerable = page.group.filter((member) => member.attendsChurch || member.attendsDinner)
@@ -91,7 +93,6 @@ export const WeddingGuestHomeScreen = ({ page }: { page: GuestPage }) => {
               key={member.id}
               member={member}
               today={today}
-              replyBy={replyBy}
               isMe={member.id === me.id}
             />
           ))}

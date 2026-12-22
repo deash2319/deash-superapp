@@ -39,15 +39,21 @@ const overview: WeddingOverview = {
   ],
   guests: [
     guest('g1', 'i1', 'Mei Tan', {
-      rsvp: 'yes',
+      churchRsvp: 'yes',
+      dinnerRsvp: 'yes',
       tableId: 't1',
       dietary: ['vegetarian'],
       side: 'ash',
       phone: '+6590000000',
       code: 'SECRET1',
     }),
-    guest('g2', 'i1', 'Wei Tan', { position: 1, attendsDinner: false, rsvp: 'waiting' }),
-    guest('g3', 'i2', 'Alex Lim', { rsvp: 'no', side: 'deon' }),
+    guest('g2', 'i1', 'Wei Tan', {
+      position: 1,
+      attendsDinner: false,
+      dinnerUndecided: true,
+      churchRsvp: 'waiting',
+    }),
+    guest('g3', 'i2', 'Alex Lim', { churchRsvp: 'yes', dinnerRsvp: 'no', side: 'deon' }),
   ],
   categories: [{ id: 'c1', name: 'SAICO', kind: 'circle', position: 0 }],
   guestCategories: [{ id: 'l1', guestId: 'g3', categoryId: 'c1' }],
@@ -109,19 +115,15 @@ describe('summarisePlan', () => {
       budget: { budget: '$50,000', paid: '$500', stillToPay: '$1,500', left: '$48,000' },
       guests: {
         invited: 3,
-        church: 3,
-        dinner: 2,
-        yes: 1,
-        no: 1,
-        maybe: 0,
-        waiting: 1,
         notInviting: 0,
+        church: { invited: 3, yes: 2, no: 0, maybe: 0, waiting: 1 },
+        dinner: { invited: 2, yes: 1, no: 1, maybe: 0, waiting: 0 },
       },
       dinner: {
         headcount: 1,
         venueLimit: 200,
-        maybes: 0,
-        headcountIfMaybesCome: 1,
+        waitlist: 1,
+        headcountIfWaitlistComes: 2,
         bySide: { deon: 0, ash: 1, both: 0 },
       },
       seating: { seated: 1, toSeat: 0, tables: 1, seats: 10 },
@@ -176,9 +178,9 @@ describe('summariseGuests', () => {
     expect(summariseGuests(overview)).toEqual({
       people: 3,
       guests: [
-        'Mei Tan: group: Tan family; RSVP yes; invited to church + dinner; dinner in; table 3; Vegetarian; side Ash',
-        'Wei Tan: group: Tan family; RSVP waiting; invited to church; dinner out; side Both',
-        'Alex Lim: group: Alex; RSVP no; invited to church + dinner; dinner in; side Deon; circles: SAICO',
+        'Mei Tan: group: Tan family; church yes; dinner yes; invited to church + dinner; dinner plan in; table 3; Vegetarian; side Ash',
+        'Wei Tan: group: Tan family; church waiting; dinner not invited; invited to church; dinner plan waitlist; side Both',
+        'Alex Lim: group: Alex; church yes; dinner no; invited to church + dinner; dinner plan in; side Deon; circles: SAICO',
       ],
     })
   })

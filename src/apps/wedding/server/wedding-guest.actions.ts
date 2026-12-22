@@ -6,12 +6,14 @@ import { z } from 'zod'
 import type { Result } from '@/lib/result'
 import type { GuestPageError, SongRequest } from '../application/wedding-guest-page.repository'
 import { isDateKey } from '../domain/wedding-day.entity'
+import { WEDDING_EVENTS, type WeddingEvent } from '../domain/wedding.constants'
 import { openGuestPages } from './wedding-guest.container'
 import { GUEST_COOKIE, GUEST_COOKIE_OPTIONS, guestToken } from './wedding-guest.queries'
 
 const idSchema = z.string().min(1).max(64)
 const answerSchema = z.object({
   guestId: idSchema,
+  event: z.enum(WEDDING_EVENTS),
   rsvp: z.enum(['yes', 'no', 'maybe']),
   checkBackOn: z.string().refine(isDateKey).nullable(),
 })
@@ -49,16 +51,21 @@ export const enterCode = async (
   return { ok: true, value: undefined }
 }
 
-/** Yes, no or maybe for someone in the guest's group; a maybe can name a month to check back. */
+/**
+ * Yes, no or maybe to church or dinner for someone in the guest's group; a maybe can name a
+ * month to check back (ADR-0020).
+ */
 export const answerRsvp = async (
   guestId: string,
+  event: WeddingEvent,
   rsvp: 'yes' | 'no' | 'maybe',
   checkBackOn: string | null,
 ): Promise<Result<void, GuestPageError>> => {
-  const input = answerSchema.safeParse({ guestId, rsvp, checkBackOn })
+  const input = answerSchema.safeParse({ guestId, event, rsvp, checkBackOn })
   if (!input.success) return { ok: false, error: 'invalid-input' }
+  const { event: which, rsvp: answer } = input.data
   return withToken((token) =>
-    openGuestPages().saveRsvp(token, input.data.guestId, input.data.rsvp, input.data.checkBackOn),
+    openGuestPages().saveRsvp(token, input.data.guestId, which, answer, input.data.checkBackOn),
   )
 }
 

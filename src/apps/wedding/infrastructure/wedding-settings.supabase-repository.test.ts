@@ -44,12 +44,14 @@ const ROW = {
   budget_cents: 800_000,
   default_table_seats: 6,
   dinner_pax_limit: 180,
+  reply_by: '2030-03-31',
 }
 const SETTINGS = {
   weddingDate: '2030-06-06',
   budgetCents: 800_000,
   defaultTableSeats: 6,
   dinnerPaxLimit: 180,
+  replyBy: '2030-03-31',
 }
 
 const build = (...replies: Reply[]) => {
@@ -69,7 +71,10 @@ describe('createSupabaseSettingsRepository', () => {
     expect(calls[0]).toEqual({
       table: 'wedding.settings',
       steps: [
-        ['select', ['id, wedding_date, budget_cents, default_table_seats, dinner_pax_limit']],
+        [
+          'select',
+          ['id, wedding_date, budget_cents, default_table_seats, dinner_pax_limit, reply_by'],
+        ],
         ['eq', ['household_id', 'h1']],
         ['eq', ['is_deleted', false]],
         ['maybeSingle', []],
@@ -90,6 +95,7 @@ describe('createSupabaseSettingsRepository', () => {
             budget_cents: null,
             default_table_seats: 6,
             dinner_pax_limit: 180,
+            reply_by: '2030-03-31',
             id: expect.any(String),
             household_id: 'h1',
           },
@@ -110,6 +116,7 @@ describe('createSupabaseSettingsRepository', () => {
             budget_cents: 800_000,
             default_table_seats: 8,
             dinner_pax_limit: 180,
+            reply_by: '2030-03-31',
           },
         ],
       ],

@@ -13,13 +13,16 @@ vi.mock('../../server/wedding-guest.actions', () => ({
   leave: vi.fn(),
 }))
 
-const member = (id: string, name: string, attendsDinner = true) => ({
+const member = (id: string, name: string, attendsDinner = true, replyBy = '2027-03-31') => ({
   id,
   name,
   attendsChurch: true,
   attendsDinner,
-  rsvp: 'waiting' as const,
-  checkBackOn: null,
+  churchRsvp: 'waiting' as const,
+  churchCheckBackOn: null,
+  dinnerRsvp: 'waiting' as const,
+  dinnerCheckBackOn: null,
+  replyBy,
   answeredAt: null,
   answeredByName: null,
 })
@@ -103,6 +106,21 @@ it('TestFriend1 sees church only and no dinner', async () => {
   render(<WeddingGuestHomeScreen page={await pageFor('TestFriend1')} />)
   expect(screen.getByText('⛪ Church ceremony')).toBeInTheDocument()
   expect(screen.queryByText('🍽 Dinner')).not.toBeInTheDocument()
+})
+
+it('asks me to reply by my own date when I was invited later', async () => {
+  const page = await pageFor('TestClose1')
+  render(
+    <WeddingGuestHomeScreen
+      page={{
+        ...page,
+        group: page.group.map((each) =>
+          each.id === page.me.id ? { ...each, replyBy: '2027-04-14' } : each,
+        ),
+      }}
+    />,
+  )
+  expect(screen.getByText('Please reply by 14 April 2027.')).toBeInTheDocument()
 })
 
 it('leaves when it isn’t them', async () => {

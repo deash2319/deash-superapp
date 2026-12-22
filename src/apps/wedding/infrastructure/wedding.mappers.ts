@@ -35,7 +35,7 @@ export type RowMapper<T> = {
 }
 
 export const SETTINGS_COLUMNS =
-  'id, wedding_date, budget_cents, default_table_seats, dinner_pax_limit'
+  'id, wedding_date, budget_cents, default_table_seats, dinner_pax_limit, reply_by'
 
 const settingsRowSchema = z.object({
   id: z.string(),
@@ -43,6 +43,7 @@ const settingsRowSchema = z.object({
   budget_cents: cents.nullable(),
   default_table_seats: z.number().int(),
   dinner_pax_limit: z.number().int().nullable(),
+  reply_by: z.string().nullable(),
 })
 
 export const toSettings = (row: unknown): WeddingSettings => {
@@ -52,6 +53,7 @@ export const toSettings = (row: unknown): WeddingSettings => {
     budgetCents: parsed.budget_cents,
     defaultTableSeats: parsed.default_table_seats,
     dinnerPaxLimit: parsed.dinner_pax_limit,
+    replyBy: parsed.reply_by,
   }
 }
 
@@ -60,6 +62,7 @@ export const fromSettings = (settings: WeddingSettings) => ({
   budget_cents: settings.budgetCents,
   default_table_seats: settings.defaultTableSeats,
   dinner_pax_limit: settings.dinnerPaxLimit,
+  reply_by: settings.replyBy,
 })
 
 const inviteRowSchema = z.object({
@@ -86,8 +89,12 @@ const guestRowSchema = z.object({
   attends_church: z.boolean(),
   attends_dinner: z.boolean(),
   dinner_undecided: z.boolean(),
-  rsvp: z.enum(RSVPS),
-  check_back_on: z.string().nullable(),
+  church_rsvp: z.enum(RSVPS),
+  church_check_back_on: z.string().nullable(),
+  dinner_rsvp: z.enum(RSVPS),
+  dinner_check_back_on: z.string().nullable(),
+  reply_by: z.string().nullable(),
+  waitlist_position: z.number().int().nullable(),
   dietary: z.array(z.enum(DIETARY_NEEDS)),
   dietary_other: z.string().nullable(),
   side: z.enum(SIDES),
@@ -97,13 +104,14 @@ const guestRowSchema = z.object({
 })
 
 /**
- * A person's row. Their answer's who-and-when (`answered_at`, `answered_by`) is written only by the
+ * A person's row, with a church and a dinner answer apart (ADR-0020); the old `rsvp` and
+ * `check_back_on` are neither read nor written. Their answer's who-and-when (`answered_at`, `answered_by`) is written only by the
  * guest page, so the planner never sends those columns.
  */
 export const GUEST_ROWS: RowMapper<Guest> = {
   table: 'guests',
   columns:
-    'id, invite_id, name, position, table_id, seated_at, attends_church, attends_dinner, dinner_undecided, rsvp, check_back_on, dietary, dietary_other, side, code, phone, template_id',
+    'id, invite_id, name, position, table_id, seated_at, attends_church, attends_dinner, dinner_undecided, church_rsvp, church_check_back_on, dinner_rsvp, dinner_check_back_on, reply_by, waitlist_position, dietary, dietary_other, side, code, phone, template_id',
   toRow: (row) => {
     const parsed = guestRowSchema.parse(row)
     return {
@@ -116,8 +124,12 @@ export const GUEST_ROWS: RowMapper<Guest> = {
       attendsChurch: parsed.attends_church,
       attendsDinner: parsed.attends_dinner,
       dinnerUndecided: parsed.dinner_undecided,
-      rsvp: parsed.rsvp,
-      checkBackOn: parsed.check_back_on,
+      churchRsvp: parsed.church_rsvp,
+      churchCheckBackOn: parsed.church_check_back_on,
+      dinnerRsvp: parsed.dinner_rsvp,
+      dinnerCheckBackOn: parsed.dinner_check_back_on,
+      replyBy: parsed.reply_by,
+      waitlistPosition: parsed.waitlist_position,
       dietary: parsed.dietary,
       dietaryOther: parsed.dietary_other,
       side: parsed.side,
@@ -137,8 +149,12 @@ export const GUEST_ROWS: RowMapper<Guest> = {
     attends_dinner: guest.attendsDinner,
     // Never a maybe while in for dinner; the database refuses both at once (ADR-0019).
     dinner_undecided: guest.attendsDinner ? false : guest.dinnerUndecided,
-    rsvp: guest.rsvp,
-    check_back_on: guest.checkBackOn,
+    church_rsvp: guest.churchRsvp,
+    church_check_back_on: guest.churchCheckBackOn,
+    dinner_rsvp: guest.dinnerRsvp,
+    dinner_check_back_on: guest.dinnerCheckBackOn,
+    reply_by: guest.replyBy,
+    waitlist_position: guest.waitlistPosition,
     dietary: guest.dietary,
     dietary_other: guest.dietaryOther,
     side: guest.side,

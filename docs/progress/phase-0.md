@@ -2,6 +2,11 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-15 — Light and dark in every app
+
+- Calendar, Gym, Macros, Money and Wedding Planner now use `light-dark()` pairs, so the sun and moon pill switches each of them, and each has "Follow my phone" in Settings.
+- Gym has a new light look (pale green page, white cards, lime buttons, dark lime for lime text). Calendar's main buttons are soft pink in both modes, and its pill sits in the header row. Wedding has sand cards in light and a deeper dark. Money keeps teal, plum and blue per view in both.
+
 ## 2026-12-15 — Light and dark: the sun and moon pill
 
 - Every app and Our Hub now have a pill at the top right: sun on the left, moon on the right, one tap switches that app between light and dark for you. Until the first tap it follows the phone. Screens leave room for it at the top.

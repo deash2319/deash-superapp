@@ -4,15 +4,21 @@ import { RSVP_LABELS } from '../../domain/wedding.constants'
 import { formatMonth } from '../../domain/wedding-rsvp.entity'
 
 type Me = GuestPage['me']
+type LastAnswer = Me['lastAnswers'][number]
 
-/** "Ben Yes · May Maybe (June 2027)". */
-const answersText = (answers: Me['lastAnswers']) =>
-  answers
-    .map(
-      (answer) =>
-        `${answer.name} ${RSVP_LABELS[answer.rsvp]}${answer.rsvp === 'maybe' && answer.checkBackOn ? ` (${formatMonth(answer.checkBackOn)})` : ''}`,
-    )
+const answerText = (answer: LastAnswer) =>
+  `${answer.event} ${RSVP_LABELS[answer.rsvp]}${answer.rsvp === 'maybe' && answer.checkBackOn ? ` (${formatMonth(answer.checkBackOn)})` : ''}`
+
+/** "Ben: church Yes, dinner Maybe (March 2027) · May: church Yes", one entry per person. */
+const answersText = (answers: Me['lastAnswers']) => {
+  const byPerson = new Map<string, LastAnswer[]>()
+  answers.forEach((answer) => {
+    byPerson.set(answer.guestId, [...(byPerson.get(answer.guestId) ?? []), answer])
+  })
+  return [...byPerson.values()]
+    .map((theirs) => `${theirs[0]?.name}: ${theirs.map(answerText).join(', ')}`)
     .join(' · ')
+}
 
 /** On a return visit: when they were last here, and what they said then. Nothing on a first visit. */
 export const WeddingGuestWelcomeBack = ({ me }: { me: Me }) => {

@@ -18,7 +18,8 @@ const guest = (
   inviteId,
   name: id,
   position: 0,
-  rsvp: 'yes',
+  churchRsvp: 'yes',
+  dinnerRsvp: 'yes',
   tableId,
   seatedAt: tableId ? new Date(2030, 0, 1) : null,
   ...overrides,
@@ -32,7 +33,7 @@ beforeEach(() => {
   guests = createMemoryRowRepository([
     guest('ana', 'family'),
     guest('sat', 'family', 'small'),
-    guest('no', 'declined', null, { rsvp: 'no' }),
+    guest('no', 'declined', null, { dinnerRsvp: 'no' }),
   ])
   seat = seatGuest({
     invites: createMemoryRowRepository([invite('family'), invite('declined')]),

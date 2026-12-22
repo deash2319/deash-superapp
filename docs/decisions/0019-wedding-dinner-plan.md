@@ -15,3 +15,5 @@ Decision: B. A guest's dinner plan is `in` (attends_dinner), `maybe` (dinner_und
 Consequences: The planner can move people between in, maybe and out without touching the guest page. Moving someone out or to maybe also frees their dinner seat. Real guest names never go into the repository (it is public); lists are loaded into production with an idempotent script kept outside the repo.
 
 Kinds: a group is a circle unless it describes what someone is to us rather than where we know them from; VIP is a role (Deon: "infer and implement", 2026-12-21). Groups are added, renamed, marked circle or role, and deleted (soft) on Guests → Groups.
+
+Amended 2026-12-22 (ADR-0020): the maybe is the dinner **Waitlist**, with an order (`waitlist_position`). People on it are held until they're invited, made church only, or messaged. The headcount reads the dinner answer only.

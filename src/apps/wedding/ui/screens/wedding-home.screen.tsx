@@ -4,6 +4,7 @@ import { SettingsIcon } from 'lucide-react'
 import Link from 'next/link'
 import { formatMoney } from '../../domain/wedding-amount.entity'
 import { formatLongDate, type DateKey } from '../../domain/wedding-day.entity'
+import { dinnerCounts, paxStatus, waitlistOf } from '../../domain/wedding-dinner.entity'
 import { dueSoon, isPaid, paymentStatus } from '../../domain/wedding-expense.entity'
 import { countdownLabel, daysToGo } from '../../domain/wedding-settings.entity'
 import { budgetSummary, guestCounts, seatingCounts } from '../../domain/wedding-summary.entity'
@@ -14,10 +15,18 @@ import { useWeddingStore } from '../hooks/use-wedding-store.hook'
 const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`
 
-const guestsLine = ({ invites, guests }: WeddingOverview) => {
+const guestsLine = ({ invites, guests, settings }: WeddingOverview) => {
   if (invites.length === 0) return 'No guests yet'
-  const counts = guestCounts(invites, guests)
-  return `${counts.invited} invited · ${counts.yes} yes · ${counts.no} no · ${counts.maybe} maybe · ${counts.waiting} waiting`
+  const { church, dinner } = guestCounts(invites, guests)
+  const answers = `Church ${church.yes} yes of ${church.invited} · Dinner ${dinner.yes} yes of ${dinner.invited}`
+  const listed = new Set(invites.map((invite) => invite.id))
+  const people = guests.filter((guest) => listed.has(guest.inviteId))
+  const seatsFree = paxStatus(dinnerCounts(people).headcount, settings.dinnerPaxLimit).left ?? 0
+  const waiting = waitlistOf(people).length
+  // When seats are free and people are waiting for one (ADR-0020).
+  return seatsFree > 0 && waiting > 0
+    ? `${answers} · ${plural(seatsFree, 'seat')} free, ${waiting} on the waitlist`
+    : answers
 }
 
 const seatingLine = ({ invites, guests, tables }: WeddingOverview) => {

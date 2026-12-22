@@ -7,7 +7,8 @@ const person = (name: string, overrides: Partial<PersonDraft> = {}): PersonDraft
   name,
   attendsChurch: true,
   attendsDinner: true,
-  rsvp: 'yes',
+  churchRsvp: 'yes',
+  dinnerRsvp: 'yes',
   ...overrides,
 })
 
@@ -38,7 +39,10 @@ describe('saveInvite', () => {
       id: null,
       draft: {
         ...draft,
-        people: [person('Ana'), person('Ben', { attendsDinner: false, rsvp: 'maybe' })],
+        people: [
+          person('Ana'),
+          person('Ben', { attendsDinner: false, churchRsvp: 'maybe', dinnerRsvp: 'maybe' }),
+        ],
       },
     })
     expect(result).toEqual({ ok: true, value: { id: 'id-1', name: 'Sample family', notes: null } })
@@ -50,7 +54,8 @@ describe('saveInvite', () => {
         position: 0,
         tableId: null,
         attendsDinner: true,
-        rsvp: 'yes',
+        churchRsvp: 'yes',
+        dinnerRsvp: 'yes',
         dietary: ['halal'],
         side: 'both',
       },
@@ -61,7 +66,9 @@ describe('saveInvite', () => {
         position: 1,
         tableId: null,
         attendsDinner: false,
-        rsvp: 'maybe',
+        churchRsvp: 'maybe',
+        // Not invited to dinner, so that answer goes back to waiting.
+        dinnerRsvp: 'waiting',
       },
     ])
   })
@@ -78,7 +85,7 @@ describe('saveInvite', () => {
     expect(await guests.list()).toEqual([{ ...ana, name: 'Ana Rivera', tableId: 't1', seatedAt }])
   })
 
-  it('unseats only the person who says No, and keeps their code', async () => {
+  it('unseats only the person who says No to dinner, and keeps their code', async () => {
     await saveInvite({ invites, guests, newId })({ id: null, draft })
     const ana = (await guests.findById('id-2')) as Guest
     const ben = (await guests.findById('id-3')) as Guest
@@ -86,24 +93,49 @@ describe('saveInvite', () => {
     await guests.save({ ...ben, tableId: 't1', seatedAt: new Date() })
     await saveInvite({ invites, guests, newId })({
       id: 'id-1',
-      draft: { ...draft, people: [person('Ana', { rsvp: 'no' }), person('Ben')] },
+      draft: {
+        ...draft,
+        people: [person('Ana', { dinnerRsvp: 'no' }), person('Ben', { churchRsvp: 'no' })],
+      },
     })
     expect(await guests.findById('id-2')).toMatchObject({ tableId: null, code: 'Ana1234' })
+    // A church No never touches the dinner seat.
     expect((await guests.findById('id-3'))?.tableId).toBe('t1')
   })
 
-  it('drops the check-back month when a maybe changes', async () => {
+  it('drops each check-back month only when that maybe changes', async () => {
     await saveInvite({ invites, guests, newId })({ id: null, draft })
     const ana = (await guests.findById('id-2')) as Guest
-    await guests.save({ ...ana, rsvp: 'maybe', checkBackOn: '2027-06-01' })
+    await guests.save({
+      ...ana,
+      churchRsvp: 'maybe',
+      churchCheckBackOn: '2027-06-01',
+      dinnerRsvp: 'maybe',
+      dinnerCheckBackOn: '2027-02-01',
+    })
     const save = saveInvite({ invites, guests, newId })
     await save({
       id: 'id-1',
-      draft: { ...draft, people: [person('Ana', { rsvp: 'maybe' }), person('Ben')] },
+      draft: { ...draft, people: [person('Ana', { churchRsvp: 'maybe' }), person('Ben')] },
     })
-    expect((await guests.findById('id-2'))?.checkBackOn).toBe('2027-06-01')
+    expect(await guests.findById('id-2')).toMatchObject({
+      churchCheckBackOn: '2027-06-01',
+      dinnerCheckBackOn: null,
+    })
     await save({ id: 'id-1', draft })
-    expect((await guests.findById('id-2'))?.checkBackOn).toBeNull()
+    expect((await guests.findById('id-2'))?.churchCheckBackOn).toBeNull()
+  })
+
+  it('taking someone off dinner resets only their dinner answer', async () => {
+    await saveInvite({ invites, guests, newId })({ id: null, draft })
+    await saveInvite({ invites, guests, newId })({
+      id: 'id-1',
+      draft: { ...draft, people: [person('Ana', { attendsDinner: false }), person('Ben')] },
+    })
+    expect(await guests.findById('id-2')).toMatchObject({
+      churchRsvp: 'yes',
+      dinnerRsvp: 'waiting',
+    })
   })
 
   it('refuses bad input and an unknown invite', async () => {

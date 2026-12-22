@@ -47,7 +47,8 @@ const NEW_PERSON: PersonDraft = {
   name: '',
   attendsChurch: true,
   attendsDinner: true,
-  rsvp: 'waiting',
+  churchRsvp: 'waiting',
+  dinnerRsvp: 'waiting',
 }
 
 const NEW_GUEST: FormValues = {
@@ -64,11 +65,12 @@ const valuesFor = (invite: Invite, people: Guest[]): FormValues => ({
   name: invite.name,
   people:
     people.length > 0
-      ? people.map(({ name, attendsChurch, attendsDinner, rsvp }) => ({
+      ? people.map(({ name, attendsChurch, attendsDinner, churchRsvp, dinnerRsvp }) => ({
           name,
           attendsChurch,
           attendsDinner,
-          rsvp,
+          churchRsvp,
+          dinnerRsvp,
         }))
       : [NEW_PERSON],
   dietary: people[0]?.dietary ?? [],
@@ -183,7 +185,10 @@ const GuestForm = ({ invite, people }: GuestFormProps) => {
                 <WeddingPersonAnswers
                   label={person.name.trim() || `Person ${index + 1}`}
                   person={person}
-                  checkBackOn={people[index]?.checkBackOn ?? null}
+                  checkBack={{
+                    church: people[index]?.churchCheckBackOn ?? null,
+                    dinner: people[index]?.dinnerCheckBackOn ?? null,
+                  }}
                   onChange={(changes) => setPerson(index, changes)}
                 />
               </li>

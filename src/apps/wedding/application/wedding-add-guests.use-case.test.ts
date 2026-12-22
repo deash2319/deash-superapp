@@ -40,7 +40,9 @@ it('adds each name as a person of their own, at the church, with the plan, side 
     attendsChurch: true,
     attendsDinner: false,
     dinnerUndecided: true,
-    rsvp: 'waiting',
+    churchRsvp: 'waiting',
+    dinnerRsvp: 'waiting',
+    replyBy: null,
     code: null,
     templateId: null,
   })

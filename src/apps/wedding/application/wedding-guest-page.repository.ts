@@ -1,7 +1,7 @@
 import type { Result } from '@/lib/result'
 import type { DateKey } from '../domain/wedding-day.entity'
 import type { GuestPage } from '../domain/wedding-guest-page.entity'
-import type { Rsvp } from '../domain/wedding.constants'
+import type { Rsvp, WeddingEvent } from '../domain/wedding.constants'
 
 /** What can go wrong on the guest page; each maps to a line of copy on the page. */
 export type GuestPageError =
@@ -33,6 +33,7 @@ export type GuestPageRepository = {
   saveRsvp: (
     token: string,
     guestId: string,
+    event: WeddingEvent,
     rsvp: GuestAnswer,
     checkBackOn: DateKey | null,
   ) => Promise<Result<void, GuestPageError>>

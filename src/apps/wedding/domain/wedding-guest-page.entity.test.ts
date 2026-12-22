@@ -8,7 +8,7 @@ const raw = {
     greeting: 'Hi Ben!',
     howWeKnow: null,
     lastVisitAt: null,
-    lastAnswers: [],
+    lastAnswers: [{ guestId: 'g1', name: 'Ben', event: 'church', rsvp: 'yes', checkBackOn: null }],
   },
   group: [
     {
@@ -16,7 +16,13 @@ const raw = {
       name: 'Ben',
       attendsChurch: true,
       attendsDinner: false,
-      rsvp: 'waiting',
+      churchRsvp: 'yes',
+      churchCheckBackOn: null,
+      dinnerRsvp: 'waiting',
+      dinnerCheckBackOn: null,
+      replyBy: '2027-03-31',
+      // The old keys, still sent until the cleanup migration, are dropped.
+      rsvp: 'yes',
       checkBackOn: null,
       answeredAt: null,
       answeredByName: null,
@@ -32,6 +38,9 @@ describe('guestPageSchema', () => {
   it('reads the page the database sends', () => {
     const page = guestPageSchema.parse(raw)
     expect(page.group[0]?.attendsDinner).toBe(false)
+    expect(page.group[0]).toMatchObject({ churchRsvp: 'yes', dinnerRsvp: 'waiting' })
+    expect(page.group[0]).not.toHaveProperty('rsvp')
+    expect(page.me.lastAnswers[0]?.event).toBe('church')
     expect(sectionOf(page, 'dietary')?.status).toBe('coming_soon')
     expect(sectionOf(page, 'wishes')).toBeNull()
   })

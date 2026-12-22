@@ -18,6 +18,22 @@ it('builds a sample planner dated around today', () => {
   })
 })
 
+it('answers church and dinner apart, with an ordered waitlist', () => {
+  const { guests } = createWeddingMocks(now)
+  expect(guests.find((guest) => guest.name === 'Noah')).toMatchObject({
+    churchRsvp: 'yes',
+    dinnerRsvp: 'no',
+  })
+  // Someone at church only has no dinner answer.
+  expect(guests.find((guest) => guest.name === 'Pastor Lim')).toMatchObject({
+    churchRsvp: 'yes',
+    dinnerRsvp: 'waiting',
+  })
+  const ordered = guests.filter((guest) => guest.waitlistPosition !== null)
+  expect(ordered.map((guest) => guest.waitlistPosition)).toEqual([0, 1])
+  expect(ordered.every((guest) => guest.dinnerUndecided)).toBe(true)
+})
+
 it('ties every guest, payment and seat to a row that exists', () => {
   const mocks = createWeddingMocks(now)
   const ids = (rows: { id: string }[]) => new Set(rows.map((row) => row.id))

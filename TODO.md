@@ -1,6 +1,7 @@
 # TODO — Phase 0
 
 ## Claude
+- [ ] Wedding: after the deploy, drop guests.rsvp, guests.check_back_on, the four-argument save_rsvp and the old keys in wedding_public.page
 - [ ] Wedding: planner screens for templates, codes and WhatsApp drafts (groups are done)
 - [ ] Our Hub assistant: record the model and token counts on each run once `src/integrations/ai` reports them (ADR-0014)
 - [ ] Calendar: live updates when the other person changes something, and the hub's next-event card from real events (#11)
@@ -8,6 +9,7 @@
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
+- [ ] Wedding: set the wedding date, reply-by date and dinner limit; put the waitlist in order
 - [ ] Set `WEDDING_GUEST_HASH_SECRET` in Vercel (any long random string; not set as of 21 Dec), and add `wedding_public` to the exposed schemas in Supabase Data API settings
 - [ ] Then: `select wedding.seed_test_guests();` in the SQL editor, open /rsvp with TestFamily1, TestClose1 and TestFriend1 on both phones, and `select wedding.turn_off_test_guests();` when done
 - [ ] Wedding: open Guests → Groups and mark VIP (and any other role) as Role; set the dinner limit on the meter and go through the "Same name" filter

@@ -1,18 +1,31 @@
 import { sumCents } from './wedding-amount.entity'
 import { isPaid, type Expense } from './wedding-expense.entity'
-import { isNotInviting, isSeatable, type Guest, type Invite } from './wedding-invite.entity'
+import {
+  answerFor,
+  isInvitedTo,
+  isNotInviting,
+  isSeatable,
+  type Guest,
+  type Invite,
+} from './wedding-invite.entity'
 import type { Table } from './wedding-table.entity'
+import type { WeddingEvent } from './wedding.constants'
 
-/** People (not groups) on the list, by what they are invited to and how they answered. */
-export type GuestCounts = {
+/** People invited to one event, and how they answered it. */
+export type EventCounts = {
   invited: number
-  church: number
-  dinner: number
   yes: number
   no: number
   maybe: number
   waiting: number
+}
+
+/** People (not groups) on the list, and each event's answers counted apart (ADR-0020). */
+export type GuestCounts = {
+  invited: number
   notInviting: number
+  church: EventCounts
+  dinner: EventCounts
 }
 
 /** The people in groups still on the list. */
@@ -21,19 +34,27 @@ const listed = (invites: readonly Invite[], guests: readonly Guest[]) => {
   return guests.filter((guest) => ids.has(guest.inviteId))
 }
 
-export const guestCounts = (invites: readonly Invite[], guests: readonly Guest[]): GuestCounts => {
-  const people = listed(invites, guests)
-  const invited = people.filter((guest) => !isNotInviting(guest))
-  const answered = (rsvp: Guest['rsvp']) => invited.filter((guest) => guest.rsvp === rsvp).length
+const eventCounts = (people: readonly Guest[], event: WeddingEvent): EventCounts => {
+  const invited = people.filter((guest) => isInvitedTo(guest, event))
+  const answered = (rsvp: Guest['churchRsvp']) =>
+    invited.filter((guest) => answerFor(guest, event).rsvp === rsvp).length
   return {
     invited: invited.length,
-    church: people.filter((guest) => guest.attendsChurch).length,
-    dinner: people.filter((guest) => guest.attendsDinner).length,
     yes: answered('yes'),
     no: answered('no'),
     maybe: answered('maybe'),
     waiting: answered('waiting'),
-    notInviting: people.length - invited.length,
+  }
+}
+
+export const guestCounts = (invites: readonly Invite[], guests: readonly Guest[]): GuestCounts => {
+  const people = listed(invites, guests)
+  const invited = people.filter((guest) => !isNotInviting(guest)).length
+  return {
+    invited,
+    notInviting: people.length - invited,
+    church: eventCounts(people, 'church'),
+    dinner: eventCounts(people, 'dinner'),
   }
 }
 

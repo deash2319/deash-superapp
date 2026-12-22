@@ -5,6 +5,7 @@ import {
   guestsOf,
   inviteDraftSchema,
   isSeatable,
+  withInvitedAnswers,
   type Guest,
   type Invite,
   type InviteDraft,
@@ -21,8 +22,9 @@ export type InviteInput = { id: string | null; draft: InviteDraft }
 /**
  * Adds or changes a group and the people in it. People line up with the guests already there by
  * order, so a renamed person keeps their seat, code and phone; people taken off are deleted. A
- * person no longer coming to dinner, or who says No, loses their seat. A changed answer drops the
- * check-back month unless it is still a maybe.
+ * person no longer coming to dinner, or who says No to dinner, loses their seat. Church and dinner
+ * are answered apart (ADR-0020): each keeps its check-back month only while it is still a maybe,
+ * and an answer to an event they're no longer invited to goes back to waiting.
  */
 export const saveInvite =
   ({ invites, guests, newId }: InviteDeps) =>
@@ -49,14 +51,17 @@ export const saveInvite =
           dietary: [],
         }
         // A dinner maybe stays a maybe until they're moved in (ADR-0019).
-        const guest: Guest = withConsistentPlan({
-          ...base,
-          ...person,
-          position,
-          dietary,
-          dietaryOther,
-          checkBackOn: person.rsvp === 'maybe' ? base.checkBackOn : null,
-        })
+        const guest: Guest = withInvitedAnswers(
+          withConsistentPlan({
+            ...base,
+            ...person,
+            position,
+            dietary,
+            dietaryOther,
+            churchCheckBackOn: person.churchRsvp === 'maybe' ? base.churchCheckBackOn : null,
+            dinnerCheckBackOn: person.dinnerRsvp === 'maybe' ? base.dinnerCheckBackOn : null,
+          }),
+        )
         return guests.save(isSeatable(guest) ? guest : { ...guest, tableId: null, seatedAt: null })
       }),
     )

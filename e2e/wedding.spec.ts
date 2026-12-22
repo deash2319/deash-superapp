@@ -39,18 +39,21 @@ test('the Wedding Planner saves guests and seats to the database', async ({ page
   await expect(table).toContainText(guestName)
   await expect(table).toContainText('1 of 6 seats')
 
-  // The dinner plan: moving them to Maybe frees their seat, and survives a reload.
+  // The dinner plan: moving them to the Waitlist frees their seat, and survives a reload.
   await tabs.getByRole('link', { name: 'Guests' }).click()
   await page.getByRole('link', { name: 'Dinner plan' }).click()
   const plan = page.getByRole('group', { name: `Dinner plan for ${guestName}` })
-  await plan.getByRole('button', { name: 'Maybe' }).click()
-  await expect(plan.getByRole('button', { name: 'Maybe' })).toHaveAttribute('aria-pressed', 'true')
+  await plan.getByRole('button', { name: 'Waitlist' }).click()
+  await expect(plan.getByRole('button', { name: 'Waitlist' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await page.waitForLoadState('networkidle')
   await page.reload()
   await expect(
     page
       .getByRole('group', { name: `Dinner plan for ${guestName}` })
-      .getByRole('button', { name: 'Maybe' }),
+      .getByRole('button', { name: 'Waitlist' }),
   ).toHaveAttribute('aria-pressed', 'true')
 })
 

@@ -127,6 +127,7 @@ export const createWeddingMocks = (now: Date) => {
     budgetCents: 800_000,
     defaultTableSeats: 6,
     dinnerPaxLimit: 40,
+    replyBy: addDaysToKey(today, 60),
   }
   const tables: Table[] = TABLES.map((name, index) => ({
     id: `table-${index + 1}`,
@@ -165,7 +166,9 @@ export const createWeddingMocks = (now: Date) => {
         seatedAt: table === null ? null : daysAgo(now, 10, index),
         attendsChurch: church,
         attendsDinner: dinner,
-        rsvp,
+        // One sample answer, given to each event they're invited to (ADR-0020).
+        churchRsvp: church ? rsvp : 'waiting',
+        dinnerRsvp: dinner ? rsvp : 'waiting',
         dietary,
       })
     })
@@ -174,14 +177,24 @@ export const createWeddingMocks = (now: Date) => {
   const mei = guests.find((guest) => guest.name === 'Mei')
   if (mei) {
     const month = fromDateKey(today)
-    mei.rsvp = 'maybe'
-    mei.checkBackOn = toDateKey(new Date(month.getFullYear(), month.getMonth() + 3, 1))
+    const checkBackOn = toDateKey(new Date(month.getFullYear(), month.getMonth() + 3, 1))
+    Object.assign(mei, {
+      churchRsvp: 'maybe',
+      churchCheckBackOn: checkBackOn,
+      dinnerRsvp: 'maybe',
+      dinnerCheckBackOn: checkBackOn,
+    })
   }
-  // The choir are dinner maybes: invited to the church, not decided for dinner yet (ADR-0019).
+  // Noah is coming to the church but not the dinner: the answers are given apart.
+  const noah = guests.find((guest) => guest.name === 'Noah')
+  if (noah) Object.assign(noah, { churchRsvp: 'yes', dinnerRsvp: 'no' })
+  // The choir are on the dinner waitlist: invited to the church, not decided for dinner yet
+  // (ADR-0019). Two of them have a place in its order; the third has none yet (ADR-0020).
   guests
     .filter((guest) => guest.inviteId === 'invite-10')
-    .forEach((guest) => {
+    .forEach((guest, index) => {
       guest.dinnerUndecided = true
+      guest.waitlistPosition = index < 2 ? index : null
     })
   const vendors: Vendor[] = VENDORS.map(([name, category, contact], index) => ({
     id: `vendor-${index + 1}`,

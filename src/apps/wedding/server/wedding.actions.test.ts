@@ -13,7 +13,9 @@ import {
   renameGuestAction,
   saveCategoryAction,
   setDinnerPlanAction,
+  setGuestAnswerAction,
   setGuestSideAction,
+  setWaitlistOrderAction,
   tagGuestsAction,
   saveExpenseAction,
   saveInviteAction,
@@ -85,6 +87,7 @@ describe('changing the planner', () => {
         budgetCents: null,
         defaultTableSeats: 8,
         dinnerPaxLimit: null,
+        replyBy: null,
       }),
     ).toMatchObject({ ok: true })
     expect(await saveTableAction({ id: null, draft: { name: 'Table 1', seats: 6 } })).toMatchObject(
@@ -98,7 +101,15 @@ describe('changing the planner', () => {
           dietary: [],
           dietaryOther: null,
           notes: null,
-          people: [{ name: 'One', attendsChurch: true, attendsDinner: true, rsvp: 'yes' }],
+          people: [
+            {
+              name: 'One',
+              attendsChurch: true,
+              attendsDinner: true,
+              churchRsvp: 'yes',
+              dinnerRsvp: 'yes',
+            },
+          ],
         },
       }),
     ).toMatchObject({ ok: true })
@@ -175,6 +186,10 @@ describe('the dinner plan', () => {
       ok: true,
       value: 1,
     })
+    expect(await setWaitlistOrderAction({ guestIds: [first!] })).toEqual({ ok: true, value: 1 })
+    expect(
+      await setGuestAnswerAction({ guestIds: [second!], event: 'dinner', rsvp: 'yes' }),
+    ).toEqual({ ok: true, value: 1 })
     expect(await setGuestSideAction({ guestIds: [second!], side: 'deon' })).toEqual({
       ok: true,
       value: 1,
@@ -201,6 +216,11 @@ describe('the dinner plan', () => {
     const bad = { ok: false, error: 'invalid-input' }
     expect(await setDinnerPlanAction({ guestIds: ['guest-1'], plan: 'in' })).toEqual(bad)
     expect(await setDinnerPlanAction({ guestIds: [ID], plan: 'soon' as never })).toEqual(bad)
+    expect(await setDinnerPlanAction({ guestIds: [ID], plan: 'in', replyBy: 'soon' })).toEqual(bad)
+    expect(
+      await setGuestAnswerAction({ guestIds: [ID], event: 'party' as never, rsvp: 'yes' }),
+    ).toEqual(bad)
+    expect(await setWaitlistOrderAction({ guestIds: [] })).toEqual(bad)
     expect(await setGuestSideAction({ guestIds: [], side: 'ash' })).toEqual(bad)
     expect(await renameGuestAction({ guestId: 'x', name: 'A' })).toEqual(bad)
     expect(await mergeGuestsAction({ keepId: ID, removeId: 'x' })).toEqual(bad)

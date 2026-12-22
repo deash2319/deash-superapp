@@ -9,6 +9,7 @@ import {
   type DietaryNeed,
   type Rsvp,
   type Side,
+  type WeddingEvent,
 } from './wedding.constants'
 
 /**
@@ -39,9 +40,18 @@ export type Guest = {
    * `attendsDinner` is; see `dinnerPlanOf`.
    */
   dinnerUndecided: boolean
-  rsvp: Rsvp
-  /** For a maybe: the month (its first day) they asked us to check back. */
-  checkBackOn: DateKey | null
+  /** Their church answer; counts only while invited to church (ADR-0020). */
+  churchRsvp: Rsvp
+  /** For a church maybe: the month (its first day) they asked us to check back. */
+  churchCheckBackOn: DateKey | null
+  /** Their dinner answer; counts only while invited to dinner, and alone decides the seat. */
+  dinnerRsvp: Rsvp
+  /** For a dinner maybe: the month to check back, never after their reply-by date. */
+  dinnerCheckBackOn: DateKey | null
+  /** Their own reply-by date, for people invited later; null uses the one in Settings. */
+  replyBy: DateKey | null
+  /** Order on the dinner waitlist, lowest first; null goes last. */
+  waitlistPosition: number | null
   dietary: DietaryNeed[]
   dietaryOther: string | null
   side: Side
@@ -58,8 +68,12 @@ export const NEW_GUEST_FIELDS = {
   attendsChurch: true,
   attendsDinner: true,
   dinnerUndecided: false,
-  rsvp: 'waiting',
-  checkBackOn: null,
+  churchRsvp: 'waiting',
+  churchCheckBackOn: null,
+  dinnerRsvp: 'waiting',
+  dinnerCheckBackOn: null,
+  replyBy: null,
+  waitlistPosition: null,
   dietary: [],
   dietaryOther: null,
   side: 'both',
@@ -86,13 +100,14 @@ const personSchema = z.object({
   name,
   attendsChurch: z.boolean(),
   attendsDinner: z.boolean(),
-  rsvp: z.enum(RSVPS),
+  churchRsvp: z.enum(RSVPS),
+  dinnerRsvp: z.enum(RSVPS),
 })
 export type PersonDraft = z.input<typeof personSchema>
 
 /**
  * What the Add guest form sends: the group, and each person in order with what they're invited
- * to and their RSVP. Dietary needs in the planner are set for the whole group for now and saved on
+ * to and their answer to each. Dietary needs in the planner are set for the whole group for now and saved on
  * each person (the guest page asks each person once that section goes live).
  */
 export const inviteDraftSchema = z.object({
@@ -109,9 +124,48 @@ type Invited = Pick<Guest, 'attendsChurch' | 'attendsDinner'>
 /** On the list but not invited to either part. */
 export const isNotInviting = (guest: Invited) => !guest.attendsChurch && !guest.attendsDinner
 
-/** Can be given a dinner seat: invited to dinner and hasn't said No. */
-export const isSeatable = (guest: Pick<Guest, 'attendsDinner' | 'rsvp'>) =>
-  guest.attendsDinner && guest.rsvp !== 'no'
+/** Can be given a dinner seat: invited to dinner and hasn't said No to it (ADR-0020). */
+export const isSeatable = (guest: Pick<Guest, 'attendsDinner' | 'dinnerRsvp'>) =>
+  guest.attendsDinner && guest.dinnerRsvp !== 'no'
+
+/** Whether they're invited to that event. */
+export const isInvitedTo = (guest: Invited, event: WeddingEvent) =>
+  event === 'church' ? guest.attendsChurch : guest.attendsDinner
+
+type Answers = Pick<Guest, 'churchRsvp' | 'churchCheckBackOn' | 'dinnerRsvp' | 'dinnerCheckBackOn'>
+
+/** Their answer to one event and its check-back month. */
+export const answerFor = (guest: Answers, event: WeddingEvent) =>
+  event === 'church'
+    ? { rsvp: guest.churchRsvp, checkBackOn: guest.churchCheckBackOn }
+    : { rsvp: guest.dinnerRsvp, checkBackOn: guest.dinnerCheckBackOn }
+
+/**
+ * The guest with a new answer to one event. A month is kept only for a maybe, and a dinner No
+ * gives up the table seat (ADR-0020).
+ */
+export const withAnswer = (
+  guest: Guest,
+  event: WeddingEvent,
+  rsvp: Rsvp,
+  checkBackOn: DateKey | null = null,
+): Guest => {
+  const month = rsvp === 'maybe' ? checkBackOn : null
+  if (event === 'church') return { ...guest, churchRsvp: rsvp, churchCheckBackOn: month }
+  return {
+    ...guest,
+    dinnerRsvp: rsvp,
+    dinnerCheckBackOn: month,
+    ...(rsvp === 'no' ? { tableId: null, seatedAt: null } : {}),
+  }
+}
+
+/** Answers to events they aren't invited to go back to waiting: only invited answers count. */
+export const withInvitedAnswers = <T extends Invited & Answers>(guest: T): T => ({
+  ...guest,
+  ...(guest.attendsChurch ? {} : { churchRsvp: 'waiting', churchCheckBackOn: null }),
+  ...(guest.attendsDinner ? {} : { dinnerRsvp: 'waiting', dinnerCheckBackOn: null }),
+})
 
 /** The guest list's filter chips. */
 export const GUEST_FILTERS = ['all', 'church', 'dinner', 'not-inviting'] as const
@@ -124,10 +178,21 @@ export const GUEST_FILTER_LABELS: Record<GuestFilter, string> = {
   'not-inviting': 'Not inviting',
 }
 
-/** A group shows under a filter when anyone in it matches (everyone, for "Not inviting"). */
-export const matchesFilter = (people: readonly Guest[], filter: GuestFilter) => {
-  if (filter === 'church') return people.some((guest) => guest.attendsChurch)
-  if (filter === 'dinner') return people.some((guest) => guest.attendsDinner)
+/**
+ * A group shows under a filter when anyone in it matches (everyone, for "Not inviting"). With
+ * Church or Dinner and an answer, that person must also have given that answer to it.
+ */
+export const matchesFilter = (
+  people: readonly Guest[],
+  filter: GuestFilter,
+  answer: Rsvp | 'all' = 'all',
+) => {
+  if (filter === 'church' || filter === 'dinner')
+    return people.some(
+      (guest) =>
+        isInvitedTo(guest, filter) &&
+        (answer === 'all' || answerFor(guest, filter).rsvp === answer),
+    )
   if (filter === 'not-inviting') return people.length > 0 && people.every(isNotInviting)
   return true
 }

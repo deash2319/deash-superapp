@@ -45,7 +45,7 @@ type WeddingPaxMeterProps = {
 
 /**
  * The dinner headcount against the venue's limit: a big number, a bar that turns amber near the
- * limit and red over it, the split by side, and what every maybe coming would make it.
+ * limit and red over it, the split by side, and what the whole waitlist coming would make it.
  */
 export const WeddingPaxMeter = ({ counts, limit, onSaveLimit }: WeddingPaxMeterProps) => {
   const id = useId()
@@ -111,7 +111,7 @@ export const WeddingPaxMeter = ({ counts, limit, onSaveLimit }: WeddingPaxMeterP
       </p>
       <p className="mt-0.5 text-xs text-muted-foreground">
         {`Deon ${counts.bySide.deon} · Ash ${counts.bySide.ash} · Both ${counts.bySide.both}`}
-        {counts.maybe > 0 && ` · ${counts.withMaybes} if every maybe comes`}
+        {counts.maybe > 0 && ` · ${counts.withMaybes} if the whole waitlist comes`}
         {counts.saidNo > 0 && ` · ${counts.saidNo} said no`}
       </p>
       {isEditing && (

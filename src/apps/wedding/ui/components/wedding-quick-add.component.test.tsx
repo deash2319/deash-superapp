@@ -61,7 +61,7 @@ it('adds people into a new group, on one side, with one plan', async () => {
   const form = await renderQuickAdd(onDone)
   fireEvent.change(within(form).getByLabelText('Names'), { target: { value: 'Mel' } })
   fireEvent.click(within(form).getByRole('button', { name: 'Both' }))
-  fireEvent.click(within(form).getByRole('button', { name: 'Maybe' }))
+  fireEvent.click(within(form).getByRole('button', { name: 'Waitlist' }))
   fireEvent.change(within(form).getByLabelText('Group'), { target: { value: 'new' } })
   fireEvent.change(within(form).getByLabelText('New group name'), { target: { value: 'SAICO' } })
   fireEvent.click(within(form).getByRole('button', { name: 'Add 1 person' }))

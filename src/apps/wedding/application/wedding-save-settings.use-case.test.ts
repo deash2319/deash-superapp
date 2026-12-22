@@ -10,6 +10,7 @@ it('saves good settings and refuses bad ones', async () => {
     budgetCents: 800000,
     defaultTableSeats: 8,
     dinnerPaxLimit: 180,
+    replyBy: null,
   }
   expect(await save(good)).toEqual({ ok: true, value: good })
   expect(await settings.find()).toEqual(good)

@@ -12,8 +12,8 @@ at the top right. Decision: ADR-0012 (and its 2026-12-15 amendment).
 3. Add `var(--theme-pill-room,0px)` to the top padding of every screen's header, so its own
    buttons sit below the pill. Or put the pill in the header: `<AppTheme pill="inline">` in the
    layout and `<AppThemePill />` in the header.
-4. Put `<ThemeEntry />` in the app's Settings screen. It must sit inside the app's `AppTheme`
-   (every app layout has one). It is one "Follow my phone" switch.
+4. Nothing goes in Settings: the pill is the only control (Deon, 22 Dec). An app follows the
+   phone until the first tap, then keeps what was last picked.
 
 ## How it works
 - `ThemePill` (`AppTheme` renders it): one tap picks light or dark. Until then the app follows

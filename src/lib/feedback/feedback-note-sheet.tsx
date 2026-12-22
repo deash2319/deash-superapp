@@ -4,16 +4,20 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
 import { toast } from '@/lib/ui/toast'
-import { ArchiveIcon, InboxIcon, RotateCcwIcon } from 'lucide-react'
+import { ArchiveIcon, InboxIcon, PencilIcon, RotateCcwIcon } from 'lucide-react'
 import { CLOSED_COPY, ClosedBadge, FollowUpBadge, KIND_COPY, KindBadge } from './feedback-badges'
+import { FeedbackChoice } from './feedback-choice'
 import { formatShortDate, GONE_COPY, OFFLINE_COPY } from './feedback-copy'
 import {
   CLOSED_STATUSES,
+  FEEDBACK_BODY_MAX,
   FEEDBACK_FOLLOW_UP_MAX,
+  FEEDBACK_KINDS,
   FEEDBACK_REMARK_MAX,
   isClosed,
   screenLabel,
   type ClosedStatus,
+  type FeedbackKind,
   type FeedbackNote,
   type FeedbackStatus,
   type FeedbackStatusChange,
@@ -175,6 +179,83 @@ const NotFixedForm = ({ note, storeAppSlug, onDone }: NoteActionsProps) => {
   )
 }
 
+/**
+ * Changes a note after it was sent (feedback of 22 Dec): its words, Idea or Bug, and its remark,
+ * which an open note can keep too. Undo puts the old words, kind and remark back.
+ */
+const EditForm = ({ note, storeAppSlug, onDone }: NoteActionsProps) => {
+  const [kind, setKind] = useState<FeedbackKind>(note.kind)
+  const [body, setBody] = useState(note.body)
+  const [remark, setRemark] = useState(note.closeRemark ?? '')
+  const [isSaving, setIsSaving] = useState(false)
+  const needsRemark = note.status === 'wont_do'
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setIsSaving(true)
+    const store = getFeedbackStore(storeAppSlug)
+    const result = await store.edit(note.id, { kind, body, remark })
+    setIsSaving(false)
+    if (!result.ok) {
+      failed(result.error)
+      return
+    }
+    toast('Note saved', {
+      action: {
+        label: 'Undo',
+        onClick: () =>
+          void store.edit(note.id, { kind: note.kind, body: note.body, remark: note.closeRemark }),
+      },
+    })
+    onDone()
+  }
+
+  return (
+    <form aria-label="Edit note" onSubmit={submit} className="flex flex-col gap-3">
+      <FeedbackChoice
+        name="feedback-edit-kind"
+        label="Idea or bug"
+        value={kind}
+        options={FEEDBACK_KINDS.map((value) => ({ value, label: KIND_COPY[value].label }))}
+        onChange={setKind}
+      />
+      <label className="flex flex-col gap-1.5 type-caption">
+        Note
+        <textarea
+          rows={4}
+          maxLength={FEEDBACK_BODY_MAX}
+          value={body}
+          onChange={(change) => setBody(change.target.value)}
+          className={fieldClass}
+        />
+      </label>
+      <label className="flex flex-col gap-1.5 type-caption">
+        {needsRemark ? 'Remark (needed for won’t do)' : 'Remark (optional)'}
+        <textarea
+          rows={3}
+          maxLength={FEEDBACK_REMARK_MAX}
+          placeholder="Anything to add: more detail, or what was done"
+          value={remark}
+          onChange={(change) => setRemark(change.target.value)}
+          className={fieldClass}
+        />
+      </label>
+      <div className="flex gap-2">
+        <Button
+          type="submit"
+          className="flex-1"
+          disabled={isSaving || !body.trim() || (needsRemark && !remark.trim())}
+        >
+          Save changes
+        </Button>
+        <Button type="button" variant="ghost" onClick={onDone}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  )
+}
+
 type Move = 'open' | 'backlog'
 
 const MOVE_COPY: Record<Move, { label: string; toast: string; Icon: typeof ArchiveIcon }> = {
@@ -233,6 +314,24 @@ export const FeedbackNoteSheet = ({
   onClose,
 }: FeedbackNoteSheetProps) => {
   if (!note) return null
+  return (
+    <NoteSheetBody
+      key={note.id}
+      note={note}
+      appName={appName}
+      storeAppSlug={storeAppSlug}
+      onClose={onClose}
+    />
+  )
+}
+
+const NoteSheetBody = ({
+  note,
+  appName,
+  storeAppSlug,
+  onClose,
+}: FeedbackNoteSheetProps & { note: FeedbackNote }) => {
+  const [isEditing, setIsEditing] = useState(false)
   const closed = isClosed(note)
 
   // The other person may have deleted the note meanwhile; the list is read again either way.
@@ -261,7 +360,23 @@ export const FeedbackNoteSheet = ({
           {screenLabel(note.appSlug, note.screen)} · {formatShortDate(note.createdAt)}
         </span>
       </p>
-      <p className="whitespace-pre-wrap">{note.body}</p>
+      {isEditing ? (
+        <EditForm note={note} storeAppSlug={storeAppSlug} onDone={() => setIsEditing(false)} />
+      ) : (
+        <>
+          <p className="whitespace-pre-wrap">{note.body}</p>
+          <Button variant="ghost" className="self-start" onClick={() => setIsEditing(true)}>
+            <PencilIcon aria-hidden />
+            Edit note
+          </Button>
+        </>
+      )}
+      {(note.status === 'open' || note.status === 'backlog') && note.closeRemark && !isEditing && (
+        <section aria-label="Remark" className="flex flex-col gap-1 rounded-md bg-secondary p-3">
+          <p className="type-caption">Remark</p>
+          <p className="whitespace-pre-wrap">{note.closeRemark}</p>
+        </section>
+      )}
       {note.photoUrl && (
         <a href={note.photoUrl} target="_blank" rel="noreferrer" className="self-start">
           {/* A signed Supabase address; next/image would need its host set up for one picture. */}

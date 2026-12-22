@@ -3,7 +3,6 @@
 import { ChevronLeftIcon } from 'lucide-react'
 import Link from 'next/link'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
-import { ThemeEntry } from '@/lib/theme/theme-entry'
 import { PushEntry } from '@/lib/push/push-entry'
 import { Button } from '@/lib/ui/button'
 import { sendTestSummary } from '../../server/calendar.actions'
@@ -30,7 +29,6 @@ export const CalendarSettingsScreen = () => (
       description="Get today's plans on this phone at 7:30 AM, and the next 7 days at 9 PM."
       onSendTest={sendTestSummary}
     />
-    <ThemeEntry />
 
     <FeedbackEntry appSlug="calendar" screens={FEEDBACK_SCREENS} />
   </div>

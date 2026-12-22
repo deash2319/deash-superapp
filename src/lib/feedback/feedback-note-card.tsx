@@ -51,6 +51,12 @@ export const FeedbackNoteCard = ({
         {(note.status === 'done' || note.status === 'wont_do') && note.closeRemark && (
           <span className="line-clamp-2 border-l-2 pl-2 type-caption">{note.closeRemark}</span>
         )}
+        {/* An open note's remark shows too (feedback of 22 Dec), such as more detail. */}
+        {(note.status === 'open' || note.status === 'backlog') && note.closeRemark && (
+          <span className="line-clamp-2 border-l-2 pl-2 type-caption">
+            Remark: {note.closeRemark}
+          </span>
+        )}
         {note.status === 'follow_up' && note.followUpNote && (
           <span className="line-clamp-2 border-l-2 pl-2 type-caption">
             Still wrong: {note.followUpNote}

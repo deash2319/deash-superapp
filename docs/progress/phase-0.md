@@ -2,6 +2,12 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-20 — Wedding: dinner plan
+
+- Guests tab has a Dinner plan view: headcount against the dinner limit (new `settings.dinner_pax_limit`), one tap per person between Dinner, Maybe and Church (`guests.dinner_undecided`, ADR-0019 proposed), filters by side, group and same name, move a whole group or a selection, rename, groups and "Same person" merge, and quick add for pasted names.
+- Groups are the existing `categories` / `guest_categories`, now read by the planner. Settings has the dinner limit.
+- Deon's and Ash's lists loaded into production with a script outside the repo (names stay out of this public repo). Migration `20261220110000_wedding_dinner_plan`, pgTAP wedding 005.
+
 ## 2026-12-20 — Wedding: guest page at /rsvp, per-person answers
 
 - Guest page (ADR-0018, proposed): each guest opens their own page with a code we type; RSVP yes/no/maybe per person for their whole group, check-back month for a maybe, songs, our story, "check back later" parts, welcome back on return. Only through `wedding_public` functions as `anon`; ten wrong codes in 15 minutes lock a client out; answers close after the reply-by date.

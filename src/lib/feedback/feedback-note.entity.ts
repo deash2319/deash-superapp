@@ -124,6 +124,24 @@ export const feedbackStatusChangeSchema = z.discriminatedUnion('status', [
 
 export type FeedbackStatusChange = z.input<typeof feedbackStatusChangeSchema>
 
+/**
+ * A note changed after it was sent (feedback of 22 Dec): its words, whether it is an idea or a
+ * bug, and its remark, which can be kept on an open note too.
+ */
+export const feedbackEditSchema = z.object({
+  kind: z.enum(FEEDBACK_KINDS),
+  body: z.string().trim().min(1).max(FEEDBACK_BODY_MAX),
+  remark: remarkSchema,
+})
+
+export type FeedbackEdit = z.input<typeof feedbackEditSchema>
+
+/** The note with its new words, kind and remark; where it stands and who closed it stay. */
+export const editNote = (
+  note: FeedbackNote,
+  { kind, body, remark }: z.output<typeof feedbackEditSchema>,
+): FeedbackNote => ({ ...note, kind, body, closeRemark: remark })
+
 export const isClosed = (note: FeedbackNote) =>
   (CLOSED_STATUSES as readonly FeedbackStatus[]).includes(note.status)
 

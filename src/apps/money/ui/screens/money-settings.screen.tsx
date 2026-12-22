@@ -3,7 +3,6 @@
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
-import { ThemeEntry } from '@/lib/theme/theme-entry'
 import type { FeedbackScreen } from '@/lib/feedback/feedback-screen'
 import { Button } from '@/lib/ui/button'
 import { ListRow } from '@/lib/ui/list-row'
@@ -136,8 +135,6 @@ export const MoneySettingsScreen = () => {
           </Button>
         </section>
       )}
-
-      <ThemeEntry />
 
       <FeedbackEntry appSlug="money" screens={MONEY_FEEDBACK_SCREENS} />
 

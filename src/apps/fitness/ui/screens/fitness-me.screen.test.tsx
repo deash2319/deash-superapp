@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
 import { AppTheme } from '@/lib/ui/app-theme'
@@ -74,7 +73,7 @@ it('offers feedback about each Gym tab', async () => {
   ])
 })
 
-it('lets each person go back to following the phone from Settings', async () => {
+it('has no Appearance card: the sun and moon pill picks light or dark', async () => {
   localStorage.setItem('theme:fitness', 'dark')
   const themeServer: ThemeServer = {
     load: vi.fn(async () => ({ ok: true as const, value: null })),
@@ -87,12 +86,9 @@ it('lets each person go back to following the phone from Settings', async () => 
       </FitnessStore>
     </AppTheme>,
   )
-  expect(await screen.findByRole('heading', { name: 'Appearance' })).toBeInTheDocument()
-  const follow = screen.getByRole('switch', { name: 'Follow my phone' })
-  expect(follow).not.toBeChecked()
-  await userEvent.click(follow)
-  expect(document.documentElement).not.toHaveAttribute('data-theme')
-  expect(themeServer.save).toHaveBeenCalledWith('fitness', 'system')
+  expect((await screen.findAllByRole('heading')).length).toBeGreaterThan(0)
+  expect(screen.queryByRole('heading', { name: 'Appearance' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('switch', { name: 'Follow my phone' })).not.toBeInTheDocument()
   localStorage.clear()
 })
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useState } from 'react'
 import type { Guest } from '../../domain/wedding-invite.entity'
 import { WAITLIST_REPLY_DAYS } from '../../domain/wedding.constants'
@@ -20,6 +21,8 @@ type WaitlistProps = {
   onReorder: (ids: string[]) => void
   /** Makes everyone left on it church only. */
   onClose: () => void
+  /** Replaces the phone's side margins, for the desktop layout (ADR-0021). */
+  className?: string
 }
 
 type Asking = { kind: 'invite'; guest: Guest } | { kind: 'close' } | null
@@ -39,6 +42,7 @@ export const WeddingWaitlist = ({
   onInvite,
   onReorder,
   onClose,
+  className,
 }: WaitlistProps) => {
   const [showAll, setShowAll] = useState(false)
   const [asking, setAsking] = useState<Asking>(null)
@@ -59,7 +63,10 @@ export const WeddingWaitlist = ({
   return (
     <section
       aria-label="Waitlist"
-      className="mx-6 mt-3 rounded-[18px] border border-input bg-card px-4 pt-3.5 pb-3"
+      className={cn(
+        'mx-6 mt-3 rounded-[18px] border border-input bg-card px-4 pt-3.5 pb-3',
+        className,
+      )}
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="wedding-display text-[22px] leading-tight font-semibold">{`Waitlist · ${waitlist.length}`}</h2>

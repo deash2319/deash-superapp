@@ -68,3 +68,10 @@ it('shows the planner the server read straight away, without loading it again', 
   await Promise.resolve()
   expect(getWeddingOverviewAction).not.toHaveBeenCalled()
 })
+
+it('leaves the tabs to the sidebar from 1024 px, and lets a desktop screen use the full width', async () => {
+  const { container } = renderShell()
+  await screen.findByText('Screen')
+  expect(screen.getByRole('navigation', { name: 'Wedding Planner' })).toHaveClass('lg:hidden')
+  expect(container.firstElementChild).toHaveClass('max-w-lg', 'lg:has-data-desktop:max-w-none')
+})

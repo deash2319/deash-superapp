@@ -14,7 +14,13 @@ Wedding Planner is a new app, not a port: it is built from Deon's design (`Weddi
 
 ## Screens
 
-A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do. Settings (with the Feedback note for Our Hub) opens from the gear on Home. The tabs are `WEDDING_TABS` in `domain/wedding.constants.ts`; the manifest's `tabs` adds Settings, so from 1024 px the shared sidebar lists all seven under Wedding Planner (ADR-0021). The screens themselves are still the phone's, centred, until their desktop layouts land.
+A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do. Settings (with the Feedback note for Our Hub) opens from the gear on Home. The tabs are `WEDDING_TABS` in `domain/wedding.constants.ts`; the manifest's `tabs` adds Settings, so from 1024 px the shared sidebar lists all seven under Wedding Planner (ADR-0021). Screens without a desktop layout stay the phone's, centred.
+
+### Desktop layouts (ADR-0021)
+
+From 1024 px a screen with a desktop layout fills the width and the bottom bar hides. Each has one hook of state and actions (`ui/hooks/use-wedding-<screen>.hook.ts`) that a phone view and a desktop view both draw, picked by `useWeddingIsDesktop`; the phone markup is unchanged.
+
+- **Dinner plan:** three columns. Filters (whose list, "Same name", groups with counts) are a column from 1400 px and a wrapping row above the list below that. The people are a table per group with "Move all to…", a tick box on every row (no Select button; ticking opens the bulk bar), name, whose list, extra groups, dinner answer, the same-name flag and the plan switch. A sticky right column shows the headcount, then the waitlist and overdue seats, the person picked, or quick add.
 
 | Route                | Screen   | Holds                                                                       |
 | -------------------- | -------- | --------------------------------------------------------------------------- |

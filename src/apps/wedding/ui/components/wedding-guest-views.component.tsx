@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { cn } from '@/lib/utils'
 
 const VIEWS = [
   { href: '/wedding/guests', label: 'Guest list' },
@@ -7,8 +8,15 @@ const VIEWS = [
 ] as const
 
 /** Switches the Guests tab between the full list, the dinner plan and the groups. */
-export const WeddingGuestViews = ({ current }: { current: (typeof VIEWS)[number]['href'] }) => (
-  <nav aria-label="Guest views" className="px-6 pb-2">
+export const WeddingGuestViews = ({
+  current,
+  className,
+}: {
+  current: (typeof VIEWS)[number]['href']
+  /** Replaces the phone's padding, for the desktop layout (ADR-0021). */
+  className?: string
+}) => (
+  <nav aria-label="Guest views" className={cn('px-6 pb-2', className)}>
     <div className="flex rounded-full bg-secondary p-1">
       {VIEWS.map(({ href, label }) => (
         <Link

@@ -59,10 +59,13 @@ it('changes the total number of trays', async () => {
   expect(await screen.findByRole('heading', { name: 'Tray 10 of 24' })).toBeInTheDocument()
 })
 
-it('shows the last seven days', async () => {
+it('shows the month first, and the last seven days on Week', async () => {
   renderProgress()
-  const week = await screen.findByRole('region', { name: 'Last 7 days' })
-  expect(week.querySelectorAll('li[aria-label]')).toHaveLength(7)
+  const wear = await screen.findByRole('region', { name: 'Wear time' })
+  expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true')
+  expect(wear.querySelectorAll('[data-face]').length).toBeGreaterThan(27)
+  fireEvent.click(screen.getByRole('button', { name: 'Week' }))
+  expect(wear.querySelectorAll('li[aria-label]')).toHaveLength(7)
 })
 
 it("shows someone else's progress with nothing to change", async () => {
@@ -72,7 +75,9 @@ it("shows someone else's progress with nothing to change", async () => {
     </AlignerStore>,
   )
   expect(await screen.findByRole('heading', { name: 'Tray 10 of 23' })).toBeInTheDocument()
-  expect(screen.getByRole('region', { name: 'Last 7 days' })).toBeInTheDocument()
-  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Wear time' })).toBeInTheDocument()
+  for (const name of [/^Start tray/, 'Keep 1 more week', 'One tray fewer', 'One tray more']) {
+    expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+  }
   expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument()
 })

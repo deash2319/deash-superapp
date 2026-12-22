@@ -6,15 +6,15 @@ import { trayInfo, treatmentProgress, weekOfTreatment } from '../../domain/align
 import { Button } from '@/lib/ui/button'
 import { AlignerTitle } from '../components/aligner-title.component'
 import { AlignerTrayCount } from '../components/aligner-tray-count.component'
-import { AlignerWeekChart } from '../components/aligner-week-chart.component'
+import { AlignerWearCard } from '../components/aligner-wear-card.component'
 import { useAlignerNow } from '../hooks/use-aligner-now.hook'
 import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 
 const card = 'flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground'
 
-/** The whole treatment, the tray in use, the last seven days and the trays left. */
+/** The whole treatment, the tray in use, wear time by month or week, and the trays left. */
 export const AlignerProgressScreen = () => {
-  const { treatment, breaks, run, isReadOnly } = useAlignerTreatment()
+  const { treatment, breaks, trayChanges, run, isReadOnly } = useAlignerTreatment()
   const now = useAlignerNow()
   const progress = treatmentProgress(treatment)
   const tray = trayInfo(treatment, now)
@@ -84,10 +84,7 @@ export const AlignerProgressScreen = () => {
         )}
       </section>
 
-      <section className={card} aria-label="Last 7 days">
-        <h2 className="type-heading">Last 7 days</h2>
-        <AlignerWeekChart treatment={treatment} breaks={breaks} now={now} />
-      </section>
+      <AlignerWearCard input={{ treatment, breaks, trayChanges, now }} />
 
       <section className={card} aria-label="Trays">
         <AlignerTrayCount

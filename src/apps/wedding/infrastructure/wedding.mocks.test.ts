@@ -1,7 +1,7 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { daysBetween, toDateKey } from '../domain/wedding-day.entity'
 import { guestCounts, seatingCounts } from '../domain/wedding-summary.entity'
-import { createWeddingMocks, MOCK_DAYS_TO_GO } from './wedding.mocks'
+import { createGuestPageMocks, createWeddingMocks, MOCK_DAYS_TO_GO } from './wedding.mocks'
 
 const now = new Date(2030, 0, 10, 9)
 
@@ -18,6 +18,22 @@ it('builds a sample planner dated around today', () => {
   })
 })
 
+it('answers church and dinner apart, with an ordered waitlist', () => {
+  const { guests } = createWeddingMocks(now)
+  expect(guests.find((guest) => guest.name === 'Noah')).toMatchObject({
+    churchRsvp: 'yes',
+    dinnerRsvp: 'no',
+  })
+  // Someone at church only has no dinner answer.
+  expect(guests.find((guest) => guest.name === 'Pastor Lim')).toMatchObject({
+    churchRsvp: 'yes',
+    dinnerRsvp: 'waiting',
+  })
+  const ordered = guests.filter((guest) => guest.waitlistPosition !== null)
+  expect(ordered.map((guest) => guest.waitlistPosition)).toEqual([0, 1])
+  expect(ordered.every((guest) => guest.dinnerUndecided)).toBe(true)
+})
+
 it('ties every guest, payment and seat to a row that exists', () => {
   const mocks = createWeddingMocks(now)
   const ids = (rows: { id: string }[]) => new Set(rows.map((row) => row.id))
@@ -31,4 +47,20 @@ it('ties every guest, payment and seat to a row that exists', () => {
   expect(
     mocks.expenses.every((expense) => expense.vendorId === null || vendors.has(expense.vendorId)),
   ).toBe(true)
+})
+
+describe('guest page sample data', () => {
+  it('has the three test groups with their codes, parts and placeholders', () => {
+    const seed = createGuestPageMocks(new Date(2026, 11, 20))
+    expect(seed.invites.map((invite) => invite.name)).toEqual([
+      'Test family',
+      'Test close friends',
+      'Test regular friend',
+    ])
+    const kit = seed.guests.find((guest) => guest.code === 'TestFriend1')
+    expect(kit).toMatchObject({ attendsChurch: true, attendsDinner: false, side: 'ash' })
+    expect(seed.placeholders[kit?.id ?? '']?.greeting).toBe('Hi Kit! (test greeting)')
+    expect(seed.sections.find((section) => section.key === 'dietary')?.status).toBe('coming_soon')
+    expect(seed.settings.replyBy).toBe('2027-03-31')
+  })
 })

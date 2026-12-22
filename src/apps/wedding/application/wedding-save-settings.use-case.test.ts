@@ -5,7 +5,13 @@ import { createMemorySettingsRepository } from './wedding-settings.memory-reposi
 it('saves good settings and refuses bad ones', async () => {
   const settings = createMemorySettingsRepository()
   const save = saveSettings({ settings })
-  const good = { weddingDate: '2030-06-01', budgetCents: 800000, defaultTableSeats: 8 }
+  const good = {
+    weddingDate: '2030-06-01',
+    budgetCents: 800000,
+    defaultTableSeats: 8,
+    dinnerPaxLimit: 180,
+    replyBy: null,
+  }
   expect(await save(good)).toEqual({ ok: true, value: good })
   expect(await settings.find()).toEqual(good)
   expect(await save({ ...good, defaultTableSeats: 0 })).toEqual({

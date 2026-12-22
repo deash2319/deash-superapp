@@ -1,6 +1,11 @@
-export { weddingManifest } from './wedding.manifest'
+import { weddingManifest } from './wedding.manifest'
+import { createWeddingAssistantSource } from './server/wedding.assistant'
+
+export { weddingManifest }
+export const weddingAssistantSource = createWeddingAssistantSource(weddingManifest)
 export { loadWeddingStart } from './server/wedding.queries'
 export { WeddingShell } from './ui/components/wedding-shell.component'
+export { WeddingDinnerScreen } from './ui/screens/wedding-dinner.screen'
 export { WeddingExpenseFormScreen } from './ui/screens/wedding-expense-form.screen'
 export { WeddingExpensesScreen } from './ui/screens/wedding-expenses.screen'
 export { WeddingGuestFormScreen } from './ui/screens/wedding-guest-form.screen'
@@ -12,3 +17,7 @@ export { WeddingSettingsScreen } from './ui/screens/wedding-settings.screen'
 export { WeddingTodoScreen } from './ui/screens/wedding-todo.screen'
 export { WeddingVendorFormScreen } from './ui/screens/wedding-vendor-form.screen'
 export { WeddingVendorsScreen } from './ui/screens/wedding-vendors.screen'
+export { loadGuestPage } from './server/wedding-guest.queries'
+export { WeddingGuestGateScreen } from './ui/guest/wedding-guest-gate.screen'
+export { WeddingGuestHomeScreen } from './ui/guest/wedding-guest-home.screen'
+export { WeddingGroupsScreen } from './ui/screens/wedding-groups.screen'

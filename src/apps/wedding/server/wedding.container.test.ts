@@ -22,13 +22,25 @@ describe('the mock container', () => {
       id: null,
       draft: {
         name: 'Sample pair',
-        attendsChurch: false,
-        attendsDinner: true,
-        rsvp: 'yes',
         dietary: [],
         dietaryOther: null,
         notes: null,
-        guestNames: ['One', 'Two'],
+        people: [
+          {
+            name: 'One',
+            attendsChurch: false,
+            attendsDinner: true,
+            churchRsvp: 'yes',
+            dinnerRsvp: 'yes',
+          },
+          {
+            name: 'Two',
+            attendsChurch: false,
+            attendsDinner: true,
+            churchRsvp: 'yes',
+            dinnerRsvp: 'yes',
+          },
+        ],
       },
     })
     expect(table.ok && invite.ok).toBe(true)
@@ -63,7 +75,9 @@ describe('the Supabase container', () => {
     expect(overview.invites).toEqual([])
     expect(overview.settings.defaultTableSeats).toBe(6)
     expect(tables.sort()).toEqual([
+      'wedding.categories',
       'wedding.expenses',
+      'wedding.guest_categories',
       'wedding.guests',
       'wedding.invites',
       'wedding.settings',

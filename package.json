@@ -18,6 +18,7 @@
     "test:db": "supabase test db",
     "new-app": "node --experimental-strip-types scripts/new-app.ts",
     "seed:household": "node --experimental-strip-types scripts/seed-household.ts",
+    "import:wedding-guests": "node --experimental-strip-types scripts/import/wedding-guests.ts",
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
   },
   "dependencies": {

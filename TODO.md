@@ -1,31 +1,31 @@
 # TODO — Phase 0
 
 ## Claude
-- [ ] Our Hub assistant: add Calendar, Money, Macros, Fitness and Wedding as sources, each read labelling whose data is whose with ADR-0013's scope (both people for all but Money; the asker's Mine, Us and Split only for Money)
+- [ ] Wedding: after the deploy, drop guests.rsvp, guests.check_back_on, the four-argument save_rsvp and the old keys in wedding_public.page
+- [ ] Wedding: planner screens for templates, codes and WhatsApp drafts (groups are done)
 - [ ] Our Hub assistant: record the model and token counts on each run once `src/integrations/ai` reports them (ADR-0014)
-- [ ] Calendar: run the old deashcal import (dry run first), then turn on summaries in Calendar Settings on both phones after the next deploy
-- [ ] Calendar: read and write Supabase (repositories, server actions, realtime); hub cards (#11)
+- [ ] Calendar: live updates when the other person changes something, and the hub's next-event card from real events (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
-- [ ] Send 2–3 meals where the Macros estimate and ChatGPT disagreed (photo + both answers), so the estimate can be fixed
-- [ ] Accept or change ADR-0016 (Gym local-first sets, rest alerts) and ADR-0017 (activity burns in core)
-- [ ] After the migrations reach production: move the Aligner "AI compare" note to Backlog on the hub
-- [ ] Test the 17 Dec fixes on the phone, then close their notes on the hub (each has a remark ready): feedback presets and Not fixed yet, Aligner goal line, Gym alerts hint and exercise order
-- [ ] Gym rest alerts reach no phone yet: open Gym from its Home Screen icon, Me, Rest alerts, Turn on, Send a test
-- [ ] Pick how planks are logged: timed sets (A) or as cardio (B), plan of 17 Dec
-- [ ] Say which screen "groups not showing the display name" is on in Gym (the screenshot can't be opened from Claude)
-- [ ] Accept or change ADR-0014 (private Ask history)
+- [ ] Wedding: set the wedding date, reply-by date and dinner limit; put the waitlist in order
+- [ ] Set `WEDDING_GUEST_HASH_SECRET` in Vercel (any long random string; not set as of 21 Dec), and add `wedding_public` to the exposed schemas in Supabase Data API settings
+- [ ] Then: `select wedding.seed_test_guests();` in the SQL editor, open /rsvp with TestFamily1, TestClose1 and TestFriend1 on both phones, and `select wedding.turn_off_test_guests();` when done
+- [ ] Wedding: open Guests → Groups and mark VIP (and any other role) as Role; set the dinner limit on the meter and go through the "Same name" filter
+- [ ] Wedding: try the planner and the guest page on both phones (plan of 20 Dec, Task 0)
+- [ ] Sign-in: check Supabase → Authentication → Hooks → Custom Access Token is on (`core.custom_access_token_hook`), then merge PR #95 or say no (ADR-0015)
+- [ ] Try Aligner's album photos and the Ask answers from every app on both phones after the next deploy
+- [ ] Aligner: try time out left and "When did you put them back in?" on the phone
+- [ ] Calendar: turn on summaries in Calendar Settings on both phones
 - [ ] After the next deploy: Ashleigh opens Aligner from its Home Screen icon, Settings, Turn on reminders, then Send a test
-- [ ] Give the green light to deploy production when you want the merged apps live; everything merged ships in one deploy (ADR-0009)
-- [ ] Add `aligner`, `calendar`, `fitness`, `macros` and `money` to the exposed schemas in Supabase Data API settings
-- [ ] After that deploy, try Aligner Tracker, Calendar (with smart add), Gym (with the AI coach), Macros and Money on both phones
-- [ ] Accept or reject ADR-0005 (Gym data model)
-- [ ] Install two apps on both phones and sign in on each (remove and re-add any older icons)
+- [ ] Fitness rest alerts reach no phone yet: open Fitness from its Home Screen icon, Me, Rest alerts, Turn on, Send a test
+- [ ] Test the 17 Dec fixes on the phone, then close their notes on the hub (each has a remark ready): feedback presets and Not fixed yet, Aligner goal line, Fitness alerts hint and exercise order
+- [ ] Pick how planks are logged: timed sets (A) or as cardio (B), plan of 17 Dec
+- [ ] Say which screen "groups not showing the display name" is on in Fitness (the screenshot can't be opened from Claude)
+- [ ] Send 2–3 meals where the Macros estimate and ChatGPT disagreed (photo + both answers), so the estimate can be fixed
+- [ ] Accept or change the proposed ADRs: 0005 (Fitness data model), 0006 (UI primitives), 0007 (memory repositories), 0013 (who sees whose data), 0014 (private Ask history), 0015 (server loads, household in the token), 0016 (Fitness local-first sets, rest alerts), 0017 (activity burns in core)
 - [ ] Delete the Supabase secret key that was pasted into chat, if still active
-- [ ] Accept or reject ADR-0006
-- [ ] Accept or reject ADR-0007 (memory repositories for tests and mock data)
 - [ ] Approve the Settings and Integrations wireframes (then Claude builds them)
 - [ ] Restore one real backup into an empty database
 - [ ] Export the Telegram group (JSON + photos) and store the zip

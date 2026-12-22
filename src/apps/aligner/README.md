@@ -14,17 +14,17 @@ The old `supabase.sql` is older than the app: it lacks `photo_checkins`, `push_s
 - Change: data belongs to the household, so both of us can see it, with one treatment per wearer; sign-in moves to the shell's email code; photo paths start with the household.
 - Rebuilt: push reminders when aligners are out for 30 minutes and 1 hour (see Integrations). The old sender was not in the repo files, and a subscription only works for the site that made it, so old phone sign-ups could not move: the wearer turns reminders on again from Settings.
 
-User feedback: not asked yet.
+User feedback: photos can come from the phone's album as well as the camera (Dec 2026). Each angle on the photo sheet has an Album button under it; tapping the photo still opens the camera. On a new week, the first album photo that says when it was taken, if that was an earlier day since the treatment began, offers to save the week for that day (Use … / Keep today), so it lands in the right week and Compare dates it right. A saved week keeps its day. The date reader is shared with Macros in `src/lib/photo/photo-taken-at.ts`.
 
 ## Top tasks (step 2)
 
 1. Take the aligners out, and put them back in (one tap on the home screen).
-2. See today's wear time against the goal.
+2. See today's wear time against the goal, and how much time out is left today.
 3. Add this week's photos.
 
 ## Domain and data (step 3)
 
-Rules live in `domain/`: a day's worn and out stretches (`aligner-wear-day.entity.ts`), tray day and next change, tray changes, and week numbers (`aligner-treatment.entity.ts`); the tray worn on a given day (`aligner-tray-change.entity.ts`).
+Rules live in `domain/`: a day's worn and out stretches (`aligner-wear-day.entity.ts`), the time out left today and the rules for the coming smile calendar and tray recap (`aligner-calendar.entity.ts`, design of 22 Dec), tray day and next change, tray changes, and week numbers (`aligner-treatment.entity.ts`); the tray worn on a given day (`aligner-tray-change.entity.ts`).
 
 Tables in schema `aligner` (all household-owned, soft delete, `source` and `source_ref` for the import):
 
@@ -54,6 +54,10 @@ Checks the import must respect: the current tray cannot be past the total, a bre
 
 Routes: `/aligner` (Today), `/aligner/photos`, `/aligner/photos/compare`, `/aligner/progress`, `/aligner/settings`. First-time setup shows in place of any screen until a treatment exists.
 
+Today, under the ring (today only): "1h 24m of time out left today", which is 24h minus the goal minus the time out so far and counts down while the aligners are out; once used up it reads "12m over today’s time out". Hidden on past days and on the day treatment started (`timeOutLeft` returns null), and shown view only on the other wearer's day. Overlapping entries count once.
+
+"When did you put them back in?" (`AlignerPutBackSheet`): "Put aligners back in" saves the time of the tap straight away, as before. If that break was longer than 3 hours (`REMINDER_MAX_MINUTES`, the limit the phone reminders already use for a forgotten tap; exactly 3 hours doesn't ask), a sheet then asks when they went back in, starting at the time just saved. Just now, or closing the sheet, keeps that time; Save this time corrects it through `saveOutBreak`. A time before they came out or after the tap is refused. A refused or offline change doesn't ask.
+
 Viewing the other wearer (ADR-0013): the app always opens on your own treatment when you have one. When another household member has a treatment too, a switch at the top (`AlignerPersonSwitch`, built on the shared `PersonSwitch`) shows "You" and their name (from `core.profiles`); picking theirs shows their Today, Photos and Progress with a "View only" banner and every change hidden, and Settings stays closed. With no treatment of your own, the app first offers two cards, "Start your own" (setup) and "View <name>'s progress"; while viewing theirs, "You" on the switch goes back to those cards, and the phone remembers the choice (`localStorage` key `aligner:view`), which only matters while you have no treatment. `getSharedOverview` reads theirs, whether or not you have your own; the store refuses any change while viewing, and the database refuses it too: since `aligner_wearer_only_writes`, only a treatment's wearer can add to, change or soft delete it, its breaks, check-ins and photo uploads, while the household can still read everything.
 
 Compare (`/aligner/photos/compare`, from the Compare link in the Past weeks heading): two check-ins side by side, earlier on the left, one row per angle (left, front, right) so each pair lines up; it starts on the first and latest week, and a tap opens a photo full size. `AlignerPhoto` has no width or growth of its own, because `flex-1` inside a column squashed it to no height (the blank Compare of 14 Dec); callers size it.
@@ -80,6 +84,17 @@ How a change flows (standards §1):
 - Settings has a Feedback section (`src/lib/feedback`): notes go to the Feedback tab on Our Hub, filed against the last screen seen before Settings.
 
 The screens still render in the browser only, because days and times follow the phone's time zone; the data they start from comes with the page.
+
+## Our Hub Ask
+
+Ask on Our Hub reads Aligner Tracker through `server/aligner.assistant.ts` (ADR-0013: both treatments, labelled). Each read returns `asker` (the person asking) and `otherPerson` (the other wearer, with their name, or null), read with the asker's session so RLS decides what it sees.
+
+| Read | Holds |
+| --- | --- |
+| `aligner.today` | tray in use out of the total, day on this tray, next tray change, trays done, hours worn and out today against the goal, whether the aligners are out now |
+| `aligner.recent` | hours worn on each of the last 7 days and whether the goal was met, and the latest photo check-ins with their notes |
+
+No ids, photo paths or photos are sent, and asking writes nothing.
 
 ## Integrations
 

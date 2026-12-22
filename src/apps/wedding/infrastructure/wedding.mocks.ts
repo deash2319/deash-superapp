@@ -3,10 +3,19 @@
  * up; real guests only ever go into Supabase through the app. It stands in for the database, so
  * it lives with the other outside-world code.
  */
-import type { DietaryNeed, Rsvp } from '../domain/wedding.constants'
-import { addDaysToKey, toDateKey } from '../domain/wedding-day.entity'
+import type { DietaryNeed, Rsvp, Side } from '../domain/wedding.constants'
+import type { Category, GuestCategory } from '../domain/wedding-category.entity'
+import { addDaysToKey, fromDateKey, toDateKey } from '../domain/wedding-day.entity'
 import type { Expense } from '../domain/wedding-expense.entity'
-import type { Guest, Invite } from '../domain/wedding-invite.entity'
+import type { GuestPageSeed } from '../application/wedding-guest-page.memory-repository'
+import { NEW_GUEST_FIELDS, type Guest, type Invite } from '../domain/wedding-invite.entity'
+import {
+  TEST_GROUPS,
+  TEST_REPLY_BY,
+  TEST_STORY,
+  TEST_WEDDING_DATE,
+  testSections,
+} from './wedding-test-guests.mocks'
 import type { WeddingSettings } from '../domain/wedding-settings.entity'
 import type { Table } from '../domain/wedding-table.entity'
 import type { Todo } from '../domain/wedding-todo.entity'
@@ -38,6 +47,23 @@ const INVITES: SampleInvite[] = [
   ['Church choir', ['Hannah', 'Grace', 'Joel'], true, false, 'waiting', [], null],
   ['Noah', ['Noah'], true, true, 'no', [], null],
   ['Cousin Dev', ['Dev'], false, false, 'waiting', [], null],
+]
+
+/** The sample's circles, and each sample group's circle and side, by its place in INVITES. */
+const CATEGORY_NAMES = ['Family', 'Church friends', 'Uni', 'Work']
+const INVITE_CIRCLES: [circle: number, side: Side][] = [
+  [0, 'ash'],
+  [0, 'deon'],
+  [0, 'ash'],
+  [2, 'deon'],
+  [2, 'ash'],
+  [2, 'both'],
+  [3, 'deon'],
+  [2, 'ash'],
+  [1, 'both'],
+  [1, 'ash'],
+  [2, 'deon'],
+  [0, 'deon'],
 ]
 
 const TABLES = ['Table 1 · Family', 'Table 2 · Friends', 'Table 3', 'Table 4']
@@ -100,6 +126,8 @@ export const createWeddingMocks = (now: Date) => {
     weddingDate: addDaysToKey(today, MOCK_DAYS_TO_GO),
     budgetCents: 800_000,
     defaultTableSeats: 6,
+    dinnerPaxLimit: 40,
+    replyBy: addDaysToKey(today, 60),
   }
   const tables: Table[] = TABLES.map((name, index) => ({
     id: `table-${index + 1}`,
@@ -107,31 +135,67 @@ export const createWeddingMocks = (now: Date) => {
     seats: 6,
     position: index,
   }))
+  const categories: Category[] = [
+    ...CATEGORY_NAMES.map((name, index) => ({
+      id: `category-${index + 1}`,
+      name,
+      kind: 'circle' as const,
+      position: index,
+    })),
+    // A role: what someone is to us rather than where we know them from (ADR-0019).
+    { id: 'category-vip', name: 'VIP', kind: 'role', position: CATEGORY_NAMES.length },
+  ]
+  const guestCategories: GuestCategory[] = []
   const invites: Invite[] = []
   const guests: Guest[] = []
   INVITES.forEach(([name, people, church, dinner, rsvp, dietary, table], index) => {
     const inviteId = `invite-${index + 1}`
-    invites.push({
-      id: inviteId,
-      name,
-      attendsChurch: church,
-      attendsDinner: dinner,
-      rsvp,
-      dietary,
-      dietaryOther: null,
-      notes: null,
-    })
+    invites.push({ id: inviteId, name, notes: null })
+    const [circle, side] = INVITE_CIRCLES[index] ?? [0, 'both']
     people.forEach((person, position) => {
+      const id = `guest-${index + 1}-${position + 1}`
+      guestCategories.push({ id: `link-${id}`, guestId: id, categoryId: `category-${circle + 1}` })
       guests.push({
-        id: `guest-${index + 1}-${position + 1}`,
+        ...NEW_GUEST_FIELDS,
+        id,
+        side,
         inviteId,
         name: person,
         position,
         tableId: table === null ? null : `table-${table}`,
         seatedAt: table === null ? null : daysAgo(now, 10, index),
+        attendsChurch: church,
+        attendsDinner: dinner,
+        // One sample answer, given to each event they're invited to (ADR-0020).
+        churchRsvp: church ? rsvp : 'waiting',
+        dinnerRsvp: dinner ? rsvp : 'waiting',
+        dietary,
       })
     })
   })
+  // Mei answered maybe on the guest page and asked us to check back in three months.
+  const mei = guests.find((guest) => guest.name === 'Mei')
+  if (mei) {
+    const month = fromDateKey(today)
+    const checkBackOn = toDateKey(new Date(month.getFullYear(), month.getMonth() + 3, 1))
+    Object.assign(mei, {
+      churchRsvp: 'maybe',
+      churchCheckBackOn: checkBackOn,
+      dinnerRsvp: 'maybe',
+      dinnerCheckBackOn: checkBackOn,
+    })
+  }
+  // Noah is coming to the church but not the dinner: the answers are given apart.
+  const noah = guests.find((guest) => guest.name === 'Noah')
+  if (noah) Object.assign(noah, { churchRsvp: 'yes', dinnerRsvp: 'no' })
+  // The choir are on the dinner waitlist: invited to the church, not decided for dinner yet
+  // (ADR-0019). Two of them have a place in its order; the third has none yet (ADR-0020).
+  guests
+    .filter((guest) => guest.inviteId === 'invite-10')
+    .forEach((guest, index) => {
+      guest.dinnerUndecided = true
+      guest.waitlistPosition = index < 2 ? index : null
+    })
   const vendors: Vendor[] = VENDORS.map(([name, category, contact], index) => ({
     id: `vendor-${index + 1}`,
     name,
@@ -159,7 +223,60 @@ export const createWeddingMocks = (now: Date) => {
     doneAt: doneAgo === null ? null : daysAgo(now, doneAgo),
     position: index,
   }))
-  return { settings, invites, guests, tables, vendors, expenses, todos }
+  return {
+    settings,
+    invites,
+    guests,
+    categories,
+    guestCategories,
+    tables,
+    vendors,
+    expenses,
+    todos,
+  }
 }
 
 export type WeddingMocks = ReturnType<typeof createWeddingMocks>
+
+/** The guest page's sample data: the three test groups (TestFamily1, TestClose1, TestFriend1). */
+export const createGuestPageMocks = (now: Date): GuestPageSeed => {
+  const invites: Invite[] = []
+  const guests: Guest[] = []
+  const placeholders: GuestPageSeed['placeholders'] = {}
+  let number = 0
+  TEST_GROUPS.forEach((group) => {
+    const inviteId = `test-${group.key}`
+    invites.push({ id: inviteId, name: group.name, notes: null })
+    group.guests.forEach((person, position) => {
+      const id = `test-guest-${++number}`
+      guests.push({
+        ...NEW_GUEST_FIELDS,
+        dietary: [],
+        id,
+        inviteId,
+        name: person.name,
+        position,
+        attendsChurch: person.church,
+        attendsDinner: person.dinner,
+        side: person.side,
+        code: person.code,
+        templateId: `test-template-${person.template}`,
+      })
+      placeholders[id] = { ...person.placeholders }
+    })
+  })
+  return {
+    settings: {
+      weddingDate: TEST_WEDDING_DATE,
+      budgetCents: null,
+      defaultTableSeats: 6,
+      dinnerPaxLimit: null,
+      replyBy: TEST_REPLY_BY,
+    },
+    invites,
+    guests,
+    placeholders,
+    sections: testSections(now),
+    story: TEST_STORY,
+  }
+}

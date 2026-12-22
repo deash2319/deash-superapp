@@ -11,6 +11,7 @@ import {
   minutesBetween,
   startOfDay,
 } from '../../domain/aligner-day.entity'
+import { timeOutLeft } from '../../domain/aligner-calendar.entity'
 import { findOpenBreak } from '../../domain/aligner-out-break.entity'
 import { fromTakenOn } from '../../domain/aligner-photo-checkin.entity'
 import { trayOnDay } from '../../domain/aligner-tray-change.entity'
@@ -21,7 +22,9 @@ import {
   AlignerBreakSheet,
   type BreakSheetTarget,
 } from '../components/aligner-break-sheet.component'
+import { AlignerPutBackSheet, asksWhenBackIn } from '../components/aligner-put-back-sheet.component'
 import { AlignerSessions } from '../components/aligner-sessions.component'
+import { AlignerTimeLeft } from '../components/aligner-time-left.component'
 import { AlignerTitle } from '../components/aligner-title.component'
 import { AlignerWearRing } from '../components/aligner-wear-ring.component'
 import { useAlignerNow } from '../hooks/use-aligner-now.hook'
@@ -42,6 +45,7 @@ export const AlignerTodayScreen = () => {
   const now = useAlignerNow()
   const [daysBack, setDaysBack] = useState(0)
   const [sheet, setSheet] = useState<BreakSheetTarget | null>(null)
+  const [putBack, setPutBack] = useState<BreakSheetTarget | null>(null)
 
   const day = addDays(startOfDay(now), -daysBack)
   const isToday = daysBack === 0
@@ -53,6 +57,18 @@ export const AlignerTodayScreen = () => {
   const hasPhotosThisWeek = checkins.some(
     (checkin) => weekOfTreatment(treatment, fromTakenOn(checkin.takenOn)) === week,
   )
+
+  const toggleAligners = async () => {
+    // Read before the change: once saved, the break is no longer open.
+    const ending = openBreak && { id: openBreak.id, startedAt: openBreak.startedAt, endedAt: now }
+    const isSaved = await run(
+      (app) => app.toggleAligners(now),
+      undefined,
+      alignerChanges.toggleAligners(now),
+    )
+    // A refused or offline change saved nothing, so there is no time to correct.
+    if (isSaved && ending && asksWhenBackIn(ending)) setPutBack(ending)
+  }
 
   const editSegment = (segment: WearSegment) => {
     const outBreak = breaks.find((item) => item.id === segment.breakId)
@@ -90,14 +106,14 @@ export const AlignerTodayScreen = () => {
         </Button>
       </div>
 
+      {isToday && <AlignerTimeLeft minutes={timeOutLeft({ treatment, breaks, now })} />}
+
       <div className="flex flex-col gap-2">
         {isToday && !isReadOnly && (
           <Button
             size="block"
             variant={openBreak ? 'primary' : 'secondary'}
-            onClick={() =>
-              run((app) => app.toggleAligners(now), undefined, alignerChanges.toggleAligners(now))
-            }
+            onClick={toggleAligners}
           >
             {openBreak ? 'Put aligners back in' : 'Take aligners out'}
           </Button>
@@ -140,6 +156,7 @@ export const AlignerTodayScreen = () => {
       />
 
       {!isReadOnly && <AlignerBreakSheet target={sheet} onClose={() => setSheet(null)} />}
+      {!isReadOnly && <AlignerPutBackSheet target={putBack} onClose={() => setPutBack(null)} />}
     </div>
   )
 }

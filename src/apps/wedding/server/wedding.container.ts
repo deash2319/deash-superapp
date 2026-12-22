@@ -2,6 +2,20 @@ import { getOverview } from '../application/wedding-get-overview.use-case'
 import type { Clock, NewId } from '../application/wedding.ports'
 import type { WeddingRepositories } from '../application/wedding-repositories.repository'
 import { createMemoryRowRepository } from '../application/wedding-row.memory-repository'
+import { addGuests } from '../application/wedding-add-guests.use-case'
+import {
+  mergeGuests,
+  renameGuest,
+  setDinnerPlan,
+  setGuestAnswer,
+  setGuestSide,
+  setWaitlistOrder,
+} from '../application/wedding-plan-dinner.use-case'
+import {
+  deleteCategory,
+  saveCategory,
+  tagGuests,
+} from '../application/wedding-save-category.use-case'
 import { deleteExpense, saveExpense } from '../application/wedding-save-expense.use-case'
 import { deleteInvite, saveInvite } from '../application/wedding-save-invite.use-case'
 import { saveSettings } from '../application/wedding-save-settings.use-case'
@@ -11,7 +25,9 @@ import { deleteVendor, saveVendor } from '../application/wedding-save-vendor.use
 import { seatGuest } from '../application/wedding-seat-guest.use-case'
 import { createMemorySettingsRepository } from '../application/wedding-settings.memory-repository'
 import {
+  CATEGORY_ROWS,
   EXPENSE_ROWS,
+  GUEST_CATEGORY_ROWS,
   GUEST_ROWS,
   INVITE_ROWS,
   TABLE_ROWS,
@@ -26,6 +42,16 @@ import {
 import { createSupabaseSettingsRepository } from '../infrastructure/wedding-settings.supabase-repository'
 
 export type { WeddingOverview } from '../application/wedding-get-overview.use-case'
+export type { AddGuestsInput } from '../application/wedding-add-guests.use-case'
+export type {
+  DinnerPlanInput,
+  GuestAnswerInput,
+  GuestSideInput,
+  WaitlistOrderInput,
+  MergeGuestsInput,
+  RenameGuestInput,
+} from '../application/wedding-plan-dinner.use-case'
+export type { CategoryInput, TagGuestsInput } from '../application/wedding-save-category.use-case'
 export type { ExpenseInput } from '../application/wedding-save-expense.use-case'
 export type { InviteInput } from '../application/wedding-save-invite.use-case'
 export type { TableInput } from '../application/wedding-save-table.use-case'
@@ -40,12 +66,32 @@ export const createWeddingContainer = (
   repositories: WeddingRepositories,
   { newId = () => crypto.randomUUID(), now = () => new Date() }: WeddingContainerOptions = {},
 ) => {
-  const { settings, invites, guests, tables, vendors, expenses, todos } = repositories
+  const {
+    settings,
+    invites,
+    guests,
+    categories,
+    guestCategories,
+    tables,
+    vendors,
+    expenses,
+    todos,
+  } = repositories
   return {
     getOverview: getOverview(repositories),
     saveSettings: saveSettings({ settings }),
     saveInvite: saveInvite({ invites, guests, newId }),
     deleteInvite: deleteInvite({ invites, guests }),
+    setDinnerPlan: setDinnerPlan({ guests }),
+    setGuestAnswer: setGuestAnswer({ guests }),
+    setWaitlistOrder: setWaitlistOrder({ guests }),
+    setGuestSide: setGuestSide({ guests }),
+    renameGuest: renameGuest({ invites, guests }),
+    mergeGuests: mergeGuests({ invites, guests, guestCategories, newId }),
+    addGuests: addGuests({ invites, guests, categories, guestCategories, newId }),
+    saveCategory: saveCategory({ categories, newId }),
+    deleteCategory: deleteCategory({ categories, guestCategories }),
+    tagGuests: tagGuests({ guests, categories, guestCategories, newId }),
     seatGuest: seatGuest({ invites, guests, tables, now }),
     saveTable: saveTable({ tables, guests, newId }),
     deleteTable: deleteTable({ tables, guests }),
@@ -74,6 +120,8 @@ export const createMemoryWeddingRepositories = (
     settings: createMemorySettingsRepository(mocks?.settings ?? null),
     invites: createMemoryRowRepository(mocks?.invites),
     guests: createMemoryRowRepository(mocks?.guests),
+    categories: createMemoryRowRepository(mocks?.categories),
+    guestCategories: createMemoryRowRepository(mocks?.guestCategories),
     tables: createMemoryRowRepository(mocks?.tables),
     vendors: createMemoryRowRepository(mocks?.vendors),
     expenses: createMemoryRowRepository(mocks?.expenses),
@@ -94,6 +142,8 @@ export const createSupabaseWeddingContainer = (context: WeddingSupabaseContext) 
     settings: createSupabaseSettingsRepository(context),
     invites: createSupabaseRowRepository(context, INVITE_ROWS),
     guests: createSupabaseRowRepository(context, GUEST_ROWS),
+    categories: createSupabaseRowRepository(context, CATEGORY_ROWS),
+    guestCategories: createSupabaseRowRepository(context, GUEST_CATEGORY_ROWS),
     tables: createSupabaseRowRepository(context, TABLE_ROWS),
     vendors: createSupabaseRowRepository(context, VENDOR_ROWS),
     expenses: createSupabaseRowRepository(context, EXPENSE_ROWS),

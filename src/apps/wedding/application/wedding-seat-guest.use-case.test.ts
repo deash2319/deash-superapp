@@ -1,28 +1,28 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { Guest, Invite } from '../domain/wedding-invite.entity'
+import { NEW_GUEST_FIELDS, type Guest, type Invite } from '../domain/wedding-invite.entity'
 import type { Table } from '../domain/wedding-table.entity'
 import { createMemoryRowRepository } from './wedding-row.memory-repository'
 import { seatGuest } from './wedding-seat-guest.use-case'
 
-const invite = (id: string, overrides: Partial<Invite> = {}): Invite => ({
-  id,
-  name: id,
-  attendsChurch: true,
-  attendsDinner: true,
-  rsvp: 'yes',
-  dietary: [],
-  dietaryOther: null,
-  notes: null,
-  ...overrides,
-})
+const invite = (id: string): Invite => ({ id, name: id, notes: null })
 
-const guest = (id: string, inviteId: string, tableId: string | null = null): Guest => ({
+const guest = (
+  id: string,
+  inviteId: string,
+  tableId: string | null = null,
+  overrides: Partial<Guest> = {},
+): Guest => ({
+  ...NEW_GUEST_FIELDS,
+  dietary: [],
   id,
   inviteId,
   name: id,
   position: 0,
+  churchRsvp: 'yes',
+  dinnerRsvp: 'yes',
   tableId,
   seatedAt: tableId ? new Date(2030, 0, 1) : null,
+  ...overrides,
 })
 
 const now = new Date(2030, 4, 1, 12)
@@ -33,10 +33,10 @@ beforeEach(() => {
   guests = createMemoryRowRepository([
     guest('ana', 'family'),
     guest('sat', 'family', 'small'),
-    guest('no', 'declined'),
+    guest('no', 'declined', null, { dinnerRsvp: 'no' }),
   ])
   seat = seatGuest({
-    invites: createMemoryRowRepository([invite('family'), invite('declined', { rsvp: 'no' })]),
+    invites: createMemoryRowRepository([invite('family'), invite('declined')]),
     guests,
     tables: createMemoryRowRepository<Table>([
       { id: 'big', name: 'Big', seats: 6, position: 0 },

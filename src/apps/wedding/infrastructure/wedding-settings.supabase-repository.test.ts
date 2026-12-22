@@ -38,8 +38,21 @@ const fakeSupabase = (...replies: Reply[]) => {
 
 const FAILED: Reply = { data: null, error: { message: 'permission denied' } }
 
-const ROW = { id: 's1', wedding_date: '2030-06-06', budget_cents: 800_000, default_table_seats: 6 }
-const SETTINGS = { weddingDate: '2030-06-06', budgetCents: 800_000, defaultTableSeats: 6 }
+const ROW = {
+  id: 's1',
+  wedding_date: '2030-06-06',
+  budget_cents: 800_000,
+  default_table_seats: 6,
+  dinner_pax_limit: 180,
+  reply_by: '2030-03-31',
+}
+const SETTINGS = {
+  weddingDate: '2030-06-06',
+  budgetCents: 800_000,
+  defaultTableSeats: 6,
+  dinnerPaxLimit: 180,
+  replyBy: '2030-03-31',
+}
 
 const build = (...replies: Reply[]) => {
   const fake = fakeSupabase(...replies)
@@ -58,7 +71,10 @@ describe('createSupabaseSettingsRepository', () => {
     expect(calls[0]).toEqual({
       table: 'wedding.settings',
       steps: [
-        ['select', ['id, wedding_date, budget_cents, default_table_seats']],
+        [
+          'select',
+          ['id, wedding_date, budget_cents, default_table_seats, dinner_pax_limit, reply_by'],
+        ],
         ['eq', ['household_id', 'h1']],
         ['eq', ['is_deleted', false]],
         ['maybeSingle', []],
@@ -78,6 +94,8 @@ describe('createSupabaseSettingsRepository', () => {
             wedding_date: '2030-06-06',
             budget_cents: null,
             default_table_seats: 6,
+            dinner_pax_limit: 180,
+            reply_by: '2030-03-31',
             id: expect.any(String),
             household_id: 'h1',
           },
@@ -90,7 +108,18 @@ describe('createSupabaseSettingsRepository', () => {
     const { repository, calls } = build({ data: ROW, error: null })
     await repository.save({ ...SETTINGS, defaultTableSeats: 8 })
     expect(calls[1]?.steps).toEqual([
-      ['update', [{ wedding_date: '2030-06-06', budget_cents: 800_000, default_table_seats: 8 }]],
+      [
+        'update',
+        [
+          {
+            wedding_date: '2030-06-06',
+            budget_cents: 800_000,
+            default_table_seats: 8,
+            dinner_pax_limit: 180,
+            reply_by: '2030-03-31',
+          },
+        ],
+      ],
       ['eq', ['id', 's1']],
     ])
   })

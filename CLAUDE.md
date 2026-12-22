@@ -31,6 +31,7 @@ kebab-case files, type after a dot (ADR-0004): `<slug>-<name>.<type>` (`macros-m
 ## AI
 - `ai` helper lives in `src/integrations/ai` (server-only, provider-swappable, Gemini free tier first). Use cases reach it through a port in `application/<slug>.ports.ts`; test with a fake.
 - AI output is zod-validated; AI-filled values are always editable and marked (`estimate_source`).
+- Our Hub Ask reads every app through read-only reads in `server/<slug>.assistant.ts`, exported from the app's `index.ts` and listed in `src/apps/assistant-sources.ts` (a test checks all six are listed). Who sees whose data is ADR-0013: Money gives only the asker's own Mine plus Us, never the other person's Mine. Each app's README has an "Our Hub Ask" section; the full list is in `src/lib/assistant/README.md`.
 
 ## Tests
 Every function, hook, component and screen gets a colocated `<file>.test.ts(x)` next to it in `src/apps/<slug>/` (standards §8): Vitest for domain, use cases with in-memory fakes, memory repositories, mocks and the container; Testing Library for hooks, components and screens; pgTAP for RLS; one Playwright smoke per app. Only type-only files, `index.ts` and the theme are exempt. CI must be green before review.
@@ -42,9 +43,10 @@ Every function, hook, component and screen gets a colocated `<file>.test.ts(x)` 
 - Tool config is committed (`.mcp.json`, `.claude/settings.json`); secrets in it use `${VAR}` expansion, never literal values.
 
 ## Decisions
-Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `proposed` in the PR; Deon accepts). If a standard gets in the way, propose changing the standard — don't quietly break it. Current ADRs: 0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0005 Gym data model (proposed), 0006 UI primitives (proposed), 0007 memory repositories (proposed), 0008 private rows, 0009 deploys on green light, 0010 web push, 0011 wedding invites and guests, 0012 light/dark per app, 0013 who sees whose data (proposed), 0014 private Ask history (proposed), 0015 server loads + household claim (proposed), 0016 Gym local-first sets and rest alerts (proposed), 0017 activity burns in core (proposed).
+Real, costly-to-reverse choices get an ADR in `docs/decisions/` (status `proposed` in the PR; Deon accepts). If a standard gets in the way, propose changing the standard — don't quietly break it. Current ADRs: 0001 naming, 0002 AI timing, 0003 soft deletes, 0004 file names, 0005 Fitness data model (proposed), 0006 UI primitives (proposed), 0007 memory repositories (proposed), 0008 private rows, 0009 deploys on green light, 0010 web push, 0011 wedding invites and guests, 0012 light/dark per app, 0013 who sees whose data (proposed), 0014 private Ask history (proposed), 0015 server loads + household claim (proposed), 0016 Fitness local-first sets and rest alerts (proposed), 0017 activity burns in core (proposed), 0018 wedding guest page, 0019 wedding dinner plan, 0020 church and dinner answered apart, dinner waitlist (proposed).
 
 ## Task tracking
+- **"The docs"** (Deon, 21–22 Dec): when Deon says "edit the docs" or "update the docs", update all of these: `TODO.md`; `PROGRESS.md`; the Parking lot in `docs/02-roadmap.md` (the backlog; there is no BACKLOG file); this file (the ADR list and app names); the status line of any ADR he has accepted; and the `README.md` of every app the change touches.
 - `TODO.md` — next actions for the **current phase only**, grouped by owner. ≤ ~30 lines. Done items are deleted (git remembers) and mentioned in PROGRESS.
 - `PROGRESS.md` — session log, newest entry on top, ≤ 6 lines per entry, last ~10 entries kept. Older entries move to `docs/progress/phase-N.md` at phase end.
 - `LESSONS.md` — one line each: trigger → rule → why. ≤ ~20 entries. Entries are promoted into `docs/04-engineering-standards.md`, this file, or `templates/app/`, then deleted.

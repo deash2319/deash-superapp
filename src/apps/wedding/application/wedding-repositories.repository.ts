@@ -1,3 +1,4 @@
+import type { Category, GuestCategory } from '../domain/wedding-category.entity'
 import type { Expense } from '../domain/wedding-expense.entity'
 import type { Guest, Invite } from '../domain/wedding-invite.entity'
 import type { Table } from '../domain/wedding-table.entity'
@@ -11,6 +12,8 @@ export type WeddingRepositories = {
   settings: SettingsRepository
   invites: RowRepository<Invite>
   guests: RowRepository<Guest>
+  categories: RowRepository<Category>
+  guestCategories: RowRepository<GuestCategory>
   tables: RowRepository<Table>
   vendors: RowRepository<Vendor>
   expenses: RowRepository<Expense>

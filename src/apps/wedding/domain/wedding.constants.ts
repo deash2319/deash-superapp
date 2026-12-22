@@ -4,6 +4,7 @@ export const WEDDING_ERRORS = [
   'not-found',
   'table-full',
   'not-at-dinner',
+  'name-taken',
   'signed-out',
   'no-household',
 ] as const
@@ -33,11 +34,82 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   other: 'Other',
 }
 
-/** An invite's answer. */
-export const RSVPS = ['waiting', 'yes', 'no'] as const
+/** A person's answer to one event. */
+export const RSVPS = ['waiting', 'yes', 'no', 'maybe'] as const
 export type Rsvp = (typeof RSVPS)[number]
 
-export const RSVP_LABELS: Record<Rsvp, string> = { waiting: 'Waiting', yes: 'Yes', no: 'No' }
+export const RSVP_LABELS: Record<Rsvp, string> = {
+  waiting: 'Waiting',
+  yes: 'Yes',
+  no: 'No',
+  maybe: 'Maybe',
+}
+
+/** Whose guest someone is. Never none. */
+export const SIDES = ['deon', 'ash', 'both'] as const
+export type Side = (typeof SIDES)[number]
+
+/**
+ * Where someone stands for the dinner, which has a pax limit (ADR-0019): in, a maybe we haven't
+ * decided on, or church only.
+ */
+export const DINNER_PLANS = ['in', 'maybe', 'out'] as const
+export type DinnerPlan = (typeof DINNER_PLANS)[number]
+
+/** In the planner the dinner maybe is the Waitlist, so it isn't mistaken for a guest's own "Maybe" (ADR-0020). */
+export const DINNER_PLAN_LABELS: Record<DinnerPlan, string> = {
+  in: 'Dinner',
+  maybe: 'Waitlist',
+  out: 'Church only',
+}
+
+/** The two parts of the day, each answered apart (ADR-0020). */
+export const WEDDING_EVENTS = ['church', 'dinner'] as const
+export type WeddingEvent = (typeof WEDDING_EVENTS)[number]
+
+export const EVENT_LABELS: Record<WeddingEvent, string> = {
+  church: 'Church',
+  dinner: 'Dinner',
+}
+
+/** Days someone invited from the waitlist, or made church only when it closes, gets to reply. */
+export const WAITLIST_REPLY_DAYS = 14
+
+export const SIDE_LABELS: Record<Side, string> = {
+  deon: 'Deon',
+  ash: 'Ash',
+  both: 'Both',
+}
+
+/** The most people a dinner limit can be set to; the database checks it too. */
+export const MAX_DINNER_PAX = 2000
+
+/** Lengths of a category's name; the database checks it too. */
+export const CATEGORY_NAME_MAX_LENGTH = 60
+
+/** A category is a circle (SAICO, uni, family) or a role (best man). */
+export const CATEGORY_KINDS = ['circle', 'role'] as const
+export type CategoryKind = (typeof CATEGORY_KINDS)[number]
+
+/** The parts of the guest page, each live, coming soon ("check back later") or hidden. */
+export const SECTION_KEYS = [
+  'greeting',
+  'countdown',
+  'how_we_know',
+  'story',
+  'rsvp',
+  'songs',
+  'dietary',
+  'location',
+  'wishes',
+] as const
+export type SectionKey = (typeof SECTION_KEYS)[number]
+
+export const SECTION_STATUSES = ['live', 'coming_soon', 'hidden'] as const
+export type SectionStatus = (typeof SECTION_STATUSES)[number]
+
+/** A guest's code: typed by us, 4 to 40 letters, digits or dashes; capitals don't matter. */
+export const CODE_PATTERN = /^[A-Za-z0-9-]{4,40}$/
 
 /** The dietary needs offered as chips; anything else is typed into "Other". */
 export const DIETARY_NEEDS = ['vegetarian', 'vegan', 'halal', 'no_peanuts', 'gluten_free'] as const

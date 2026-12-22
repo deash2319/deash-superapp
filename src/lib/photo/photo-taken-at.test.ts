@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseExifDate, readPhotoTakenAt, takenAtFromBytes } from './macros-photo-taken-at'
+import { parseExifDate, readPhotoTakenAt, takenAtFromBytes } from './photo-taken-at'
 
 /** A tiny JPEG with an EXIF block: IFD0 → Exif IFD → DateTimeOriginal, in either byte order. */
 const exifJpeg = (date: string, little = false, withPointer = true) => {

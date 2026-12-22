@@ -1,6 +1,6 @@
 /**
- * When a photo was taken, read from its EXIF data, so a meal photo picked from the phone's photos
- * can be logged on the day it was eaten. Phones turn HEIC into JPEG when a web page picks a photo,
+ * When a photo was taken, read from its EXIF data, so a photo picked from the phone's photos can
+ * be dated to the day it was taken (a Macros meal, an Aligner check-in). Phones turn HEIC into JPEG when a web page picks a photo,
  * and keep the date. Only the first part of the file is read, as EXIF sits at the start.
  */
 
@@ -97,7 +97,7 @@ export const readPhotoTakenAt = async (file: File, now: Date) => {
     const fromExif = takenAtFromBytes(await file.slice(0, HEAD_BYTES).arrayBuffer())
     if (fromExif) return fromExif
   } catch {
-    // An unreadable file has no date; the photo still works for the estimate.
+    // An unreadable file has no date; the photo itself is still used.
   }
   const modified = new Date(file.lastModified)
   return now.getTime() - modified.getTime() > 60 * 60 * 1000 ? modified : null

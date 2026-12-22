@@ -7,7 +7,7 @@ Wedding Planner is a new app, not a port: it is built from Deon's design (`Weddi
 
 ## Top tasks
 
-1. Add a guest and say whether they come to the church, the dinner, both or neither, with RSVP and dietary needs.
+1. Add a group (a person, couple or family) and say for each person whether they come to the church, the dinner, both or neither, with their RSVP.
 2. Seat dinner guests at tables and see who is not seated yet.
 3. See what has been paid against the budget and what falls due soon.
 4. Tick off the to-do list.
@@ -20,6 +20,8 @@ A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do
 | -------------------- | -------- | --------------------------------------------------------------------------- |
 | `/wedding`           | Home     | the countdown, and a card for each part of the planner                      |
 | `/wedding/guests`    | Guests   | invites with Church and Dinner, RSVP and dietary needs; add and edit        |
+| `/wedding/guests/dinner` | Dinner plan | everyone sorted into Dinner, Maybe and Church only against the dinner limit; groups, sides, same-name flags, quick add |
+| `/wedding/guests/groups` | Groups | every group with its people count: add, rename, mark circle or role, delete (people stay) |
 | `/wedding/guests/new`, `/wedding/guests/[inviteId]` | Add guest | name, each person on the invite, Coming to, RSVP, dietary needs, notes |
 | `/wedding/seating`   | Seating  | dinner tables with their guests, "Not seated yet", add and edit a table     |
 | `/wedding/seating/new`, `/wedding/seating/[tableId]` | Edit table | name, seats, who sits there, default seats for new tables |
@@ -28,7 +30,8 @@ A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do
 | `/wedding/vendors`   | Vendors  | each vendor's contact, deposit and balance, reminders                       |
 | `/wedding/vendors/new`, `/wedding/vendors/[vendorId]` | Edit vendor | name, category, contact, phone, notes, and their payments |
 | `/wedding/todo`      | To-do    | things to do and things done                                                |
-| `/wedding/settings`  | Settings | wedding date, budget, seats per table, and Feedback                         |
+| `/wedding/settings`  | Settings | wedding date, budget, dinner limit, seats per table, and Feedback           |
+| `/rsvp`              | Guest page | public: the code box, then the guest's own page (below)                   |
 
 When Supabase is set up, every screen saves the household's planner through server actions (`server/wedding.actions.ts`), like Macros. Without Supabase (local work), the same screens run on sample data kept in the browser, and Settings can reset the sample or start empty.
 
@@ -38,7 +41,31 @@ The layout (`src/app/(apps)/wedding/layout.tsx`) reads the whole household plann
 
 On Seating, tapping a name under "Not seated yet" picks a table for them; full tables can't be picked. Removing a vendor keeps their payments in Expenses, no longer tied to a vendor.
 
-On Guests, tapping an invite opens Coming to and RSVP right in the list; "Edit" opens the full form. An invite can hold several people (a couple, a family), and each gets their own seat; with no one listed, the invite is one person under its own name.
+On Guests, tapping a group opens each person's Church and Dinner, each switched on or off with its own answer under it (ADR-0020), right in the list; "Edit" opens the full form. A group can hold several people (a couple, a family), each with their own parts, answers and seat; with no one listed, the group is one person under its own name. Under All, the C and D badges are coloured by the group's answer to each (yes, maybe, no, waiting; "Mixed" when its people differ, with the words for screen readers). The Church and Dinner filters add a row of answer chips with people counts (All · Yes · Maybe · No · Waiting), and each row's pill shows that event's answer. The summary under the filters gives church and dinner answers on a line each, and a maybe shows the month they asked us to check back. Settings has the shared reply-by date. Dietary needs are one set per group in the planner for now.
+
+## Dinner plan (`/wedding/guests/dinner`, ADR-0019)
+
+Everyone on our lists is invited to the church; the dinner has a pax limit. The Guests tab has three views, Guest list, Dinner plan and Groups, switched at the top. The dinner plan shows:
+
+- **The headcount against the limit:** people in for dinner who haven't answered No to dinner (the church answer never counts), out of `settings.dinner_pax_limit` (set from the meter or Settings). The bar turns amber from 90% and red over the limit; under it, the split by side and what the whole waitlist coming would make it.
+- **One tap per person:** each row has Dinner, Waitlist and Church; the change shows at once and saves behind it. Moving someone out of dinner frees their seat and resets their dinner answer. "Waitlist" is `guests.dinner_undecided`; it is never true while `attends_dinner` is. This switch never sets a personal reply-by date, and moving someone to the waitlist clears theirs.
+- **Waitlist (ADR-0020):** under the meter, the waitlist in its order (`waitlist_position`), first three with "Show all", and the seats free. People on it are held: their code opens nothing and their group doesn't see them. Invite moves one in for dinner with their own `reply_by` 14 days from today (the app sends nothing; at no seats free it asks first); the arrows reorder; "Close the waitlist" asks, then makes everyone left church only, with 14 days to reply if that is later than the shared date.
+- **Past their reply-by date:** dinner maybes and no-replies past their own or the shared reply-by date, each with Keep seat (dinner Yes) or Release (dinner No). Nothing is released by itself.
+- **Filters:** Dinner, Waitlist or Church only; Deon's, Ash's or on both lists; any group, or no group; "Same name" for possible duplicates; and a search box.
+- **Groups:** people are listed under their first group (`categories` in order), so nobody shows twice; each group can be moved at once with "Move all".
+- **Select:** tick people to move them, put them on one side's list, or add them to a group together.
+- **A person:** tap a name to rename them, change whose list they're on and their groups, or, for a shared name, "Same person" keeps this one with the other's groups and both sides (the other is soft-deleted, and its group too when nobody is left in it).
+- **Add people:** paste names (one a line, or with commas; list numbers are fine) with a side, a group (or a new one) and a plan. Each becomes a person on their own; couples and families are put together on the guest form.
+
+## Guest page (`/rsvp`, ADR-0018)
+
+Public and outside the planner: no sign-in and no install icon. A guest types their own code (we type the codes ourselves, like `Tan1234`; capitals and spaces don't matter) and sees a greeting just for them, the countdown, how we know them, our story, an RSVP card for everyone in their group with one block for each event they're invited to (church and dinner answered apart, ADR-0020: yes, no or maybe; a church maybe picks any month to check back, with a warm note if it's after the reply-by date; a dinner maybe only months up to their reply-by date, and is told the seat is held until then), songs for the dance floor (the group sees each other's), and "check back later" for parts not ready yet (dietary needs, getting there). A return visit says when they were last here and what they answered. Each person's reply-by date is their own `guests.reply_by` if set, otherwise `settings.reply_by`; after it the cards only show answers. Someone invited to church only sees nothing about dinner: not their group's dinner invitation or answers, and not songs.
+
+The page reaches the database only through the `wedding_public` functions with the publishable key and no session (`infrastructure/wedding-guest-page.supabase-repository.ts`); in sample mode the same rules run in memory (`application/wedding-guest-page.memory-repository.ts`) on the test groups. Story photos come from the private `wedding-page` bucket as one-hour signed links (`server/wedding-guest-photos.server.ts`, the only secret-key use).
+
+**Test codes:** `TestFamily1` (family: church and dinner, Formal template), `TestClose1` (close friends: church and dinner, Casual), `TestFriend1` (regular friend: church only, Casual); `TestFamily2`, `TestFamily3` and `TestClose2` are the others in their groups. They work in sample mode. On the live site, run `select wedding.seed_test_guests();` in the SQL editor, and `select wedding.turn_off_test_guests();` to soft-delete them all.
+
+**Loading the guest list:** fill `docs/import/wedding-guests-template.csv` (one row per person: group, code, name, phone, side, categories, role, church, dinner, template), then `pnpm import:wedding-guests guests.csv` for a dry run and `--apply` to load. Templates are matched by name.
 
 ## Rules and sample data
 
@@ -56,9 +83,14 @@ Schema `wedding` (ADR-0011). Every table is household-owned, with soft delete an
 
 | Table      | Holds                                                                                                 |
 | ---------- | ----------------------------------------------------------------------------------------------------- |
-| `settings` | one live row per household: wedding date, budget, seats a new table gets (6)                          |
-| `invites`  | a person, couple or family: church and dinner on or off, RSVP (waiting, yes, no), dietary needs, notes |
-| `guests`   | each person on an invite, and the dinner table they sit at                                            |
+| `settings` | one live row per household: wedding date, budget, seats a new table gets (6), dinner pax limit, shared reply-by date |
+| `invites`  | a group: a person, couple or family, with its name and notes |
+| `guests`   | each person: church and dinner (and `dinner_undecided` for the dinner waitlist, with `waitlist_position`), `church_rsvp` and `dinner_rsvp` (waiting, yes, no, maybe) each with a check-back month, their own `reply_by`, dietary needs, side, code, phone, template, and their dinner table. The old `rsvp` and `check_back_on` are no longer read; a cleanup migration drops them after the deploy |
+| `categories`, `guest_categories` | circles (SAICO, uni) and roles (best man); each guest in any number |
+| `templates`, `guest_placeholders` | invite message bodies with `{{placeholders}}`, and each guest's own words for them (also the page's greeting and "how we know you") |
+| `rsvp_answers` | every answer given, with who gave it and which event (null before 22 Dec) (append-only) |
+| `guest_sessions`, `code_attempts`, `visits` | the guest page's code sessions, the wrong-code limit and return visits |
+| `songs`, `page_sections`, `story_moments` | song requests; each part of the guest page (live, coming soon, hidden); our story |
 | `tables`   | a dinner table's name, its seats and its order                                                        |
 | `vendors`  | name, category, contact, phone, notes                                                                 |
 | `expenses` | a payment: category, amount, due date, paid date, its vendor, and whether it shows under "due soon"   |
@@ -68,8 +100,24 @@ Categories for vendors and payments: venue, attire, flowers, photo, church, food
 
 The database checks names, amounts, RSVP, dietary values and categories, and that a guest's invite and table are in the same household. Seat limits are kept by the app (ADR-0011).
 
+## Our Hub Ask
+
+Ask on Our Hub reads Wedding Planner through `server/wedding.assistant.ts` (ADR-0013: everything, all shared by both of you), read with the asker's session so RLS decides what it sees. Days are the asker's, in their time zone.
+
+| Read | Holds |
+| --- | --- |
+| `wedding.plan` | date and days to go, budget (paid, still to pay, left), church and dinner answers counted apart, dinner headcount against the venue limit and the waitlist, seating, open to-dos (up to 25, with counts), payments still to make (up to 15) and each vendor's money |
+| `wedding.guests` | one line per person: group, church and dinner answers (or not invited), dinner plan (in, waitlist, out), table, dietary needs, side, circles |
+
+Phone numbers, guest-page codes, contact names, notes and ids are never sent, and asking writes nothing.
+
 ## Decisions
 
 - Guests are invites: one invite can hold several people, and seats and counts are people (plan approved by Deon, 2026-12-14).
+- Answers, church and dinner are per person; the guest page opens with each person's own code (ADR-0011 amendment, ADR-0018, plan of 20 Dec).
+- Invite messages are drafted from templates and opened in WhatsApp for a person to send; sending automatically is in the Parking lot.
 - Reminders for payments due are shown in the app only, no push.
+- The dinner plan is in, maybe or church only per person, with the venue's limit in settings (ADR-0019).
+- Church and dinner are answered apart; the dinner maybe is an ordered, held Waitlist; people invited later have their own reply-by date (ADR-0020, proposed).
+- Real guest lists are loaded into production with a script kept outside this repository (it is public), never in a migration or a fixture.
 - No AI. Money and Calendar stay separate apps; nothing is shared with them.

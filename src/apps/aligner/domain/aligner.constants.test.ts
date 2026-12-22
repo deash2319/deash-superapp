@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   ALIGNER_ERRORS,
+  CLOSE_TO_GOAL_HOURS,
+  DAY_FACES,
   LONG_BREAK_MINUTES,
   NOTE_MAX_LENGTH,
   PHOTO_ANGLES,
+  TRAY_COLOURS,
   TREATMENT_DEFAULTS,
   WEAR_SEGMENT_KINDS,
 } from './aligner.constants'
@@ -32,5 +35,14 @@ describe('aligner constants', () => {
   it('lists each segment kind and each error once', () => {
     expect(new Set(WEAR_SEGMENT_KINDS).size).toBe(WEAR_SEGMENT_KINDS.length)
     expect(new Set(ALIGNER_ERRORS).size).toBe(ALIGNER_ERRORS.length)
+  })
+
+  it('counts a day up to two hours short of the goal as close', () => {
+    expect(CLOSE_TO_GOAL_HOURS).toBe(2)
+  })
+
+  it('lists each day face and five tray colours once, in their order', () => {
+    expect(new Set(DAY_FACES).size).toBe(DAY_FACES.length)
+    expect(TRAY_COLOURS).toEqual(['lilac', 'mint', 'peach', 'sky', 'butter'])
   })
 })

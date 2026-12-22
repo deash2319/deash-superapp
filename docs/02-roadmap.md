@@ -23,7 +23,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 ## Phase 1 — AI helper + pilots (each app via `05-porting-playbook.md`)
 - ✅ **`ai` helper + Gemini key** (`src/integrations/ai`: `generateObject` with zod-checked output and `generateText`, a second model when the first is rate limited, a per-task guard; `GEMINI_API_KEY` set in Vercel) (ADR-0002)
 - 🟨 Pilot A (daily): Macros (calories), built new from Deon's design: schema merged, Today/Week/Settings read and write Supabase through server actions, meal estimate from a photo or a few words with Gemini. Left: try it on both phones after the next deploy
-- 🟨 Our Hub assistant (`/ask`): a chat that answers from the apps' data with Gemini; Aligner Tracker is its first source. Left: Calendar, Money, Macros and Gym as sources
+- 🟨 Our Hub assistant (`/ask`): a chat that answers from the apps' data with Gemini. It reads all six apps (Aligner Tracker, Calendar, Fitness, Macros, Money, Wedding Planner) within ADR-0013's scope, so Money gives only the asker's own Mine plus Us. Left: try the new sources on both phones after the next deploy
 - ⬜ Pilot B (rare): travel planner
 - ⬜ Inbox (new, small): tagged notes + photos; replaces Telegram day-to-day
 - ⬜ Retro after the pilots: update standards + scaffold before porting the rest
@@ -32,7 +32,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - 🟨 Gym (`fitness`, lift + cardio workout kinds): schema merged (ADR-0005 proposed), Today/History/Plan/Me read and write Supabase through server actions, with a bottom tab bar; AI coach for routines, form tips and calories. Left: try it on both phones after the next deploy
 - 🟨 Aligner Tracker: ported on sample data (schema live in Supabase, Today/Photos/Progress/Compare/Settings, install icon, Feedback in Settings, a unit test for every file). Reads and writes Supabase (#13). Left: the real data migration
 - 🟨 Money (new, from Deon's design): Mine (private, ADR-0008), Us and Split read and write Supabase through server actions, with a bottom tab bar; receipt photos read with Gemini on Split. Left: try it on both phones after the next deploy; PDF statements
-- 🟨 Wedding Planner (new, from Deon's design): Home, Guests, Seating, Expenses, Vendors and To-do read and write Supabase through server actions, with a bottom tab bar and Settings with Feedback; guests grouped by invite (ADR-0011). Left: try it on both phones after the next deploy
+- 🟨 Wedding Planner (new, from Deon's design): Home, Guests, Seating, Expenses, Vendors and To-do read and write Supabase through server actions, with a bottom tab bar and Settings with Feedback; guests grouped by invite (ADR-0011). Left: try it on both phones after the next deploy. Next: guest page at /rsvp with per-person codes and RSVP (plan of 20 Dec, ADR-0018 proposed); planner screens for groups, categories and templates after it. Church and dinner answered apart, dinner waitlist (ADR-0020).
 - 🟨 Calendar: ported; reads and writes Supabase through server actions (schema live in Supabase, agenda/week/month screens, quick add, bottom bar, Settings with Feedback, unit tests for every file, smart add with Gemini). Left: real data migration
 - ⬜ sleepyloops
 - ⬜ Pins, including visits/dishes (food diary) and links to trips
@@ -50,6 +50,8 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - ⬜ Decide: second-brain/wiki on top of inbox + MCP?
 
 ## Parking lot
+- Wedding: send invite messages automatically (WhatsApp Business API or Telegram bot), Phase 3; one-tap drafts for now
+- Wedding guest page: wish list, and wishes and advice box (closer to the day)
 - Home-screen "today" feed across apps (workout done, calories left, today's events)
 - Shared shopping list (could be an inbox tag first)
 - Home / reno as its own app if the inbox tags outgrow it

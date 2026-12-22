@@ -4,67 +4,123 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { EmptyState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
-import { RSVP_LABELS, type Rsvp } from '../../domain/wedding.constants'
 import {
+  EVENT_LABELS,
+  RSVP_LABELS,
+  WEDDING_EVENTS,
+  type Rsvp,
+  type WeddingEvent,
+} from '../../domain/wedding.constants'
+import {
+  answerFor,
   dietaryText,
   GUEST_FILTER_LABELS,
   GUEST_FILTERS,
   guestsOf,
+  isInvitedTo,
   isNotInviting,
   matchesFilter,
+  type Guest,
   type GuestFilter,
   type Invite,
+  type PersonDraft,
 } from '../../domain/wedding-invite.entity'
-import { guestCounts } from '../../domain/wedding-summary.entity'
+import { formatMonth } from '../../domain/wedding-rsvp.entity'
+import { guestCounts, type EventCounts } from '../../domain/wedding-summary.entity'
 import { WeddingAddLink } from '../components/wedding-add-button.component'
-import { WeddingChoice, WeddingChoiceGroup } from '../components/wedding-choice.component'
+import { WeddingGuestViews } from '../components/wedding-guest-views.component'
+import { WeddingPersonAnswers } from '../components/wedding-person-answers.component'
 import { WeddingPageHeader } from '../components/wedding-page-header.component'
 import { WeddingSummaryBand } from '../components/wedding-summary-band.component'
 import { useWeddingStore } from '../hooks/use-wedding-store.hook'
 
-const RsvpPill = ({ invite }: { invite: Invite }) => {
-  const notInviting = isNotInviting(invite)
+/**
+ * The group's answer to one event when everyone invited to it agrees; `mixed` when they don't,
+ * `none` when nobody in the group is invited to it (ADR-0020).
+ */
+const groupAnswer = (people: readonly Guest[], event: WeddingEvent): Rsvp | 'mixed' | 'none' => {
+  const invited = people.filter((guest) => isInvitedTo(guest, event))
+  const answers = new Set(invited.map((guest) => answerFor(guest, event).rsvp))
+  if (answers.size === 0) return 'none'
+  if (answers.size > 1) return 'mixed'
+  return [...answers][0] ?? 'waiting'
+}
+
+const answerLabel = (answer: Rsvp | 'mixed' | 'none') =>
+  answer === 'mixed' ? 'Mixed' : answer === 'none' ? 'Not invited' : RSVP_LABELS[answer]
+
+const RsvpPill = ({ people, event }: { people: readonly Guest[]; event: WeddingEvent }) => {
+  const rsvp = groupAnswer(people, event)
+  const label = answerLabel(rsvp)
   return (
     <span
       className={cn(
         'min-w-[68px] shrink-0 rounded-full border border-muted-foreground px-2 py-1.5 text-center text-xs font-semibold text-muted-foreground',
-        !notInviting &&
-          invite.rsvp === 'yes' &&
-          'border-primary bg-primary text-primary-foreground',
-        !notInviting &&
-          invite.rsvp === 'no' &&
-          'border-(--wedding-earth) bg-(--wedding-earth) text-white',
+        rsvp === 'yes' && 'border-primary bg-primary text-primary-foreground',
+        rsvp === 'no' && 'border-(--wedding-earth) bg-(--wedding-earth) text-white',
       )}
     >
-      {notInviting ? 'Not inviting' : RSVP_LABELS[invite.rsvp]}
+      {label}
     </span>
   )
 }
 
-const Badge = ({ on, letter }: { on: boolean; letter: string }) => (
+/** "church Yes", "dinner Maybe (June 2027)". */
+const eventAnswerText = (guest: Guest, event: WeddingEvent) => {
+  const { rsvp, checkBackOn } = answerFor(guest, event)
+  const month = rsvp === 'maybe' && checkBackOn ? ` (${formatMonth(checkBackOn)})` : ''
+  return `${event} ${RSVP_LABELS[rsvp]}${month}`
+}
+
+/** "May · church Yes, dinner Maybe (June 2027)", one per person under the group's name. */
+const personAnswerText = (guest: Guest) => {
+  if (isNotInviting(guest)) return `${guest.name} · Not inviting`
+  const answers = WEDDING_EVENTS.filter((event) => isInvitedTo(guest, event)).map((event) =>
+    eventAnswerText(guest, event),
+  )
+  return `${guest.name} · ${answers.join(', ')}`
+}
+
+const hasMaybeMonth = (guest: Guest) =>
+  WEDDING_EVENTS.some((event) => {
+    const { rsvp, checkBackOn } = answerFor(guest, event)
+    return isInvitedTo(guest, event) && rsvp === 'maybe' && checkBackOn !== null
+  })
+
+/** C or D, coloured by the group's answer to that event (yes, maybe, no, waiting). */
+const Badge = ({ answer, letter }: { answer: Rsvp | 'mixed' | 'none'; letter: string }) => (
   <span
     aria-hidden
+    data-answer={answer}
     className={cn(
       'grid size-[26px] place-items-center rounded-lg border border-input text-xs font-bold text-muted-foreground',
-      on && 'border-primary bg-primary text-primary-foreground',
+      answer === 'yes' && 'border-primary bg-primary text-primary-foreground',
+      answer === 'maybe' && 'border-primary bg-secondary text-foreground',
+      answer === 'no' && 'border-(--wedding-earth) bg-(--wedding-earth) text-white',
+      (answer === 'waiting' || answer === 'mixed') && 'border-muted-foreground text-foreground',
     )}
   >
     {letter}
   </span>
 )
 
-/** Where they are invited, in words for screen readers. */
-const comingToText = (invite: Invite) => {
-  if (invite.attendsChurch && invite.attendsDinner) return 'Church and dinner'
-  if (invite.attendsChurch) return 'Church only'
-  if (invite.attendsDinner) return 'Dinner only'
-  return 'Not invited to either'
+/** What the badges say, in words for screen readers: "Church: Yes. Dinner: Not invited." */
+const badgesText = (people: readonly Guest[]) =>
+  WEDDING_EVENTS.map(
+    (event) => `${EVENT_LABELS[event]}: ${answerLabel(groupAnswer(people, event))}.`,
+  ).join(' ')
+
+type GuestRowProps = {
+  invite: Invite
+  people: Guest[]
+  /** The event picked in the filter, whose answer the pill shows; null under All. */
+  event: WeddingEvent | null
+  isOpen: boolean
+  onToggle: () => void
 }
 
-type GuestRowProps = { invite: Invite; people: string[]; isOpen: boolean; onToggle: () => void }
-
-const GuestRow = ({ invite, people, isOpen, onToggle }: GuestRowProps) => {
-  const dietary = dietaryText(invite)
+const GuestRow = ({ invite, people, event, isOpen, onToggle }: GuestRowProps) => {
+  const dietary = people[0] ? dietaryText(people[0]) : null
   return (
     <button
       type="button"
@@ -84,58 +140,75 @@ const GuestRow = ({ invite, people, isOpen, onToggle }: GuestRowProps) => {
           {invite.name}
         </span>
         {people.length > 1 && (
-          <span className="truncate text-xs text-muted-foreground">{people.join(', ')}</span>
+          <span className="flex flex-col text-xs text-muted-foreground">
+            {people.map((guest) => (
+              <span key={guest.id}>{personAnswerText(guest)}</span>
+            ))}
+          </span>
+        )}
+        {people.length === 1 && people[0] && hasMaybeMonth(people[0]) && (
+          <span className="text-xs text-muted-foreground">{personAnswerText(people[0])}</span>
         )}
         {dietary && <span className="text-xs font-semibold text-(--wedding-earth)">{dietary}</span>}
       </span>
-      <span className="sr-only">{comingToText(invite)}</span>
-      <span className="flex gap-1">
-        <Badge on={invite.attendsChurch} letter="C" />
-        <Badge on={invite.attendsDinner} letter="D" />
-      </span>
-      <RsvpPill invite={invite} />
+      {event ? (
+        <RsvpPill people={people} event={event} />
+      ) : (
+        <>
+          <span className="sr-only">
+            {people.every(isNotInviting) ? 'Not invited to either' : badgesText(people)}
+          </span>
+          <span className="flex gap-1">
+            <Badge answer={groupAnswer(people, 'church')} letter="C" />
+            <Badge answer={groupAnswer(people, 'dinner')} letter="D" />
+          </span>
+        </>
+      )}
     </button>
   )
 }
 
-type QuickEditProps = { invite: Invite; people: string[] }
+type QuickEditProps = { invite: Invite; people: Guest[] }
 
-/** Coming to and RSVP change straight away from the list; the rest is on the guest's page. */
+/** Each person's parts and answers change straight away from the list; the rest is on Edit. */
 const QuickEdit = ({ invite, people }: QuickEditProps) => {
   const { run } = useWeddingStore()
-  const change = (changes: Partial<Pick<Invite, 'attendsChurch' | 'attendsDinner' | 'rsvp'>>) =>
+  const change = (index: number, changes: Partial<Omit<PersonDraft, 'name'>>) =>
     void run((app) =>
-      app.saveInvite({ id: invite.id, draft: { ...invite, ...changes, guestNames: people } }),
+      app.saveInvite({
+        id: invite.id,
+        draft: {
+          name: invite.name,
+          notes: invite.notes,
+          dietary: people[0]?.dietary ?? [],
+          dietaryOther: people[0]?.dietaryOther ?? null,
+          people: people.map((guest, at) => ({
+            name: guest.name,
+            attendsChurch: guest.attendsChurch,
+            attendsDinner: guest.attendsDinner,
+            churchRsvp: guest.churchRsvp,
+            dinnerRsvp: guest.dinnerRsvp,
+            ...(at === index ? changes : {}),
+          })),
+        },
+      }),
     )
-  const dietary = dietaryText(invite)
+  const dietary = people[0] ? dietaryText(people[0]) : null
   return (
     <div id={`guest-${invite.id}`} className="pb-3.5">
-      <WeddingChoiceGroup label="Coming to">
-        <WeddingChoice
-          pressed={invite.attendsChurch}
-          onClick={() => change({ attendsChurch: !invite.attendsChurch })}
-        >
-          Church
-        </WeddingChoice>
-        <WeddingChoice
-          pressed={invite.attendsDinner}
-          onClick={() => change({ attendsDinner: !invite.attendsDinner })}
-        >
-          Dinner
-        </WeddingChoice>
-      </WeddingChoiceGroup>
-      <WeddingChoiceGroup label="RSVP">
-        {(['yes', 'no', 'waiting'] as const satisfies readonly Rsvp[]).map((rsvp) => (
-          <WeddingChoice
-            key={rsvp}
-            pressed={invite.rsvp === rsvp}
-            tone={rsvp === 'no' ? 'earth' : 'sage'}
-            onClick={() => change({ rsvp })}
-          >
-            {RSVP_LABELS[rsvp]}
-          </WeddingChoice>
+      <ul className="flex flex-col gap-3">
+        {people.map((guest, index) => (
+          <li key={guest.id} className="flex flex-col gap-1.5">
+            <p className="text-sm font-semibold">{guest.name}</p>
+            <WeddingPersonAnswers
+              label={guest.name}
+              person={guest}
+              checkBack={{ church: guest.churchCheckBackOn, dinner: guest.dinnerCheckBackOn }}
+              onChange={(changes) => change(index, changes)}
+            />
+          </li>
         ))}
-      </WeddingChoiceGroup>
+      </ul>
       <p className="mt-4 mb-1.5 text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
         Dietary needs
       </p>
@@ -153,20 +226,62 @@ const QuickEdit = ({ invite, people }: QuickEditProps) => {
   )
 }
 
-/** Everyone on the list by invite, with what they are invited to and how they answered. */
+/** "Church: 26 yes · 3 maybe · 1 no · 144 waiting". */
+const answersLine = (event: WeddingEvent, counts: EventCounts) =>
+  `${EVENT_LABELS[event]}: ${counts.yes} yes · ${counts.maybe} maybe · ${counts.no} no · ${counts.waiting} waiting`
+
+const ANSWER_CHIPS: readonly (Rsvp | 'all')[] = ['all', 'yes', 'maybe', 'no', 'waiting']
+
+type AnswerChipsProps = {
+  counts: EventCounts
+  event: WeddingEvent
+  answer: Rsvp | 'all'
+  onPick: (answer: Rsvp | 'all') => void
+}
+
+/** Under Church or Dinner: narrow to one answer, with how many people gave it. */
+const AnswerChips = ({ counts, event, answer, onPick }: AnswerChipsProps) => (
+  <div
+    role="group"
+    aria-label={`${EVENT_LABELS[event]} answers`}
+    className="flex gap-2 overflow-x-auto px-6 pt-3"
+  >
+    {ANSWER_CHIPS.map((option) => (
+      <button
+        key={option}
+        type="button"
+        aria-pressed={answer === option}
+        onClick={() => onPick(option)}
+        className="min-h-9 shrink-0 rounded-full border border-input px-3 text-xs font-semibold whitespace-nowrap text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+      >
+        {`${option === 'all' ? 'All' : RSVP_LABELS[option]} ${option === 'all' ? counts.invited : counts[option]}`}
+      </button>
+    ))}
+  </div>
+)
+
+/** Everyone on the list by group, with what they are invited to and how they answered. */
 export const WeddingGuestsScreen = () => {
   const { data } = useWeddingStore()
   const [filter, setFilter] = useState<GuestFilter>('all')
+  const [answer, setAnswer] = useState<Rsvp | 'all'>('all')
   const [openId, setOpenId] = useState<string | null>(null)
   const counts = guestCounts(data.invites, data.guests)
-  const peopleOf = (invite: Invite) => guestsOf(invite.id, data.guests).map((guest) => guest.name)
+  const peopleOf = (invite: Invite) => guestsOf(invite.id, data.guests)
   const filterCount: Record<GuestFilter, number> = {
-    all: data.guests.length,
-    church: counts.church,
-    dinner: counts.dinner,
+    all: counts.invited + counts.notInviting,
+    church: counts.church.invited,
+    dinner: counts.dinner.invited,
     'not-inviting': counts.notInviting,
   }
-  const shown = data.invites.filter((invite) => matchesFilter(invite, filter))
+  const event = filter === 'church' || filter === 'dinner' ? filter : null
+  const shown = data.invites.filter((invite) =>
+    matchesFilter(peopleOf(invite), filter, event ? answer : 'all'),
+  )
+  const pickFilter = (option: GuestFilter) => {
+    setFilter(option)
+    setAnswer('all')
+  }
 
   return (
     <main className="flex flex-1 flex-col">
@@ -175,6 +290,7 @@ export const WeddingGuestsScreen = () => {
         title="Guest list"
         action={<WeddingAddLink href="/wedding/guests/new">+ Add guest</WeddingAddLink>}
       />
+      <WeddingGuestViews current="/wedding/guests" />
       <div
         role="group"
         aria-label="Show"
@@ -185,13 +301,16 @@ export const WeddingGuestsScreen = () => {
             key={option}
             type="button"
             aria-pressed={filter === option}
-            onClick={() => setFilter(option)}
+            onClick={() => pickFilter(option)}
             className="min-h-11 border-b-2 border-transparent py-3 text-sm font-medium whitespace-nowrap text-muted-foreground aria-pressed:border-primary aria-pressed:text-foreground"
           >
             {`${GUEST_FILTER_LABELS[option]} ${filterCount[option]}`}
           </button>
         ))}
       </div>
+      {event && (
+        <AnswerChips counts={counts[event]} event={event} answer={answer} onPick={setAnswer} />
+      )}
       <div className="flex flex-col px-6">
         {data.invites.length === 0 ? (
           <EmptyState
@@ -200,8 +319,10 @@ export const WeddingGuestsScreen = () => {
           />
         ) : (
           <>
-            <p className="pt-3 pb-1.5 text-[13px] text-muted-foreground">
-              {`RSVPs: ${counts.yes} yes · ${counts.no} no · ${counts.waiting} waiting`}
+            <p className="flex flex-col pt-3 pb-1.5 text-[13px] text-muted-foreground">
+              {WEDDING_EVENTS.map((each) => (
+                <span key={each}>{answersLine(each, counts[each])}</span>
+              ))}
             </p>
             {shown.length === 0 && (
               <p className="py-6 text-center text-sm text-muted-foreground">No one here yet.</p>
@@ -221,6 +342,7 @@ export const WeddingGuestsScreen = () => {
                     <GuestRow
                       invite={invite}
                       people={people}
+                      event={event}
                       isOpen={isOpen}
                       onToggle={() => setOpenId(isOpen ? null : invite.id)}
                     />
@@ -235,8 +357,8 @@ export const WeddingGuestsScreen = () => {
       <WeddingSummaryBand
         label="Guest totals"
         items={[
-          { value: counts.church, label: 'At church' },
-          { value: counts.dinner, label: 'At dinner' },
+          { value: counts.church.invited, label: 'At church' },
+          { value: counts.dinner.invited, label: 'At dinner' },
           { value: counts.notInviting, label: 'Not inviting' },
         ]}
       />

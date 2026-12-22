@@ -26,6 +26,17 @@ Mine is private to one person even inside the household (ADR-0008). `transaction
 
 Any server code that reads Mine (the Hub assistant, an export) uses the signed-in person's session, never the service role, so it only ever sees that person's Mine.
 
+## Our Hub Ask
+
+Ask on Our Hub reads Money through `server/money.assistant.ts` (ADR-0013): the asker's own Mine and the shared side, never the other person's Mine. Both reads run as the person asking, in their month and time zone, and never add starter categories.
+
+| Read | Holds |
+| --- | --- |
+| `money.mine` | the asker's Mine this month (total, income, spending by category against budgets, tips, the newest 20 charges) and last month's totals by category |
+| `money.us` | this month's shared bills (who paid, the asker's share, by category, the newest 20), who owes whom overall, the last 5 settle-ups, and the pots with who saved what |
+
+`summariseMine` lists only rows the asker owns even if a repository returned more, and the tests feed it the other person's charges and private categories on purpose to prove they never appear. Notes and ids are not sent.
+
 ## Domain and data
 
 Rules live in `domain/`, all with tests next to them:

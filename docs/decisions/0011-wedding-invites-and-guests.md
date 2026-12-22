@@ -17,4 +17,6 @@ Decision: C (Deon approved the plan with invites that hold several people, 2026-
 
 Amended 2026-12-20 (ADR-0018): RSVP (now with `maybe` and a check-back month), dietary needs, church and dinner are per guest; an invite is shown as a group and keeps its name and notes. Guests also have a side (`deon`, `ash`, `both`), their own code, a phone and a template; categories (circles and roles) link to guests through `guest_categories`. The invite's old columns were dropped on 2026-12-21 (`wedding_drop_invite_answers`).
 
+Amended 2026-12-22 (ADR-0020): each guest answers church and dinner apart (`church_rsvp`, `dinner_rsvp`, each with its own check-back month), and can have their own `reply_by`.
+
 Consequences: Seating and counts are exact per person. Adding a family takes one invite and a name per person. A guest's dietary need is the invite's; if one person in a family differs, it goes in `dietary_other` or the notes.

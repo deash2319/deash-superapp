@@ -8,7 +8,6 @@
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
-- [ ] Say when to merge the Ask PRs (#108, #109, #111, #112, #113, then #114), then give the green light to deploy
 - [ ] Set `WEDDING_GUEST_HASH_SECRET` in Vercel (any long random string; not set as of 21 Dec), and add `wedding_public` to the exposed schemas in Supabase Data API settings
 - [ ] Then: `select wedding.seed_test_guests();` in the SQL editor, open /rsvp with TestFamily1, TestClose1 and TestFriend1 on both phones, and `select wedding.turn_off_test_guests();` when done
 - [ ] Wedding: open Guests → Groups and mark VIP (and any other role) as Role; set the dinner limit on the meter and go through the "Same name" filter

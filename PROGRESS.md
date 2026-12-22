@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-22 — Aligner: time out left and "When did you put them back in?"
+
+- PR 1 of the smile calendar handover (22 Dec). Today shows the time out left under the ring, today only, and how far over once it is used up.
+- After a break of more than 3 hours, "Put aligners back in" still saves the tap's time, then asks when they went back in (Just now, or pick a time); closing keeps the tap's time; a refused save doesn't ask.
+- The calendar, tray recap and time-out rules (`domain/aligner-calendar.entity.ts`) went in as written in the handover, with their tests; the calendar and recap screens are PR 2. No database change.
+
 ## 2026-12-22 — Wedding: church and dinner answered apart, dinner waitlist
 
 - Each guest answers church and dinner apart (`church_rsvp`, `dinner_rsvp`, a check-back month each) and can have their own `reply_by`. Seats read the dinner answer only. ADR-0020 proposed.
@@ -60,10 +66,3 @@
 - Macros: AI sizes the portion from the photo (hand for scale); "How much did you eat?" slider replaces S/M/L; choose photos from the library (photo date offered); Photos tab; tap a Week day to log; Gym burns in a calorie bar (`core.activity_burns`, ADR-0017).
 - Gym: sets save on the phone first and sync in the background (ADR-0016); tap a set to edit; one exercise open, others folded; rest chips remembered per lift with push at rest end (10-second job); muscle groups (Chest) and equipment.
 - Shell: All apps is now a house button on the left edge of every app. Migrations 2026121610–13; pgTAP 008–010, macros 002, fitness 002–003.
-
-## 2026-12-15 — Faster opening: server loads and the household in the token (#85–#94)
-
-- ADR-0015 (proposed): the Custom Access Token hook `core.custom_access_token_hook` puts `household_id` in the token, and `getViewer()` reads it, with one membership query when it is missing.
-- `getHubContext()` reads members, names, colours and theme choices once per request; each app's layout loads its first screen on the server inside `AppFrame`.
-- Every app saves changes in the background after updating the screen. Functions run in Tokyo (hnd1).
-- Open: the hook still isn't adding the claim for either of us (16 Dec); PR #95 (retry a just-renewed sign-in) waits on Deon.

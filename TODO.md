@@ -16,6 +16,7 @@
 - [ ] Wedding: try the planner and the guest page on both phones (plan of 20 Dec, Task 0)
 - [ ] Sign-in: check Supabase → Authentication → Hooks → Custom Access Token is on (`core.custom_access_token_hook`), then merge PR #95 or say no (ADR-0015)
 - [ ] Try Aligner's album photos and the Ask answers from every app on both phones after the next deploy
+- [ ] Aligner: try time out left and "When did you put them back in?" on the phone
 - [ ] Calendar: turn on summaries in Calendar Settings on both phones
 - [ ] After the next deploy: Ashleigh opens Aligner from its Home Screen icon, Settings, Turn on reminders, then Send a test
 - [ ] Fitness rest alerts reach no phone yet: open Fitness from its Home Screen icon, Me, Rest alerts, Turn on, Send a test

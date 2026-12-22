@@ -1,6 +1,7 @@
 'use client'
 
 import type { Guest } from '../../domain/wedding-invite.entity'
+import { cn } from '@/lib/utils'
 
 type OverdueSeatsProps = {
   /** People in for dinner who haven't said yes or no by their reply-by date (`overdueForDinner`). */
@@ -9,6 +10,8 @@ type OverdueSeatsProps = {
   onKeep: (guest: Guest) => void
   /** Saves dinner No: the seat goes back. */
   onRelease: (guest: Guest) => void
+  /** Replaces the phone's side margins, for the desktop layout (ADR-0021). */
+  className?: string
 }
 
 /**
@@ -16,12 +19,20 @@ type OverdueSeatsProps = {
  * nothing is released by itself (ADR-0020). Neither button touches the church answer. Hidden
  * when nobody is overdue.
  */
-export const WeddingOverdueSeats = ({ overdue, onKeep, onRelease }: OverdueSeatsProps) => {
+export const WeddingOverdueSeats = ({
+  overdue,
+  onKeep,
+  onRelease,
+  className,
+}: OverdueSeatsProps) => {
   if (overdue.length === 0) return null
   return (
     <section
       aria-label="Past their reply-by date"
-      className="mx-6 mt-3 rounded-[18px] border border-(--wedding-due) bg-card px-4 pt-3.5 pb-3"
+      className={cn(
+        'mx-6 mt-3 rounded-[18px] border border-(--wedding-due) bg-card px-4 pt-3.5 pb-3',
+        className,
+      )}
     >
       <h2 className="wedding-display text-[22px] leading-tight font-semibold">{`Past their reply-by date · ${overdue.length}`}</h2>
       <ul className="mt-2 flex flex-col">

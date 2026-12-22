@@ -41,13 +41,20 @@ type WeddingPaxMeterProps = {
   limit: number | null
   /** Saves a new limit (null clears it); true when it saved. */
   onSaveLimit: (limit: number | null) => Promise<boolean>
+  /** Replaces the phone's side margins, for the desktop layout (ADR-0021). */
+  className?: string
 }
 
 /**
  * The dinner headcount against the venue's limit: a big number, a bar that turns amber near the
  * limit and red over it, the split by side, and what the whole waitlist coming would make it.
  */
-export const WeddingPaxMeter = ({ counts, limit, onSaveLimit }: WeddingPaxMeterProps) => {
+export const WeddingPaxMeter = ({
+  counts,
+  limit,
+  onSaveLimit,
+  className,
+}: WeddingPaxMeterProps) => {
   const id = useId()
   const [isEditing, setIsEditing] = useState(false)
   const [text, setText] = useState(limit === null ? '' : String(limit))
@@ -70,7 +77,7 @@ export const WeddingPaxMeter = ({ counts, limit, onSaveLimit }: WeddingPaxMeterP
   return (
     <section
       aria-label="Dinner headcount"
-      className="mx-6 rounded-[18px] border border-input bg-card px-4 pt-3.5 pb-3"
+      className={cn('mx-6 rounded-[18px] border border-input bg-card px-4 pt-3.5 pb-3', className)}
     >
       <div className="flex items-end justify-between gap-3">
         <p className="flex items-baseline gap-1.5">

@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState, type FormEvent } from 'react'
+import { cn } from '@/lib/utils'
 import { Input } from '@/lib/ui/input'
 import {
   DINNER_PLANS,
@@ -32,9 +33,12 @@ export const addLabel = (count: number) =>
 export const WeddingQuickAdd = ({
   categories,
   onDone,
+  className,
 }: {
   categories: Category[]
   onDone: () => void
+  /** Replaces the phone's side margins, for the desktop layout (ADR-0021). */
+  className?: string
 }) => {
   const id = useId()
   const { run } = useWeddingStore()
@@ -79,7 +83,10 @@ export const WeddingQuickAdd = ({
       onSubmit={submit}
       noValidate
       aria-label="Add people"
-      className="mx-6 flex flex-col rounded-[18px] border border-input bg-card px-4 pt-1 pb-4"
+      className={cn(
+        'mx-6 flex flex-col rounded-[18px] border border-input bg-card px-4 pt-1 pb-4',
+        className,
+      )}
     >
       <label
         htmlFor={`${id}-names`}

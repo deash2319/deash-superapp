@@ -16,8 +16,8 @@ const plural = (count: number, one: string, many = `${one}s`) =>
 
 const guestsLine = ({ invites, guests }: WeddingOverview) => {
   if (invites.length === 0) return 'No guests yet'
-  const counts = guestCounts(invites, guests)
-  return `${counts.invited} invited · ${counts.yes} yes · ${counts.no} no · ${counts.maybe} maybe · ${counts.waiting} waiting`
+  const { church, dinner } = guestCounts(invites, guests)
+  return `Church ${church.yes} yes of ${church.invited} · Dinner ${dinner.yes} yes of ${dinner.invited}`
 }
 
 const seatingLine = ({ invites, guests, tables }: WeddingOverview) => {

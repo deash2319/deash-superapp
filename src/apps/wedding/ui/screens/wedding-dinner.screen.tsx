@@ -108,7 +108,10 @@ const DinnerRow = ({
           {[
             SIDE_LABELS[guest.side],
             groups.length > 1 ? groups.slice(1).join(', ') : null,
-            guest.rsvp !== 'waiting' ? `RSVP ${RSVP_LABELS[guest.rsvp]}` : null,
+            // Seats read the dinner answer only (ADR-0020).
+            guest.attendsDinner && guest.dinnerRsvp !== 'waiting'
+              ? `Dinner ${RSVP_LABELS[guest.dinnerRsvp]}`
+              : null,
           ]
             .filter(Boolean)
             .join(' · ')}

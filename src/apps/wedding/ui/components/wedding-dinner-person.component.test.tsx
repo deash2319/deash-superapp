@@ -4,7 +4,7 @@ import { toast } from '@/lib/ui/toast'
 import { categoryIdsOf } from '../../domain/wedding-category.entity'
 import { NEW_GUEST_FIELDS } from '../../domain/wedding-invite.entity'
 import { useWeddingStore } from '../hooks/use-wedding-store.hook'
-import { describeGuest, WeddingDinnerPerson } from './wedding-dinner-person.component'
+import { describeGuest, rsvpLine, WeddingDinnerPerson } from './wedding-dinner-person.component'
 import { WeddingStore } from './wedding-store.component'
 
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
@@ -56,6 +56,23 @@ it('tells two people of one name apart by their list and groups', () => {
     "Ash's list · Church friends, AC",
   )
   expect(describeGuest(guest, [])).toBe('Both lists')
+})
+
+it('shows both answers, and their own reply-by date when they have one', () => {
+  const guest = {
+    ...NEW_GUEST_FIELDS,
+    dietary: [],
+    id: 'g',
+    inviteId: 'i',
+    name: 'Nat',
+    position: 0,
+    churchRsvp: 'yes' as const,
+    dinnerRsvp: 'maybe' as const,
+  }
+  expect(rsvpLine(guest)).toBe('RSVP: Church Yes · Dinner Maybe')
+  expect(rsvpLine({ ...guest, attendsDinner: false, replyBy: '2027-04-14' })).toBe(
+    'RSVP: Church Yes · Dinner not invited · reply by 14 April 2027',
+  )
 })
 
 it('renames, changes the side and the groups of a person', async () => {

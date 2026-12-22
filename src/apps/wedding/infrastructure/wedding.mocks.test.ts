@@ -14,14 +14,13 @@ it('builds a sample planner dated around today', () => {
   expect(guestCounts(mocks.invites, mocks.guests)).toMatchObject({ invited: 21, notInviting: 1 })
   expect(seatingCounts(mocks.invites, mocks.guests, mocks.tables)).toMatchObject({
     seated: 11,
-    // Kai comes to the church but said no to dinner, so isn't offered a seat.
-    toSeat: 4,
+    toSeat: 5,
   })
 })
 
 it('answers church and dinner apart, with an ordered waitlist', () => {
   const { guests } = createWeddingMocks(now)
-  expect(guests.find((guest) => guest.name === 'Kai')).toMatchObject({
+  expect(guests.find((guest) => guest.name === 'Noah')).toMatchObject({
     churchRsvp: 'yes',
     dinnerRsvp: 'no',
   })

@@ -3,13 +3,34 @@
 import Link from 'next/link'
 import { useId, useState, type FormEvent } from 'react'
 import { Input } from '@/lib/ui/input'
-import { RSVP_LABELS, SIDES, SIDE_LABELS, type Side } from '../../domain/wedding.constants'
+import {
+  EVENT_LABELS,
+  RSVP_LABELS,
+  SIDES,
+  SIDE_LABELS,
+  WEDDING_EVENTS,
+  type Side,
+} from '../../domain/wedding.constants'
+import { formatLongDate } from '../../domain/wedding-day.entity'
 import type { Category } from '../../domain/wedding-category.entity'
-import type { Guest } from '../../domain/wedding-invite.entity'
+import { answerFor, isInvitedTo, type Guest } from '../../domain/wedding-invite.entity'
 import { useWeddingStore } from '../hooks/use-wedding-store.hook'
 import { WeddingChoice, WeddingChoiceGroup } from './wedding-choice.component'
 
 /** "Ash's list · Church friends, FY", to tell two people of one name apart. */
+/**
+ * "RSVP: Church Yes · Dinner Maybe · reply by 14 April 2027": both answers, and their own
+ * reply-by date when they were invited later (ADR-0020).
+ */
+export const rsvpLine = (guest: Guest) => {
+  const answers = WEDDING_EVENTS.map(
+    (event) =>
+      `${EVENT_LABELS[event]} ${isInvitedTo(guest, event) ? RSVP_LABELS[answerFor(guest, event).rsvp] : 'not invited'}`,
+  )
+  const replyBy = guest.replyBy ? [`reply by ${formatLongDate(guest.replyBy)}`] : []
+  return `RSVP: ${[...answers, ...replyBy].join(' · ')}`
+}
+
 export const describeGuest = (guest: Guest, groupNames: readonly string[]) => {
   const side = guest.side === 'both' ? 'Both lists' : `${SIDE_LABELS[guest.side]}'s list`
   return [side, groupNames.join(', ')].filter(Boolean).join(' · ')
@@ -187,7 +208,7 @@ export const WeddingDinnerPerson = ({
         </button>
       </form>
 
-      <p className="mt-3 text-sm text-muted-foreground">{`RSVP: ${RSVP_LABELS[guest.rsvp]}`}</p>
+      <p className="mt-3 text-sm text-muted-foreground">{rsvpLine(guest)}</p>
       <Link
         href={`/wedding/guests/${guest.inviteId}`}
         className="inline-flex h-11 items-center text-sm font-semibold text-(--wedding-link) underline underline-offset-4"

@@ -26,9 +26,12 @@ beforeEach(async () => {
 
 const Saved = () => {
   const { data } = useWeddingStore()
-  const { weddingDate, budgetCents, defaultTableSeats } = data.settings
+  const { weddingDate, budgetCents, defaultTableSeats, replyBy } = data.settings
   return (
-    <p data-testid="saved">{`${weddingDate}|${budgetCents}|${defaultTableSeats}|${data.invites.length}`}</p>
+    <>
+      <p data-testid="saved">{`${weddingDate}|${budgetCents}|${defaultTableSeats}|${data.invites.length}`}</p>
+      <p data-testid="reply-by">{replyBy ?? 'none'}</p>
+    </>
   )
 }
 
@@ -48,14 +51,17 @@ it('reads the settings form', () => {
     budgetCents: 800_000,
     defaultTableSeats: 8,
     dinnerPaxLimit: null,
+    replyBy: null,
   })
   expect(toSettings('', ' ', 6)).toEqual({
     weddingDate: null,
     budgetCents: null,
     defaultTableSeats: 6,
     dinnerPaxLimit: null,
+    replyBy: null,
   })
   expect(toSettings('', '', 6, 180)).toMatchObject({ dinnerPaxLimit: 180 })
+  expect(toSettings('', '', 6, null, '2030-03-31')).toMatchObject({ replyBy: '2030-03-31' })
   expect(toSettings('', 'lots', 6)).toBeNull()
 })
 
@@ -75,6 +81,19 @@ it('changes the date, budget and table size', async () => {
     expect(screen.getByTestId('saved')).toHaveTextContent('2030-07-04|950050|7|12'),
   )
   expect(toast).toHaveBeenCalledWith('Settings saved')
+})
+
+it('sets the reply-by date, with what it means for guests', async () => {
+  await renderSettings()
+  const field = screen.getByLabelText('Reply by')
+  expect(field).toHaveAccessibleDescription('Guests can change their answers until this day.')
+  fireEvent.change(field, { target: { value: '2030-03-31' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+  await vi.waitFor(() => expect(screen.getByTestId('reply-by')).toHaveTextContent('2030-03-31'))
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Save settings' })).toBeEnabled())
+  fireEvent.change(screen.getByLabelText('Reply by'), { target: { value: '' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+  await vi.waitFor(() => expect(screen.getByTestId('reply-by')).toHaveTextContent('none'))
 })
 
 it('turns down a budget that is not a number', async () => {

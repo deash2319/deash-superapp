@@ -27,19 +27,26 @@ const FEEDBACK_SCREENS = [
 ] as const
 
 /**
- * What the form sends: a blank budget or dinner limit means none; a budget that isn't a number
- * is turned down (the limit is checked on its own, with its own message).
+ * What the form sends: a blank budget, dinner limit or reply-by date means none; a budget that
+ * isn't a number is turned down (the limit is checked on its own, with its own message).
  */
 export const toSettings = (
   weddingDate: string,
   budget: string,
   defaultTableSeats: number,
   dinnerPaxLimit: number | null = null,
+  replyBy = '',
 ): WeddingSettings | null => {
   const trimmed = budget.trim()
   const budgetCents = trimmed === '' ? null : toCents(trimmed)
   if (trimmed !== '' && budgetCents === null) return null
-  return { weddingDate: weddingDate || null, budgetCents, defaultTableSeats, dinnerPaxLimit }
+  return {
+    weddingDate: weddingDate || null,
+    budgetCents,
+    defaultTableSeats,
+    dinnerPaxLimit,
+    replyBy: replyBy || null,
+  }
 }
 
 const PlannerForm = () => {
@@ -54,6 +61,7 @@ const PlannerForm = () => {
   const [paxLimit, setPaxLimit] = useState(
     settings.dinnerPaxLimit === null ? '' : String(settings.dinnerPaxLimit),
   )
+  const [replyBy, setReplyBy] = useState(settings.replyBy ?? '')
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
@@ -62,7 +70,7 @@ const PlannerForm = () => {
     const limit = parsePaxLimit(paxLimit)
     if (limit === 'invalid')
       return setError(`Enter the dinner limit as a number of people, up to ${MAX_DINNER_PAX}.`)
-    const next = toSettings(weddingDate, budget, seats, limit)
+    const next = toSettings(weddingDate, budget, seats, limit, replyBy)
     if (!next) return setError('Enter the budget as a number, like 8000.')
     const parsed = settingsSchema.safeParse(next)
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Check the settings.')
@@ -84,6 +92,21 @@ const PlannerForm = () => {
         onChange={(event) => setWeddingDate(event.target.value)}
         className={FIELD_INPUT}
       />
+
+      <label htmlFor={`${id}-reply-by`} className={FIELD_LABEL}>
+        Reply by
+      </label>
+      <Input
+        id={`${id}-reply-by`}
+        type="date"
+        value={replyBy}
+        aria-describedby={`${id}-reply-by-help`}
+        onChange={(event) => setReplyBy(event.target.value)}
+        className={FIELD_INPUT}
+      />
+      <p id={`${id}-reply-by-help`} className="mt-1 text-xs text-muted-foreground">
+        Guests can change their answers until this day.
+      </p>
 
       <label htmlFor={`${id}-budget`} className={FIELD_LABEL}>
         Budget (optional)

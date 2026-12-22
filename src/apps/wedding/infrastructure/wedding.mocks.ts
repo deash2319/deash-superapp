@@ -185,9 +185,9 @@ export const createWeddingMocks = (now: Date) => {
       dinnerCheckBackOn: checkBackOn,
     })
   }
-  // Kai is coming to the church but not the dinner: the answers are given apart.
-  const kai = guests.find((guest) => guest.name === 'Kai')
-  if (kai) Object.assign(kai, { churchRsvp: 'yes', dinnerRsvp: 'no' })
+  // Noah is coming to the church but not the dinner: the answers are given apart.
+  const noah = guests.find((guest) => guest.name === 'Noah')
+  if (noah) Object.assign(noah, { churchRsvp: 'yes', dinnerRsvp: 'no' })
   // The choir are on the dinner waitlist: invited to the church, not decided for dinner yet
   // (ADR-0019). Two of them have a place in its order; the third has none yet (ADR-0020).
   guests

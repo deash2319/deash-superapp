@@ -1,7 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { OutBreak } from '../../domain/aligner-out-break.entity'
 import { AlignerStore } from '../components/aligner-store.component'
 import { AlignerTodayScreen } from './aligner-today.screen'
+
+const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }))
+vi.mock('@/lib/ui/toast', () => ({ toast }))
+
+// The server actions stand in for the database in the tests that start from saved data.
+const actions = vi.hoisted(() => ({ toggleAligners: vi.fn() }))
+vi.mock('../../server/aligner.actions', () => actions)
 
 const renderToday = () =>
   render(
@@ -80,4 +88,87 @@ it("shows someone else's day with nothing to change", async () => {
   expect(screen.queryByText(/photos are still to take/)).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^Out/ })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Previous day' })).toBeEnabled()
+})
+
+it('shows the time out left on today only', async () => {
+  renderToday()
+  const timeLeft = /of time out left today$|over today’s time out$/
+  expect(await screen.findByText(timeLeft)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+  expect(screen.queryByText(timeLeft)).not.toBeInTheDocument()
+})
+
+describe('asking when they went back in', () => {
+  const HOUR_MS = 3_600_000
+
+  /** Saved data with the aligners out since this many hours ago. */
+  const renderWithOpenBreak = (hoursOut: number) => {
+    const now = Date.now()
+    const openBreak: OutBreak = {
+      id: 'b1',
+      treatmentId: 't1',
+      startedAt: new Date(now - hoursOut * HOUR_MS),
+      endedAt: null,
+    }
+    const treatment = {
+      id: 't1',
+      wearerId: 'u1',
+      startedAt: new Date(now - 30 * 24 * HOUR_MS),
+      trayStartedAt: new Date(now - 2 * 24 * HOUR_MS),
+      totalTrays: 23,
+      currentTray: 5,
+      daysPerTray: 7,
+      extraDays: 0,
+      goalHours: 22,
+    }
+    const own = { treatment, breaks: [openBreak], trayChanges: [], checkins: [] }
+    render(
+      <AlignerStore start="live" initial={{ own, shared: null }}>
+        <AlignerTodayScreen />
+      </AlignerStore>,
+    )
+    return openBreak
+  }
+
+  const answerToggle = (isSaved: boolean) =>
+    actions.toggleAligners.mockImplementation(async (now: Date) =>
+      isSaved
+        ? {
+            ok: true,
+            value: { id: 'b1', treatmentId: 't1', startedAt: new Date(0), endedAt: now },
+          }
+        : { ok: false, error: 'not-found' },
+    )
+
+  beforeEach(() => {
+    actions.toggleAligners.mockReset()
+    toast.mockClear()
+    toast.error.mockClear()
+  })
+
+  it('asks after a break of more than 3 hours', async () => {
+    answerToggle(true)
+    renderWithOpenBreak(4)
+    fireEvent.click(await screen.findByRole('button', { name: 'Put aligners back in' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'When did you put them back in?' }),
+    ).toHaveTextContent('They were out for 4h.')
+    expect(actions.toggleAligners).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not ask after a short break', async () => {
+    answerToggle(true)
+    renderWithOpenBreak(2)
+    fireEvent.click(await screen.findByRole('button', { name: 'Put aligners back in' }))
+    expect(await screen.findByRole('button', { name: 'Take aligners out' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('does not ask when saving fails', async () => {
+    answerToggle(false)
+    renderWithOpenBreak(4)
+    fireEvent.click(await screen.findByRole('button', { name: 'Put aligners back in' }))
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalled())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
 })

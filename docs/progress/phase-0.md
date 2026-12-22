@@ -2,6 +2,13 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-15 — Faster opening: server loads and the household in the token (#85–#94)
+
+- ADR-0015 (proposed): the Custom Access Token hook `core.custom_access_token_hook` puts `household_id` in the token, and `getViewer()` reads it, with one membership query when it is missing.
+- `getHubContext()` reads members, names, colours and theme choices once per request; each app's layout loads its first screen on the server inside `AppFrame`.
+- Every app saves changes in the background after updating the screen. Functions run in Tokyo (hnd1).
+- Open: the hook still isn't adding the claim for either of us (16 Dec); PR #95 (retry a just-renewed sign-in) waits on Deon.
+
 ## 2026-12-15 — Light and dark in every app
 
 - Calendar, Gym, Macros, Money and Wedding Planner now use `light-dark()` pairs, so the sun and moon pill switches each of them, and each has "Follow my phone" in Settings.

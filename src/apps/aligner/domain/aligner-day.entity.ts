@@ -27,6 +27,14 @@ export const minutesBetween = (from: Date, to: Date) =>
 export const formatHoursMinutes = (minutes: number) =>
   `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
 
+/** `84` → `1h 24m`, `60` → `1h`, `12` → `12m`: only the parts a short line needs. */
+export const formatShortDuration = (minutes: number) => {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours === 0) return `${rest}m`
+  return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`
+}
+
 const pad = (value: number) => String(value).padStart(2, '0')
 
 /** `YYYY-MM-DD` in the device's time zone, for date inputs and check-in days. */

@@ -5,6 +5,7 @@ import {
   formatDay,
   formatHoursMinutes,
   formatShortDay,
+  formatShortDuration,
   formatTime,
   fromDateAndTime,
   isSameDay,
@@ -40,6 +41,10 @@ describe('day helpers', () => {
     expect(formatHoursMinutes(125)).toBe('2h 05m')
     expect(formatHoursMinutes(0)).toBe('0h 00m')
     expect(formatHoursMinutes(22 * 60)).toBe('22h 00m')
+  })
+
+  it('writes a short time with only the parts it needs', () => {
+    expect([84, 60, 12, 0].map(formatShortDuration)).toEqual(['1h 24m', '1h', '12m', '0m'])
   })
 
   it('writes and reads the values of date and time inputs', () => {

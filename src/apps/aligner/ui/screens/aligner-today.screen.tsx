@@ -11,6 +11,7 @@ import {
   minutesBetween,
   startOfDay,
 } from '../../domain/aligner-day.entity'
+import { timeOutLeft } from '../../domain/aligner-calendar.entity'
 import { findOpenBreak } from '../../domain/aligner-out-break.entity'
 import { fromTakenOn } from '../../domain/aligner-photo-checkin.entity'
 import { trayOnDay } from '../../domain/aligner-tray-change.entity'
@@ -22,6 +23,7 @@ import {
   type BreakSheetTarget,
 } from '../components/aligner-break-sheet.component'
 import { AlignerSessions } from '../components/aligner-sessions.component'
+import { AlignerTimeLeft } from '../components/aligner-time-left.component'
 import { AlignerTitle } from '../components/aligner-title.component'
 import { AlignerWearRing } from '../components/aligner-wear-ring.component'
 import { useAlignerNow } from '../hooks/use-aligner-now.hook'
@@ -89,6 +91,8 @@ export const AlignerTodayScreen = () => {
           <ChevronRightIcon />
         </Button>
       </div>
+
+      {isToday && <AlignerTimeLeft minutes={timeOutLeft({ treatment, breaks, now })} />}
 
       <div className="flex flex-col gap-2">
         {isToday && !isReadOnly && (

@@ -81,3 +81,11 @@ it("shows someone else's day with nothing to change", async () => {
   expect(screen.queryByRole('button', { name: /^Out/ })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Previous day' })).toBeEnabled()
 })
+
+it('shows the time out left on today only', async () => {
+  renderToday()
+  const timeLeft = /of time out left today$|over today’s time out$/
+  expect(await screen.findByText(timeLeft)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+  expect(screen.queryByText(timeLeft)).not.toBeInTheDocument()
+})

@@ -106,9 +106,9 @@ const Badge = ({ answer, letter }: { answer: Rsvp | 'mixed' | 'none'; letter: st
 
 /** What the badges say, in words for screen readers: "Church: Yes. Dinner: Not invited." */
 const badgesText = (people: readonly Guest[]) =>
-  WEDDING_EVENTS.map((event) => `${EVENT_LABELS[event]}: ${answerLabel(groupAnswer(people, event))}.`).join(
-    ' ',
-  )
+  WEDDING_EVENTS.map(
+    (event) => `${EVENT_LABELS[event]}: ${answerLabel(groupAnswer(people, event))}.`,
+  ).join(' ')
 
 type GuestRowProps = {
   invite: Invite

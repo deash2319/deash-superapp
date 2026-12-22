@@ -22,17 +22,22 @@ import {
   matchesDinnerFilters,
   NO_DINNER_FILTERS,
   planFields,
+  paxStatus,
   sectionSummary,
+  waitlistOf,
   type DinnerFilters,
 } from '../../domain/wedding-dinner.entity'
+import { overdueForDinner, waitlistReplyBy } from '../../domain/wedding-rsvp.entity'
 import type { Guest } from '../../domain/wedding-invite.entity'
 import { WeddingAddButton } from '../components/wedding-add-button.component'
 import { describeGuest, WeddingDinnerPerson } from '../components/wedding-dinner-person.component'
 import { WeddingGuestViews } from '../components/wedding-guest-views.component'
 import { WeddingPageHeader } from '../components/wedding-page-header.component'
+import { WeddingOverdueSeats } from '../components/wedding-overdue-seats.component'
 import { WeddingPaxMeter } from '../components/wedding-pax-meter.component'
 import { PLAN_SHORT_LABELS, WeddingPlanSwitch } from '../components/wedding-plan-switch.component'
 import { WeddingQuickAdd } from '../components/wedding-quick-add.component'
+import { WeddingWaitlist } from '../components/wedding-waitlist.component'
 import { useWeddingStore } from '../hooks/use-wedding-store.hook'
 
 const CHIP =
@@ -41,7 +46,7 @@ const CHIP =
 const SELECT =
   'h-11 min-w-0 flex-1 rounded-full border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
 
-/** "Moved 5 to Maybe", "Moved Ana to Dinner". */
+/** "Moved 5 to Waitlist", "Moved Ana to Dinner". */
 export const movedText = (names: readonly string[], plan: DinnerPlan) =>
   `Moved ${names.length === 1 ? names[0] : `${names.length} people`} to ${DINNER_PLAN_LABELS[plan]}`
 
@@ -130,11 +135,11 @@ const DinnerRow = ({
 /**
  * Sorting everyone invited to the church down to a dinner list that fits the venue (ADR-0019):
  * the headcount against the limit at the top, one tap per person to move them between Dinner,
- * Maybe and Church, filters by side and group, whole groups or a selection moved at once,
+ * the Waitlist and Church, filters by side and group, whole groups or a selection moved at once,
  * people who share a name flagged, and quick add for pasted lists.
  */
 export const WeddingDinnerScreen = () => {
-  const { data, run } = useWeddingStore()
+  const { data, today, run } = useWeddingStore()
   const [filters, setFilters] = useState<DinnerFilters>(NO_DINNER_FILTERS)
   // Moves shown straight away, before the database answers.
   const [pending, setPending] = useState<Record<string, DinnerPlan>>({})
@@ -169,6 +174,35 @@ export const WeddingDinnerScreen = () => {
     (groupIds.get(guest.id) ?? []).map((id) => groupName.get(id) ?? '')
 
   const counts = dinnerCounts(people)
+  const waitlist = waitlistOf(people)
+  const overdue = overdueForDinner(people, today, data.settings.replyBy)
+  const seatsFree = paxStatus(counts.headcount, data.settings.dinnerPaxLimit).left
+
+  const inviteFromWaitlist = (guest: Guest) =>
+    run(
+      (app) =>
+        app.setDinnerPlan({
+          guestIds: [guest.id],
+          plan: 'in',
+          replyBy: waitlistReplyBy('in', today, data.settings.replyBy),
+        }),
+      `Invited ${guest.name} to dinner`,
+    )
+  const closeWaitlist = () =>
+    run(
+      (app) =>
+        app.setDinnerPlan({
+          guestIds: waitlist.map((guest) => guest.id),
+          plan: 'out',
+          replyBy: waitlistReplyBy('out', today, data.settings.replyBy),
+        }),
+      'Waitlist closed',
+    )
+  const answerDinner = (guest: Guest, rsvp: 'yes' | 'no') =>
+    run(
+      (app) => app.setGuestAnswer({ guestIds: [guest.id], event: 'dinner', rsvp }),
+      rsvp === 'yes' ? `Kept ${guest.name}'s seat` : `Released ${guest.name}'s seat`,
+    )
   const shown = people.filter((guest) =>
     matchesDinnerFilters(guest, filters, {
       categoryIds: groupIds.get(guest.id) ?? [],
@@ -255,6 +289,20 @@ export const WeddingDinnerScreen = () => {
         onSaveLimit={(dinnerPaxLimit) =>
           run((app) => app.saveSettings({ ...data.settings, dinnerPaxLimit }), 'Dinner limit saved')
         }
+      />
+
+      <WeddingWaitlist
+        waitlist={waitlist}
+        describe={(guest) => groupsOf(guest)[0] || null}
+        seatsFree={seatsFree}
+        onInvite={(guest) => void inviteFromWaitlist(guest)}
+        onReorder={(ids) => void run((app) => app.setWaitlistOrder({ guestIds: ids }))}
+        onClose={() => void closeWaitlist()}
+      />
+      <WeddingOverdueSeats
+        overdue={overdue}
+        onKeep={(guest) => void answerDinner(guest, 'yes')}
+        onRelease={(guest) => void answerDinner(guest, 'no')}
       />
 
       <div
@@ -381,7 +429,7 @@ export const WeddingDinnerScreen = () => {
         {people.length === 0 ? (
           <EmptyState
             title="Nobody on the list yet"
-            message="Add people with + Add people, then sort them into dinner, maybe and church."
+            message="Add people with + Add people, then sort them into dinner, the waitlist and church."
           />
         ) : shown.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">Nobody matches.</p>

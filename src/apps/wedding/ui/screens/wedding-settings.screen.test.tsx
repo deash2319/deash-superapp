@@ -90,7 +90,9 @@ it('sets the reply-by date, with what it means for guests', async () => {
   fireEvent.change(field, { target: { value: '2030-03-31' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
   await vi.waitFor(() => expect(screen.getByTestId('reply-by')).toHaveTextContent('2030-03-31'))
-  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Save settings' })).toBeEnabled())
+  await vi.waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Save settings' })).toBeEnabled(),
+  )
   fireEvent.change(screen.getByLabelText('Reply by'), { target: { value: '' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
   await vi.waitFor(() => expect(screen.getByTestId('reply-by')).toHaveTextContent('none'))

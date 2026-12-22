@@ -190,7 +190,8 @@ export const matchesFilter = (
   if (filter === 'church' || filter === 'dinner')
     return people.some(
       (guest) =>
-        isInvitedTo(guest, filter) && (answer === 'all' || answerFor(guest, filter).rsvp === answer),
+        isInvitedTo(guest, filter) &&
+        (answer === 'all' || answerFor(guest, filter).rsvp === answer),
     )
   if (filter === 'not-inviting') return people.length > 0 && people.every(isNotInviting)
   return true

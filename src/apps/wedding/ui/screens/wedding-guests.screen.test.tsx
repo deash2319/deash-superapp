@@ -90,7 +90,9 @@ it('changes an answer and where they are invited straight from the list', async 
   await renderGuests()
   fireEvent.click(row('Kai'))
   expect(row('Kai')).toHaveAttribute('aria-expanded', 'true')
-  const editor = screen.getByRole('group', { name: 'Kai, church' }).closest('div[id]') as HTMLElement
+  const editor = screen
+    .getByRole('group', { name: 'Kai, church' })
+    .closest('div[id]') as HTMLElement
   expect(within(editor).getByText('Gluten-free')).toBeInTheDocument()
   fireEvent.click(
     within(screen.getByRole('group', { name: 'Kai, church' })).getByRole('button', { name: 'Yes' }),

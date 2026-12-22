@@ -8,7 +8,13 @@ import {
   SIDES,
   WEDDING_EVENTS,
 } from '../domain/wedding.constants'
-import type { DinnerPlan, Rsvp, Side, WeddingError, WeddingEvent } from '../domain/wedding.constants'
+import type {
+  DinnerPlan,
+  Rsvp,
+  Side,
+  WeddingError,
+  WeddingEvent,
+} from '../domain/wedding.constants'
 import { isDateKey, type DateKey } from '../domain/wedding-day.entity'
 import { dinnerPlanOf, withDinnerPlan } from '../domain/wedding-dinner.entity'
 import { guestsOf, isInvitedTo, withAnswer, type Guest } from '../domain/wedding-invite.entity'
@@ -78,7 +84,8 @@ export const setGuestAnswer =
     const { event, rsvp } = parsed.data
     const found = await findAll(guests, parsed.data.guestIds)
     if (!found) return { ok: false, error: 'not-found' }
-    if (found.some((guest) => !isInvitedTo(guest, event))) return { ok: false, error: 'invalid-input' }
+    if (found.some((guest) => !isInvitedTo(guest, event)))
+      return { ok: false, error: 'invalid-input' }
     await Promise.all(found.map((guest) => guests.save(withAnswer(guest, event, rsvp))))
     return { ok: true, value: found.length }
   }

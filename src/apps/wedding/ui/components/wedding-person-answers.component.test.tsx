@@ -38,7 +38,11 @@ it('reports each change against its event', () => {
   expect(onChange).toHaveBeenNthCalledWith(1, { attendsDinner: true })
   expect(onChange).toHaveBeenNthCalledWith(2, { churchRsvp: 'no' })
   rerender(
-    <WeddingPersonAnswers label="Mei" person={{ ...person, attendsDinner: true }} onChange={onChange} />,
+    <WeddingPersonAnswers
+      label="Mei"
+      person={{ ...person, attendsDinner: true }}
+      onChange={onChange}
+    />,
   )
   const dinner = within(screen.getByRole('group', { name: 'Mei, dinner' }))
   fireEvent.click(dinner.getByRole('button', { name: 'Yes' }))

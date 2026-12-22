@@ -16,7 +16,10 @@ beforeEach(() => {
 
 const renderAnswer = (
   event: WeddingEvent,
-  { replyBy = '2027-03-31', today = '2026-12-20' }: { replyBy?: DateKey | null; today?: DateKey } = {},
+  {
+    replyBy = '2027-03-31',
+    today = '2026-12-20',
+  }: { replyBy?: DateKey | null; today?: DateKey } = {},
 ) =>
   render(
     <WeddingGuestEventAnswer

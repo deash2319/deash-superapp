@@ -71,7 +71,10 @@ describe('createSupabaseSettingsRepository', () => {
     expect(calls[0]).toEqual({
       table: 'wedding.settings',
       steps: [
-        ['select', ['id, wedding_date, budget_cents, default_table_seats, dinner_pax_limit, reply_by']],
+        [
+          'select',
+          ['id, wedding_date, budget_cents, default_table_seats, dinner_pax_limit, reply_by'],
+        ],
         ['eq', ['household_id', 'h1']],
         ['eq', ['is_deleted', false]],
         ['maybeSingle', []],

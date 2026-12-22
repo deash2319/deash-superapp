@@ -1,6 +1,12 @@
 import type { DateKey } from '../domain/wedding-day.entity'
 import type { GuestPage, Section } from '../domain/wedding-guest-page.entity'
-import { guestsOf, isInvitedTo, withAnswer, type Guest, type Invite } from '../domain/wedding-invite.entity'
+import {
+  guestsOf,
+  isInvitedTo,
+  withAnswer,
+  type Guest,
+  type Invite,
+} from '../domain/wedding-invite.entity'
 import { replyByFor } from '../domain/wedding-rsvp.entity'
 import type { WeddingEvent } from '../domain/wedding.constants'
 import { normaliseCode } from '../domain/wedding-guest-page.entity'
@@ -181,7 +187,9 @@ export const createMemoryGuestPageRepository = (
       const target = guests[index]
       if (!target) return { ok: false, error: 'not-in-group' }
       const invited =
-        event === 'church' ? target.attendsChurch : isInvitedTo(target, 'dinner') && guest.attendsDinner
+        event === 'church'
+          ? target.attendsChurch
+          : isInvitedTo(target, 'dinner') && guest.attendsDinner
       if (!invited) return { ok: false, error: 'not-invited' }
       const replyBy = replyByFor(target, seed.settings.replyBy)
       if (replyBy !== null && clock.today() > replyBy) return { ok: false, error: 'rsvp-closed' }

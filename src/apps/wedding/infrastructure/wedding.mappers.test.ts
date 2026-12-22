@@ -180,7 +180,9 @@ describe('wedding mappers', () => {
   })
 
   it('turns down a row with an unknown value', () => {
-    expect(() => GUEST_ROWS.toRow({ ...GUEST_ROWS.fromRow(GUEST), dinner_rsvp: 'unsure' })).toThrow()
+    expect(() =>
+      GUEST_ROWS.toRow({ ...GUEST_ROWS.fromRow(GUEST), dinner_rsvp: 'unsure' }),
+    ).toThrow()
     expect(() => GUEST_ROWS.toRow({ ...GUEST_ROWS.fromRow(GUEST), side: 'neither' })).toThrow()
     expect(() => VENDOR_ROWS.toRow({ ...VENDOR_ROWS.fromRow(VENDOR), category: 'cake' })).toThrow()
   })

@@ -29,7 +29,7 @@ it('shows the headcount, the bar, the split by side and the maybes', () => {
   expect(meter).toHaveTextContent('172of 180 at dinner')
   expect(meter).toHaveTextContent('8 seats left')
   expect(meter).toHaveTextContent(
-    'Deon 70 · Ash 95 · Both 7 · 183 if every maybe comes · 3 said no',
+    'Deon 70 · Ash 95 · Both 7 · 183 if the whole waitlist comes · 3 said no',
   )
   expect(screen.getByRole('meter', { name: 'Dinner seats taken' })).toHaveAttribute(
     'aria-valuenow',

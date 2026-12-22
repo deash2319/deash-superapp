@@ -29,7 +29,7 @@ it('counts down to the day', async () => {
 it('says where each part of the planner stands', async () => {
   const cards = await renderHome()
   expect(screen.getByRole('link', { name: /^Guests/ })).toHaveTextContent(
-    'Church 10 yes of 16 · Dinner 13 yes of 17',
+    'Church 10 yes of 16 · Dinner 13 yes of 17 · 24 seats free, 3 on the waitlist',
   )
   expect(screen.getByRole('link', { name: /^Seating/ })).toHaveTextContent(
     '4 tables · 11 of 16 seated',

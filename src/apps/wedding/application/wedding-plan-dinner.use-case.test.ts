@@ -62,7 +62,9 @@ describe('setDinnerPlan', () => {
   })
 
   it('an invite from the waitlist gives 14 days', async () => {
-    await guests.save(guest('b', { attendsDinner: false, dinnerUndecided: true, waitlistPosition: 0 }))
+    await guests.save(
+      guest('b', { attendsDinner: false, dinnerUndecided: true, waitlistPosition: 0 }),
+    )
     await setDinnerPlan({ guests })({ guestIds: ['b'], plan: 'in', replyBy: '2027-04-03' })
     expect(await guests.findById('b')).toMatchObject({
       attendsDinner: true,
@@ -127,9 +129,10 @@ describe('setGuestAnswer', () => {
       error: 'invalid-input',
     })
     expect((await guests.findById('a'))?.dinnerRsvp).toBe('waiting')
-    expect(
-      await answer({ guestIds: ['a'], event: 'party' as 'dinner', rsvp: 'yes' }),
-    ).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await answer({ guestIds: ['a'], event: 'party' as 'dinner', rsvp: 'yes' })).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
     expect(await answer({ guestIds: ['gone'], event: 'church', rsvp: 'yes' })).toEqual({
       ok: false,
       error: 'not-found',

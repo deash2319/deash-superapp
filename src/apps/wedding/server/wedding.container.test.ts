@@ -26,8 +26,20 @@ describe('the mock container', () => {
         dietaryOther: null,
         notes: null,
         people: [
-          { name: 'One', attendsChurch: false, attendsDinner: true, churchRsvp: 'yes', dinnerRsvp: 'yes' },
-          { name: 'Two', attendsChurch: false, attendsDinner: true, churchRsvp: 'yes', dinnerRsvp: 'yes' },
+          {
+            name: 'One',
+            attendsChurch: false,
+            attendsDinner: true,
+            churchRsvp: 'yes',
+            dinnerRsvp: 'yes',
+          },
+          {
+            name: 'Two',
+            attendsChurch: false,
+            attendsDinner: true,
+            churchRsvp: 'yes',
+            dinnerRsvp: 'yes',
+          },
         ],
       },
     })

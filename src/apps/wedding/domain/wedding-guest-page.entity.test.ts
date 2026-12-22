@@ -8,9 +8,7 @@ const raw = {
     greeting: 'Hi Ben!',
     howWeKnow: null,
     lastVisitAt: null,
-    lastAnswers: [
-      { guestId: 'g1', name: 'Ben', event: 'church', rsvp: 'yes', checkBackOn: null },
-    ],
+    lastAnswers: [{ guestId: 'g1', name: 'Ben', event: 'church', rsvp: 'yes', checkBackOn: null }],
   },
   group: [
     {

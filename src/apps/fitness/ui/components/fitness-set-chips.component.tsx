@@ -1,4 +1,4 @@
-import type { LiftSet } from '../../domain/fitness-workout.entity'
+import { setText, type LiftSet } from '../../domain/fitness-workout.entity'
 
 type SetChipsProps = {
   done: readonly LiftSet[]
@@ -9,7 +9,10 @@ type SetChipsProps = {
   editingId?: string | null
 }
 
-/** Done sets filled in lime with weight and reps, planned ones outlined, as in the design. */
+/**
+ * Done sets filled in lime with weight and reps (or seconds held), planned ones outlined, as in
+ * the design.
+ */
 export const SetChips = ({ done, planned, onEdit, editingId = null }: SetChipsProps) => {
   const count = Math.max(planned, done.length)
   if (count === 0) return null
@@ -23,10 +26,10 @@ export const SetChips = ({ done, planned, onEdit, editingId = null }: SetChipsPr
               type="button"
               onClick={() => onEdit?.(set)}
               aria-pressed={editingId === set.id}
-              aria-label={`Set ${index + 1}: ${set.weightKg} kg × ${set.reps}. Change`}
+              aria-label={`Set ${index + 1}: ${set.durationSeconds ? setText(set) : `${set.weightKg} kg × ${set.reps}`}. Change`}
               className="min-h-11 rounded-md bg-(--fitness-done) px-3 py-2 text-sm font-bold text-(--fitness-on-done) tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:ring-3 aria-pressed:ring-(--fitness-accent-text)"
             >
-              {set.weightKg} × {set.reps}
+              {setText(set)}
             </button>
           </li>
         ) : (

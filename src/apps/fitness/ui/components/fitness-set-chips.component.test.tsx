@@ -38,3 +38,24 @@ it('shows nothing with no plan and no sets', () => {
   const { container } = render(<SetChips done={[]} planned={0} />)
   expect(container).toBeEmptyDOMElement()
 })
+
+it('shows a hold as its seconds', () => {
+  render(
+    <SetChips
+      done={[
+        {
+          id: 'h',
+          workoutId: 'w',
+          exerciseId: 'e',
+          setNo: 1,
+          weightKg: 0,
+          reps: 0,
+          durationSeconds: 45,
+          doneAt: new Date(),
+        },
+      ]}
+      planned={0}
+    />,
+  )
+  expect(screen.getByRole('button', { name: 'Set 1: 45 s. Change' })).toHaveTextContent('45 s')
+})

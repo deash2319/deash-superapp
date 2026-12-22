@@ -17,3 +17,6 @@ Decision: B.
 - One open workout per person (`ended_at` null). `workouts.routine_day_id` has no foreign key, so history survives a routine being replaced.
 
 Consequences: A new workout kind is one constant, one table and one lookup entry. A routine is several rows to write, done in one use case. Injury notes are health data: they stay in the household, and only area, side and level go to the AI.
+
+Amendment, 22 Dec 2026 (timed exercises, proposed): an exercise is measured in weight and reps or in time held (`exercises.measure`, `reps` by default, or `time`). A timed set keeps its seconds in `lift_sets.duration_seconds` (1 to 3600), with reps and weight at 0, so planks, wall sits and dead hangs are lifts with sets and rest, not cardio. Chosen over logging them as cardio (minimum a minute, no sets) after Deon's feedback of 17 Dec. Migration `20261222120000_fitness_timed_exercises` is additive; library planks, side planks, wall sits and dead hangs are timed.
+

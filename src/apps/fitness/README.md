@@ -40,7 +40,8 @@ Bottom tab bar like Aligner's: Today, History, Plan, Me.
   - The open card shows last time's sets, a suggested weight, an injury warning, set chips, weight and reps steppers that start from the set just done, Log set (starts the rest timer) and Undo. Tapping a done set opens it to change its weight or reps, or delete it.
   - Sets are saved on the phone first and sent in the background (ADR-0016): nothing waits for the network. A line under the workout says when changes are still saving, or kept on the phone with no signal; Finish waits until they are saved.
   - The rest banner has 1:00, 1:30, 2:00 and 3:00 chips; the length picked is remembered for that exercise on this phone. When a rest starts, a push is asked for at its end (with Rest alerts on in Me), so it arrives with the phone locked; Skip cancels it. When this phone isn't signed up for Fitness's alerts (off, blocked, or not opened from the Home Screen icon), the banner says so and links to Me.
-  - Add exercise lists the exercises you have done in the most workouts first, then by name, and filters by muscle group (Chest, Back, Shoulders, Biceps, Triceps, Legs, Glutes, Core, Full body) and equipment (Barbell, Dumbbell, Machine, Cable, Bodyweight, Kettlebell, Other); a new exercise picks both, and its push, pull, legs or core type follows from the muscle group.
+  - Add exercise lists the exercises you have done in the most workouts first, then by name, and filters by muscle group (Chest, Back, Shoulders, Biceps, Triceps, Legs, Glutes, Core, Full body) and equipment (Barbell, Dumbbell, Machine, Cable, Bodyweight, Kettlebell, Other); a new exercise picks both, and its push, pull, legs or core type follows from the muscle group. The two chip rows have visible headings, Muscle group and Equipment (feedback of 17 Dec). A new exercise is measured in Weight and reps or Time held; timed exercises show "Timed" in the list.
+  - Timed exercises (planks, side planks, wall sits, dead hangs; feedback of 17 Dec, ADR-0005 amendment): the card has a Time stepper in seconds (steps of 5, starting at 30 or the last hold) in place of Weight and Reps, set chips read "45 s" or "1:30", the best set is the longest hold, and there is no weight suggestion. History's top-set chart leaves them out (it charts weight); Ask gets their longest hold as `heldSeconds`.
 - History: the top-set chart for any lift, and past workouts; a workout opens to its sets or cardio, editable calories and Delete.
 - Plan: the active routine day by day, with injury warnings. Build (or Rebuild) with the coach: goal, days a week, minutes and an optional note give a preview that says what it left out and why; Use this routine makes it the plan and keeps the old one switched off.
 - Me: body weight, 3-rep maxes and injuries (add, edit, delete), Rest alerts (turn on push for this phone, with a test), the not-medical-advice note, and Feedback (notes about any tab, shown on Our Hub).
@@ -59,12 +60,12 @@ Schema `fitness` (ADR-0005). All tables have the household columns and soft dele
 
 | Table | Holds |
 |---|---|
-| `exercises` | the household's lifts: category, muscle group, equipment, loaded body areas, weight step, library key. A name is unique per kind of equipment. |
+| `exercises` | the household's lifts: category, muscle group, equipment, loaded body areas, weight step, library key, and `measure` (`reps`, or `time` for a hold). A name is unique per kind of equipment. |
 | `routines` | one person's plan: goal, days a week, start date, who made it, summary; one active per person |
 | `routine_days` | the days of a routine, in order |
 | `routine_exercises` | sets, rep range, starting weight and rest for each lift on a day |
 | `workouts` | one person's session: lift or cardio, start and end (one open at a time), calories and where they came from |
-| `lift_sets` | sets logged in a workout |
+| `lift_sets` | sets logged in a workout: reps and weight, or `duration_seconds` for a hold |
 | `cardio_entries` | activity, duration, distance and heart rate in a workout |
 | `rep_maxes` | heaviest weight for a number of reps (3 by default) and when |
 | `injuries` | body area, side, `avoid` or `careful`, note, start and healed dates |

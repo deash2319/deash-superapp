@@ -2,6 +2,7 @@ import { z } from 'zod'
 import {
   CALORIE_SOURCES,
   CARDIO_ACTIVITY_KEYS,
+  MAX_HOLD_SECONDS,
   NOTE_MAX_LENGTH,
   type CalorieSource,
   type CardioActivity,
@@ -32,6 +33,8 @@ export type LiftSet = {
   setNo: number
   reps: number
   weightKg: number
+  /** Seconds held, for a timed exercise (reps and weight are then 0); left out otherwise. */
+  durationSeconds?: number | null
   doneAt: Date
 }
 
@@ -49,6 +52,7 @@ export const liftSetInputSchema = z.object({
   exerciseId: z.string().min(1),
   reps: z.number().int().min(0).max(100),
   weightKg: z.number().min(0).max(500),
+  durationSeconds: z.number().int().min(1).max(MAX_HOLD_SECONDS).nullable().optional(),
 })
 export type LiftSetInput = z.infer<typeof liftSetInputSchema>
 
@@ -82,9 +86,22 @@ export const workoutMinutes = (workout: Workout, now: Date) =>
 /** The heaviest set, and the most reps at that weight: what the design's chart plots. */
 export const topSet = (sets: readonly LiftSet[]) =>
   sets.reduce<LiftSet | null>((best, set) => {
-    if (!best || set.weightKg > best.weightKg) return set
+    if (!best) return set
+    // A timed set's best is the longest hold.
+    const held = set.durationSeconds ?? 0
+    const bestHeld = best.durationSeconds ?? 0
+    if (held !== bestHeld) return held > bestHeld ? set : best
+    if (set.weightKg > best.weightKg) return set
     return set.weightKg === best.weightKg && set.reps > best.reps ? set : best
   }, null)
+
+/** "45 s" or "1:30" for a timed set, "62.5 × 8" for weight and reps. */
+export const setText = (set: Pick<LiftSet, 'weightKg' | 'reps' | 'durationSeconds'>) =>
+  set.durationSeconds
+    ? set.durationSeconds < 60
+      ? `${set.durationSeconds} s`
+      : formatDuration(set.durationSeconds)
+    : `${set.weightKg} × ${set.reps}`
 
 /** Seconds per kilometre, or null when the distance is unknown. */
 export const paceSecondsPerKm = (entry: Pick<CardioEntry, 'durationSeconds' | 'distanceMeters'>) =>

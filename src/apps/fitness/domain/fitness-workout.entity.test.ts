@@ -5,7 +5,9 @@ import {
   isThisWeek,
   paceSecondsPerKm,
   startOfWeek,
+  setText,
   topSet,
+  liftSetInputSchema,
   workoutMinutes,
   type LiftSet,
   type Workout,
@@ -92,5 +94,29 @@ describe('weeks', () => {
     expect(isThisWeek(new Date(2026, 11, 7, 6), now)).toBe(true)
     expect(isThisWeek(new Date(2026, 11, 6, 23), now)).toBe(false)
     expect(isThisWeek(new Date(2026, 11, 14), now)).toBe(false)
+  })
+})
+
+describe('holds', () => {
+  const hold = (setNo: number, durationSeconds: number): LiftSet => ({
+    ...set(setNo, 0, 0),
+    durationSeconds,
+  })
+
+  it('takes the longest hold as the top set', () => {
+    expect(topSet([hold(1, 40), hold(2, 75), hold(3, 60)])?.setNo).toBe(2)
+  })
+
+  it('words a set as seconds held, or weight and reps', () => {
+    expect(setText(hold(1, 45))).toBe('45 s')
+    expect(setText(hold(1, 90))).toBe('1:30')
+    expect(setText(set(1, 60, 8))).toBe('60 × 8')
+  })
+
+  it('takes a hold of a second up to an hour', () => {
+    const input = { exerciseId: 'e', reps: 0, weightKg: 0 }
+    expect(liftSetInputSchema.safeParse({ ...input, durationSeconds: 45 }).success).toBe(true)
+    expect(liftSetInputSchema.safeParse({ ...input, durationSeconds: 0 }).success).toBe(false)
+    expect(liftSetInputSchema.safeParse({ ...input, durationSeconds: 3601 }).success).toBe(false)
   })
 })

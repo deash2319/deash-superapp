@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-22 — Open feedback, PR 3: Fitness
+
+- Timed exercises (planks): `exercises.measure` (`reps` or `time`) and `lift_sets.duration_seconds`, additive migration `20261222120000_fitness_timed_exercises` with pgTAP 004. ADR-0005 amendment (proposed).
+- A timed exercise logs seconds with a Time stepper; chips read "45 s", the best is the longest hold, no weight suggestion, kept out of the weight chart. Library: Plank, Side plank, Wall sit, Dead hang are timed; new exercises can be.
+- Add exercise: Muscle group and Equipment chip rows have visible headings.
+- Rest alerts on iPhone: nothing to build (Web Push is the only way iOS allows); waiting on a real rest to try.
+
 ## 2026-12-22 — Open feedback, PR 2: Macros
 
 - Estimate prompt works item by item: each part's weight in grams, its calories as eaten, the hidden calories (oil, gravy, coconut milk, sauces, drink sugar), then the sum. Items show their grams in the sheet.
@@ -58,10 +65,3 @@
 - Guests tab has a Dinner plan view: headcount against the dinner limit (new `settings.dinner_pax_limit`), one tap per person between Dinner, Maybe and Church (`guests.dinner_undecided`, ADR-0019 proposed), filters by side, group and same name, move a whole group or a selection, rename, groups and "Same person" merge, and quick add for pasted names.
 - Groups are the existing `categories` / `guest_categories`, now read by the planner. Settings has the dinner limit.
 - Deon's and Ash's lists loaded into production with a script outside the repo (names stay out of this public repo). Migration `20261220110000_wedding_dinner_plan`, pgTAP wedding 005.
-
-## 2026-12-20 — Wedding: guest page at /rsvp, per-person answers
-
-- Guest page (ADR-0018, proposed): each guest opens their own page with a code we type; RSVP yes/no/maybe per person for their whole group, check-back month for a maybe, songs, our story, "check back later" parts, welcome back on return. Only through `wedding_public` functions as `anon`; ten wrong codes in 15 minutes lock a client out; answers close after the reply-by date.
-- Planner: church, dinner, RSVP (with maybe) and dietary moved onto each person (ADR-0011 amended); groups show "Mixed" and the check-back month. New tables for categories, templates, placeholders, answer history, sessions, visits, songs, page sections and story.
-- Test guests (TestFamily1, TestClose1, TestFriend1) in sample mode and via `wedding.seed_test_guests()`; guest list import from one CSV (`pnpm import:wedding-guests`).
-- Checked: pgTAP wedding 001–004 and vitest pass locally; the build and the guest page e2e couldn't run here (fonts offline; e2e needs a deployed site). Plan: `plans/2026-12-20-wedding-guest-page.md`.

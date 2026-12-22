@@ -20,6 +20,8 @@ const LIFTS: LibraryKey[] = [
   'leg_press',
   'calf_raise',
   'deadlift',
+  // A hold, so the sample shows a timed exercise too.
+  'plank',
 ]
 
 const isoDay = (date: Date) =>

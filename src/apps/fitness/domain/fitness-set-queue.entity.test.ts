@@ -94,3 +94,23 @@ describe('setChangesSchema', () => {
     ).toBe(false)
   })
 })
+
+describe('holds', () => {
+  it('carries the seconds of a hold through the queue and onto the set', () => {
+    const queue = queueSetChange([{ kind: 'log', set: set('h', 1, { durationSeconds: 30 }) }], {
+      kind: 'update',
+      id: 'h',
+      weightKg: 0,
+      reps: 0,
+      durationSeconds: 45,
+    })
+    expect(applySetChanges([], queue)[0]).toMatchObject({ durationSeconds: 45 })
+    expect(setChangesSchema.parse(JSON.parse(JSON.stringify(queue)))).toEqual(queue)
+  })
+
+  it("keeps a saved set's other numbers when a change has no seconds", () => {
+    const saved = set('s', 1)
+    const queue: SetChange[] = [{ kind: 'update', id: 's', weightKg: 65, reps: 5 }]
+    expect(applySetChanges([saved], queue)[0]).not.toHaveProperty('durationSeconds')
+  })
+})

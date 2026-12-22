@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { ListRow } from '@/lib/ui/list-row'
 import { EmptyState } from '@/lib/ui/states'
 import { dayLabel } from '../../domain/fitness-day.entity'
+import { isTimed } from '../../domain/fitness-exercise.entity'
 import { topSetHistory } from '../../domain/fitness-session.entity'
 import { isOpenWorkout, workoutMinutes, type Workout } from '../../domain/fitness-workout.entity'
 import { SELECT } from '../components/fitness-form'
@@ -28,10 +29,14 @@ export const FitnessHistoryScreen = () => {
   const [chosenId, setChosenId] = useState<string | null>(null)
 
   const done = data.workouts.filter((workout) => !isOpenWorkout(workout))
-  const logged = data.exercises.filter((exercise) =>
-    data.liftSets.some((set) => set.exerciseId === exercise.id),
+  // The chart is of weight, so holds (planks and the like) stay out of it.
+  const logged = data.exercises.filter(
+    (exercise) => !isTimed(exercise) && data.liftSets.some((set) => set.exerciseId === exercise.id),
   )
-  const chartId = chosenId ?? mostLogged(data.liftSets.map((set) => set.exerciseId))
+  const loggedIds = new Set(logged.map((exercise) => exercise.id))
+  const chartId =
+    chosenId ??
+    mostLogged(data.liftSets.map((set) => set.exerciseId).filter((id) => loggedIds.has(id)))
   const chartExercise = logged.find((exercise) => exercise.id === chartId) ?? null
   const opened: Workout | null = done.find((workout) => workout.id === openId) ?? null
 

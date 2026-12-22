@@ -165,3 +165,18 @@ export const FITNESS_ERRORS = [
   'signed-out',
 ] as const
 export type FitnessError = (typeof FITNESS_ERRORS)[number]
+
+/**
+ * How an exercise is measured: weight and reps, or time held (planks, wall sits, dead hangs;
+ * feedback of 17 Dec). Amendment to ADR-0005.
+ */
+export const EXERCISE_MEASURES = ['reps', 'time'] as const
+export type ExerciseMeasure = (typeof EXERCISE_MEASURES)[number]
+
+export const EXERCISE_MEASURE_LABELS: Record<ExerciseMeasure, string> = {
+  reps: 'Weight and reps',
+  time: 'Time held',
+}
+
+/** Longest hold that can be logged, in seconds. */
+export const MAX_HOLD_SECONDS = 3600

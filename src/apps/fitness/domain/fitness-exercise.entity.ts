@@ -5,11 +5,13 @@ import {
   DEFAULT_STEP_KG,
   EQUIPMENT,
   EQUIPMENT_LABELS,
+  EXERCISE_MEASURES,
   MUSCLE_GROUP_LABELS,
   MUSCLE_GROUPS,
   type BodyArea,
   type Equipment,
   type ExerciseCategory,
+  type ExerciseMeasure,
   type MuscleGroup,
 } from './fitness.constants'
 
@@ -28,7 +30,13 @@ export type Exercise = {
   stepKg: number
   /** Set for exercises from the built-in library, so the AI coach can name them. */
   libraryKey: string | null
+  /** `time` for a hold such as a plank, logged in seconds; weight and reps when left out. */
+  measure?: ExerciseMeasure
 }
+
+/** True for an exercise logged as time held, not weight and reps. */
+export const isTimed = (exercise: Pick<Exercise, 'name'> & { measure?: ExerciseMeasure }) =>
+  exercise.measure === 'time'
 
 /** A new exercise: its push, pull, legs or core type follows from the muscle group. */
 export const exerciseDraftSchema = z.object({
@@ -37,6 +45,7 @@ export const exerciseDraftSchema = z.object({
   equipment: z.enum(EQUIPMENT),
   loadedAreas: z.array(z.enum(BODY_AREAS)).max(BODY_AREAS.length),
   stepKg: z.number().positive().max(20),
+  measure: z.enum(EXERCISE_MEASURES).optional(),
 })
 
 export type ExerciseDraft = z.infer<typeof exerciseDraftSchema>
@@ -193,6 +202,28 @@ export const EXERCISE_LIBRARY = {
     muscleGroup: 'core',
     equipment: 'bodyweight',
     loadedAreas: ['lower_back', 'shoulder'],
+    measure: 'time',
+  },
+  side_plank: {
+    name: 'Side plank',
+    muscleGroup: 'core',
+    equipment: 'bodyweight',
+    loadedAreas: ['shoulder', 'hip'],
+    measure: 'time',
+  },
+  wall_sit: {
+    name: 'Wall sit',
+    muscleGroup: 'legs',
+    equipment: 'bodyweight',
+    loadedAreas: ['knee'],
+    measure: 'time',
+  },
+  dead_hang: {
+    name: 'Dead hang',
+    muscleGroup: 'back',
+    equipment: 'bodyweight',
+    loadedAreas: ['shoulder', 'wrist'],
+    measure: 'time',
   },
   dead_bug: { name: 'Dead bug', muscleGroup: 'core', equipment: 'bodyweight', loadedAreas: [] },
 } as const satisfies Record<string, LibraryEntry>
@@ -214,6 +245,7 @@ export const exerciseFromLibrary = (key: LibraryKey, id: string): Exercise => {
     loadedAreas: [...entry.loadedAreas],
     stepKg: entry.stepKg ?? DEFAULT_STEP_KG,
     libraryKey: key,
+    ...(entry.measure === 'time' ? { measure: 'time' as const } : {}),
   }
 }
 

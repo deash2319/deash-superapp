@@ -36,8 +36,16 @@ const write = (queue: readonly SetChange[]) => {
 
 const send = (app: FitnessContainer, change: SetChange): Promise<Result<unknown, FitnessError>> => {
   if (change.kind === 'log') {
-    const { id, workoutId, exerciseId, weightKg, reps, doneAt } = change.set
-    return app.logSet({ id, workoutId, exerciseId, weightKg, reps, doneAt })
+    const { id, workoutId, exerciseId, weightKg, reps, durationSeconds, doneAt } = change.set
+    return app.logSet({
+      id,
+      workoutId,
+      exerciseId,
+      weightKg,
+      reps,
+      doneAt,
+      ...(durationSeconds ? { durationSeconds } : {}),
+    })
   }
   if (change.kind === 'update') return app.updateSet(change)
   return app.deleteSet(change.id)

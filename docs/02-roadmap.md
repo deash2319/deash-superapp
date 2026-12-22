@@ -59,6 +59,5 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - Sentry (error tracking) once both of us use the apps daily
 - Retention job: hard-delete rows soft-deleted for more than N days, and their storage files
 - Korea hauls app (Olive Young and Daiso), from the home screen designs
-- Gym: timed exercises (planks, wall sits, dead hangs). Preferred: each exercise is measured in reps or time, and `lift_sets` gets `duration_seconds`, as an amendment to ADR-0005. Plan of 17 Dec, feedback ref 237d6ab8
 - n8n as a workflow layer: only as a client of our own API, local host only; needs an ADR and a concrete decision it would make
 - Aligner: phone reminder on the day a tray is due to change; photo-day marks on the calendar; a timelapse of the weekly front photos. Design of 22 Dec

@@ -11,6 +11,7 @@ import {
   LIBRARY_KEYS,
   exerciseDraftSchema,
   exerciseLabel,
+  isTimed,
   timesDone,
   type Exercise,
 } from '../../domain/fitness-exercise.entity'
@@ -20,6 +21,8 @@ import {
   DEFAULT_STEP_KG,
   EQUIPMENT,
   EQUIPMENT_LABELS,
+  EXERCISE_MEASURE_LABELS,
+  EXERCISE_MEASURES,
   MUSCLE_GROUP_LABELS,
   MUSCLE_GROUPS,
   type Equipment,
@@ -35,7 +38,10 @@ type Filter<T extends string> = T | 'all'
 const chip =
   'flex h-11 shrink-0 cursor-pointer items-center rounded-full border px-4 text-sm font-medium has-checked:border-transparent has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50'
 
-/** A row of one-pick chips that scrolls sideways, for filtering a long list one-handed. */
+/**
+ * A row of one-pick chips that scrolls sideways, for filtering a long list one-handed, under its
+ * name ("Muscle group", "Equipment") so it is clear what each row filters (feedback, 17 Dec).
+ */
 const ChipFilter = <T extends string>({
   label,
   value,
@@ -49,20 +55,22 @@ const ChipFilter = <T extends string>({
   labels: Record<T, string>
   onChange: (value: Filter<T>) => void
 }) => (
-  <fieldset className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-    <legend className="sr-only">{label}</legend>
-    {(['all', ...options] as Filter<T>[]).map((option) => (
-      <label key={option} className={chip}>
-        <input
-          type="radio"
-          name={label}
-          className="sr-only"
-          checked={value === option}
-          onChange={() => onChange(option)}
-        />
-        {option === 'all' ? 'All' : labels[option as T]}
-      </label>
-    ))}
+  <fieldset className="flex flex-col gap-1.5">
+    <legend className="mb-1.5 text-sm font-medium">{label}</legend>
+    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      {(['all', ...options] as Filter<T>[]).map((option) => (
+        <label key={option} className={chip}>
+          <input
+            type="radio"
+            name={label}
+            className="sr-only"
+            checked={value === option}
+            onChange={() => onChange(option)}
+          />
+          {option === 'all' ? 'All' : labels[option as T]}
+        </label>
+      ))}
+    </div>
   </fieldset>
 )
 
@@ -127,6 +135,7 @@ export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerc
       equipment: readText(form, 'equipment'),
       loadedAreas: form.getAll('areas').map(String),
       stepKg: readNumber(form, 'stepKg') ?? DEFAULT_STEP_KG,
+      measure: readText(form, 'measure') || 'reps',
     })
     if (!parsed.success) return setError('Give the exercise a name.')
     await addAndPick({ draft: parsed.data })
@@ -162,7 +171,7 @@ export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerc
             <ListRow
               asChild
               title={exercise.name}
-              subtitle={exerciseLabel(exercise)}
+              subtitle={`${exerciseLabel(exercise)}${isTimed(exercise) ? ' · Timed' : ''}`}
               trailing={<InjuryChip exercise={exercise} injuries={data.injuries} />}
             >
               <button type="button" onClick={() => pick(exercise)} />
@@ -174,7 +183,7 @@ export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerc
             <ListRow
               asChild
               title={EXERCISE_LIBRARY[key].name}
-              subtitle={`${exerciseLabel(EXERCISE_LIBRARY[key])} · from the library`}
+              subtitle={`${exerciseLabel(EXERCISE_LIBRARY[key])}${isTimed(EXERCISE_LIBRARY[key]) ? ' · Timed' : ''} · from the library`}
             >
               <button type="button" onClick={() => void addAndPick({ libraryKey: key })} />
             </ListRow>
@@ -223,6 +232,16 @@ export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerc
             </select>
           </label>
         </div>
+        <label className={FIELD}>
+          Measured in
+          <select name="measure" defaultValue="reps" className={SELECT}>
+            {EXERCISE_MEASURES.map((measure) => (
+              <option key={measure} value={measure}>
+                {EXERCISE_MEASURE_LABELS[measure]}
+              </option>
+            ))}
+          </select>
+        </label>
         <fieldset className="flex flex-col gap-2">
           <legend className="type-caption">Puts weight through</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-2">

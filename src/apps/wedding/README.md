@@ -14,7 +14,7 @@ Wedding Planner is a new app, not a port: it is built from Deon's design (`Weddi
 
 ## Screens
 
-A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do. Settings (with the Feedback note for Our Hub) opens from the gear on Home. The tabs are `WEDDING_TABS` in `domain/wedding.constants.ts`; the manifest's `tabs` adds Settings, so from 1024 px the shared sidebar lists all seven under Wedding Planner (ADR-0021). Screens without a desktop layout stay the phone's, centred.
+A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do. Settings (with the Feedback note for Our Hub) opens from the gear on Home on phones, and from the sidebar on desktop. The tabs are `WEDDING_TABS` in `domain/wedding.constants.ts`; the manifest's `tabs` adds Settings, so from 1024 px the shared sidebar lists all seven under Wedding Planner (ADR-0021).
 
 ### Desktop layouts (ADR-0021)
 
@@ -25,6 +25,11 @@ From 1024 px a screen with a desktop layout fills the width and the bottom bar h
 - **Guest list:** a table with one row per person (Group, Person, Church, Dinner, Dietary needs); Church and Dinner are selects (Yes, No, Maybe, Waiting, Not invited) that save at once, with a maybe's check-back month under it. While a group saves, or its form holds typing, its selects wait, so a second change can't undo the first; a refused save puts the saved answer back. The group's name opens its full form; "+ Add guest" opens an empty one.
 - **Groups:** the "new group" line above a table (Group, Kind, People) in the phone's order, with the group's editor in the panel.
 - **Seating:** "Not seated yet" with its count on the left, the tables as cards in a grid (one name per line) in the middle, and the table form in the panel when a pencil is clicked; the three totals sit beside the title. Pick a name and every table with room offers "Seat … here" (the same `seatGuest` as the phone's sheet); full ones say "Full". Picking the name again, or Escape, cancels. `/wedding/seating/<id>` and `/new` open Seating with that panel.
+- **Expenses:** the totals beside the title, the due-soon notice and category filters, then a table (What it is for, Category, Vendor, Amount, Status); a row opens `WeddingExpenseForm` in the panel and "+ Add expense" an empty one. `/wedding/expenses/<id>` and `/new` open Expenses with that panel.
+- **Vendors:** a table (Vendor, Category, Contact, Paid, Still to pay, Reminder) with `WeddingVendorForm` in the panel; its payments link to Expenses. `/wedding/vendors/<id>` and `/new` open Vendors with that panel.
+- **Home:** the countdown across the top, then a card for each part with the phone's line. No gear, since Settings is in the sidebar; "Set the date" stays while there is no date.
+- **To-do:** the add line always there, then To do and Done side by side, with progress beside the title. Renaming and Remove stay in the row.
+- **Settings:** the planner form in one column, Feedback and the sample data beside it.
 
 | Route                | Screen   | Holds                                                                       |
 | -------------------- | -------- | --------------------------------------------------------------------------- |

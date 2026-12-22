@@ -24,6 +24,26 @@ it('ends a form with Save, Cancel and any problem', () => {
   expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/x')
 })
 
+it('in a desktop panel, keeps Save in place and makes Cancel close the panel', () => {
+  const onCancel = vi.fn()
+  const { container } = render(
+    <form>
+      <WeddingFormFooter
+        saveLabel="Save guest"
+        cancelHref="/x"
+        error={null}
+        isSaving={false}
+        placement="panel"
+        onCancel={onCancel}
+      />
+    </form>,
+  )
+  expect(container.querySelector('form > div')).not.toHaveClass('sticky')
+  expect(screen.queryByRole('link', { name: 'Cancel' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(onCancel).toHaveBeenCalled()
+})
+
 it('asks before removing', () => {
   const handlers = { onAsk: vi.fn(), onKeep: vi.fn(), onRemove: vi.fn() }
   const props = { label: 'Remove this table', question: 'Remove it?', ...handlers }

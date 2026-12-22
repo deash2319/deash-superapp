@@ -106,11 +106,17 @@ it('shows Monday to Sunday of this week', () => {
   expect(calendarWeek({ ...base, now: dec(27, 11) })[0]?.date).toEqual(dec(21))
 })
 
+it('shows the week of any day it is given', () => {
+  expect(calendarWeek(base, dec(10, 9)).map((d) => d.date.getDate())).toEqual([
+    7, 8, 9, 10, 11, 12, 13,
+  ])
+})
+
 it('sums up each tray from its finished days', () => {
   expect(trayRecaps(base)).toEqual([
-    { tray: 3, daysWorn: 1, daysOnGoal: 0, averageMinutes: null },
-    { tray: 2, daysWorn: 7, daysOnGoal: 0, averageMinutes: null },
-    { tray: 1, daysWorn: 7, daysOnGoal: 2, averageMinutes: 1280 },
+    { tray: 3, firstDay: dec(21), daysWorn: 1, daysOnGoal: 0, averageMinutes: null },
+    { tray: 2, firstDay: dec(14), daysWorn: 7, daysOnGoal: 0, averageMinutes: null },
+    { tray: 1, firstDay: dec(7), daysWorn: 7, daysOnGoal: 2, averageMinutes: 1280 },
   ])
 })
 

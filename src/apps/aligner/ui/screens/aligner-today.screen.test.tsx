@@ -127,6 +127,17 @@ it('shows this week with a way to the month', async () => {
   )
 })
 
+it('moves the week strip to the week of the day on screen', async () => {
+  renderToday()
+  await screen.findByRole('link', { name: /^This week/ })
+  for (let day = 0; day < 7; day += 1) {
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+  }
+  expect(
+    await screen.findByRole('link', { name: /^Week of .*Open the month$/ }),
+  ).toBeInTheDocument()
+})
+
 it("shows this week on someone else's day too", async () => {
   render(
     <AlignerStore start="shared" view="shared">

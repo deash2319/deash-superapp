@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import type { CalendarInput } from '../../domain/aligner-calendar.entity'
-import { AlignerWearCard } from './aligner-wear-card.component'
+import { AlignerWearCard, weekEndFrom } from './aligner-wear-card.component'
 
 const dec = (day: number, hour = 0) => new Date(2026, 11, day, hour)
 const input: CalendarInput = {
@@ -43,4 +43,15 @@ it('shows seven bars on Week', () => {
   expect(card.querySelectorAll('li[aria-label]')).toHaveLength(7)
   expect(screen.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.queryByText('December 2026')).not.toBeInTheDocument()
+})
+
+it('opens on a picked tray: its week from its first day', () => {
+  render(<AlignerWearCard input={input} focus={{ view: 'Week', day: dec(14) }} />)
+  expect(screen.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByText(/ to /)).toBeInTheDocument()
+})
+
+it('stops a picked week at today', () => {
+  expect(weekEndFrom(dec(20), dec(22, 11))).toEqual(dec(22))
+  expect(weekEndFrom(dec(7), dec(22, 11))).toEqual(dec(13))
 })

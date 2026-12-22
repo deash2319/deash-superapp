@@ -29,13 +29,26 @@ export const ORTHODONTIST_NOTE =
 
 type AlignerAiCompareProps = { earlierId: string; laterId: string }
 
-/** What the AI said about two weeks: a summary, a note per angle, and any photo caveats. */
+/**
+ * What the AI said about two weeks: a summary, the alignment changes across all views, a note per
+ * angle, and any photo caveats.
+ */
 const ComparisonReadingCard = ({ comparison }: { comparison: PhotoComparison }) => {
   const { reading } = comparison
   return (
     <div className="flex flex-col gap-4">
       <p className="type-heading">{OVERALL_COPY[reading.overall]}</p>
       <p>{reading.summary}</p>
+      {reading.alignment.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <p className="font-bold">How the alignment changed</p>
+          <ul className="list-disc pl-5">
+            {reading.alignment.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {reading.angles.map((entry) => (
         <div key={entry.angle} className="flex flex-col gap-1">
           <p className="flex flex-wrap items-baseline justify-between gap-2">

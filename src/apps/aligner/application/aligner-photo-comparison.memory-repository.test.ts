@@ -7,7 +7,13 @@ const comparison: PhotoComparison = {
   treatmentId: 't1',
   earlierCheckinId: 'c1',
   laterCheckinId: 'c2',
-  reading: { summary: 'Straighter.', overall: 'more-aligned', angles: [], photoNotes: [] },
+  reading: {
+    summary: 'Straighter.',
+    overall: 'more-aligned',
+    alignment: [],
+    angles: [],
+    photoNotes: [],
+  },
   createdAt: new Date('2026-12-14T10:00:00Z'),
 }
 

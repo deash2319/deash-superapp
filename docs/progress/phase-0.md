@@ -2,6 +2,13 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-17 — Macros: open a day from Week, square thumbnails, change a meal's photo
+
+- Week days open that day on Today (`/macros?day=`), with Back to today; the arrows keep the address in step.
+- Square thumbnails: middle of the photo, framed on the food by the AI (`foodBox` from the same estimate call), or dragged and zoomed with Adjust thumbnail. Each photo gets its own file id.
+- Meal sheet: add or change the photo, Count again with AI, and the % eaten slider is back. Photos tab is picture only; Today's rows show thumbnails.
+- Plan: `plans/2026-12-17-macros-day-nav-and-thumbnails.md`. No migration.
+
 ## 2026-12-16 — Feedback round: Macros photos, Gym logging, backlog, Home button
 
 - Feedback: Backlog status (own tab, left out of Generate prompt) and screenshots on notes (`feedback-photos`). Shared `src/lib/photo` for shrinking and buckets.

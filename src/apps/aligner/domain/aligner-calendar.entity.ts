@@ -81,9 +81,9 @@ export const calendarMonth = (input: CalendarInput, month: Date): (CalendarDay |
   ]
 }
 
-/** Monday to Sunday of the current week. */
-export const calendarWeek = (input: CalendarInput): CalendarDay[] => {
-  const monday = addDays(startOfDay(input.now), -mondayOffset(input.now))
+/** Monday to Sunday of the week holding `day`, which is today when left out. */
+export const calendarWeek = (input: CalendarInput, day: Date = input.now): CalendarDay[] => {
+  const monday = addDays(startOfDay(day), -mondayOffset(day))
   return Array.from({ length: DAYS_IN_WEEK }, (_, index) =>
     calendarDay(input, addDays(monday, index)),
   )
@@ -97,6 +97,8 @@ export const goalCount = (days: readonly (CalendarDay | null)[]) => {
 
 export type TrayRecap = {
   tray: number
+  /** Its first finished day, to open the calendar on that tray. */
+  firstDay: Date
   daysWorn: number
   daysOnGoal: number
   /** Null when none of its days has a rating yet. */
@@ -121,6 +123,7 @@ export const trayRecaps = (input: CalendarInput): TrayRecap[] => {
       const worn = days.filter(isRated).reduce((sum, day) => sum + day.wornMinutes, 0)
       return {
         tray,
+        firstDay: days[0]?.date ?? today,
         daysWorn: days.length,
         daysOnGoal: onGoal,
         averageMinutes: rated === 0 ? null : Math.round(worn / rated),

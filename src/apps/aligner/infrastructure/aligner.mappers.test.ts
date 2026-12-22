@@ -150,6 +150,7 @@ describe('photo comparison mapping', () => {
     reading: {
       summary: 'Straighter.',
       overall: 'more-aligned' as const,
+      alignment: ['Upper front gap closing'],
       angles: [{ angle: 'front' as const, clarity: 'clear' as const, changes: ['Gap closed'] }],
       photoNotes: ['Darker later'],
     },
@@ -158,6 +159,13 @@ describe('photo comparison mapping', () => {
 
   it('round-trips a comparison through its row', () => {
     expect(toPhotoComparison(toPhotoComparisonRow(comparison, 'h1'))).toEqual(comparison)
+  })
+
+  it('reads a reading saved before the alignment points as having none', () => {
+    const older: Record<string, unknown> = { ...comparison.reading }
+    delete older.alignment
+    const row = { ...toPhotoComparisonRow(comparison, 'h1'), reading: older }
+    expect(toPhotoComparison(row).reading.alignment).toEqual([])
   })
 
   it('throws on a saved reading that is not the right shape', () => {

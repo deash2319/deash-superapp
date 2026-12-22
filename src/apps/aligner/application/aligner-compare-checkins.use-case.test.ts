@@ -23,6 +23,7 @@ const checkin = (
 const reading: ComparisonReading = {
   summary: 'The front teeth look straighter.',
   overall: 'more-aligned',
+  alignment: [],
   angles: [{ angle: 'front', clarity: 'clear', changes: ['Gap closed'] }],
   photoNotes: [],
 }

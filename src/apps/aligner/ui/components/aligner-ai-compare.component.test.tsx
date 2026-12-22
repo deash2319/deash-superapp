@@ -33,6 +33,7 @@ const comparison: PhotoComparison = {
   reading: {
     summary: 'The front teeth look straighter.',
     overall: 'more-aligned',
+    alignment: [],
     angles: [{ angle: 'front', clarity: 'slight', changes: ['The gap is smaller'] }],
     photoNotes: ['The later photo is darker'],
   },
@@ -123,4 +124,20 @@ it('lets someone viewing the treatment compare too', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Compare with AI' }))
   expect(await screen.findByText('Looks more aligned')).toBeInTheDocument()
   expect(toast.error).not.toHaveBeenCalled()
+})
+
+it('shows how the alignment changed across all views when the reading has it', async () => {
+  const ask = vi.fn().mockResolvedValue({
+    ...comparison,
+    reading: { ...comparison.reading, alignment: ['The lower front teeth are less crowded'] },
+  })
+  await renderWithAsk(ask)
+  expect(await screen.findByText('How the alignment changed')).toBeInTheDocument()
+  expect(screen.getByText('The lower front teeth are less crowded')).toBeInTheDocument()
+})
+
+it('leaves the alignment list out for a reading saved before it existed', async () => {
+  await renderWithAsk(vi.fn().mockResolvedValue(comparison))
+  await screen.findByText('The front teeth look straighter.')
+  expect(screen.queryByText('How the alignment changed')).not.toBeInTheDocument()
 })

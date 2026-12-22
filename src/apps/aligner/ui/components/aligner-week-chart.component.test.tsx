@@ -1,3 +1,4 @@
+import { formatDay } from '../../domain/aligner-day.entity'
 import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { AlignerWeekChart, plotHeight } from './aligner-week-chart.component'
@@ -61,4 +62,21 @@ it('keeps the day names out of the plot the bars are measured in', () => {
 it('never draws a bar taller than the day', () => {
   expect(plotHeight(30 * 60)).toBe('100%')
   expect(plotHeight(-5)).toBe('0%')
+})
+
+it('shows the seven days up to an end day, with their dates', () => {
+  render(
+    <AlignerWeekChart treatment={treatment} breaks={[]} now={now} endDay={new Date(2026, 10, 7)} />,
+  )
+  const bars = screen.getAllByRole('listitem', { name: /:/ })
+  expect(bars).toHaveLength(7)
+  expect(bars[0]?.getAttribute('aria-label')).toMatch(
+    new RegExp(`^${formatDay(new Date(2026, 10, 1))}:`),
+  )
+  expect(screen.getByText(/ to /)).toBeInTheDocument()
+})
+
+it('gives no date line for the last seven days', () => {
+  render(<AlignerWeekChart treatment={treatment} breaks={[]} now={now} />)
+  expect(screen.queryByText(/ to /)).not.toBeInTheDocument()
 })

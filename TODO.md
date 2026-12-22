@@ -7,6 +7,7 @@
 - [ ] Calendar: live updates when the other person changes something, and the hub's next-event card from real events (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
 - [ ] Money: read PDF statements with the AI helper
+- [ ] Wedding on desktop: PRs 2 to 5 of the 22 Dec handover
 
 ## Deon (in this order)
 - [ ] Wedding: set the wedding date, reply-by date and dinner limit; put the waitlist in order
@@ -25,6 +26,7 @@
 - [ ] After the next deploy: Edit note and remarks on open notes in Feedback, and Settings without the Appearance card; then close the 22 Dec notes
 - [ ] Fitness: after the next deploy, try a Plank or Side plank from the library (timed, in seconds) and the Add exercise headings. The old custom "Side planks" stays as reps
 - [ ] Macros: after the next deploy, try the new estimate on a few meals against ChatGPT, and Add several photos; send any meal that is still far off (photo + both answers)
+- [ ] Accept or change ADR-0021 (desktop layouts and the shared sidebar)
 - [ ] Accept or change the proposed ADRs: 0005 (Fitness data model), 0006 (UI primitives), 0007 (memory repositories), 0013 (who sees whose data), 0014 (private Ask history), 0015 (server loads, household in the token), 0016 (Fitness local-first sets, rest alerts), 0017 (activity burns in core)
 - [ ] Delete the Supabase secret key that was pasted into chat, if still active
 - [ ] Approve the Settings and Integrations wireframes (then Claude builds them)

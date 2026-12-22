@@ -14,7 +14,7 @@ Wedding Planner is a new app, not a port: it is built from Deon's design (`Weddi
 
 ## Screens
 
-A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do. Settings (with the Feedback note for Our Hub) opens from the gear on Home.
+A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do. Settings (with the Feedback note for Our Hub) opens from the gear on Home. The tabs are `WEDDING_TABS` in `domain/wedding.constants.ts`; the manifest's `tabs` adds Settings, so from 1024 px the shared sidebar lists all seven under Wedding Planner (ADR-0021). The screens themselves are still the phone's, centred, until their desktop layouts land.
 
 | Route                | Screen   | Holds                                                                       |
 | -------------------- | -------- | --------------------------------------------------------------------------- |
@@ -120,4 +120,5 @@ Phone numbers, guest-page codes, contact names, notes and ids are never sent, an
 - The dinner plan is in, maybe or church only per person, with the venue's limit in settings (ADR-0019).
 - Church and dinner are answered apart; the dinner maybe is an ordered, held Waitlist; people invited later have their own reply-by date (ADR-0020, proposed).
 - Real guest lists are loaded into production with a script kept outside this repository (it is public), never in a migration or a fixture.
+- Desktop layouts in the same app, beside a shared sidebar, with no features the phone lacks (ADR-0021, proposed).
 - No AI. Money and Calendar stay separate apps; nothing is shared with them.

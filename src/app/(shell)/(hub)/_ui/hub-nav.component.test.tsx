@@ -1,14 +1,12 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { HubNav, HubNavBars, isCurrentHref } from './hub-nav.component'
+import { HubNav, HubNavBar } from './hub-nav.component'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/settings' }))
 
-const apps = [{ slug: 'aligner', name: 'Aligner Tracker' }]
-
 describe('HubNav', () => {
   it('gives phones a bar with Home, Ask, Feedback and Settings', () => {
-    render(<HubNav apps={apps} />)
+    render(<HubNav />)
 
     const links = within(screen.getByRole('navigation', { name: 'Bar' })).getAllByRole('link')
     expect(links.map((link) => link.textContent)).toEqual(['Home', 'Ask', 'Feedback', 'Settings'])
@@ -16,45 +14,26 @@ describe('HubNav', () => {
     expect(links[0]).not.toHaveAttribute('aria-current')
   })
 
-  it('gives wide screens a sidebar that also lists the apps', () => {
-    render(<HubNav apps={apps} />)
+  it('leaves wide screens to the shared sidebar', () => {
+    render(<HubNav />)
 
-    const links = within(screen.getByRole('navigation', { name: 'Sidebar' })).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual([
-      'Home',
-      'Ask',
-      'Aligner Tracker',
-      'Feedback',
-      'Settings',
-    ])
+    expect(screen.getByRole('navigation', { name: 'Bar' })).toHaveClass('lg:hidden')
+    expect(screen.queryByRole('navigation', { name: 'Sidebar' })).not.toBeInTheDocument()
   })
 
   it('marks no link as current before the address is known', () => {
-    render(<HubNavBars apps={apps} pathname={null} />)
+    render(<HubNavBar pathname={null} />)
 
     const links = within(screen.getByRole('navigation', { name: 'Bar' })).getAllByRole('link')
     expect(links.filter((link) => link.hasAttribute('aria-current'))).toEqual([])
   })
 
   it('keeps Ask marked on a saved chat and on Past chats', () => {
-    render(<HubNavBars apps={apps} pathname="/ask/history" />)
+    render(<HubNavBar pathname="/ask/history" />)
 
     const ask = within(screen.getByRole('navigation', { name: 'Bar' })).getByRole('link', {
       name: 'Ask',
     })
     expect(ask).toHaveAttribute('aria-current', 'page')
-  })
-})
-
-describe('isCurrentHref', () => {
-  it('matches the same address and the screens under it', () => {
-    expect(isCurrentHref('/ask', '/ask')).toBe(true)
-    expect(isCurrentHref('/ask/0b1f', '/ask')).toBe(true)
-  })
-
-  it('does not match a look-alike address, Home on other screens, or an unknown address', () => {
-    expect(isCurrentHref('/asking', '/ask')).toBe(false)
-    expect(isCurrentHref('/ask', '/')).toBe(false)
-    expect(isCurrentHref(null, '/ask')).toBe(false)
   })
 })

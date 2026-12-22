@@ -63,7 +63,7 @@ const CalendarFrame = ({ children }: { children: ReactNode }) => (
         <AllAppsLink />
       </footer>
     </div>
-    <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-lg border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+    <div className="fixed right-0 left-(--sidebar-room,0px) bottom-0 z-10 mx-auto w-full max-w-lg border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       <CalendarQuickAdd />
       <CalendarNav />
     </div>

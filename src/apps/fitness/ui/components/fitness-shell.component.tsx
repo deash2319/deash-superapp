@@ -27,7 +27,7 @@ export const FitnessNav = () => {
   return (
     <nav
       aria-label="Gym"
-      className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-lg border-t bg-background pb-[env(safe-area-inset-bottom)]"
+      className="fixed right-0 left-(--sidebar-room,0px) bottom-0 z-10 mx-auto flex max-w-lg border-t bg-background pb-[env(safe-area-inset-bottom)]"
     >
       {TABS.map(({ href, label, Icon }) => (
         <Link

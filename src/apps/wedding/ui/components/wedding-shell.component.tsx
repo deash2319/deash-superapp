@@ -7,6 +7,7 @@ import {
   UsersIcon,
   UtensilsIcon,
   WalletIcon,
+  type LucideIcon,
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -15,18 +16,19 @@ import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AllAppsLink } from '@/lib/ui/all-apps-link'
 import { supabaseEnv } from '@/lib/supabase/env'
 import { LoadingState } from '@/lib/ui/states'
+import { WEDDING_TABS, type WeddingTabHref } from '../../domain/wedding.constants'
 import type { WeddingOverview } from '../../server/wedding.container'
 import { WeddingStore } from './wedding-store.component'
 
-/** The six main screens, in the order of the design's tab bar. Settings sits behind Home's gear. */
-export const WEDDING_TABS = [
-  { href: '/wedding', label: 'Home', Icon: HouseIcon },
-  { href: '/wedding/guests', label: 'Guests', Icon: UsersIcon },
-  { href: '/wedding/seating', label: 'Seating', Icon: UtensilsIcon },
-  { href: '/wedding/expenses', label: 'Expenses', Icon: WalletIcon },
-  { href: '/wedding/vendors', label: 'Vendors', Icon: BriefcaseIcon },
-  { href: '/wedding/todo', label: 'To-do', Icon: CircleCheckIcon },
-] as const
+/** Each tab's icon. The tabs themselves come from `WEDDING_TABS`, which the sidebar reads too. */
+const TAB_ICONS: Record<WeddingTabHref, LucideIcon> = {
+  '/wedding': HouseIcon,
+  '/wedding/guests': UsersIcon,
+  '/wedding/seating': UtensilsIcon,
+  '/wedding/expenses': WalletIcon,
+  '/wedding/vendors': BriefcaseIcon,
+  '/wedding/todo': CircleCheckIcon,
+}
 
 const subscribe = () => () => {}
 const inBrowser = () => true
@@ -38,19 +40,22 @@ const isCurrent = (pathname: string, href: string) =>
 const WeddingNav = ({ pathname }: { pathname: string | null }) => (
   <nav
     aria-label="Wedding Planner"
-    className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-lg border-t bg-(--wedding-bar) pb-[env(safe-area-inset-bottom)]"
+    className="fixed right-0 bottom-0 left-(--sidebar-room,0px) z-10 mx-auto flex max-w-lg border-t bg-(--wedding-bar) pb-[env(safe-area-inset-bottom)]"
   >
-    {WEDDING_TABS.map(({ href, label, Icon }) => (
-      <Link
-        key={href}
-        href={href}
-        aria-current={pathname && isCurrent(pathname, href) ? 'page' : undefined}
-        className="flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground aria-[current=page]:font-bold aria-[current=page]:text-(--wedding-link)"
-      >
-        <Icon aria-hidden className="size-5" />
-        {label}
-      </Link>
-    ))}
+    {WEDDING_TABS.map(({ href, label }) => {
+      const Icon = TAB_ICONS[href]
+      return (
+        <Link
+          key={href}
+          href={href}
+          aria-current={pathname && isCurrent(pathname, href) ? 'page' : undefined}
+          className="flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground aria-[current=page]:font-bold aria-[current=page]:text-(--wedding-link)"
+        >
+          <Icon aria-hidden className="size-5" />
+          {label}
+        </Link>
+      )
+    })}
   </nav>
 )
 

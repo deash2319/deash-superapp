@@ -12,7 +12,14 @@ test('the Wedding Planner saves guests and seats to the database', async ({ page
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel(/Code sent to/).fill('123456')
   await page.getByRole('button', { name: 'Sign in' }).click()
-  const tabs = page.getByRole('navigation', { name: 'Wedding Planner' })
+  // On desktop the sidebar shows the same tabs as the bottom bar (ADR-0021), so both are named
+  // "Wedding Planner"; use the sidebar's there and the bar on phones.
+  const tabs =
+    testInfo.project.name === 'desktop'
+      ? page
+          .getByRole('navigation', { name: 'Sidebar' })
+          .getByRole('navigation', { name: 'Wedding Planner' })
+      : page.getByRole('navigation', { name: 'Wedding Planner' })
   await expect(tabs).toBeVisible()
   await tabs.getByRole('link', { name: 'Guests' }).click()
   await page.getByRole('link', { name: '+ Add guest' }).click()

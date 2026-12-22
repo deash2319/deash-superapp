@@ -34,3 +34,23 @@ export const ALIGNER_ERRORS = [
 ] as const
 
 export type AlignerError = (typeof ALIGNER_ERRORS)[number]
+
+/** A day up to this many hours short of the goal still counts as close. */
+export const CLOSE_TO_GOAL_HOURS = 2
+
+/** How a day shows on the calendar. Only `goal`, `close` and `short` say how the wear went. */
+export const DAY_FACES = [
+  'goal',
+  'close',
+  'short',
+  /** No time out was logged, which is more likely a forgotten tap than 24 hours of wear. */
+  'unlogged',
+  /** The day treatment started, worn for part of the day only. */
+  'partial',
+  'today',
+  /** Before treatment, or still to come. */
+  'outside',
+] as const
+
+/** Tray colours in the order they repeat; neighbours are far apart on purpose. */
+export const TRAY_COLOURS = ['lilac', 'mint', 'peach', 'sky', 'butter'] as const

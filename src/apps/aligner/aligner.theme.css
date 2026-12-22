@@ -35,4 +35,45 @@
   /* The sun and moon pill: darker than the page in light, lighter in dark. */
   --theme-pill-track: light-dark(#c4b2e6, #7a6aa3);
   --theme-pill-ring: light-dark(#b79bea, transparent);
+  /* Calendar faces for a day more than 2h short of the goal, whatever the tray. */
+  --aligner-face-short: light-dark(#d6d3dc, #565061);
+  --aligner-face-short-ink: light-dark(#4a4655, #f3eefc);
+  --aligner-face-teeth: #ffffff;
+}
+
+/* One tray's colours: goal met, up to 2h short, and the band behind its days. */
+[data-app='aligner'] [data-tray-colour='lilac'] {
+  --tray-full: light-dark(#b79bea, #c9b2f2);
+  --tray-full-ink: #2d1b5c;
+  --tray-pale: light-dark(#e3d6f9, #6d58a0);
+  --tray-pale-ink: light-dark(#2d1b5c, #ffffff);
+  --tray-band: light-dark(#f5f0fd, #352a50);
+}
+[data-app='aligner'] [data-tray-colour='mint'] {
+  --tray-full: light-dark(#86cbb0, #8fd3b8);
+  --tray-full-ink: #0f4a37;
+  --tray-pale: light-dark(#cdebdf, #3c7561);
+  --tray-pale-ink: light-dark(#0f4a37, #ffffff);
+  --tray-band: light-dark(#eef8f4, #22382f);
+}
+[data-app='aligner'] [data-tray-colour='peach'] {
+  --tray-full: #f2a98c;
+  --tray-full-ink: #5c2810;
+  --tray-pale: light-dark(#fad9ca, #95583f);
+  --tray-pale-ink: light-dark(#5c2810, #ffffff);
+  --tray-band: light-dark(#fef3ed, #44291f);
+}
+[data-app='aligner'] [data-tray-colour='sky'] {
+  --tray-full: light-dark(#8fbfe8, #9cc8ee);
+  --tray-full-ink: #123f66;
+  --tray-pale: light-dark(#d2e5f6, #41698c);
+  --tray-pale-ink: light-dark(#123f66, #ffffff);
+  --tray-band: light-dark(#eff6fc, #22334a);
+}
+[data-app='aligner'] [data-tray-colour='butter'] {
+  --tray-full: light-dark(#ecc95f, #eccf74);
+  --tray-full-ink: #574106;
+  --tray-pale: light-dark(#f8e9b8, #7d682a);
+  --tray-pale-ink: light-dark(#574106, #ffffff);
+  --tray-band: light-dark(#fdf8e6, #3b331c);
 }

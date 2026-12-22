@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-22 — Aligner: smile calendar, this week on Today, tray recap
+
+- PR 2 of the 22 Dec handover. Progress: a Wear time card with Month (opens first) and Week; the month shows each day as a face (grin, smile, sleepy) in its tray's colour on a band, with arrows back to the month treatment started and a legend in the current tray's colour.
+- Today: this week's faces above the ring, linking to the month; a calendar day opens on Today through `/aligner?day=`.
+- "Your trays" on Progress (days, days on goal, average a day) and a recap sheet before "Start tray N", in place of the confirm box. Five tray colours as theme tokens. No database change.
+- Not checked here: screenshots and the 320px width (no build or browser in this workspace).
+
 ## 2026-12-22 — Aligner: time out left and "When did you put them back in?"
 
 - PR 1 of the smile calendar handover (22 Dec). Today shows the time out left under the ring, today only, and how far over once it is used up.
@@ -59,10 +66,3 @@
 - Square thumbnails: middle of the photo, framed on the food by the AI (`foodBox` from the same estimate call), or dragged and zoomed with Adjust thumbnail. Each photo gets its own file id.
 - Meal sheet: add or change the photo, Count again with AI, and the % eaten slider is back. Photos tab is picture only; Today's rows show thumbnails.
 - Plan: `plans/2026-12-17-macros-day-nav-and-thumbnails.md`. No migration.
-
-## 2026-12-16 — Feedback round: Macros photos, Gym logging, backlog, Home button
-
-- Feedback: Backlog status (own tab, left out of Generate prompt) and screenshots on notes (`feedback-photos`). Shared `src/lib/photo` for shrinking and buckets.
-- Macros: AI sizes the portion from the photo (hand for scale); "How much did you eat?" slider replaces S/M/L; choose photos from the library (photo date offered); Photos tab; tap a Week day to log; Gym burns in a calorie bar (`core.activity_burns`, ADR-0017).
-- Gym: sets save on the phone first and sync in the background (ADR-0016); tap a set to edit; one exercise open, others folded; rest chips remembered per lift with push at rest end (10-second job); muscle groups (Chest) and equipment.
-- Shell: All apps is now a house button on the left edge of every app. Migrations 2026121610–13; pgTAP 008–010, macros 002, fitness 002–003.

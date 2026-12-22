@@ -17,7 +17,7 @@ export const AlignerTrayCount = ({ treatment, onChange }: AlignerTrayCountProps)
   return (
     <>
       <div className="flex items-center justify-between">
-        <h2 className="type-heading">Trays</h2>
+        <h3 className="font-semibold">Total trays</h3>
         <div className="flex items-center gap-1">
           {onChange && (
             <Button

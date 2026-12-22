@@ -21,10 +21,11 @@ User feedback: photos can come from the phone's album as well as the camera (Dec
 1. Take the aligners out, and put them back in (one tap on the home screen).
 2. See today's wear time against the goal, and how much time out is left today.
 3. Add this week's photos.
+4. See how each day and each tray went (the smile calendar on Progress, this week's faces on Today).
 
 ## Domain and data (step 3)
 
-Rules live in `domain/`: a day's worn and out stretches (`aligner-wear-day.entity.ts`), the time out left today and the rules for the coming smile calendar and tray recap (`aligner-calendar.entity.ts`, design of 22 Dec), tray day and next change, tray changes, and week numbers (`aligner-treatment.entity.ts`); the tray worn on a given day (`aligner-tray-change.entity.ts`).
+Rules live in `domain/`: a day's worn and out stretches (`aligner-wear-day.entity.ts`), the time out left today, the smile calendar and the tray recap (`aligner-calendar.entity.ts`, design of 22 Dec; see Calendar below), tray day and next change, tray changes, and week numbers (`aligner-treatment.entity.ts`); the tray worn on a given day (`aligner-tray-change.entity.ts`).
 
 Tables in schema `aligner` (all household-owned, soft delete, `source` and `source_ref` for the import):
 
@@ -57,6 +58,28 @@ Routes: `/aligner` (Today), `/aligner/photos`, `/aligner/photos/compare`, `/alig
 Today, under the ring (today only): "1h 24m of time out left today", which is 24h minus the goal minus the time out so far and counts down while the aligners are out; once used up it reads "12m over today’s time out". Hidden on past days and on the day treatment started (`timeOutLeft` returns null), and shown view only on the other wearer's day. Overlapping entries count once.
 
 "When did you put them back in?" (`AlignerPutBackSheet`): "Put aligners back in" saves the time of the tap straight away, as before. If that break was longer than 3 hours (`REMINDER_MAX_MINUTES`, the limit the phone reminders already use for a forgotten tap; exactly 3 hours doesn't ask), a sheet then asks when they went back in, starting at the time just saved. Just now, or closing the sheet, keeps that time; Save this time corrects it through `saveOutBreak`. A time before they came out or after the tap is refused. A refused or offline change doesn't ask.
+
+Today also shows this week, Monday to Sunday, above the ring (`AlignerWeekStrip`): the same faces and bands as the calendar, always for the current week, and one link to the month on Progress. `/aligner?day=YYYY-MM-DD` opens that day on Today (a day outside the treatment opens today); the page keys the screen by the day, so the Today tab goes back to today.
+
+Progress: the "Wear time" card switches between **Month** (the calendar, first) and **Week** (the seven bars, unchanged). "Your trays" sits under it: the tray in use ("Day 2 of 7, In now"), then each earlier tray, newest first, with its days, days on goal and average a day, and the total trays at the bottom. "Start tray N" opens a sheet with the recap of the tray being finished, then Start or Cancel. Everything shows view only on the other wearer's treatment.
+
+## Calendar (design of 22 Dec)
+
+| # | Rule |
+|---|---|
+| R1 | Face = hours. Goal met: big grin, exactly the goal included. Up to 2h short: small smile. More than 2h short: sleepy face. |
+| R2 | Colour = tray. Goal met uses the tray's full colour, up to 2h short its pale colour, more than 2h short is always grey. |
+| R3 | A tinted band in the tray's colour runs behind all of its days, grey days included. |
+| R4 | Five repeating colours: lilac, mint, peach, sky, butter. Tray 6 is lilac again. |
+| R5 | Labels follow the goal in Settings. With 22h: `<20h`, `20-22h`, `>22h`. |
+| R6 | The legend uses the colour of the tray in use now, in every month shown. |
+| R7 | Today is a dashed ring in its tray's colour, with no face until the day ends. |
+| R8 | A day with nothing logged, and the day treatment started, are empty circles on the band; they don't count towards goals or averages. |
+| R9 | Days before treatment or still to come are empty circles with no band, and can't be tapped. |
+| R10 | A change day belongs to the new tray. |
+| R11 | Weeks start on Monday. |
+
+Tray colours are `light-dark()` tokens in `aligner.theme.css` (`--tray-full`, `--tray-pale`, `--tray-band` and their inks), picked by `data-tray-colour` on an element. Every face has a spoken label, such as "Tue, Dec 22, tray 3, 21h 10m, 20-22h". Days worn count every day; the average and days on goal use finished days with something logged. No streaks: a missed day would keep resetting them.
 
 Viewing the other wearer (ADR-0013): the app always opens on your own treatment when you have one. When another household member has a treatment too, a switch at the top (`AlignerPersonSwitch`, built on the shared `PersonSwitch`) shows "You" and their name (from `core.profiles`); picking theirs shows their Today, Photos and Progress with a "View only" banner and every change hidden, and Settings stays closed. With no treatment of your own, the app first offers two cards, "Start your own" (setup) and "View <name>'s progress"; while viewing theirs, "You" on the switch goes back to those cards, and the phone remembers the choice (`localStorage` key `aligner:view`), which only matters while you have no treatment. `getSharedOverview` reads theirs, whether or not you have your own; the store refuses any change while viewing, and the database refuses it too: since `aligner_wearer_only_writes`, only a treatment's wearer can add to, change or soft delete it, its breaks, check-ins and photo uploads, while the household can still read everything.
 

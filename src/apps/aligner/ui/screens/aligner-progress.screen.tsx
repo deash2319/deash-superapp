@@ -3,26 +3,31 @@
 import { alignerChanges } from '../../server/aligner.container'
 import { formatDay } from '../../domain/aligner-day.entity'
 import { trayInfo, treatmentProgress, weekOfTreatment } from '../../domain/aligner-treatment.entity'
+import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { AlignerTitle } from '../components/aligner-title.component'
-import { AlignerTrayCount } from '../components/aligner-tray-count.component'
-import { AlignerWeekChart } from '../components/aligner-week-chart.component'
+import { AlignerStartTraySheet } from '../components/aligner-start-tray-sheet.component'
+import { AlignerTrayList } from '../components/aligner-tray-list.component'
+import { AlignerWearCard } from '../components/aligner-wear-card.component'
 import { useAlignerNow } from '../hooks/use-aligner-now.hook'
 import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 
 const card = 'flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground'
 
-/** The whole treatment, the tray in use, the last seven days and the trays left. */
+/** The whole treatment, the tray in use, wear time by month or week, and how each tray went. */
 export const AlignerProgressScreen = () => {
-  const { treatment, breaks, run, isReadOnly } = useAlignerTreatment()
+  const { treatment, breaks, trayChanges, run, isReadOnly } = useAlignerTreatment()
   const now = useAlignerNow()
   const progress = treatmentProgress(treatment)
   const tray = trayInfo(treatment, now)
   const isLastTray = treatment.currentTray >= treatment.totalTrays
 
-  const nextTray = () => {
+  const [isStarting, setIsStarting] = useState(false)
+  const input = { treatment, breaks, trayChanges, now }
+
+  const startTray = () => {
     const next = treatment.currentTray + 1
-    if (!window.confirm(`Start tray ${next} now?`)) return
+    setIsStarting(false)
     void run(
       (app) => app.startNextTray(now),
       `Tray ${next} started`,
@@ -77,33 +82,37 @@ export const AlignerProgressScreen = () => {
             >
               Keep 1 more week
             </Button>
-            <Button className="flex-1" disabled={isLastTray} onClick={nextTray}>
+            <Button className="flex-1" disabled={isLastTray} onClick={() => setIsStarting(true)}>
               {isLastTray ? 'Last tray' : `Start tray ${treatment.currentTray + 1}`}
             </Button>
           </div>
         )}
       </section>
 
-      <section className={card} aria-label="Last 7 days">
-        <h2 className="type-heading">Last 7 days</h2>
-        <AlignerWeekChart treatment={treatment} breaks={breaks} now={now} />
-      </section>
+      <AlignerWearCard input={input} />
 
-      <section className={card} aria-label="Trays">
-        <AlignerTrayCount
-          treatment={treatment}
-          onChange={
-            isReadOnly
-              ? undefined
-              : (by) =>
-                  run(
-                    (app) => app.changeTotalTrays(by),
-                    undefined,
-                    alignerChanges.changeTotalTrays(by),
-                  )
-          }
+      <AlignerTrayList
+        input={input}
+        onChangeTotal={
+          isReadOnly
+            ? undefined
+            : (by) =>
+                run(
+                  (app) => app.changeTotalTrays(by),
+                  undefined,
+                  alignerChanges.changeTotalTrays(by),
+                )
+        }
+      />
+
+      {!isReadOnly && (
+        <AlignerStartTraySheet
+          input={input}
+          isOpen={isStarting}
+          onClose={() => setIsStarting(false)}
+          onStart={startTray}
         />
-      </section>
+      )}
     </div>
   )
 }

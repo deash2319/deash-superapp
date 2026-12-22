@@ -38,3 +38,9 @@ it('shows the count without the buttons when it cannot be changed', () => {
   expect(screen.getByText('9 done · 13 to go')).toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
 })
+
+it('is headed Total trays, under the tray list', () => {
+  render(<AlignerTrayCount treatment={treatment} />)
+  expect(screen.getByRole('heading', { level: 3, name: 'Total trays' })).toBeInTheDocument()
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+})

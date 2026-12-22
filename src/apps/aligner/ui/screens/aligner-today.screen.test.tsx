@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { addDays, formatDay, toDateKey } from '../../domain/aligner-day.entity'
 import type { OutBreak } from '../../domain/aligner-out-break.entity'
 import { AlignerStore } from '../components/aligner-store.component'
 import { AlignerTodayScreen } from './aligner-today.screen'
@@ -96,6 +97,45 @@ it('shows the time out left on today only', async () => {
   expect(await screen.findByText(timeLeft)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
   expect(screen.queryByText(timeLeft)).not.toBeInTheDocument()
+})
+
+it('opens the day in the link', async () => {
+  const twoDaysAgo = addDays(new Date(), -2)
+  render(
+    <AlignerStore start="sample">
+      <AlignerTodayScreen day={toDateKey(twoDaysAgo)} />
+    </AlignerStore>,
+  )
+  expect(await screen.findByRole('heading', { name: formatDay(twoDaysAgo) })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Next day' })).toBeEnabled()
+})
+
+it('opens today for a day that is not in the treatment', async () => {
+  render(
+    <AlignerStore start="sample">
+      <AlignerTodayScreen day="2000-01-01" />
+    </AlignerStore>,
+  )
+  expect(await screen.findByRole('heading', { name: 'Today' })).toBeInTheDocument()
+})
+
+it('shows this week with a way to the month', async () => {
+  renderToday()
+  expect(await screen.findByRole('link', { name: /^This week.*Open the month$/ })).toHaveAttribute(
+    'href',
+    '/aligner/progress',
+  )
+})
+
+it("shows this week on someone else's day too", async () => {
+  render(
+    <AlignerStore start="shared" view="shared">
+      <AlignerTodayScreen />
+    </AlignerStore>,
+  )
+  expect(
+    await screen.findByRole('link', { name: /^This week.*Open the month$/ }),
+  ).toBeInTheDocument()
 })
 
 describe('asking when they went back in', () => {

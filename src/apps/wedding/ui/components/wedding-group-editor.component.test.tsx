@@ -28,7 +28,7 @@ it('tells when the name or kind differ from the saved ones', async () => {
     </WeddingStore>,
   )
   const role = await screen.findByRole('button', { name: 'Role' })
-  expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  await vi.waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false))
   fireEvent.click(role)
-  expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  await vi.waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true))
 })

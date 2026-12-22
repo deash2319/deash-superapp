@@ -21,9 +21,10 @@ it('in a panel, tells when it holds typing, and Cancel closes it', async () => {
     </WeddingStore>,
   )
   const name = await screen.findByLabelText('Name')
-  expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  // The effect that tells runs after the form shows, so wait for it.
+  await vi.waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false))
   fireEvent.change(name, { target: { value: 'Zoey' } })
-  expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  await vi.waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true))
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(onDone).toHaveBeenCalled()
 })

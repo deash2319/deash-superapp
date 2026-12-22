@@ -78,6 +78,18 @@ Badges are made on first open: each member gets one named after their profile, p
 
 Checks the import must respect: an all-day event has no am/pm; an event ends after it starts; only a repeating event has an end date; a link starts with `http://` or `https://`; a title is 1 to 200 characters. All-day and am/pm events sit at local midnight of their day (Singapore for us), as the old app stored them; copy those times as they are.
 
+## Our Hub Ask
+
+Ask on Our Hub reads Calendar through `server/calendar.assistant.ts` (ADR-0013: every event from both of you). Three reads, each in the asker's time zone and listed the way the phone summaries list them (date, weekday, time, title, badge), with a legend of which badge is the person asking, the other person or shared:
+
+| Read | Covers |
+| --- | --- |
+| `calendar.upcoming` | today and the next 14 days |
+| `calendar.later` | 15 to 90 days ahead |
+| `calendar.past` | the last 30 days, not today |
+
+Notes, locations, links and ids are never sent. The reads use the signed-in person's session and never set up badges, so asking writes nothing.
+
 ## Integrations
 
 Telegram backfill (events) in Phase 2; MCP tools in Phase 3.

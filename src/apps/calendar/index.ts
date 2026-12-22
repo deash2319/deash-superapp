@@ -1,4 +1,8 @@
-export { calendarManifest } from './calendar.manifest'
+import { calendarManifest } from './calendar.manifest'
+import { createCalendarAssistantSource } from './server/calendar.assistant'
+
+export { calendarManifest }
+export const calendarAssistantSource = createCalendarAssistantSource(calendarManifest)
 export { loadCalendarStart } from './server/calendar.queries'
 export { runCalendarSummary } from './server/calendar.summaries'
 export { CalendarShell } from './ui/components/calendar-shell.component'

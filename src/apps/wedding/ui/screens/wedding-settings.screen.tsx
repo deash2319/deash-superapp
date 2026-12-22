@@ -2,7 +2,6 @@
 
 import { useId, useState, type FormEvent } from 'react'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
-import { ThemeEntry } from '@/lib/theme/theme-entry'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { MAX_DINNER_PAX, MAX_TABLE_SEATS } from '../../domain/wedding.constants'
@@ -164,7 +163,6 @@ export const WeddingSettingsScreen = () => {
       <div className="flex flex-col gap-8 px-6">
         {/* Starts again from the saved values when the sample is reset. */}
         <PlannerForm key={JSON.stringify(data.settings)} />
-        <ThemeEntry />
 
         <FeedbackEntry appSlug="wedding" screens={FEEDBACK_SCREENS} />
         {restart && (

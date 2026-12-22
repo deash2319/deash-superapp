@@ -5,7 +5,6 @@ import { useState, type ReactNode } from 'react'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
 import type { FeedbackScreen } from '@/lib/feedback/feedback-screen'
 import { PushEntry } from '@/lib/push/push-entry'
-import { ThemeEntry } from '@/lib/theme/theme-entry'
 import { Button } from '@/lib/ui/button'
 import { ListRow } from '@/lib/ui/list-row'
 import { latestBodyWeight } from '../../domain/fitness-body-weight.entity'
@@ -211,7 +210,6 @@ export const FitnessMeScreen = () => {
         description="Get a buzz on this phone when a rest between sets ends, even with the screen off."
         onSendTest={sendRestTestAction}
       />
-      <ThemeEntry />
 
       <FeedbackEntry appSlug="fitness" screens={FEEDBACK_SCREENS} />
 

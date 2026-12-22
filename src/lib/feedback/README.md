@@ -68,6 +68,10 @@ Feedback tab (`/feedback`). Each note keeps the app slug and the screen it is ab
 - Close it as **Done** (remark optional) or **Won't do** (remark needed), up to 1,000 characters.
   The sheet then shows how it was closed, who closed it and when, with the remark.
 - Reopening keeps the remark, and the next close starts from it.
+- **Edit note** in the sheet changes a note after it was sent: its words, Idea or Bug, and its
+  remark (feedback of 22 Dec). An open or parked note can keep a remark too; the card shows it as
+  "Remark: …" and the sheet in its own box. A won't-do note still needs one. Undo puts back the
+  old words, kind and remark. Use case `editNote`, action `edit`; no schema change.
 - In the table: `status` is `open`, `follow_up`, `backlog`, `done` or `wont_do`; `done_at` and `done_by`
   record when and who closed it (for either way of closing); `close_remark` holds the remark.
 

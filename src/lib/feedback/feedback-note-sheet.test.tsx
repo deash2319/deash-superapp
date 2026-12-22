@@ -156,3 +156,48 @@ it('shows a follow-up with what was tried and what is still wrong, ready to clos
   expect(screen.getByRole('button', { name: 'Close note' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /Move to backlog/ })).toBeInTheDocument()
 })
+
+it('edits a note after it was sent: its words, idea or bug, and its remark', async () => {
+  const onClose = vi.fn()
+  render(
+    <FeedbackNoteSheet note={noteById('sample-1')} appName="Aligner Tracker" onClose={onClose} />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Edit note' }))
+  const form = screen.getByRole('form', { name: 'Edit note' })
+  fireEvent.click(within(form).getByLabelText('Bug'))
+  fireEvent.change(within(form).getByRole('textbox', { name: 'Note' }), {
+    target: { value: 'Written again' },
+  })
+  fireEvent.change(within(form).getByRole('textbox', { name: 'Remark (optional)' }), {
+    target: { value: 'More detail' },
+  })
+  fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }))
+  await waitFor(() => expect(toast).toHaveBeenCalledWith('Note saved', expect.anything()))
+  expect(noteById('sample-1')).toMatchObject({
+    kind: 'bug',
+    body: 'Written again',
+    closeRemark: 'More detail',
+  })
+  expect(onClose).not.toHaveBeenCalled()
+})
+
+it('shows the remark of an open note', () => {
+  render(
+    <FeedbackNoteSheet
+      note={{ ...noteById('sample-1'), closeRemark: 'More detail' }}
+      appName="Aligner Tracker"
+      onClose={() => {}}
+    />,
+  )
+  const remark = screen.getByRole('region', { name: 'Remark' })
+  expect(within(remark).getByText('More detail')).toBeInTheDocument()
+})
+
+it('leaves editing with Cancel, changing nothing', () => {
+  render(
+    <FeedbackNoteSheet note={noteById('sample-1')} appName="Aligner Tracker" onClose={() => {}} />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Edit note' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('form', { name: 'Edit note' })).not.toBeInTheDocument()
+})

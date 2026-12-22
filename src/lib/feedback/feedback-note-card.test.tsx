@@ -76,3 +76,8 @@ it('marks a follow-up and shows what is still wrong', () => {
   expect(screen.getByText('Still wrong: No buzz on iPhone')).toBeInTheDocument()
   expect(screen.queryByText('Push at rest end')).not.toBeInTheDocument()
 })
+
+it('shows the remark of an open note too', () => {
+  show({ closeRemark: 'Appearance in Settings can go' })
+  expect(screen.getByText('Remark: Appearance in Settings can go')).toBeInTheDocument()
+})

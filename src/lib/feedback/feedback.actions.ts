@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { Result } from '@/lib/result'
 import {
   feedbackDraftSchema,
+  feedbackEditSchema,
   feedbackNewNoteSchema,
   feedbackNoteSchema,
   feedbackStatusChangeSchema,
@@ -51,6 +52,14 @@ export const setStatus = async (noteId: unknown, change: unknown) =>
     z.object({ noteId: id, change: feedbackStatusChangeSchema }),
     { noteId, change },
     (app, value) => app.setStatus(value.noteId, value.change),
+  )
+
+/** A note's words, idea or bug, and remark, changed after it was sent. */
+export const edit = async (noteId: unknown, change: unknown) =>
+  withInput(
+    z.object({ noteId: id, change: feedbackEditSchema }),
+    { noteId, change },
+    (app, value) => app.edit(value.noteId, value.change),
   )
 
 export const remove = async (noteId: unknown) =>

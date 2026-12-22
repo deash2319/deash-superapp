@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-22 — Open feedback, PR 4: feedback form and Settings
+
+- Feedback: Edit note changes a sent note's words, Idea or Bug, and remark (`editNote`, action `edit`); open and parked notes show their remark on the card and in the sheet. No schema change.
+- Settings: the Appearance card ("Follow my phone") is gone from every app and the hub; the pill keeps what was last picked. `ThemeEntry` deleted; ADR-0012 amended.
+- Open feedback plan done: Aligner #118, Macros #119, Fitness #120, this PR. Not deployed.
+
 ## 2026-12-22 — Open feedback, PR 3: Fitness
 
 - Timed exercises (planks): `exercises.measure` (`reps` or `time`) and `lift_sets.duration_seconds`, additive migration `20261222120000_fitness_timed_exercises` with pgTAP 004. ADR-0005 amendment (proposed).
@@ -59,9 +65,3 @@
 - Guests → Groups: every group with its people count; add, rename, mark circle or role, delete (its people stay on the list). VIP is a role in the sample data; on the live list it's Deon's to mark.
 - Migration `wedding_drop_invite_answers` drops `invites.attends_church`, `attends_dinner`, `rsvp`, `dietary`, `dietary_other` and the backfill function; it refuses if any live group still holds an answer (none did on 21 Dec). pgTAP 006.
 - Checked: pgTAP wedding 001–006 and vitest pass locally; build and e2e not run here (fonts offline). Plan: `plans/2026-12-21-wedding-adrs-groups-and-cleanup.md`.
-
-## 2026-12-20 — Wedding: dinner plan
-
-- Guests tab has a Dinner plan view: headcount against the dinner limit (new `settings.dinner_pax_limit`), one tap per person between Dinner, Maybe and Church (`guests.dinner_undecided`, ADR-0019 proposed), filters by side, group and same name, move a whole group or a selection, rename, groups and "Same person" merge, and quick add for pasted names.
-- Groups are the existing `categories` / `guest_categories`, now read by the planner. Settings has the dinner limit.
-- Deon's and Ash's lists loaded into production with a script outside the repo (names stay out of this public repo). Migration `20261220110000_wedding_dinner_plan`, pgTAP wedding 005.

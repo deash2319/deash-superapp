@@ -1,6 +1,7 @@
 import type { Result } from '@/lib/result'
 import type {
   FeedbackNewNote,
+  FeedbackEdit,
   FeedbackError,
   FeedbackNote,
   FeedbackStatusChange,
@@ -11,7 +12,7 @@ import type { FeedbackContainer } from './feedback.container'
 /** Where the notes come from: the server actions, or the use cases on sample notes. */
 export type FeedbackSource = Pick<
   FeedbackContainer,
-  'list' | 'add' | 'setStatus' | 'remove' | 'restore'
+  'list' | 'add' | 'setStatus' | 'edit' | 'remove' | 'restore'
 >
 
 /** What the screens show. `notes` is null until the first read has finished. */
@@ -90,6 +91,7 @@ export const createFeedbackStore = (
     /** Closes a note as done or won't do, with a remark, or opens it again. */
     setStatus: (id: string, change: FeedbackStatusChange) =>
       run((current) => current.setStatus(id, change)),
+    edit: (id: string, change: FeedbackEdit) => run((current) => current.edit(id, change)),
     remove: (id: string) => run((current) => current.remove(id)),
     restore: (id: string) => run((current) => current.restore(id)),
     /** Reads the notes again, to pick up ones written on another device. */

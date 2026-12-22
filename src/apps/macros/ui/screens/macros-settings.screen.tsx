@@ -2,7 +2,6 @@
 
 import { useId, useState, type FormEvent } from 'react'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
-import { ThemeEntry } from '@/lib/theme/theme-entry'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { caloriesFromMacros } from '../../domain/macros-nutrition.entity'
@@ -92,8 +91,6 @@ export const MacrosSettingsScreen = () => {
           Save targets
         </Button>
       </form>
-
-      <ThemeEntry />
 
       <FeedbackEntry appSlug="macros" screens={FEEDBACK_SCREENS} />
 

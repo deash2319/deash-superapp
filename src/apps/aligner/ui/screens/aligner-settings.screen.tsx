@@ -5,7 +5,6 @@ import { ChevronLeftIcon } from 'lucide-react'
 import Link from 'next/link'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
 import { PushEntry } from '@/lib/push/push-entry'
-import { ThemeEntry } from '@/lib/theme/theme-entry'
 import { Button } from '@/lib/ui/button'
 import { sendTestReminder } from '../../server/aligner.actions'
 import { AlignerSettingsForm } from '../components/aligner-settings-form.component'
@@ -44,8 +43,6 @@ export const AlignerSettingsScreen = () => {
           )
         }
       />
-
-      <ThemeEntry />
 
       <PushEntry
         appSlug="aligner"

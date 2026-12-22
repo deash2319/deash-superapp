@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
 import { AppTheme } from '@/lib/ui/app-theme'
@@ -75,7 +74,7 @@ it('offers phone reminders at 30 and 60 minutes from Settings', async () => {
   expect(screen.getByText(/out for 30 minutes, and again at an hour/)).toBeInTheDocument()
 })
 
-it('lets each person go back to following the phone for Aligner from Settings', async () => {
+it('has no Appearance card: the sun and moon pill picks light or dark', async () => {
   localStorage.setItem('theme:aligner', 'light')
   const themeServer: ThemeServer = {
     load: vi.fn(async () => ({ ok: true as const, value: null })),
@@ -88,10 +87,7 @@ it('lets each person go back to following the phone for Aligner from Settings', 
       </AlignerStore>
     </AppTheme>,
   )
-  expect(await screen.findByRole('heading', { name: 'Appearance' })).toBeInTheDocument()
-  const follow = screen.getByRole('switch', { name: 'Follow my phone' })
-  expect(follow).not.toBeChecked()
-  await userEvent.click(follow)
-  expect(document.documentElement).not.toHaveAttribute('data-theme')
-  expect(themeServer.save).toHaveBeenCalledWith('aligner', 'system')
+  expect((await screen.findAllByRole('heading')).length).toBeGreaterThan(0)
+  expect(screen.queryByRole('heading', { name: 'Appearance' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('switch', { name: 'Follow my phone' })).not.toBeInTheDocument()
 })

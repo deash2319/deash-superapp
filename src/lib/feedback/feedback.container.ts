@@ -1,5 +1,6 @@
 import { addNote } from './feedback-add-note.use-case'
 import { deleteNote } from './feedback-delete-note.use-case'
+import { editNote } from './feedback-edit-note.use-case'
 import { importNotes } from './feedback-import-notes.use-case'
 import { listNotes } from './feedback-list-notes.use-case'
 import { createMemoryFeedbackNoteRepository } from './feedback-note.memory-repository'
@@ -27,6 +28,7 @@ export const createFeedbackContainer = (
   list: (scope?: FeedbackScope) => listNotes({ notes, photos })(scope),
   add: addNote({ notes, photos, newId, now }),
   setStatus: setStatus({ notes, now }),
+  edit: editNote({ notes }),
   remove: deleteNote({ notes }),
   restore: restoreNote({ notes }),
   importNotes: importNotes({ notes }),

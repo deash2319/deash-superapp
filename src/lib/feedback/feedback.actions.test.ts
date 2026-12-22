@@ -1,11 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { addNote, importNotes, listNotes, remove, restore, setStatus } from './feedback.actions'
+import {
+  addNote,
+  edit,
+  importNotes,
+  listNotes,
+  remove,
+  restore,
+  setStatus,
+} from './feedback.actions'
 
 // Each action checks its input, then hands it to the use case of the signed-in person.
 const app = vi.hoisted(() => ({
   list: vi.fn(),
   add: vi.fn(),
   setStatus: vi.fn(),
+  edit: vi.fn(),
   remove: vi.fn(),
   restore: vi.fn(),
   importNotes: vi.fn(),
@@ -39,6 +48,7 @@ describe('Feedback server actions', () => {
     expect(await listNotes({ appSlug: 'aligner' })).toEqual(OK)
     expect(await addNote(draft)).toEqual(OK)
     expect(await setStatus(ID, { status: 'wont_do', remark: ' Not needed ' })).toEqual(OK)
+    expect(await edit(ID, { kind: 'bug', body: ' Still blank ', remark: '' })).toEqual(OK)
     expect(await remove(ID)).toEqual(OK)
     expect(await restore(ID)).toEqual(OK)
     expect(await importNotes([saved])).toEqual(OK)
@@ -46,6 +56,7 @@ describe('Feedback server actions', () => {
     expect(app.list).toHaveBeenNthCalledWith(1, {})
     expect(app.list).toHaveBeenNthCalledWith(2, { appSlug: 'aligner' })
     expect(app.setStatus).toHaveBeenCalledWith(ID, { status: 'wont_do', remark: 'Not needed' })
+    expect(app.edit).toHaveBeenCalledWith(ID, { kind: 'bug', body: 'Still blank', remark: null })
     expect(app.importNotes).toHaveBeenCalledWith([
       {
         ...saved,

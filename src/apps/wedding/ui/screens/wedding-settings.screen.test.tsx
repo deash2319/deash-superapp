@@ -130,7 +130,7 @@ it('files a feedback note against the screen seen before Settings', async () => 
   )
 })
 
-it('lets each person go back to following the phone from Settings', async () => {
+it('has no Appearance card: the sun and moon pill picks light or dark', async () => {
   localStorage.setItem('theme:wedding', 'dark')
   const themeServer: ThemeServer = {
     load: vi.fn(async () => ({ ok: true as const, value: null })),
@@ -143,12 +143,9 @@ it('lets each person go back to following the phone from Settings', async () => 
       </WeddingStore>
     </AppTheme>,
   )
-  expect(await screen.findByRole('heading', { name: 'Appearance' })).toBeInTheDocument()
-  const follow = screen.getByRole('switch', { name: 'Follow my phone' })
-  expect(follow).not.toBeChecked()
-  await userEvent.click(follow)
-  expect(document.documentElement).not.toHaveAttribute('data-theme')
-  expect(themeServer.save).toHaveBeenCalledWith('wedding', 'system')
+  expect((await screen.findAllByRole('heading')).length).toBeGreaterThan(0)
+  expect(screen.queryByRole('heading', { name: 'Appearance' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('switch', { name: 'Follow my phone' })).not.toBeInTheDocument()
   localStorage.clear()
 })
 

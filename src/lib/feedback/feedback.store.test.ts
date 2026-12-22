@@ -46,6 +46,18 @@ describe('createFeedbackStore', () => {
     })
   })
 
+  it('edits a note and reads the notes again', async () => {
+    const store = sampleStore()
+    await store.ready()
+    const result = await store.edit('sample-1', { kind: 'bug', body: 'Edited', remark: 'More' })
+    expect(result.ok).toBe(true)
+    expect(store.getSnapshot().notes?.find((note) => note.id === 'sample-1')).toMatchObject({
+      kind: 'bug',
+      body: 'Edited',
+      closeRemark: 'More',
+    })
+  })
+
   it('hides a deleted note until Undo brings it back', async () => {
     const store = sampleStore()
     await store.ready()

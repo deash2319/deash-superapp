@@ -17,6 +17,7 @@ export const liveFeedback = {
   list: actions.listNotes,
   add: actions.addNote,
   setStatus: actions.setStatus,
+  edit: actions.edit,
   remove: actions.remove,
   restore: actions.restore,
   importNotes: actions.importNotes,

@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-21 — Our Hub: Ask reads all six apps
+
+- Ask now reads Calendar, Fitness, Macros, Money and Wedding Planner as well as Aligner, through each app's `server/<slug>.assistant.ts`, listed in `src/apps/assistant-sources.ts`. What each reads is in `src/lib/assistant/README.md`.
+- Scope is ADR-0013's: both people's data, labelled `asker` / `otherPerson`, for Aligner, Fitness and Macros; every event for Calendar; everything for Wedding; for Money only the asker's own Mine plus Us. Money's tests feed the summary the other person's rows on purpose to prove they never appear.
+- The answer prompt says the other person's Mine is private (prompt version `2026-12-21.1`). The empty Ask screen shows one question from each of four apps. Reads write nothing and send no ids, notes, photos, phone numbers or guest codes.
+- Docs caught up: TODO (done items out, ADR-0013 and 0015 and PR #95 in, Gym → Fitness), the app catalog, CLAUDE.md (ADR list, Ask reads, what "the docs" means), Aligner's README and the new-app README template now have an Ask section.
+
 ## 2026-12-21 — Aligner: photos from the album
 
 - Aligner's photo sheet has an Album button under each angle (camera still opens when the photo is tapped), like Macros' Choose photo.
@@ -47,154 +54,14 @@
 - Gym: sets save on the phone first and sync in the background (ADR-0016); tap a set to edit; one exercise open, others folded; rest chips remembered per lift with push at rest end (10-second job); muscle groups (Chest) and equipment.
 - Shell: All apps is now a house button on the left edge of every app. Migrations 2026121610–13; pgTAP 008–010, macros 002, fitness 002–003.
 
+## 2026-12-15 — Faster opening: server loads and the household in the token (#85–#94)
+
+- ADR-0015 (proposed): the Custom Access Token hook `core.custom_access_token_hook` puts `household_id` in the token, and `getViewer()` reads it, with one membership query when it is missing.
+- `getHubContext()` reads members, names, colours and theme choices once per request; each app's layout loads its first screen on the server inside `AppFrame`.
+- Every app saves changes in the background after updating the screen. Functions run in Tokyo (hnd1).
+- Open: the hook still isn't adding the claim for either of us (16 Dec); PR #95 (retry a just-renewed sign-in) waits on Deon.
+
 ## 2026-12-15 — Light and dark in every app
 
 - Calendar, Gym, Macros, Money and Wedding Planner now use `light-dark()` pairs, so the sun and moon pill switches each of them, and each has "Follow my phone" in Settings.
 - Gym has a new light look (pale green page, white cards, lime buttons, dark lime for lime text). Calendar's main buttons are soft pink in both modes, and its pill sits in the header row. Wedding has sand cards in light and a deeper dark. Money keeps teal, plum and blue per view in both.
-
-## 2026-12-15 — Light and dark: the sun and moon pill
-
-- Every app and Our Hub now have a pill at the top right: sun on the left, moon on the right, one tap switches that app between light and dark for you. Until the first tap it follows the phone. Screens leave room for it at the top.
-- Settings' Appearance is now one "Follow my phone" switch, in Aligner and the Hub's Settings. ADR-0012 amended.
-
-## 2026-12-14 — Our Hub: Ask knows who is asking and reads both aligner treatments
-
-- Ask's answer prompt now names the person asking and the other person in the household, so "my" and "Ash's" mean the right person. Names come from the profiles; without them Ask says it doesn't know who is asking.
-- Aligner's two reads return the asker's treatment and the other wearer's, each labelled (ADR-0013), so Deon can ask about Ash's aligners. Prompt version `2026-12-14.2`.
-
-## 2026-12-14 — Our Hub: Ask saves each person's chats
-
-- Ask now saves every chat, private to the person asking (ADR-0014, proposed). A chat gets its own address (`/ask/<id>`) after the first answer, so a reload keeps it; Past chats (`/ask/history`) lists them to open, rename or delete with Undo.
-- A question the AI couldn't answer stays in the chat with "Try again". Follow-ups take earlier turns from the saved chat, not from the phone.
-- Migration `core_add_assistant_history`: `core.assistant_sessions`, `_messages` and `_runs` (each attempt's status, failed step, reason, reads and timings, never the data read). pgTAP `006-core-assistant-history`.
-
-## 2026-12-14 — Feedback: Generate prompt on the hub
-
-- "Generate prompt" opens a picker of every open note, grouped by app with Idea and Bug badges, all ticked, with Select all and Select none, a count and a preview. Copy prompt copies a prompt to paste into an IDE agent and changes no note.
-- The template is `buildFeedbackPrompt` in `src/lib/feedback/feedback-prompt.ts`: bugs first, then ideas, each with a ref to close it by, then the house rules and how to work.
-
-## 2026-12-14 — Aligner: your own tracker first, with a switch to the other wearer's
-- Aligner opens on your own treatment and, when the other person has one too, shows a You / <name> switch at the top; theirs is view only (banner, changes hidden, Settings closed). With none of your own, the start-or-view choice stays.
-- New shared `PersonSwitch` in `src/lib/ui` for the other apps. ADR-0013 (proposed) sets who sees whose data in every app and in Hub Ask.
-- Sample data: the other wearer's rows now have their own ids, and a `both` start holds both treatments.
-
-## 2026-12-14 — Feedback: open a note, close it with a remark
-
-- Tap a note on the hub or in an app's Settings to see it in full. Close it as Done (remark optional) or Won't do (remark needed); the note then shows who closed it, when, and the remark. Reopening keeps the remark for the next close.
-- The hub and each app's Settings share one board: Open and Closed tabs, Ideas and Bugs filters, and Idea and Bug badges with their own icon and colour. An app's Settings reads only that app's notes and shows five with "Show all".
-- Migration `core_feedback_close_remarks` adds `close_remark` and the `wont_do` status, with pgTAP `005-core-feedback-close`.
-
-## 2026-12-14 — Calendar: daily summaries on the phone
-- Today's plans at 7:30 AM and the next 7 days at 9 PM (Singapore), to each member's Calendar phones; nothing is sent on an empty day. Turned on per phone in Calendar Settings, with a test button.
-- Migration `calendar_add_summaries`: `calendar.summary_sends` (one send per person, summary and day) and two pg_cron jobs calling `/api/cron/calendar-summary/[kind]`. pgTAP `002-calendar-summaries`.
-- The old deashcal data import is a one-off SQL script kept outside the repo (event titles are personal); Deon runs it.
-
-## 2026-12-14 — Aligner: AI compare of two weeks (Ash's idea)
-- Compare has "Compare with AI": one Gemini call reads both weeks' photos (every angle in both) and gives a summary, notes per angle marked clear, slight or hard to tell, and photo caveats. Observations only, with a fixed line to ask the orthodontist.
-- The server loads the photos itself from the two check-in ids. Results are saved in `aligner.photo_comparisons` (one per pair, "Run again" soft deletes the old one); any household member can run it, the viewer too.
-- Migration `aligner_add_photo_comparisons`, pgTAP `005-aligner-photo-comparisons`. Side-by-side layout and the blank-Compare fix went in first (#67).
-
-## 2026-12-14 — Aligner: light or dark in Settings
-
-- Settings has Appearance: Light, Dark or Match phone, saved per person for Aligner (ADR-0012). The lilac and peach colours for both modes are now `light-dark()` pairs in `aligner.theme.css`; the values are unchanged.
-
-## 2026-12-14 — Shell: light, dark or match phone, per person per app
-
-- New `src/lib/theme`: each person picks Light, Dark or Match phone for each app (`<ThemeEntry />` in an app's Settings). Saved in a new `theme` column on `core.user_app_prefs` (migration `core_add_theme_choice`, pgTAP `004-core-theme-choice`), with a copy on the phone so the page paints in the right colours (boot script in the root layout).
-- Shared tokens and the Hub's theme now use `light-dark()` pairs; `data-theme` on `<html>` forces one mode. Other apps still follow the phone until they move to pairs. ADR-0012.
-
-## 2026-12-14 — Wedding Planner: saved to Supabase
-
-- The screens read and save the household's planner through server actions when Supabase is set up, and keep using sample data in the browser otherwise. Rows map to the `wedding` schema; removing anything only marks it deleted.
-- Deon added `wedding` to the exposed schemas (Supabase Data API settings) on 2026-12-14, so the hosted app can read it once deployed.
-
-## 2026-12-14 — Wedding Planner: Seating, Expenses, Vendors and Settings
-
-- Seating seats guests at tables and edits a table; Expenses shows the budget, payments due soon and every payment by category; Vendors shows what each has been paid and what is next; Settings sets the date, budget and seats per table, and can reset the sample.
-- All on the sample planner in the browser, with a test for each screen and helper.
-
-## 2026-12-14 — Aligner: tray history and Progress wording (Ash's feedback)
-- Past days showed today's tray under the date ("week 1, tray 2"). Each tray change is now kept in `aligner.tray_changes` (added at setup and on every "Start tray N", wearer-only writes), and a day shows the tray in at its end. Week still counts from the start.
-- Migration `aligner_add_tray_changes` backfills tray 1 from each treatment's start and the tray in use from its start. pgTAP `004-aligner-tray-changes`.
-- Progress: "This tray" heading is smaller; "Keep 1 more day" is now "Keep 1 more week" and adds 7 days.
-
-## 2026-12-14 — Aligner: view the other wearer's progress, read only
-- With no treatment of your own, Aligner Tracker offers "Start your own" or "View <name>'s progress". Viewing shows Today, Photos and Progress with a "View only" banner and no way to change anything; Settings stays closed.
-- New `getSharedOverview` use case and `SharedTreatmentRepository` (another member's live treatment, name from `core.profiles`).
-- Migration `aligner_wearer_only_writes`: only a treatment's wearer can add, change or soft delete it, its breaks, check-ins and photo uploads. Before this any household member could. pgTAP `003-aligner-view-only`.
-
-## 2026-12-14 — Wedding Planner: Home, Guests and To-do
-- Home counts down to the day and says where guests, seating, expenses, vendors and to-dos stand. Guests lists invites with filters, RSVP totals and a quick editor; Add guest takes each person on an invite. To-do adds, ticks off, renames and removes tasks.
-- The screens run on the sample planner in the browser through a store like Macros'; nothing is saved until the app is connected to Supabase.
-
-## 2026-12-14 — Wedding Planner: rules and sample data
-- Domain rules for invites, guests, tables, payments, vendors and to-dos, with the counts Home shows. Use cases keep a guest's seat when their name changes, unseat guests when an invite stops coming to dinner or a table loses seats, and refuse a full table.
-- A made-up sample planner, 142 days from the wedding, runs on memory repositories until the screens move to Supabase.
-
-## 2026-12-14 — Wedding Planner: database
-- New schema `wedding` with seven tables: settings, invites, guests, tables, vendors, expenses and to-dos, each with household RLS, soft delete and no DELETE grant. ADR-0011 (proposed) explains invites holding guests.
-- pgTAP tests cover each table's checks, the partner sharing the plan, no hard deletes, and an outsider seeing nothing. Deon adds `wedding` to the Data API's exposed schemas before the app can use it.
-
-## 2026-12-14 — Wedding Planner: first step
-- New app `wedding` from Deon's design: its sage and cream look (light and dark), its fonts, install icons, and a bottom tab bar for Home, Guests, Seating, Expenses, Vendors and To-do.
-- Settings opens from the gear on Home and holds the Feedback note for Our Hub. The other screens say "Coming soon" until their steps land. No database yet: the `wedding` schema comes next.
-
-## 2026-12-14 — Aligner reminders at 30 and 60 minutes
-- Aligner Settings has a Reminders section: the wearer turns on notifications for the phone (from the Home Screen icon on iPhone) and can send a test.
-- Supabase checks every minute (`pg_cron`, `aligner.has_due_reminder()`) and only calls `/api/cron/aligner-reminders` when a break needs one. The route claims each reminder in `out_breaks` (`reminded_30_at`, `reminded_60_at`) before sending, so none goes twice.
-- Works once the VAPID keys are in Vercel, the Vault secrets are saved and the app is deployed.
-
-## 2026-12-14 — Shared phone notifications (web push)
-- `src/lib/push` lets any app sign a phone up for notifications from its Settings (`<PushEntry>`), keeps one row per phone in `core.push_subscriptions` (private to its owner, soft delete), and sends to a person's phones, dropping ones the push service says are gone.
-- `public/push-sw.js` shows each push and opens the app when tapped. `src/integrations/push` sends with the `web-push` package (new dependency, ADR-0010).
-- Vercel Hobby runs cron once a day, so Supabase `pg_cron` will call our cron routes every minute through `core.call_cron_route`, using the site address and `CRON_SECRET` kept in Supabase Vault. Aligner's 30 and 60-minute reminders come next.
-
-## 2026-12-14 — AI failures now say why
-- Deon saw no AI replies. Both model names were checked against Google's model and pricing pages: they are current, stable and free, so they were not the cause. `gemini-3.1-flash-lite` is added as a third fallback.
-- A failed call's `detail` now names each model tried, its HTTP status and Google's own reason (key masked), and a refused key (401/403) stops at the first model. Every app already logs `detail`, so the next failure shows its cause in Vercel's Logs.
-
-## 2026-12-14 — Feedback notes in Supabase (#24)
-- Notes now save to `core.feedback` through server actions, so both members see every note on any device, each marked with who wrote it; the hub reads again when the app comes back on screen.
-- Each app's Settings lists its open notes. Notes kept in a browser before this move into the database on first open, once. No migration: the table's RLS already shares notes across the household.
-
-## 2026-12-14 — New names and captions on Our Hub
-- Deon's words for each tile: Aligner Tracker, Calendar (was deashcal), Fitness (was Gym), Macros and Money, each with a new caption. Slugs, routes and schemas are unchanged.
-- Short names under the install icon: Calendar and Fitness now match their new names; Aligners, Macros and Money stay.
-
-## 2026-12-14 — Sample app removed
-- The Sample mini-app (a placeholder that only showed per-app theming) is gone: its folder, its route, its registry line and its theme import. It had no database schema, so no migration.
-- The shell's end-to-end tests now open Gym instead, and a few unit tests that borrowed the name `sample` now use Aligner Tracker. `pnpm new-app` is unchanged: it copies `templates/app/`, never Sample.
-
-## 2026-12-14 — Gym reads and writes Supabase
-- Gym's screens now save to and read from the `fitness` tables: each change is a server action that checks the input, finds the signed-in person and their household, and runs the use case on Supabase repositories, under the tables' RLS.
-- The coach runs inside those server actions; the sample data and its buttons on Me are gone from the live app and kept for tests. No database change was needed.
-
-## 2026-12-14 — Money: reads and writes Supabase
-- Supabase repositories and mappers for all eight Money tables; a household lookup; the container builds them per request for the signed-in person, so RLS keeps Mine private.
-- Server actions for the overview and every change: zod-checked input, signed-out and no-household answers; the store calls them, says when a save fails and offers a retry when loading fails. New households get starter categories once.
-- Sample data stays for tests and for local work without Supabase settings. No new migration: the schema's grants and RLS already cover it.
-
-## 2026-12-14 — Aligner Tracker: real data (#13)
-- Screens now read and write Supabase: server actions check input, find the signed-in member's household and run the use cases on Supabase repositories (PRs #44 and this one).
-- Photos are shrunk in the browser, stored in the private `aligner-photos` bucket and shown through signed addresses; server actions accept up to 4 MB.
-- Sample data and the "Test data" card are gone from the app; the mocks stay for tests.
-
-## 2026-12-14 — Macros: reads and writes Supabase
-- Supabase repositories and mappers for foods and targets; a household lookup; the container builds them per request for the signed-in person.
-- Server actions for the overview, save, delete, restore and targets: zod-checked input, signed-out and no-household answers; the store calls them and shows a retry screen when loading fails.
-- Sample data stays for tests and for local work without Supabase settings. No new migration: the schema's grants and RLS already cover it.
-
-## 2026-12-13 — Docs caught up; deploys on Deon's green light
-- Repo made public by Deon, so GitHub checks run free again; recorded in the overview and standards §8.
-- ADR-0009 (accepted): Vercel's automatic builds are off; PRs merge when CI passes, and production deploys only when Deon says so, all merged work in one go. Recorded in CLAUDE.md, overview, architecture, standards and playbook.
-- Roadmap and app catalog now show the AI helper done, and Macros, Gym (with its AI coach), Money, Aligner Tracker, Calendar (with smart add) and the Hub assistant on sample data; Deon's TODO lists the schemas to expose and the deploy.
-- Standards and playbook: every mini-app has a bottom tab bar and Feedback in Settings, and is built on browser-held sample data first.
-
-## 2026-12-13 — Calendar: smart add
-- Quick add asks Gemini when the rules can't read a line: moving or renaming an event, removing one day of a repeat, vague dates ("the day after tomorrow", "next weekend"), and questions ("what's on saturday?"). Every change shows a card first and has Undo.
-- Only titles, who and times for the next 60 days are sent; lines the rules can read stay in the browser. Short day names ("wed", "thurs") now work.
-
-## 2026-12-12 — Gym: AI coach and Feedback
-- Plan builds a routine with the coach from 3-rep maxes around injuries, as a preview to use or try again; exercise cards have form tips; workouts can get a calorie estimate from the coach.
-- Gemini is called only from server actions for signed-in members; only lift names, maxes, sets and injury area, side and level are sent, never notes.
-- Feedback on Me, about any of the four tabs. Tests for every new function, use case and component.

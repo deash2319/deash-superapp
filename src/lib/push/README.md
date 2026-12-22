@@ -8,7 +8,7 @@ reminders. Decision and scheduling: ADR-0010.
    "Turn on reminders" and asks the phone for permission inside the tap (iOS only allows that).
    Pass `onSendTest` to add a "Send a test" button.
    Elsewhere in the app, `usePushStatus('<slug>')` says whether this phone is signed up (read
-   only, nothing saved), for a hint where a missing notification matters (Gym's rest banner).
+   only, nothing saved), for a hint where a missing notification matters (Fitness's rest banner).
 2. To send, build a notifier on the server: `createSupabasePushNotifier(createAdminClient(), sender)`
    with `sender = createWebPushSender()` from `src/integrations/push/push.ts` (null when the VAPID
    keys are missing). Then `notify(ownerId, '<slug>', { title, body, url: '/<slug>', tag })`.

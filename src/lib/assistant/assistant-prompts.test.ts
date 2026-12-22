@@ -50,6 +50,14 @@ describe('answerPrompt', () => {
   })
 })
 
+describe('answerPrompt and private money', () => {
+  it("says the other person's Mine is private rather than missing (ADR-0008)", () => {
+    expect(answerPrompt([source], [], context)).toContain(
+      "The other person's own spending in Money (Mine) is private to them",
+    )
+  })
+})
+
 describe('describePeople', () => {
   it('names the asker and the other person, and asks to say whose data is meant', () => {
     const line = describePeople({ asker: 'Deon', partner: 'Ash' })

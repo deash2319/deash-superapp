@@ -81,6 +81,17 @@ How a change flows (standards §1):
 
 The screens still render in the browser only, because days and times follow the phone's time zone; the data they start from comes with the page.
 
+## Our Hub Ask
+
+Ask on Our Hub reads Aligner Tracker through `server/aligner.assistant.ts` (ADR-0013: both treatments, labelled). Each read returns `asker` (the person asking) and `otherPerson` (the other wearer, with their name, or null), read with the asker's session so RLS decides what it sees.
+
+| Read | Holds |
+| --- | --- |
+| `aligner.today` | tray in use out of the total, day on this tray, next tray change, trays done, hours worn and out today against the goal, whether the aligners are out now |
+| `aligner.recent` | hours worn on each of the last 7 days and whether the goal was met, and the latest photo check-ins with their notes |
+
+No ids, photo paths or photos are sent, and asking writes nothing.
+
 ## Integrations
 
 Phone reminders (web push, `src/lib/push`, ADR-0010):

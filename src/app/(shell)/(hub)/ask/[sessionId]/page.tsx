@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { assistantSources } from '@/apps/assistant-sources'
+import { askSuggestions, assistantSources } from '@/apps/assistant-sources'
 import { LoadingState } from '@/lib/ui/states'
 import { askHubAssistant } from '../_server/hub-ask.actions'
 import { openHubAskSession } from '../_server/hub-ask.queries'
@@ -10,7 +10,7 @@ import { toHubAskMessages } from '../_ui/hub-ask-thread.component'
 type Params = PageProps<'/ask/[sessionId]'>['params']
 
 const appNames = assistantSources.map((source) => source.name)
-const suggestions = assistantSources.flatMap((source) => source.suggestions).slice(0, 4)
+const suggestions = askSuggestions()
 
 const isId = (value: string) => /^[0-9a-f-]{36}$/i.test(value)
 

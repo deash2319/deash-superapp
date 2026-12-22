@@ -1,4 +1,4 @@
-# Gym (`fitness`)
+# Fitness (`fitness`)
 
 Purpose: log lifts and cardio at the gym or on a run, see progress, and get help from an AI coach.
 Status: building
@@ -39,7 +39,7 @@ Bottom tab bar like Aligner's: Today, History, Plan, Me.
   - In a workout, one exercise is open at a time (the one last logged, or tapped); the others fold to one line ("2 sets · best 62.5 × 8", or what is planned) and open when tapped. Moving on never "ends" an exercise.
   - The open card shows last time's sets, a suggested weight, an injury warning, set chips, weight and reps steppers that start from the set just done, Log set (starts the rest timer) and Undo. Tapping a done set opens it to change its weight or reps, or delete it.
   - Sets are saved on the phone first and sent in the background (ADR-0016): nothing waits for the network. A line under the workout says when changes are still saving, or kept on the phone with no signal; Finish waits until they are saved.
-  - The rest banner has 1:00, 1:30, 2:00 and 3:00 chips; the length picked is remembered for that exercise on this phone. When a rest starts, a push is asked for at its end (with Rest alerts on in Me), so it arrives with the phone locked; Skip cancels it. When this phone isn't signed up for Gym's alerts (off, blocked, or not opened from the Home Screen icon), the banner says so and links to Me.
+  - The rest banner has 1:00, 1:30, 2:00 and 3:00 chips; the length picked is remembered for that exercise on this phone. When a rest starts, a push is asked for at its end (with Rest alerts on in Me), so it arrives with the phone locked; Skip cancels it. When this phone isn't signed up for Fitness's alerts (off, blocked, or not opened from the Home Screen icon), the banner says so and links to Me.
   - Add exercise lists the exercises you have done in the most workouts first, then by name, and filters by muscle group (Chest, Back, Shoulders, Biceps, Triceps, Legs, Glutes, Core, Full body) and equipment (Barbell, Dumbbell, Machine, Cable, Bodyweight, Kettlebell, Other); a new exercise picks both, and its push, pull, legs or core type follows from the muscle group.
 - History: the top-set chart for any lift, and past workouts; a workout opens to its sets or cardio, editable calories and Delete.
 - Plan: the active routine day by day, with injury warnings. Build (or Rebuild) with the coach: goal, days a week, minutes and an optional note give a preview that says what it left out and why; Use this routine makes it the plan and keeps the old one switched off.
@@ -80,6 +80,17 @@ Calls go through the shared Gemini helper (`src/integrations/ai`) from `server/`
 - Tasks for the per-task rate guard: `fitness-routine`, `fitness-form`, `fitness-calories`.
 - The app says the coach is not medical advice, and that on the free Gemini plan Google may keep what is sent.
 - On a deployment without `GEMINI_API_KEY` every coach button says it is unavailable; when signed out, the app asks the person to sign in again.
+
+## Our Hub Ask
+
+Ask on Our Hub reads Fitness through `server/fitness.assistant.ts` (ADR-0013: both people's training, labelled). Each read returns `asker` (the person asking) and `otherPerson` (the other household member, with their name, or null), read with the asker's session so RLS decides what it sees:
+
+| Read | Holds |
+| --- | --- |
+| `fitness.recent` | workouts in the last 14 days (up to 12 each): date, name, minutes, calories, sets per exercise (kg × reps), cardio (minutes, km); counts for 7 and 14 days |
+| `fitness.progress` | active routine and its days, heaviest set per exercise, tested maxes with an estimated one-rep max, body weight (latest and first logged), current injuries (area, side, level; never the note) |
+
+No ids or notes are sent, and asking writes nothing.
 
 ## Decisions
 

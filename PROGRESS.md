@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-22 — Wedding on desktop, PR 4: Seating
+
+- Hook `use-wedding-seating.hook.ts` (totals, not seated yet, the guest picked, `seat`); the phone's sheet and the desktop cards both seat through it. Phone markup unchanged.
+- Desktop: not seated yet on the left, table cards in a grid, "Seat … here" on tables with room and "Full" on the rest, Escape or the name again cancels; the table form opens in the side panel. `WeddingTableForm` takes `onDone` and `onDirtyChange`; `/wedding/seating/<id>` opens the panel on desktop.
+- e2e: the desktop project adds a table with the button and seats from the card; the reload checks are the same for both. No database change.
+
 ## 2026-12-22 — Wedding on desktop, PR 3: Guest list and Groups
 
 - Side panel for forms (`wedding-side-panel.component.tsx`, `use-wedding-side-panel.hook.ts`): Close, focus to the heading and back to the row, the unsaved-changes question (R7). `/wedding/guests/<id>` and `/new` open the list with the panel on desktop (R6).
@@ -59,10 +65,3 @@
 - PR 1 of the smile calendar handover (22 Dec). Today shows the time out left under the ring, today only, and how far over once it is used up.
 - After a break of more than 3 hours, "Put aligners back in" still saves the tap's time, then asks when they went back in (Just now, or pick a time); closing keeps the tap's time; a refused save doesn't ask.
 - The calendar, tray recap and time-out rules (`domain/aligner-calendar.entity.ts`) went in as written in the handover, with their tests; the calendar and recap screens are PR 2. No database change.
-
-## 2026-12-22 — Wedding: church and dinner answered apart, dinner waitlist
-
-- Each guest answers church and dinner apart (`church_rsvp`, `dinner_rsvp`, a check-back month each) and can have their own `reply_by`. Seats read the dinner answer only. ADR-0020 proposed.
-- Guest page: one block per event; a dinner maybe checks back only up to the reply-by date; someone at church only sees nothing about dinner; people on the waitlist are held.
-- Planner: Church/Dinner switches with their own answers, answer chips with counts under the Church and Dinner filters, C and D badges coloured by answer, a reply-by date in Settings. Dinner plan: the maybe reads Waitlist, with an ordered list (Invite gives 14 days, Close makes the rest church only) and overdue seats to keep or release.
-- Migration `20261222100000_wedding_event_answers` is additive (copied from the handover); pgTAP wedding 007 passes locally. The old `rsvp`, `check_back_on` and four-argument `save_rsvp` go in a cleanup after the deploy.

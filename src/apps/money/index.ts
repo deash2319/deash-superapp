@@ -1,4 +1,8 @@
-export { moneyManifest } from './money.manifest'
+import { moneyManifest } from './money.manifest'
+import { createMoneyAssistantSource } from './server/money.assistant'
+
+export { moneyManifest }
+export const moneyAssistantSource = createMoneyAssistantSource(moneyManifest)
 export { loadMoneyStart } from './server/money.queries'
 export { MoneyShell } from './ui/components/money-shell.component'
 export { MoneyMineScreen } from './ui/screens/money-mine.screen'

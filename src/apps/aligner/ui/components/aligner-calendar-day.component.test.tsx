@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { CalendarDay } from '../../domain/aligner-calendar.entity'
 import { formatDay } from '../../domain/aligner-day.entity'
-import { AlignerCalendarDay, dayLabel } from './aligner-calendar-day.component'
+import { AlignerCalendarDay, bandEdges, dayLabel } from './aligner-calendar-day.component'
 
 const date = new Date(2026, 11, 22)
 const day = (overrides: Partial<CalendarDay>): CalendarDay => ({
@@ -98,5 +98,28 @@ describe('AlignerCalendarDay', () => {
     const cell = container.firstElementChild!
     expect(cell.className).toContain('rounded-l-full')
     expect(cell.className).not.toContain('rounded-r-full')
+  })
+})
+
+describe('bandEdges', () => {
+  it('starts and ends a band at the row ends and where the tray changes', () => {
+    const row = [
+      null,
+      day({ face: 'outside', tray: null }),
+      day({ tray: 1 }),
+      day({ tray: 1 }),
+      day({ tray: 2 }),
+      day({ tray: 2, face: 'short' }),
+      day({ tray: 2 }),
+    ]
+    expect(bandEdges(row)).toEqual([
+      { isBandStart: false, isBandEnd: false },
+      { isBandStart: false, isBandEnd: false },
+      { isBandStart: true, isBandEnd: false },
+      { isBandStart: false, isBandEnd: true },
+      { isBandStart: true, isBandEnd: false },
+      { isBandStart: false, isBandEnd: false },
+      { isBandStart: false, isBandEnd: true },
+    ])
   })
 })

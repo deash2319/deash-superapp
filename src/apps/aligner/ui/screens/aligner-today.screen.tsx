@@ -6,12 +6,13 @@ import Link from 'next/link'
 import { useState } from 'react'
 import {
   addDays,
+  daysBetween,
   formatDay,
   formatHoursMinutes,
   minutesBetween,
   startOfDay,
 } from '../../domain/aligner-day.entity'
-import { timeOutLeft } from '../../domain/aligner-calendar.entity'
+import { dayFromKey, timeOutLeft } from '../../domain/aligner-calendar.entity'
 import { findOpenBreak } from '../../domain/aligner-out-break.entity'
 import { fromTakenOn } from '../../domain/aligner-photo-checkin.entity'
 import { trayOnDay } from '../../domain/aligner-tray-change.entity'
@@ -27,6 +28,7 @@ import { AlignerSessions } from '../components/aligner-sessions.component'
 import { AlignerTimeLeft } from '../components/aligner-time-left.component'
 import { AlignerTitle } from '../components/aligner-title.component'
 import { AlignerWearRing } from '../components/aligner-wear-ring.component'
+import { AlignerWeekStrip } from '../components/aligner-week-strip.component'
 import { useAlignerNow } from '../hooks/use-aligner-now.hook'
 import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 
@@ -39,11 +41,19 @@ const suggestedBreak = (day: Date, now: Date, isToday: boolean): BreakSheetTarge
   return { id: null, startedAt, endedAt: new Date(startedAt.getTime() + 30 * 60_000) }
 }
 
+type AlignerTodayScreenProps = {
+  /** `YYYY-MM-DD` from `?day=`, to open that day; a day outside the treatment opens today. */
+  day?: string
+}
+
 /** The wear for one day, the button to take aligners out or put them back, and the tray. */
-export const AlignerTodayScreen = () => {
+export const AlignerTodayScreen = ({ day: dayKey }: AlignerTodayScreenProps) => {
   const { treatment, breaks, trayChanges, checkins, run, isReadOnly } = useAlignerTreatment()
   const now = useAlignerNow()
-  const [daysBack, setDaysBack] = useState(0)
+  const [daysBack, setDaysBack] = useState(() => {
+    const opened = dayFromKey(dayKey, treatment, now)
+    return opened ? daysBetween(opened, now) : 0
+  })
   const [sheet, setSheet] = useState<BreakSheetTarget | null>(null)
   const [putBack, setPutBack] = useState<BreakSheetTarget | null>(null)
 
@@ -83,6 +93,8 @@ export const AlignerTodayScreen = () => {
         subtitle={`Week ${weekOfTreatment(treatment, day)} · Tray ${trayOnDay(treatment, trayChanges, day, now)}`}
         canOpenSettings={!isReadOnly}
       />
+
+      <AlignerWeekStrip input={{ treatment, breaks, trayChanges, now }} />
 
       <div className="flex items-center justify-between">
         <Button

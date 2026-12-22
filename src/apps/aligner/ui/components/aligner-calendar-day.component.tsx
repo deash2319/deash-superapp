@@ -25,6 +25,20 @@ export const dayLabel = (day: CalendarDay, goalHours: number): string => {
   }
 }
 
+/**
+ * Where each day's tray band starts and ends along one row: at the row's ends, and wherever the
+ * tray changes. Blank cells and days outside the treatment have no band.
+ */
+export const bandEdges = (row: readonly (CalendarDay | null)[]) =>
+  row.map((day, index) => {
+    const trayOf = (other: CalendarDay | null | undefined) => other?.tray ?? null
+    const tray = trayOf(day)
+    return {
+      isBandStart: tray !== null && trayOf(row[index - 1]) !== tray,
+      isBandEnd: tray !== null && trayOf(row[index + 1]) !== tray,
+    }
+  })
+
 type AlignerCalendarDayProps = {
   day: CalendarDay
   goalHours: number

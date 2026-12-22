@@ -7,7 +7,6 @@
 - [ ] Calendar: live updates when the other person changes something, and the hub's next-event card from real events (#11)
 - [ ] Settings and Integrations screens (after wireframe approval)
 - [ ] Money: read PDF statements with the AI helper
-- [ ] Wedding on desktop: PRs 2 to 5 of the 22 Dec handover
 
 ## Deon (in this order)
 - [ ] Wedding: set the wedding date, reply-by date and dinner limit; put the waitlist in order

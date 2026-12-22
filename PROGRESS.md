@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-22 — Wedding on desktop, PR 5: Expenses, Vendors, Home, To-do, Settings
+
+- Hooks `use-wedding-expenses`, `use-wedding-vendors`, `use-wedding-home`, `use-wedding-todos`; each screen draws a phone view (markup unchanged) or a desktop view. `WeddingDesktopPage` frames the desktop screens.
+- Expenses and Vendors: a table each, with the form in the side panel; `WeddingExpenseForm` and `WeddingVendorForm` take `onDone` and `onDirtyChange`, and `/wedding/expenses/<id>` and `/wedding/vendors/<id>` open the panel on desktop. Home: the countdown band and a card per part, no gear (Settings is in the sidebar). To-do: the add line always there, To do and Done side by side. Settings: the planner form beside Feedback and the sample data.
+- The 22 Dec desktop handover is done (PRs #122 to this one). No database change; e2e unchanged.
+
 ## 2026-12-22 — Wedding on desktop, PR 4: Seating
 
 - Hook `use-wedding-seating.hook.ts` (totals, not seated yet, the guest picked, `seat`); the phone's sheet and the desktop cards both seat through it. Phone markup unchanged.
@@ -59,9 +65,3 @@
 - Today: this week's faces above the ring, linking to the month; a calendar day opens on Today through `/aligner?day=`.
 - "Your trays" on Progress (days, days on goal, average a day) and a recap sheet before "Start tray N", in place of the confirm box. Five tray colours as theme tokens. No database change.
 - Not checked here: screenshots and the 320px width (no build or browser in this workspace).
-
-## 2026-12-22 — Aligner: time out left and "When did you put them back in?"
-
-- PR 1 of the smile calendar handover (22 Dec). Today shows the time out left under the ring, today only, and how far over once it is used up.
-- After a break of more than 3 hours, "Put aligners back in" still saves the tap's time, then asks when they went back in (Just now, or pick a time); closing keeps the tap's time; a refused save doesn't ask.
-- The calendar, tray recap and time-out rules (`domain/aligner-calendar.entity.ts`) went in as written in the handover, with their tests; the calendar and recap screens are PR 2. No database change.

@@ -1,4 +1,8 @@
-export { weddingManifest } from './wedding.manifest'
+import { weddingManifest } from './wedding.manifest'
+import { createWeddingAssistantSource } from './server/wedding.assistant'
+
+export { weddingManifest }
+export const weddingAssistantSource = createWeddingAssistantSource(weddingManifest)
 export { loadWeddingStart } from './server/wedding.queries'
 export { WeddingShell } from './ui/components/wedding-shell.component'
 export { WeddingDinnerScreen } from './ui/screens/wedding-dinner.screen'

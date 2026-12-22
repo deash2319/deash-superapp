@@ -31,12 +31,22 @@ test('the Wedding Planner saves guests and seats to the database', async ({ page
   await expect(page.getByText(guestName).first()).toBeVisible()
 
   await tabs.getByRole('link', { name: 'Seating' }).click()
-  await page.getByRole('link', { name: '+ Add table' }).click()
+  await page.getByRole(isDesktop ? 'button' : 'link', { name: '+ Add table' }).click()
   await page.getByLabel('Table name').fill(tableName)
   await page.getByRole('button', { name: 'Save table' }).click()
   await expect(page.getByRole('heading', { name: tableName, level: 2 })).toBeVisible()
   await page.getByRole('button', { name: guestName, exact: true }).click()
-  await page.getByRole('dialog').getByRole('button', { name: tableName }).click()
+  // Phones pick the table in a sheet; on desktop each table card offers the seat (ADR-0021).
+  if (isDesktop) {
+    await page
+      .getByRole('list', { name: 'Tables' })
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { name: tableName }) })
+      .getByRole('button', { name: `Seat ${guestName} here` })
+      .click()
+  } else {
+    await page.getByRole('dialog').getByRole('button', { name: tableName }).click()
+  }
   await expect(page.getByRole('button', { name: guestName, exact: true })).toHaveCount(0)
 
   // A fresh load reads the guest and the seat back from the database, not from the browser.

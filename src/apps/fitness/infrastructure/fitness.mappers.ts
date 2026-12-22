@@ -5,6 +5,7 @@ import {
   CARDIO_ACTIVITY_KEYS,
   EQUIPMENT,
   EXERCISE_CATEGORIES,
+  EXERCISE_MEASURES,
   MUSCLE_GROUPS,
   INJURY_LEVELS,
   INJURY_SIDES,
@@ -50,6 +51,7 @@ export const exerciseRowSchema = z.object({
   loaded_areas: z.array(z.enum(BODY_AREAS)),
   step_kg: num,
   library_key: z.string().nullable(),
+  measure: z.enum(EXERCISE_MEASURES).default('reps'),
 })
 export type ExerciseRow = z.infer<typeof exerciseRowSchema>
 
@@ -72,6 +74,7 @@ export const toExercise = (input: unknown): Exercise => {
     loadedAreas: row.loaded_areas,
     stepKg: row.step_kg,
     libraryKey: row.library_key,
+    ...(row.measure === 'time' ? { measure: 'time' as const } : {}),
   }
 }
 
@@ -85,6 +88,7 @@ export const fromExercise = (exercise: Exercise, householdId: string): ExerciseR
   loaded_areas: exercise.loadedAreas,
   step_kg: exercise.stepKg,
   library_key: exercise.libraryKey,
+  measure: exercise.measure ?? 'reps',
 })
 
 // ----- workouts -----
@@ -148,6 +152,7 @@ export const liftSetRowSchema = z.object({
   set_no: num,
   reps: num,
   weight_kg: num,
+  duration_seconds: nullableNum.default(null),
   done_at: moment,
 })
 export type LiftSetRow = Omit<z.infer<typeof liftSetRowSchema>, 'done_at'> & { done_at: string }
@@ -161,6 +166,7 @@ export const toLiftSet = (input: unknown): LiftSet => {
     setNo: row.set_no,
     reps: row.reps,
     weightKg: row.weight_kg,
+    ...(row.duration_seconds !== null ? { durationSeconds: row.duration_seconds } : {}),
     doneAt: row.done_at,
   }
 }
@@ -173,6 +179,7 @@ export const fromLiftSet = (set: LiftSet, householdId: string): LiftSetRow & Own
   set_no: set.setNo,
   reps: set.reps,
   weight_kg: set.weightKg,
+  duration_seconds: set.durationSeconds ?? null,
   done_at: set.doneAt.toISOString(),
 })
 

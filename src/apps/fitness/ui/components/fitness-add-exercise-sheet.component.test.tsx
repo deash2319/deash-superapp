@@ -84,4 +84,34 @@ describe('AddExerciseSheet', () => {
     fireEvent.submit(await screen.findByRole('form', { name: 'New exercise' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Give the exercise a name.')
   })
+
+  it('names each row of filter chips', async () => {
+    renderSheet()
+    expect(await screen.findByRole('group', { name: 'Muscle group' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Equipment' })).toBeInTheDocument()
+    expect(screen.getByText('Muscle group', { selector: 'legend' })).toBeVisible()
+  })
+
+  it('adds a new exercise measured in time held', async () => {
+    const { onPick } = renderSheet()
+    const form = await screen.findByRole('form', { name: 'New exercise' })
+    fireEvent.change(within(form).getByLabelText('Name'), { target: { value: 'Hollow hold' } })
+    fireEvent.change(within(form).getByLabelText('Muscle group'), { target: { value: 'core' } })
+    fireEvent.change(within(form).getByLabelText('Measured in'), { target: { value: 'time' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Add new exercise' }))
+    await vi.waitFor(() =>
+      expect(onPick).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Hollow hold', measure: 'time' }),
+      ),
+    )
+  })
+
+  it('marks timed exercises in the list', async () => {
+    renderSheet()
+    const list = await screen.findByRole('list', { name: 'Exercises' })
+    expect(within(list).getByText('Core · Bodyweight · Timed')).toBeInTheDocument()
+    expect(
+      within(list).getByText('Core · Bodyweight · Timed · from the library'),
+    ).toBeInTheDocument()
+  })
 })

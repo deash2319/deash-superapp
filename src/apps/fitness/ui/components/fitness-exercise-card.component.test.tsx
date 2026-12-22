@@ -51,7 +51,10 @@ const Sets = () => {
       {data.liftSets
         .filter((set) => set.workoutId === 'today')
         .map((set) => (
-          <li key={set.id}>{`${set.setNo}: ${set.weightKg} × ${set.reps}`}</li>
+          <li key={set.id}>
+            {`${set.setNo}: ${set.weightKg} × ${set.reps}`}
+            {set.durationSeconds ? ` · ${set.durationSeconds} s` : ''}
+          </li>
         ))}
     </ul>
   )
@@ -184,5 +187,52 @@ describe('ExerciseCard', () => {
     expect(
       await screen.findByText('No tips this time. Close this and try again.'),
     ).toBeInTheDocument()
+  })
+})
+
+describe('a timed exercise', () => {
+  const plank = exerciseFromLibrary('plank', 'ex-plank')
+  const hold = (id: string, setNo: number, durationSeconds: number): LiftSet => ({
+    ...set(id, setNo, 0, 0),
+    exerciseId: plank.id,
+    durationSeconds,
+  })
+  const renderPlank = (done: LiftSet[] = []) =>
+    render(
+      <FitnessStore start="sample">
+        <ExerciseCard
+          workoutId="today"
+          entry={{ exerciseId: plank.id, plan: null, done, last: [] }}
+          exercise={plank}
+          injuries={[]}
+          restSeconds={60}
+          onLogged={vi.fn()}
+        />
+        <Sets />
+      </FitnessStore>,
+    )
+
+  it('logs seconds held, with no weight or reps', async () => {
+    renderPlank()
+    const card = await screen.findByRole('region', { name: 'Plank' })
+    expect(within(card).queryByLabelText('Weight')).not.toBeInTheDocument()
+    expect(within(card).queryByLabelText('Reps')).not.toBeInTheDocument()
+    expect(within(card).getByLabelText('Time')).toHaveValue('30')
+    fireEvent.click(within(card).getByRole('button', { name: /^Log set 1/ }))
+    expect(screen.getByRole('list', { name: 'Stored sets' })).toHaveTextContent('0 × 0 · 30 s')
+  })
+
+  it('shows holds as seconds, and changes a hold when tapped', async () => {
+    renderPlank([hold('h1', 1, 45)])
+    const card = await screen.findByRole('region', { name: 'Plank' })
+    expect(within(card).getByLabelText('Time')).toHaveValue('45')
+    fireEvent.click(within(card).getByRole('button', { name: 'Set 1: 45 s. Change' }))
+    const editor = screen.getByRole('group', { name: 'Change set 1' })
+    expect(within(editor).getByLabelText('Time')).toHaveValue('45')
+    expect(within(editor).queryByLabelText('Weight')).not.toBeInTheDocument()
+  })
+
+  it('sums up holds by the longest', () => {
+    expect(doneSummary([hold('a', 1, 40), hold('b', 2, 75)])).toBe('2 sets · best 1:15')
   })
 })

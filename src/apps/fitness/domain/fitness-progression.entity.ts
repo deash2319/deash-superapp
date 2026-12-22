@@ -31,6 +31,10 @@ export const suggestWeight = (
 export const describeSets = (sets: readonly LiftSet[]) => {
   if (sets.length === 0) return ''
   const ordered = [...sets].sort((a, b) => a.setNo - b.setNo)
+  // Holds read as their seconds: "45 s, 40 s".
+  if (ordered.every((set) => set.durationSeconds)) {
+    return ordered.map((set) => `${set.durationSeconds} s`).join(', ')
+  }
   const weights = new Set(ordered.map((set) => set.weightKg))
   if (weights.size === 1) {
     return `${ordered[0]?.weightKg} kg × ${ordered.map((set) => set.reps).join(', ')}`

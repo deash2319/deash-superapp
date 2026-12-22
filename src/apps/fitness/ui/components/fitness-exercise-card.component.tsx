@@ -3,7 +3,7 @@
 import { ChevronDownIcon, GraduationCapIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
-import type { Exercise } from '../../domain/fitness-exercise.entity'
+import { isTimed, type Exercise } from '../../domain/fitness-exercise.entity'
 import type { Injury } from '../../domain/fitness-injury.entity'
 import {
   lastTimeText,
@@ -12,7 +12,8 @@ import {
 } from '../../domain/fitness-session.entity'
 import type { WeightSuggestion } from '../../domain/fitness-progression.entity'
 import { nextSetNo } from '../../domain/fitness-set-queue.entity'
-import { formatDuration, topSet, type LiftSet } from '../../domain/fitness-workout.entity'
+import { MAX_HOLD_SECONDS } from '../../domain/fitness.constants'
+import { formatDuration, setText, topSet, type LiftSet } from '../../domain/fitness-workout.entity'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 import { FormTipsSheet, type TipsState } from './fitness-form-tips-sheet.component'
 import { InjuryChip } from './fitness-injury-chip.component'
@@ -20,6 +21,9 @@ import { SetChips } from './fitness-set-chips.component'
 import { Stepper } from './fitness-stepper.component'
 
 const DEFAULT_REPS = 8
+/** A first hold, in seconds, when nothing was logged before. */
+const DEFAULT_HOLD_SECONDS = 30
+const HOLD_STEP_SECONDS = 5
 
 /** "Try 62.5 kg." with why, or nothing when there is nothing to go on. */
 export const suggestionText = (suggestion: WeightSuggestion, repsHigh: number | null) => {
@@ -43,23 +47,43 @@ export const doneSummary = (done: readonly LiftSet[], plan: SessionExercise['pla
     return `${plan.sets} × ${range} planned`
   }
   const sets = `${done.length} ${done.length === 1 ? 'set' : 'sets'}`
-  return `${sets} · best ${best.weightKg} × ${best.reps}`
+  return `${sets} · best ${setText(best)}`
 }
+
+/** The seconds stepper for a timed exercise, in place of weight and reps. */
+const HoldStepper = ({ value, onChange }: { value: number; onChange: (value: number) => void }) => (
+  <Stepper
+    label="Time"
+    unit="s"
+    value={value}
+    step={HOLD_STEP_SECONDS}
+    min={HOLD_STEP_SECONDS}
+    max={MAX_HOLD_SECONDS}
+    onChange={onChange}
+  />
+)
 
 type SetEditorProps = {
   set: LiftSet
   number: number
   stepKg: number
+  /** A hold: the set's seconds change, not its weight and reps. */
+  timed: boolean
   onDone: () => void
 }
 
-/** Changes one logged set's weight and reps, or deletes it; saved in the background. */
-const SetEditor = ({ set, number, stepKg, onDone }: SetEditorProps) => {
+/** Changes one logged set's weight and reps (or its time held), or deletes it; saved in the background. */
+const SetEditor = ({ set, number, stepKg, timed, onDone }: SetEditorProps) => {
   const { sets } = useFitnessStore()
   const [weightKg, setWeightKg] = useState(set.weightKg)
   const [reps, setReps] = useState(set.reps)
+  const [seconds, setSeconds] = useState(set.durationSeconds ?? DEFAULT_HOLD_SECONDS)
   const save = () => {
-    sets.change({ kind: 'update', id: set.id, weightKg, reps })
+    sets.change(
+      timed
+        ? { kind: 'update', id: set.id, weightKg: 0, reps: 0, durationSeconds: seconds }
+        : { kind: 'update', id: set.id, weightKg, reps },
+    )
     onDone()
   }
   const remove = () => {
@@ -74,15 +98,21 @@ const SetEditor = ({ set, number, stepKg, onDone }: SetEditorProps) => {
     >
       <p className="type-caption">Set {number}</p>
       <div className="flex gap-3">
-        <Stepper
-          label="Weight"
-          unit="kg"
-          value={weightKg}
-          step={stepKg}
-          max={500}
-          onChange={setWeightKg}
-        />
-        <Stepper label="Reps" value={reps} step={1} max={100} onChange={setReps} />
+        {timed ? (
+          <HoldStepper value={seconds} onChange={setSeconds} />
+        ) : (
+          <>
+            <Stepper
+              label="Weight"
+              unit="kg"
+              value={weightKg}
+              step={stepKg}
+              max={500}
+              onChange={setWeightKg}
+            />
+            <Stepper label="Reps" value={reps} step={1} max={100} onChange={setReps} />
+          </>
+        )}
       </div>
       <div className="flex gap-2">
         <Button className="flex-1" onClick={save}>
@@ -137,6 +167,7 @@ export const ExerciseCard = ({
   const { data, ask, sets } = useFitnessStore()
   const [tips, setTips] = useState<TipsState>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const timed = isTimed(exercise)
   const suggestion = suggestionFor(entry, exercise.stepKg)
   const lastDone = entry.done.at(-1)
   // Starts from the set just done (copy last set), else the suggestion or last time's.
@@ -146,8 +177,15 @@ export const ExerciseCard = ({
   const [reps, setReps] = useState(
     () => lastDone?.reps ?? entry.plan?.repsHigh ?? entry.last.at(-1)?.reps ?? DEFAULT_REPS,
   )
+  const [seconds, setSeconds] = useState(
+    () => lastDone?.durationSeconds ?? entry.last.at(-1)?.durationSeconds ?? DEFAULT_HOLD_SECONDS,
+  )
   const plan = entry.plan
-  const guide = [lastTimeText(entry.last), suggestionText(suggestion, plan?.repsHigh ?? null)]
+  // A hold has no weight to suggest; last time's seconds are the guide.
+  const guide = [
+    lastTimeText(entry.last),
+    timed ? '' : suggestionText(suggestion, plan?.repsHigh ?? null),
+  ]
     .filter(Boolean)
     .join(' ')
   const editing = entry.done.find((set) => set.id === editingId) ?? null
@@ -160,8 +198,7 @@ export const ExerciseCard = ({
         workoutId,
         exerciseId: exercise.id,
         setNo: nextSetNo(data.liftSets, workoutId, exercise.id),
-        weightKg,
-        reps,
+        ...(timed ? { weightKg: 0, reps: 0, durationSeconds: seconds } : { weightKg, reps }),
         doneAt: new Date(),
       },
     })
@@ -206,7 +243,7 @@ export const ExerciseCard = ({
       <header className="flex flex-col gap-1">
         <div className="flex items-start justify-between gap-2">
           <h3 className="type-heading">{exercise.name}</h3>
-          {plan && (
+          {plan && !timed && (
             <span className="shrink-0 type-caption">
               {plan.sets} ×{' '}
               {plan.repsLow === plan.repsHigh ? plan.repsHigh : `${plan.repsLow}–${plan.repsHigh}`}
@@ -232,20 +269,27 @@ export const ExerciseCard = ({
           set={editing}
           number={entry.done.indexOf(editing) + 1}
           stepKg={exercise.stepKg}
+          timed={timed}
           onDone={() => setEditingId(null)}
         />
       ) : (
         <>
           <div className="flex gap-3">
-            <Stepper
-              label="Weight"
-              unit="kg"
-              value={weightKg}
-              step={exercise.stepKg}
-              max={500}
-              onChange={setWeightKg}
-            />
-            <Stepper label="Reps" value={reps} step={1} max={100} onChange={setReps} />
+            {timed ? (
+              <HoldStepper value={seconds} onChange={setSeconds} />
+            ) : (
+              <>
+                <Stepper
+                  label="Weight"
+                  unit="kg"
+                  value={weightKg}
+                  step={exercise.stepKg}
+                  max={500}
+                  onChange={setWeightKg}
+                />
+                <Stepper label="Reps" value={reps} step={1} max={100} onChange={setReps} />
+              </>
+            )}
           </div>
           <div className="flex gap-2">
             <Button className="flex-1" onClick={log}>

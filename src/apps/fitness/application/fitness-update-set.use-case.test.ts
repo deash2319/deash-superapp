@@ -57,4 +57,11 @@ describe('updateSet', () => {
       error: 'not-found',
     })
   })
+
+  it('changes the seconds of a hold', async () => {
+    const { repos, run } = setup()
+    const result = await run({ id: 's1', weightKg: 0, reps: 0, durationSeconds: 50 })
+    expect(result).toMatchObject({ ok: true, value: { durationSeconds: 50, reps: 0 } })
+    expect(await repos.liftSets.findById('s1')).toMatchObject({ durationSeconds: 50 })
+  })
 })

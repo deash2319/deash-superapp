@@ -201,6 +201,22 @@ describe('summariseRecent', () => {
 })
 
 describe('summariseProgress', () => {
+  it('gives the longest hold for a timed exercise', () => {
+    const plank = { ...bench, id: 'plank', name: 'Plank', measure: 'time' as const }
+    const progress = summariseProgress(
+      {
+        ...mine,
+        exercises: [plank],
+        liftSets: [
+          { ...set('h1', 'w2', 1, 0, 0, daysAgo(2)), exerciseId: 'plank', durationSeconds: 40 },
+          { ...set('h2', 'w2', 2, 0, 0, daysAgo(2)), exerciseId: 'plank', durationSeconds: 55 },
+        ],
+      },
+      context,
+    )
+    expect(progress.bestLifts[0]).toMatchObject({ exercise: 'Plank', heldSeconds: 55 })
+  })
+
   it('gives the best lift, tested maxes, body weight and current injuries', () => {
     expect(summariseProgress(mine, context)).toEqual({
       routine: null,

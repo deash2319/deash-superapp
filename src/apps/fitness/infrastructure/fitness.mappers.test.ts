@@ -45,6 +45,21 @@ describe('fitness mappers', () => {
     roundTrip(mocks.bodyWeights, fromBodyWeight, toBodyWeight)
   })
 
+  it('keep the seconds of a hold, and read older rows as weight and reps', () => {
+    const base = mocks.liftSets?.[0]
+    expect(base).toBeDefined()
+    const hold = { ...base!, reps: 0, weightKg: 0, durationSeconds: 45 }
+    expect(toLiftSet(viaJson(fromLiftSet(hold, HOUSEHOLD)))).toEqual(hold)
+    const older: Record<string, unknown> = { ...fromLiftSet(base!, HOUSEHOLD) }
+    delete older.duration_seconds
+    expect(toLiftSet(viaJson(older))).not.toHaveProperty('durationSeconds')
+    const olderExercise: Record<string, unknown> = {
+      ...fromExercise(mocks.exercises![0]!, HOUSEHOLD),
+    }
+    delete olderExercise.measure
+    expect(toExercise(viaJson(olderExercise))).not.toHaveProperty('measure')
+  })
+
   it('stamp every row with the household', () => {
     const [exercise] = mocks.exercises ?? []
     expect(exercise && fromExercise(exercise, HOUSEHOLD)).toMatchObject({

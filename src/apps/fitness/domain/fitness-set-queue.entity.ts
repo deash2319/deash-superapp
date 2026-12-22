@@ -7,10 +7,10 @@ import { liftSetInputSchema, type LiftSet } from './fitness-workout.entity'
  */
 export type SetChange =
   | { kind: 'log'; set: LiftSet }
-  | { kind: 'update'; id: string; weightKg: number; reps: number }
+  | { kind: 'update'; id: string; weightKg: number; reps: number; durationSeconds?: number | null }
   | { kind: 'delete'; id: string }
 
-const weightAndReps = liftSetInputSchema.pick({ weightKg: true, reps: true })
+const weightAndReps = liftSetInputSchema.pick({ weightKg: true, reps: true, durationSeconds: true })
 
 /** How queued changes are kept in the phone's storage; dates come back from text. */
 export const setChangesSchema = z.array(
@@ -31,6 +31,13 @@ export const setChangesSchema = z.array(
   ]),
 )
 
+/** The numbers an update changes; the hold only when the change carries one. */
+const measuresOf = (change: Extract<SetChange, { kind: 'update' }>) => ({
+  weightKg: change.weightKg,
+  reps: change.reps,
+  ...(change.durationSeconds !== undefined ? { durationSeconds: change.durationSeconds } : {}),
+})
+
 const isLogOf = (id: string) => (change: SetChange) => change.kind === 'log' && change.set.id === id
 
 /**
@@ -47,7 +54,7 @@ export const queueSetChange = (queue: readonly SetChange[], change: SetChange): 
         (item) => !isLogOf(change.id)(item) && !('id' in item && item.id === change.id),
       )
     }
-    const set = { ...waiting.set, weightKg: change.weightKg, reps: change.reps }
+    const set = { ...waiting.set, ...measuresOf(change) }
     return queue.map((item) => (isLogOf(change.id)(item) ? { kind: 'log', set } : item))
   }
   const others = queue.filter((item) => item.kind === 'log' || item.id !== change.id)
@@ -65,9 +72,7 @@ export const applySetChanges = (sets: readonly LiftSet[], queue: readonly SetCha
         return current.some((set) => set.id === change.set.id) ? current : [...current, change.set]
       }
       if (change.kind === 'delete') return current.filter((set) => set.id !== change.id)
-      return current.map((set) =>
-        set.id === change.id ? { ...set, weightKg: change.weightKg, reps: change.reps } : set,
-      )
+      return current.map((set) => (set.id === change.id ? { ...set, ...measuresOf(change) } : set))
     },
     [...sets],
   )

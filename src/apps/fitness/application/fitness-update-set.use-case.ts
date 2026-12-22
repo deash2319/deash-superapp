@@ -3,12 +3,17 @@ import type { FitnessError } from '../domain/fitness.constants'
 import { liftSetInputSchema, type LiftSet } from '../domain/fitness-workout.entity'
 import type { FitnessDeps } from './fitness.ports'
 
-const changeSchema = liftSetInputSchema.pick({ weightKg: true, reps: true })
+const changeSchema = liftSetInputSchema.pick({ weightKg: true, reps: true, durationSeconds: true })
 
-/** A set's new weight and reps. */
-export type SetChangeInput = { id: string; weightKg: number; reps: number }
+/** A set's new weight and reps, or its new hold for a timed exercise. */
+export type SetChangeInput = {
+  id: string
+  weightKg: number
+  reps: number
+  durationSeconds?: number | null
+}
 
-/** Corrects the weight or reps of a set already logged, in any of the person's workouts. */
+/** Corrects the weight, reps or hold of a set already logged, in any of the person's workouts. */
 export const updateSet =
   ({ liftSets, workouts, personId }: FitnessDeps) =>
   async ({ id, ...change }: SetChangeInput): Promise<Result<LiftSet, FitnessError>> => {

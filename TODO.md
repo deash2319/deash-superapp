@@ -22,8 +22,7 @@
 - [ ] After the next deploy: Ashleigh opens Aligner from its Home Screen icon, Settings, Turn on reminders, then Send a test
 - [ ] Fitness rest alerts reach no phone yet: open Fitness from its Home Screen icon, Me, Rest alerts, Turn on, Send a test
 - [ ] Test the 17 Dec fixes on the phone, then close their notes on the hub (each has a remark ready): feedback presets and Not fixed yet, Aligner goal line, Fitness alerts hint and exercise order
-- [ ] Pick how planks are logged: timed sets (A) or as cardio (B), plan of 17 Dec
-- [ ] Say which screen "groups not showing the display name" is on in Fitness (the screenshot can't be opened from Claude)
+- [ ] Fitness: after the next deploy, try a Plank or Side plank from the library (timed, in seconds) and the Add exercise headings. The old custom "Side planks" stays as reps
 - [ ] Macros: after the next deploy, try the new estimate on a few meals against ChatGPT, and Add several photos; send any meal that is still far off (photo + both answers)
 - [ ] Accept or change the proposed ADRs: 0005 (Fitness data model), 0006 (UI primitives), 0007 (memory repositories), 0013 (who sees whose data), 0014 (private Ask history), 0015 (server loads, household in the token), 0016 (Fitness local-first sets, rest alerts), 0017 (activity burns in core)
 - [ ] Delete the Supabase secret key that was pasted into chat, if still active

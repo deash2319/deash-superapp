@@ -128,6 +128,8 @@ export const summariseProgress = (overview: FitnessOverview, { timeZone }: Assis
               exercise: names.get(exerciseId) ?? 'Unknown exercise',
               heaviestKg: best.weightKg,
               reps: best.reps,
+              // A hold such as a plank: its longest time, in seconds.
+              ...(best.durationSeconds ? { heldSeconds: best.durationSeconds } : {}),
               on: dayIn(best.doneAt, timeZone),
             },
           ]

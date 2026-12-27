@@ -10,7 +10,7 @@ import { AlignerTitle } from '../components/aligner-title.component'
 import { AlignerStartTraySheet } from '../components/aligner-start-tray-sheet.component'
 import { AlignerTrayList } from '../components/aligner-tray-list.component'
 import { AlignerWearCard, type WearFocus } from '../components/aligner-wear-card.component'
-import { useAlignerNow } from '../hooks/use-aligner-now.hook'
+import { freshNow, useAlignerNow } from '../hooks/use-aligner-now.hook'
 import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 
 const card = 'flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground'
@@ -37,12 +37,13 @@ export const AlignerProgressScreen = () => {
 
   const startTray = () => {
     const next = treatment.currentTray + 1
+    const startedAt = freshNow()
     setIsStarting(false)
     void once(() =>
       run(
-        (app) => app.startNextTray(now),
+        (app) => app.startNextTray(startedAt),
         `Tray ${next} started`,
-        alignerChanges.startNextTray(now),
+        alignerChanges.startNextTray(startedAt),
       ),
     )
   }

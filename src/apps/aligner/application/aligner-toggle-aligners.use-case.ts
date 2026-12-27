@@ -1,6 +1,6 @@
 import type { Result } from '@/lib/result'
 import type { AlignerError } from '../domain/aligner.constants'
-import { findOpenBreak, type OutBreak } from '../domain/aligner-out-break.entity'
+import { endBreak, findOpenBreak, type OutBreak } from '../domain/aligner-out-break.entity'
 import type { NewId } from './aligner.ports'
 import type { OutBreakRepository } from './aligner-out-break.repository'
 import type { TreatmentRepository } from './aligner-treatment.repository'
@@ -20,7 +20,7 @@ export const toggleAligners =
 
     const open = findOpenBreak(await outBreaks.listForTreatment(treatment.id))
     const outBreak: OutBreak = open
-      ? { ...open, endedAt: now }
+      ? endBreak(open, now)
       : { id: newId(), treatmentId: treatment.id, startedAt: now, endedAt: null }
     await outBreaks.save(outBreak)
     return { ok: true, value: outBreak }

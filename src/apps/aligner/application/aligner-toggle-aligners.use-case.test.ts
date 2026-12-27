@@ -38,6 +38,21 @@ describe('toggleAligners', () => {
     ])
   })
 
+  it('closes a break tapped back in at the very time it was opened', async () => {
+    const outBreaks = createMemoryOutBreakRepository()
+    const run = toggleAligners({
+      treatments: createMemoryTreatmentRepository([treatment]),
+      outBreaks,
+      newId: () => 'b1',
+    })
+    await run(now)
+    await run(now)
+    // The database refuses a break that does not end after it starts.
+    expect(await outBreaks.listForTreatment('t1')).toEqual([
+      { id: 'b1', treatmentId: 't1', startedAt: now, endedAt: new Date(2026, 11, 12, 14, 0, 1) },
+    ])
+  })
+
   it('needs a treatment', async () => {
     const run = toggleAligners({
       treatments: createMemoryTreatmentRepository(),

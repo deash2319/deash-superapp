@@ -222,4 +222,36 @@ describe('asking when they went back in', () => {
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalled())
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
+
+  it('saves the time of the tap, not the time last shown', async () => {
+    answerToggle(true)
+    renderWithOpenBreak(2)
+    const button = await screen.findByRole('button', { name: 'Put aligners back in' })
+    // 40 seconds on, before the clock on screen moves.
+    const tappedAt = Date.now() + 40_000
+    vi.useFakeTimers({ now: tappedAt, toFake: ['Date'] })
+    fireEvent.click(button)
+    vi.useRealTimers()
+    expect(actions.toggleAligners).toHaveBeenCalledWith(new Date(tappedAt))
+    expect(await screen.findByRole('button', { name: 'Take aligners out' })).toBeInTheDocument()
+  })
+
+  it('counts two quick taps as one', async () => {
+    let answer: (value: unknown) => void = () => {}
+    actions.toggleAligners.mockImplementation(() => new Promise((resolve) => (answer = resolve)))
+    renderWithOpenBreak(2)
+    fireEvent.click(await screen.findByRole('button', { name: 'Put aligners back in' }))
+    // Shown as back in at once, but not to be tapped again until it is saved.
+    const next = await screen.findByRole('button', { name: 'Take aligners out' })
+    expect(next).toBeDisabled()
+    fireEvent.click(next)
+    expect(actions.toggleAligners).toHaveBeenCalledTimes(1)
+    answer({
+      ok: true,
+      value: { id: 'b1', treatmentId: 't1', startedAt: new Date(0), endedAt: new Date() },
+    })
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Take aligners out' })).toBeEnabled(),
+    )
+  })
 })

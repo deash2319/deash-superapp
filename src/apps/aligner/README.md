@@ -110,7 +110,7 @@ The screens still render in the browser only, because days and times follow the 
 
 ## Our Hub Ask
 
-Ask on Our Hub reads Aligner Tracker through `server/aligner.assistant.ts` (ADR-0013: both treatments, labelled). Each read returns `asker` (the person asking) and `otherPerson` (the other wearer, with their name, or null), read with the asker's session so RLS decides what it sees.
+Ask on Our Hub reads Aligner Tracker through `server/aligner.assistant.ts` (ADR-0013: both treatments, labelled). Each read returns `asker` (the person asking) and `otherPerson` (the other wearer, with their name, or null), read with the asker's session so RLS decides what it sees. Days are the asker's own (`inPhoneTime`), not the server's.
 
 | Read | Holds |
 | --- | --- |

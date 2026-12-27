@@ -3,6 +3,7 @@ import type { Badge } from './calendar-badge.entity'
 import type { CalendarEvent } from './calendar-event.entity'
 import { SUMMARY_MAX_LENGTH } from './calendar.constants'
 import {
+  dueSummaryKinds,
   occursOnDayKey,
   shiftDayKey,
   summaryDayKeys,
@@ -248,4 +249,33 @@ describe('summaryMessage', () => {
 it('has a test message that says when summaries come', () => {
   expect(TEST_SUMMARY.body).toContain('7:30 AM')
   expect(TEST_SUMMARY.body).toContain('9 PM')
+})
+
+describe('dueSummaryKinds', () => {
+  const at = (iso: string, zone: string) => dueSummaryKinds(new Date(iso), zone)
+
+  it('is time for today at 7:30 AM and the week at 9 PM, for an hour, on that clock', () => {
+    expect(at('2026-12-14T23:29:00Z', 'Asia/Singapore')).toEqual([])
+    expect(at('2026-12-14T23:30:00Z', 'Asia/Singapore')).toEqual(['today'])
+    expect(at('2026-12-15T00:29:00Z', 'Asia/Singapore')).toEqual(['today'])
+    expect(at('2026-12-15T00:30:00Z', 'Asia/Singapore')).toEqual([])
+    expect(at('2026-12-15T13:00:00Z', 'Asia/Singapore')).toEqual(['week'])
+    expect(at('2026-12-15T13:00:00Z', 'Europe/London')).toEqual([])
+  })
+
+  it('comes round once a day in every time zone when looked at each half hour', () => {
+    for (const zone of ['Asia/Kathmandu', 'America/St_Johns', 'Pacific/Kiritimati']) {
+      const runs = Array.from({ length: 48 }, (_, index) =>
+        at(new Date(Date.UTC(2026, 11, 15, 0, index * 30)).toISOString(), zone),
+      )
+      expect(
+        runs.filter((kinds) => kinds.includes('today')),
+        zone,
+      ).toHaveLength(2)
+      expect(
+        runs.filter((kinds) => kinds.includes('week')),
+        zone,
+      ).toHaveLength(2)
+    }
+  })
 })

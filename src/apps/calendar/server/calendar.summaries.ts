@@ -8,37 +8,39 @@ import { createClient } from '@/lib/supabase/server'
 import type { SummaryNotifier } from '../application/calendar-summary.repository'
 import { sendSummaries, type SummaryRun } from '../application/calendar-send-summaries.use-case'
 import { TEST_SUMMARY } from '../domain/calendar-summary.entity'
-import { SUMMARY_KINDS, SUMMARY_TIME_ZONE } from '../domain/calendar.constants'
+import { DEFAULT_TIME_ZONE, SUMMARY_KINDS, type SummaryKind } from '../domain/calendar.constants'
 import { createSupabaseSummaryRepository } from '../infrastructure/calendar-summary.supabase-repository'
 
 const APP_SLUG = 'calendar'
 
-const isSummaryKind = (kind: string): kind is (typeof SUMMARY_KINDS)[number] =>
-  (SUMMARY_KINDS as readonly string[]).includes(kind)
+/** What a call may send: `due` is either summary; `today` and `week` are the older schedule's. */
+const kindsFor = (asked: string): readonly SummaryKind[] =>
+  asked === 'due' ? SUMMARY_KINDS : SUMMARY_KINDS.filter((kind) => kind === asked)
 
 /**
- * The scheduled job: sends today's plans (7:30 AM) or the next 7 days (9 PM) to everyone in
- * every household. Supabase calls it at those times (ADR-0010). Uses the service role, since
- * nobody is signed in.
+ * The scheduled job: sends today's plans (7:30 AM) and the next 7 days (9 PM) to everyone for
+ * whom it is that time now. Supabase calls it every half hour (ADR-0010). Uses the service role,
+ * since nobody is signed in.
  */
 export const runCalendarSummary = async (
   kind: string,
   now = new Date(),
 ): Promise<Result<SummaryRun, 'unknown-kind' | 'not-configured'>> => {
-  if (!isSummaryKind(kind)) return { ok: false, error: 'unknown-kind' }
+  const kinds = kindsFor(kind)
+  if (kinds.length === 0) return { ok: false, error: 'unknown-kind' }
   const send = createWebPushSender()
   if (!send) return { ok: false, error: 'not-configured' }
   const admin = createAdminClient()
   const { notify } = createSupabasePushNotifier(admin, send)
   const toMember: SummaryNotifier = (userId, message) => notify(userId, APP_SLUG, message)
   const run = await sendSummaries({
-    summaries: createSupabaseSummaryRepository(admin, SUMMARY_TIME_ZONE),
+    summaries: createSupabaseSummaryRepository(admin),
     notify: toMember,
-    timeZone: SUMMARY_TIME_ZONE,
+    defaultTimeZone: DEFAULT_TIME_ZONE,
     // The error only: never whose calendar it was or what is on it.
     onError: (error) =>
       console.error('calendar summary not sent', error instanceof Error ? error.message : error),
-  })(kind, now)
+  })(kinds, now)
   return { ok: true, value: run }
 }
 

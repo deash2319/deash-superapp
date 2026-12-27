@@ -4,6 +4,7 @@ import { getViewer } from '@/lib/auth/viewer'
 import type { Result } from '@/lib/result'
 import { timeZoneSchema } from '../domain/calendar-day.entity'
 import type { CalendarError } from '../domain/calendar.constants'
+import { createSupabaseTimeZoneRepository } from '../infrastructure/calendar-time-zone.supabase-repository'
 import { createLiveCalendarContainer } from './calendar-live.container'
 import type {
   AddEventInput,
@@ -31,6 +32,18 @@ const withCalendar = async <T>(
   if (!viewer.ok) return viewer
   const { client, householdId, userId } = viewer.value
   return run(createLiveCalendarContainer({ client, householdId, userId, timeZone: zone.data }))
+}
+
+/** Keeps the phone's time zone, so the daily summaries come at the right time where it is. */
+export const saveTimeZoneAction = async (
+  timeZone: string,
+): Promise<Result<null, CalendarError>> => {
+  const zone = timeZoneSchema.safeParse(timeZone)
+  if (!zone.success) return { ok: false, error: 'invalid-input' }
+  const viewer = await getViewer()
+  if (!viewer.ok) return viewer
+  await createSupabaseTimeZoneRepository(viewer.value).save(zone.data)
+  return { ok: true, value: null }
 }
 
 // Each action takes the phone's time zone first, so "repeat until 31 December" means the

@@ -46,9 +46,10 @@ describe('createSupabaseSummaryRepository', () => {
         ],
       },
     })
-    const households = await createSupabaseSummaryRepository(fake.client, SG).listHouseholds(
+    const households = await createSupabaseSummaryRepository(fake.client).listHouseholds(
       '2026-12-16',
       '2026-12-22',
+      SG,
     )
     const events = query(fake, 'events')
     expect(argsOf(events, 'eq')).toEqual(['is_deleted', false])
@@ -70,9 +71,10 @@ describe('createSupabaseSummaryRepository', () => {
   it('reads nothing more when no household has events', async () => {
     const fake = createSupabaseFake({ 'calendar.events': { data: [] } })
     expect(
-      await createSupabaseSummaryRepository(fake.client, SG).listHouseholds(
+      await createSupabaseSummaryRepository(fake.client).listHouseholds(
         '2026-12-15',
         '2026-12-15',
+        SG,
       ),
     ).toEqual([])
     expect(fake.queries).toHaveLength(1)
@@ -90,15 +92,32 @@ describe('createSupabaseSummaryRepository', () => {
       [table]: { error: { message: 'boom' } },
     })
     await expect(
-      createSupabaseSummaryRepository(fake.client, SG).listHouseholds('2026-12-15', '2026-12-15'),
+      createSupabaseSummaryRepository(fake.client).listHouseholds('2026-12-15', '2026-12-15', SG),
     ).rejects.toThrow(what)
+  })
+
+  it('lists the time zones people saved, leaving out one it does not know', async () => {
+    const fake = createSupabaseFake({
+      'core.user_app_prefs': {
+        data: [
+          { user_id: 'deon', time_zone: 'Europe/London' },
+          { user_id: 'ashleigh', time_zone: 'Mars/Olympus' },
+        ],
+      },
+    })
+    expect(await createSupabaseSummaryRepository(fake.client).listTimeZones()).toEqual(
+      new Map([['deon', 'Europe/London']]),
+    )
+    const prefs = query(fake, 'user_app_prefs')
+    expect(prefs?.calls).toContainEqual({ method: 'eq', args: ['app_slug', 'calendar'] })
+    expect(prefs?.calls).toContainEqual({ method: 'eq', args: ['is_deleted', false] })
   })
 
   const send = { householdId: 'h1', userId: 'deon', kind: 'week', forDate: '2026-12-15' } as const
 
   it('records a send', async () => {
     const fake = createSupabaseFake({ 'calendar.summary_sends': {} })
-    expect(await createSupabaseSummaryRepository(fake.client, SG).claim(send)).toBe(true)
+    expect(await createSupabaseSummaryRepository(fake.client).claim(send)).toBe(true)
     expect(argsOf(query(fake, 'summary_sends'), 'insert')).toEqual([
       { household_id: 'h1', user_id: 'deon', kind: 'week', for_date: '2026-12-15' },
     ])
@@ -110,19 +129,19 @@ describe('createSupabaseSummaryRepository', () => {
         error: { message: 'duplicate', code: '23505' } as { message: string },
       },
     })
-    expect(await createSupabaseSummaryRepository(fake.client, SG).claim(send)).toBe(false)
+    expect(await createSupabaseSummaryRepository(fake.client).claim(send)).toBe(false)
   })
 
   it('throws on any other failure', async () => {
     const fake = createSupabaseFake({ 'calendar.summary_sends': { error: { message: 'boom' } } })
-    await expect(createSupabaseSummaryRepository(fake.client, SG).claim(send)).rejects.toThrow(
+    await expect(createSupabaseSummaryRepository(fake.client).claim(send)).rejects.toThrow(
       'record summary',
     )
   })
 
   it('takes a record back, so the summary can be tried again', async () => {
     const fake = createSupabaseFake({ 'calendar.summary_sends': {} })
-    await createSupabaseSummaryRepository(fake.client, SG).release(send)
+    await createSupabaseSummaryRepository(fake.client).release(send)
     const sends = query(fake, 'summary_sends')
     // Marked as deleted, never removed (ADR-0003).
     expect(argsOf(sends, 'update')).toEqual([{ is_deleted: true, deleted_at: expect.any(String) }])
@@ -136,7 +155,7 @@ describe('createSupabaseSummaryRepository', () => {
 
   it('throws when a record cannot be taken back', async () => {
     const fake = createSupabaseFake({ 'calendar.summary_sends': { error: { message: 'boom' } } })
-    await expect(createSupabaseSummaryRepository(fake.client, SG).release(send)).rejects.toThrow(
+    await expect(createSupabaseSummaryRepository(fake.client).release(send)).rejects.toThrow(
       'take back summary',
     )
   })

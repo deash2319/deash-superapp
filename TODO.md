@@ -1,6 +1,7 @@
 # TODO — Phase 0
 
 ## Claude
+- [ ] Calendar: after the deploy, unschedule the old summary jobs `calendar-summary-today` and `calendar-summary-week` (`calendar-summary-due` does both)
 - [ ] Wedding: after the deploy, drop guests.rsvp, guests.check_back_on, the four-argument save_rsvp and the old keys in wedding_public.page
 - [ ] Wedding: planner screens for templates, codes and WhatsApp drafts (groups are done)
 - [ ] Our Hub assistant: record the model and token counts on each run once `src/integrations/ai` reports them (ADR-0014)
@@ -18,6 +19,7 @@
 - [ ] Try Aligner's album photos and the Ask answers from every app on both phones after the next deploy
 - [ ] Aligner: try time out left and "When did you put them back in?" on the phone
 - [ ] Aligner: try the smile calendar, week strip and tray recap on both phones; then the 22 Dec feedback fixes (week strip follows the arrows, tap a tray for View week or View month, alignment points in AI compare)
+- [ ] After the next deploy: try the release-review fixes on both phones (Fitness: finish an old workout; Money: edit an itemised bill, remove a payment; Wedding: edit a guest who answered)
 - [ ] Calendar: turn on summaries in Calendar Settings on both phones
 - [ ] After the next deploy: Ashleigh opens Aligner from its Home Screen icon, Settings, Turn on reminders, then Send a test
 - [ ] Fitness rest alerts reach no phone yet: open Fitness from its Home Screen icon, Me, Rest alerts, Turn on, Send a test

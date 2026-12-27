@@ -26,7 +26,7 @@ export const CalendarSettingsScreen = () => (
     <h2 className="type-title">Settings</h2>
     <PushEntry
       appSlug="calendar"
-      description="Get today's plans on this phone at 7:30 AM, and the next 7 days at 9 PM."
+      description="Get today's plans on this phone at 7:30 AM, and the next 7 days at 9 PM, your time."
       onSendTest={sendTestSummary}
     />
 

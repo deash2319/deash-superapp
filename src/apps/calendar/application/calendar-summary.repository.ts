@@ -20,11 +20,17 @@ export type SummarySend = {
 
 /** What the scheduled sender reads and writes, across every household (ADR-0010). */
 export type SummaryRepository = {
+  /** Each person's own time zone, by user id. Left out: people whose phone has not saved one. */
+  listTimeZones: () => Promise<Map<string, string>>
   /**
    * Every household with a live event that may fall between two `YYYY-MM-DD` days (both
-   * included): one-offs in that span, and every repeat.
+   * included) in a time zone: one-offs in that span, and every repeat.
    */
-  listHouseholds: (firstDay: string, lastDay: string) => Promise<SummaryHousehold[]>
+  listHouseholds: (
+    firstDay: string,
+    lastDay: string,
+    timeZone: string,
+  ) => Promise<SummaryHousehold[]>
   /** Records the send. True when this call recorded it, so two runs at once never both send. */
   claim: (send: SummarySend) => Promise<boolean>
   /** Takes back a claim whose message could not be sent, so another run can try it again. */

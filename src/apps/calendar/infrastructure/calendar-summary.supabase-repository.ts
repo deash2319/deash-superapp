@@ -4,6 +4,7 @@ import type {
   SummaryHousehold,
   SummaryRepository,
 } from '../application/calendar-summary.repository'
+import { timeZoneSchema } from '../domain/calendar-day.entity'
 import { shiftDayKey } from '../domain/calendar-summary.entity'
 import {
   calendarDbError,
@@ -13,6 +14,7 @@ import {
 import { BADGE_COLUMNS, EVENT_COLUMNS, toBadge, toEvent, zonedMidnight } from './calendar.mappers'
 
 const householdOf = z.object({ household_id: z.string() })
+const timeZoneRowSchema = z.object({ user_id: z.string(), time_zone: timeZoneSchema })
 const memberRowSchema = z.object({ household_id: z.string(), user_id: z.string() })
 
 const group = <T>(rows: readonly { householdId: string; value: T }[]) => {
@@ -28,11 +30,27 @@ const group = <T>(rows: readonly { householdId: string; value: T }[]) => {
  * DECISION: the service role, which skips RLS, because nobody is signed in when the schedule
  * runs — ADR-0010. It reads only live rows and writes only the record of each send.
  */
-export const createSupabaseSummaryRepository = (
-  admin: SupabaseClient,
-  timeZone: string,
-): SummaryRepository => ({
-  listHouseholds: async (firstDay, lastDay) => {
+export const createSupabaseSummaryRepository = (admin: SupabaseClient): SummaryRepository => ({
+  listTimeZones: async () => {
+    const rows = await readAllRows('list time zones', (first, last) =>
+      admin
+        .schema('core')
+        .from('user_app_prefs')
+        .select('user_id, time_zone')
+        .eq('app_slug', 'calendar')
+        .eq('is_deleted', false)
+        .not('time_zone', 'is', null)
+        .order('id')
+        .range(first, last),
+    )
+    // One this server does not know is left out, so that person keeps the default.
+    const known = rows.flatMap((row) => {
+      const parsed = timeZoneRowSchema.safeParse(row)
+      return parsed.success ? [[parsed.data.user_id, parsed.data.time_zone] as const] : []
+    })
+    return new Map(known)
+  },
+  listHouseholds: async (firstDay, lastDay, timeZone) => {
     // A day wider on each side: an all-day event is stored at midnight where it was added, which
     // can be most of a day away from midnight here. The summary itself keeps only its own days.
     const from = zonedMidnight(shiftDayKey(firstDay, -1), timeZone).toISOString()

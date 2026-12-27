@@ -1,6 +1,6 @@
 -- Money: money to collect from friends. Either of you logs a bill, whoever paid it is owed, and
 -- each friend's name is typed in with what they owe and what they have paid so far.
--- DECISION: friends' debts are kept apart from what the two of you owe each other — ADR-0023
+-- DECISION: friends' debts are kept apart from what the two of you owe each other — ADR-0024
 -- Additive: two new tables; the app that is live now never reads them.
 
 -- One thing friends are paying back, such as a dinner. `owed_to` is the one of you who paid.

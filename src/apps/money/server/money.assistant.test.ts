@@ -180,7 +180,7 @@ describe('askerToday', () => {
 })
 
 describe('friends who owe you', () => {
-  it('never reach the assistant: their names are other people’s details (ADR-0023)', async () => {
+  it('never reach the assistant: their names are other people’s details (ADR-0024)', async () => {
     const overview = await leakyOverview('2026-12')
     expect(overview.friends.open).toHaveLength(1)
     const text = JSON.stringify([summariseUs(overview), summariseMine(overview)])

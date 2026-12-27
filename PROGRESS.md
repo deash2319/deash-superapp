@@ -2,7 +2,7 @@
 
 ## 2026-12-27 — Money: collect from friends
 
-- Us has a second view, Friends (`/money/us/friends`): what friends owe each of you, with names typed in, part payments and bills that are all paid. Both of you see and change it (ADR-0023, proposed). It never counts in the balance between the two of you, and the assistant never sees it.
+- Us has a second view, Friends (`/money/us/friends`): what friends owe each of you, with names typed in, part payments and bills that are all paid. Both of you see and change it (ADR-0024, proposed). It never counts in the balance between the two of you, and the assistant never sees it.
 - A repeated save adds nothing twice, and a payment the other of you just recorded is not written over.
 - Migration `20261228091000_money_add_friends` (additive): `friend_bills` and `friend_shares`.
 - Money has its first e2e test (split by percentage, then collect from a friend). Not checked: phones.

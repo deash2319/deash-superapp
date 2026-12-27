@@ -1,4 +1,4 @@
-# ADR-0023: Money to collect from friends is its own list, for both of us
+# ADR-0024: Money to collect from friends is its own list, for both of us
 Date: 2026-12-27 · Status: proposed
 
 Context: when one of us pays for friends, Deon wants to log the amount, type in each friend's name, and mark who has paid and how much, where both of us can see who owes whom (27 Dec). Friends do not use the app.

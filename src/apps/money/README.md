@@ -19,7 +19,7 @@ Money is a new app, not a port: it is built from Deon's design (Mine, Us and Spl
 - "Worth a look": up to three tips, such as over budget, the biggest rise on last month, charges with no category, and charges that repeat every month.
 - Splitting by percentage (ADR-0022): each Us category has a usual split (Settings, tap the category), such as you 65%, Ash 35%. It belongs to the person, whoever pays. A new bill starts from it and can be changed; logged bills never follow a later change. The form says in dollars who will owe whom before you save.
 - Paid for you: pick who paid, then "All for you", and you owe all of it.
-- Friends (inside Us): money to collect from friends. Log what it was, the amount and which of you gets it, then type each friend's name. The amount is shared evenly until you change what someone owes. Tap a name to record what they have paid so far, in part or in full. It is kept apart from who owes whom between the two of you, and from both of your spending (ADR-0023).
+- Friends (inside Us): money to collect from friends. Log what it was, the amount and which of you gets it, then type each friend's name. The amount is shared evenly until you change what someone owes. Tap a name to record what they have paid so far, in part or in full. It is kept apart from who owes whom between the two of you, and from both of your spending (ADR-0024).
 - Pots: shared savings goals (the wedding) with progress and how much a month gets you there on time.
 - Mistakes can be taken back: a recorded payment (Paid back, on Us), money put into or taken out of a pot, and a pot (Edit on the pot). All are soft deletes.
 - Editing an itemised bill keeps its items, service and GST. If the other person turns out to have paid, each of you still had what you had. Changing the amount or split asks first, because it replaces the items.
@@ -40,7 +40,7 @@ Ask on Our Hub reads Money through `server/money.assistant.ts` (ADR-0013): the a
 | `money.mine` | the asker's Mine this month (total, income, spending by category against budgets, tips, the newest 20 charges) and last month's totals by category |
 | `money.us` | this month's shared bills (who paid, the asker's share, by category, the newest 20), who owes whom overall, the last 5 settle-ups, and the pots with who saved what |
 
-`summariseMine` lists only rows the asker owns even if a repository returned more, and the tests feed it the other person's charges and private categories on purpose to prove they never appear. Notes and ids are not sent, and neither is anything from Friends: those are other people's names (ADR-0023, with a test).
+`summariseMine` lists only rows the asker owns even if a repository returned more, and the tests feed it the other person's charges and private categories on purpose to prove they never appear. Notes and ids are not sent, and neither is anything from Friends: those are other people's names (ADR-0024, with a test).
 
 ## Domain and data
 
@@ -136,7 +136,7 @@ PDF statements are still planned; statements are CSV for now.
 
 - ADR-0008 (accepted): private rows with `owner_id`, for Mine.
 - Service charge is added before GST, and both are shared in proportion to what each person had. Rounding happens once, at the end.
-- ADR-0023 (proposed): friends' debts are their own thing, seen by both of you and never sent to the assistant.
+- ADR-0024 (proposed): friends' debts are their own thing, seen by both of you and never sent to the assistant.
 - ADR-0022 (proposed): a percentage belongs to a person, not to whoever paid.
 - A half split gives the odd cent to the payer, and a percentage split any part of a cent.
 - Split (item by item) still shares "Both" items half and half; percentages are for bills logged in one go.

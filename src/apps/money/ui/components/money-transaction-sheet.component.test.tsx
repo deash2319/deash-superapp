@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
 import { createMoneyMocks } from '../../server/money.container'
+import { useMoneyStore } from '../hooks/use-money-store.hook'
 import { MoneyStore } from './money-store.component'
 import {
   MoneyTransactionSheet,
@@ -76,5 +77,29 @@ describe('MoneyTransactionSheet', () => {
   it('stays closed with nothing to show', () => {
     renderSheet(null)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('saves one charge however often Save is tapped', async () => {
+    const Count = () => {
+      const { data } = useMoneyStore()
+      return <output>{JSON.stringify(data).match(/"description":"Toast Box"/g)?.length}</output>
+    }
+    const onClose = vi.fn()
+    render(
+      <MoneyStore start="sample" today={today}>
+        <MoneyTransactionSheet target="new" onClose={onClose} />
+        <Count />
+      </MoneyStore>,
+    )
+    const sheet = await screen.findByRole('dialog', { name: 'Add a charge' })
+    const type = (label: string, value: string) =>
+      fireEvent.change(within(sheet).getByLabelText(label), { target: { value } })
+    type('What was it', 'Toast Box')
+    type('Amount', '8.40')
+    const save = within(sheet).getByRole('button', { name: 'Save charge' })
+    fireEvent.click(save)
+    fireEvent.click(save)
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('1')
   })
 })

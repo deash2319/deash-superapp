@@ -9,17 +9,17 @@ import {
   type GuestFilter,
   type Invite,
   type InviteDraft,
-  type PersonDraft,
+  type PersonAnswers,
 } from '../../domain/wedding-invite.entity'
 import { guestCounts } from '../../domain/wedding-summary.entity'
 import { useWeddingStore } from './use-wedding-store.hook'
 
 /** One person's parts and answers, as changed from the list. */
-export type PersonChanges = Partial<Omit<PersonDraft, 'name'>>
+export type PersonChanges = Partial<PersonAnswers>
 
 /**
- * The whole group's draft with one person's change: the quick save sends everyone in the group,
- * built from the data on screen.
+ * The whole group's draft with one person's change. Answers go only where they were changed here,
+ * so a reply the guests gave since the page was opened stays.
  */
 export const quickDraft = (
   invite: Invite,
@@ -32,13 +32,13 @@ export const quickDraft = (
   dietary: people[0]?.dietary ?? [],
   dietaryOther: people[0]?.dietaryOther ?? null,
   people: people.map((guest, at) => ({
+    id: guest.id,
     name: guest.name,
     attendsChurch: guest.attendsChurch,
     attendsDinner: guest.attendsDinner,
-    churchRsvp: guest.churchRsvp,
-    dinnerRsvp: guest.dinnerRsvp,
     ...(at === index ? changes : {}),
   })),
+  removedIds: [],
 })
 
 const without = <T>(record: Record<string, T>, key: string) =>

@@ -52,7 +52,7 @@ When Supabase is set up, every screen saves the household's planner through serv
 
 ## Opening Wedding Planner
 
-The layout (`src/app/(apps)/wedding/layout.tsx`) reads the whole household planner on the server with `loadWeddingStart` (`server/wedding.queries.ts`) inside `AppFrame`, in the same request as the hub context (ADR-0015). The store opens on it with no call from the browser. Everything in the planner is shared by both of you and none of it depends on the phone's day, so it needs no time zone. With nobody signed in, no household, or a failed read, it is null and the store loads from the browser as before, with its own error state. Actions take who is signed in and their household from the shared viewer (`getViewer`, via `openWedding`) with no read of their own. After a change the store still reads the planner again, because totals and seat counts are worked out by the use cases.
+The layout (`src/app/(apps)/wedding/layout.tsx`) reads the whole household planner on the server with `loadWeddingStart` (`server/wedding.queries.ts`) inside `AppFrame`, in the same request as the hub context (ADR-0015). The store opens on it with no call from the browser. Everything in the planner is shared by both of you and none of it depends on the phone's day, so it needs no time zone. With nobody signed in, no household, or a failed read, it is null and the store loads from the browser as before, with its own error state. The day on screen comes from `useToday`, so a planner left open overnight moves on. Actions take who is signed in and their household from the shared viewer (`getViewer`, via `openWedding`) with no read of their own. After a change the store still reads the planner again, because totals and seat counts are worked out by the use cases.
 
 On Seating, tapping a name under "Not seated yet" picks a table for them; full tables can't be picked. Removing a vendor keeps their payments in Expenses, no longer tied to a vendor.
 
@@ -71,6 +71,7 @@ Everyone on our lists is invited to the church; the dinner has a pax limit. The 
 - **Select:** tick people to move them, put them on one side's list, or add them to a group together.
 - **A person:** tap a name to rename them, change whose list they're on and their groups, or, for a shared name, "Same person" keeps this one with the other's groups and both sides (the other is soft-deleted, and its group too when nobody is left in it).
 - **Add people:** paste names (one a line, or with commas; list numbers are fine) with a side, a group (or a new one) and a plan. Each becomes a person on their own; couples and families are put together on the guest form.
+- **Saving a group** (`wedding-save-invite.use-case.ts`): people are matched by their id, so taking one off leaves everyone else's code, phone, seat and answers alone. Only answers changed on the page are sent, so a reply a guest gave on `/rsvp` since the page was opened stays.
 
 ## Guest page (`/rsvp`, ADR-0018)
 

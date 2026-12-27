@@ -59,6 +59,7 @@ const HoldStepper = ({ value, onChange }: { value: number; onChange: (value: num
     step={HOLD_STEP_SECONDS}
     min={HOLD_STEP_SECONDS}
     max={MAX_HOLD_SECONDS}
+    whole
     onChange={onChange}
   />
 )
@@ -110,7 +111,7 @@ const SetEditor = ({ set, number, stepKg, timed, onDone }: SetEditorProps) => {
               max={500}
               onChange={setWeightKg}
             />
-            <Stepper label="Reps" value={reps} step={1} max={100} onChange={setReps} />
+            <Stepper label="Reps" whole value={reps} step={1} max={100} onChange={setReps} />
           </>
         )}
       </div>
@@ -287,7 +288,7 @@ export const ExerciseCard = ({
                   max={500}
                   onChange={setWeightKg}
                 />
-                <Stepper label="Reps" value={reps} step={1} max={100} onChange={setReps} />
+                <Stepper label="Reps" whole value={reps} step={1} max={100} onChange={setReps} />
               </>
             )}
           </div>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { Result } from '@/lib/result'
 import { ErrorState, LoadingState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
+import { useToday } from '@/lib/ui/use-today.hook'
 import type { WeddingError } from '../../domain/wedding.constants'
 import { toDateKey } from '../../domain/wedding-day.entity'
 import {
@@ -116,7 +117,7 @@ export const WeddingStore = ({ start, children, initial }: WeddingStoreProps) =>
   // Only the database reads on the server, and only its first value counts.
   const [served] = useState(() => (start === 'database' ? (initial ?? null) : null))
   const [data, setData] = useState<WeddingOverview | null>(served)
-  const [today, setToday] = useState(() => toDateKey(new Date()))
+  const today = toDateKey(useToday())
   const [loadError, setLoadError] = useState<string | null>(null)
   // Bumped by "Try again", so the same client loads once more.
   const [tries, setTries] = useState(0)
@@ -134,7 +135,6 @@ export const WeddingStore = ({ start, children, initial }: WeddingStoreProps) =>
     void load(app).then((loaded) => {
       if (!isCurrent) return
       setLoadError(loaded.error ?? null)
-      setToday(toDateKey(new Date()))
       if (loaded.data) setData(loaded.data)
     })
     return () => {

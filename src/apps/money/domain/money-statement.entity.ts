@@ -124,6 +124,21 @@ const cellCents = (row: readonly string[], at: number) => toCents(row[at] ?? '')
 
 /** Card bill payments and transfers between your own accounts are not spending. */
 const PAYMENT = /payment.*thank|thank you.*payment|(bill|card|giro|fast) payment/i
+/**
+ * Paying a card bill, as a bank account shows it: money going out to your own card, whose charges
+ * are on the card's statement. Kept narrow, because "BILL PAYMENT SINGTEL", "GIRO PAYMENT" and
+ * "DEBIT CARD PAYMENT" are spending.
+ */
+const CARD_BILL =
+  /credit card|\bcc (bill|payment|pymt)|\b(dbs|posb|uob|ocbc|citi|citibank|hsbc|scb|chartered|maybank|amex|express)\b.*\bcards?\b/i
+const PAYS = /payment|pymt|\bpay\b|\bbill\b|giro|transfer|trf/i
+const NOT_A_CARD_BILL = /debit card|\bfees?\b|charges?\b|interest|insurance/i
+
+/** A card bill being paid: on the card it brings the balance down, at the bank it goes out. */
+const isCardPayment = (description: string, isOut: boolean) =>
+  isOut
+    ? CARD_BILL.test(description) && PAYS.test(description) && !NOT_A_CARD_BILL.test(description)
+    : PAYMENT.test(description)
 const REFUND = /refund|reversal|return|cashback|rebate/i
 
 /**
@@ -167,7 +182,7 @@ export const readStatementCsv = (text: string): StatementReadResult => {
   const lines: StatementLine[] = []
   for (const raw of raws) {
     const out = raw.outCents * flip
-    if (out < 0 && PAYMENT.test(raw.description)) {
+    if (isCardPayment(raw.description, out > 0)) {
       skippedPayments += 1
       continue
     }

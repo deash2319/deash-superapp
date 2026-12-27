@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { nextForWhom, splitReceipt, type ReceiptLine } from './money-receipt.entity'
+import {
+  forWhomIfOtherPaid,
+  nextForWhom,
+  splitReceipt,
+  type ReceiptLine,
+} from './money-receipt.entity'
 
 const singapore = { servicePercent: 10, gstPercent: 9 }
 
@@ -57,5 +62,20 @@ describe('nextForWhom', () => {
     expect(nextForWhom('both')).toBe('other')
     expect(nextForWhom('other')).toBe('payer')
     expect(nextForWhom('payer')).toBe('both')
+  })
+})
+
+describe('forWhomIfOtherPaid', () => {
+  it('leaves each person with what they had when the payer changes', () => {
+    expect(forWhomIfOtherPaid('payer')).toBe('other')
+    expect(forWhomIfOtherPaid('other')).toBe('payer')
+    expect(forWhomIfOtherPaid('both')).toBe('both')
+    const swapped = designBill.map((line) => ({
+      ...line,
+      forWhom: forWhomIfOtherPaid(line.forWhom),
+    }))
+    expect(splitReceipt(swapped, singapore).payerShareCents).toBe(
+      splitReceipt(designBill, singapore).otherOwesCents,
+    )
   })
 })

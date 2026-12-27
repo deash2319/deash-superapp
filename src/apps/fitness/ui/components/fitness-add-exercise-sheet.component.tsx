@@ -5,6 +5,7 @@ import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { ListRow } from '@/lib/ui/list-row'
 import { Sheet } from '@/lib/ui/sheet'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import {
   byMostDone,
   EXERCISE_LIBRARY,
@@ -94,6 +95,7 @@ type AddExerciseSheetProps = {
  */
 export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerciseSheetProps) => {
   const { data, run } = useFitnessStore()
+  const { isBusy, once } = useOneAtATime()
   const [error, setError] = useState('')
   const [muscle, setMuscle] = useState<Filter<MuscleGroup>>('all')
   const [equipment, setEquipment] = useState<Filter<Equipment>>('all')
@@ -118,12 +120,14 @@ export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerc
   }
 
   const addAndPick = (input: NewExercise) =>
-    run(
-      (app) => app.addExercise(input),
-      (exercise) => {
-        pick(exercise)
-        return `${exercise.name} added`
-      },
+    once(() =>
+      run(
+        (app) => app.addExercise(input),
+        (exercise) => {
+          pick(exercise)
+          return `${exercise.name} added`
+        },
+      ),
     )
 
   const create = async (event: FormEvent<HTMLFormElement>) => {
@@ -185,7 +189,11 @@ export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerc
               title={EXERCISE_LIBRARY[key].name}
               subtitle={`${exerciseLabel(EXERCISE_LIBRARY[key])}${isTimed(EXERCISE_LIBRARY[key]) ? ' · Timed' : ''} · from the library`}
             >
-              <button type="button" onClick={() => void addAndPick({ libraryKey: key })} />
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void addAndPick({ libraryKey: key })}
+              />
             </ListRow>
           </li>
         ))}
@@ -267,7 +275,7 @@ export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerc
             {error}
           </p>
         )}
-        <Button type="submit" size="block" variant="secondary">
+        <Button type="submit" size="block" variant="secondary" disabled={isBusy}>
           Add new exercise
         </Button>
       </form>

@@ -174,3 +174,17 @@ it('saves the new square as the thumbnail, and cancels a photo change', async ()
   await vi.waitFor(() => expect(toast).toHaveBeenCalledWith('Saved'))
   expect(photo.thumbnail).toHaveBeenCalled()
 })
+
+it('logs the food again once, however often it is tapped', async () => {
+  render(
+    <MacrosStore start="sample">
+      <Harness />
+    </MacrosStore>,
+  )
+  const again = await screen.findByRole('button', { name: 'Log again today' })
+  const before = screen.getAllByRole('listitem', { hidden: true }).length
+  fireEvent.click(again)
+  fireEvent.click(again)
+  await vi.waitFor(() => expect(toast).toHaveBeenCalled())
+  expect(screen.getAllByRole('listitem', { hidden: true })).toHaveLength(before + 1)
+})

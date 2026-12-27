@@ -7,13 +7,11 @@ import {
   type Rsvp,
   type WeddingEvent,
 } from '../../domain/wedding.constants'
-import type { PersonDraft } from '../../domain/wedding-invite.entity'
+import type { PersonAnswers } from '../../domain/wedding-invite.entity'
 import { formatMonth } from '../../domain/wedding-rsvp.entity'
 import { WeddingChoice } from './wedding-choice.component'
 
 export const PLANNER_RSVPS: readonly Rsvp[] = ['yes', 'no', 'maybe', 'waiting']
-
-type Answers = Omit<PersonDraft, 'name'>
 
 const INVITED: Record<WeddingEvent, 'attendsChurch' | 'attendsDinner'> = {
   church: 'attendsChurch',
@@ -27,10 +25,10 @@ const ANSWER: Record<WeddingEvent, 'churchRsvp' | 'dinnerRsvp'> = {
 type PersonAnswersProps = {
   /** The person's name, or "Person 2" before one is typed; names the groups for screen readers. */
   label: string
-  person: Answers
+  person: PersonAnswers
   /** For a maybe: the month they asked us to check back on each event, shown under its answers. */
   checkBack?: Partial<Record<WeddingEvent, string | null>>
-  onChange: (changes: Partial<Answers>) => void
+  onChange: (changes: Partial<PersonAnswers>) => void
 }
 
 /**

@@ -1,4 +1,4 @@
-import { findOpenBreak, type OutBreak } from '../domain/aligner-out-break.entity'
+import { endBreak, findOpenBreak, type OutBreak } from '../domain/aligner-out-break.entity'
 import type { PhotoCheckin } from '../domain/aligner-photo-checkin.entity'
 import {
   advanceTray,
@@ -70,7 +70,7 @@ export const alignerChanges = {
       return withOutBreak(
         data,
         open
-          ? { ...open, endedAt: now }
+          ? endBreak(open, now)
           : { id: PENDING_ID, treatmentId: data.treatment.id, startedAt: now, endedAt: null },
       )
     },

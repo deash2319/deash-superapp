@@ -18,8 +18,8 @@ describe('Supabase pots', () => {
     expect(rows('money.pots')[0]).toMatchObject({ is_deleted: true, deleted_by: ME })
   })
 
-  it('saves and lists money put in or taken out', async () => {
-    const { db } = fakeDb()
+  it('saves, lists and soft-deletes money put in or taken out', async () => {
+    const { db, rows } = fakeDb()
     const repository = createSupabasePotRepository(db)
     const contribution = {
       id: 'pc1',
@@ -32,5 +32,8 @@ describe('Supabase pots', () => {
     }
     await repository.saveContribution(contribution)
     expect(await repository.listContributions()).toEqual([contribution])
+    await repository.softDeleteContribution('pc1')
+    expect(await repository.listContributions()).toEqual([])
+    expect(rows('money.pot_contributions')[0]).toMatchObject({ is_deleted: true, deleted_by: ME })
   })
 })

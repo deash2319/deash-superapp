@@ -3,6 +3,7 @@ import {
   CALORIE_SOURCES,
   CARDIO_ACTIVITY_KEYS,
   MAX_HOLD_SECONDS,
+  MAX_WORKOUT_KCAL,
   NOTE_MAX_LENGTH,
   type CalorieSource,
   type CardioActivity,
@@ -70,7 +71,7 @@ export const cardioInputSchema = z.object({
 export type CardioInput = z.infer<typeof cardioInputSchema>
 
 export const caloriesSchema = z.object({
-  kcal: z.number().int().min(0).max(5000),
+  kcal: z.number().int().min(0).max(MAX_WORKOUT_KCAL),
   source: z.enum(CALORIE_SOURCES),
 })
 
@@ -82,6 +83,18 @@ export const workoutMinutes = (workout: Workout, now: Date) =>
     0,
     Math.round(((workout.endedAt ?? now).getTime() - workout.startedAt.getTime()) / 60_000),
   )
+
+/**
+ * When a forgotten workout most likely ended: at its last set, or now with none logged. The person
+ * can change it.
+ */
+export const likelyEnd = (workout: Workout, sets: readonly LiftSet[], now: Date) => {
+  const times = sets
+    .filter((set) => set.workoutId === workout.id)
+    .map((set) => set.doneAt.getTime())
+    .filter((time) => time > workout.startedAt.getTime() && time <= now.getTime())
+  return times.length > 0 ? new Date(Math.max(...times)) : now
+}
 
 /** The heaviest set, and the most reps at that weight: what the design's chart plots. */
 export const topSet = (sets: readonly LiftSet[]) =>

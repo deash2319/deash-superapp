@@ -22,6 +22,7 @@ import {
 } from '../application/money.ports'
 import { fromLocalDateTime } from '../domain/money-month.entity'
 import {
+  KEEP_ITEMS,
   SPLIT_FOR,
   SPLIT_MODES,
   TRANSACTION_KINDS,
@@ -173,7 +174,7 @@ const sharedExpenseDraftSchema = z.object({
   amountCents: amount,
   categoryId: id.nullable(),
   paidBy: id,
-  splitMode: z.enum(SPLIT_MODES),
+  splitMode: z.enum([...SPLIT_MODES, KEEP_ITEMS]),
   customCents: amount,
   note,
 }) satisfies z.ZodType<SharedExpenseDraft>
@@ -271,3 +272,12 @@ export const savePotAction = async (draft: PotDraft) =>
 
 export const addToPotAction = async (input: PotMoveInput) =>
   parsed(potMoveSchema, input, (app, value) => app.addToPot(value))
+
+export const deleteSettlementAction = async (settlementId: string) =>
+  parsed(id, settlementId, (app, value) => app.deleteSettlement(value))
+
+export const deletePotAction = async (potId: string) =>
+  parsed(id, potId, (app, value) => app.deletePot(value))
+
+export const deletePotContributionAction = async (contributionId: string) =>
+  parsed(id, contributionId, (app, value) => app.deletePotContribution(value))

@@ -19,6 +19,7 @@ const renderList = async () => {
 it("builds the group's draft with one person's change", () => {
   const invite = { id: 'i', name: 'Mei & Tom', notes: 'Note' }
   const person = {
+    id: 'mei',
     name: 'Mei',
     attendsChurch: true,
     attendsDinner: true,
@@ -27,14 +28,18 @@ it("builds the group's draft with one person's change", () => {
     dietary: [],
     dietaryOther: null,
   }
-  const people = [person, { ...person, name: 'Tom' }] as never
-  expect(quickDraft(invite, people, 1, { dinnerRsvp: 'yes' })).toMatchObject({
+  const people = [person, { ...person, id: 'tom', name: 'Tom' }] as never
+  expect(quickDraft(invite, people, 1, { dinnerRsvp: 'yes' })).toEqual({
     name: 'Mei & Tom',
     notes: 'Note',
+    dietary: [],
+    dietaryOther: null,
+    // Only the answer changed here is sent, so a reply given meanwhile stays.
     people: [
-      { name: 'Mei', dinnerRsvp: 'waiting' },
-      { name: 'Tom', dinnerRsvp: 'yes' },
+      { id: 'mei', name: 'Mei', attendsChurch: true, attendsDinner: true },
+      { id: 'tom', name: 'Tom', attendsChurch: true, attendsDinner: true, dinnerRsvp: 'yes' },
     ],
+    removedIds: [],
   })
 })
 

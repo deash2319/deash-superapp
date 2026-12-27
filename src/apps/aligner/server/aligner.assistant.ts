@@ -1,5 +1,6 @@
 import 'server-only'
-import type { AssistantSource } from '@/lib/assistant/assistant.types'
+import type { AssistantContext, AssistantSource } from '@/lib/assistant/assistant.types'
+import { wallClockIn } from '@/lib/time-zone/wall-clock'
 import type { AlignerOverview } from '../application/aligner-get-overview.use-case'
 import { addDays, minutesBetween, startOfDay, toDateKey } from '../domain/aligner-day.entity'
 import { findOpenBreak } from '../domain/aligner-out-break.entity'
@@ -30,6 +31,32 @@ export const forBoth = <T>({ own, other }: Both, summarise: (overview: AlignerOv
   asker: summarise(own),
   otherPerson: other ? { name: other.wearerName, ...summarise(other.overview) } : null,
 })
+
+/**
+ * The treatment as the asker's phone tells the time. The day maths reads a Date's local fields,
+ * and the server runs in UTC, so in Singapore "today" would only start at 8 AM. Each time moves
+ * by the same offset, so lengths of time stay as they are.
+ */
+export const inPhoneTime = (
+  { treatment, breaks, ...rest }: AlignerOverview,
+  { now, timeZone }: AssistantContext,
+) => {
+  const phone = (at: Date) => new Date(wallClockIn(timeZone, at))
+  const overview: AlignerOverview = {
+    ...rest,
+    treatment: treatment && {
+      ...treatment,
+      startedAt: phone(treatment.startedAt),
+      trayStartedAt: phone(treatment.trayStartedAt),
+    },
+    breaks: breaks.map((item) => ({
+      ...item,
+      startedAt: phone(item.startedAt),
+      endedAt: item.endedAt && phone(item.endedAt),
+    })),
+  }
+  return { overview, now: phone(now) }
+}
 
 /** Hours to one decimal place: 125 minutes → 2.1. */
 const hours = (minutes: number) => Math.round(minutes / 6) / 10
@@ -104,7 +131,10 @@ export const createAlignerAssistantSource = ({ slug, name }: AppNames): Assistan
         'the next tray change, trays done, hours worn today against the daily goal, and ' +
         'whether the aligners are out at the moment.',
       run: async (context) =>
-        forBoth(await loadBoth(), (overview) => summariseToday(overview, context.now)),
+        forBoth(await loadBoth(), (saved) => {
+          const { overview, now } = inPhoneTime(saved, context)
+          return summariseToday(overview, now)
+        }),
     },
     {
       id: 'aligner.recent',
@@ -114,7 +144,10 @@ export const createAlignerAssistantSource = ({ slug, name }: AppNames): Assistan
         'and the latest progress photo check-ins with their notes, for the person asking and ' +
         'for the other person in the household, each labelled.',
       run: async (context) =>
-        forBoth(await loadBoth(), (overview) => summariseRecent(overview, context.now)),
+        forBoth(await loadBoth(), (saved) => {
+          const { overview, now } = inPhoneTime(saved, context)
+          return summariseRecent(overview, now)
+        }),
     },
   ],
   suggestions: ['Which aligner tray am I on?', 'Did I hit my aligner wear goal this week?'],

@@ -6,6 +6,7 @@ import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { EmptyState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { centsToInput, formatMoney, toCents } from '../../domain/money-amount.entity'
 import { toDayKey } from '../../domain/money-month.entity'
 import {
@@ -55,6 +56,7 @@ const readPercent = (text: string) => {
  */
 export const MoneySplitScreen = () => {
   const { data, today, run } = useMoneyStore()
+  const { isBusy, once } = useOneAtATime()
   const shrinkPhoto = useMoneyReceiptPhoto()
   const { me, partner } = useMoneyNames()
   const dining = data.usCategories.find(({ name }) => name === 'Dining')
@@ -120,20 +122,22 @@ export const MoneySplitScreen = () => {
 
   const save = async () => {
     if (!canSave || read === null || servicePercent === null || gstPercent === null) return
-    const result = await run(
-      (app) =>
-        app.saveReceiptSplit({
-          spentOn: toDayKey(today),
-          description,
-          categoryId: categoryId || null,
-          paidBy,
-          lines: read,
-          servicePercent,
-          gstPercent,
-        }),
-      'Added to Us',
+    const result = await once(() =>
+      run(
+        (app) =>
+          app.saveReceiptSplit({
+            spentOn: toDayKey(today),
+            description,
+            categoryId: categoryId || null,
+            paidBy,
+            lines: read,
+            servicePercent,
+            gstPercent,
+          }),
+        'Added to Us',
+      ),
     )
-    if (!result.ok) return
+    if (!result?.ok) return
     setDescription('')
     setLines([newLine()])
   }
@@ -294,7 +298,7 @@ export const MoneySplitScreen = () => {
         )}
       </section>
 
-      <Button size="block" disabled={!canSave} onClick={save}>
+      <Button size="block" disabled={!canSave || isBusy} onClick={save}>
         Add to Us
       </Button>
     </div>

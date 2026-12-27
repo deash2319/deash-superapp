@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
 import { getWeddingOverviewAction, setTodoDoneAction } from '../../server/wedding.actions'
@@ -50,6 +50,15 @@ it('loads the sample planner before showing the screens', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('Loading')
   expect(await screen.findByText('7 to-dos')).toBeInTheDocument()
   expect(screen.getByText('Today 2030-01-15')).toBeInTheDocument()
+})
+
+it('moves on to the next day when the planner was left open overnight', async () => {
+  renderStore()
+  expect(await screen.findByText('Today 2030-01-15')).toBeInTheDocument()
+  vi.setSystemTime(new Date(2030, 0, 16, 8))
+  act(() => document.dispatchEvent(new Event('visibilitychange')))
+  expect(screen.getByText('Today 2030-01-16')).toBeInTheDocument()
+  vi.setSystemTime(new Date(2030, 0, 15, 9))
 })
 
 it('refreshes after a change and says it worked', async () => {

@@ -4,6 +4,7 @@ import { createMemoryRowRepository } from './wedding-row.memory-repository'
 import { deleteInvite, saveInvite } from './wedding-save-invite.use-case'
 
 const person = (name: string, overrides: Partial<PersonDraft> = {}): PersonDraft => ({
+  id: null,
   name,
   attendsChurch: true,
   attendsDinner: true,
@@ -18,7 +19,13 @@ const draft = {
   dietaryOther: null,
   notes: null,
   people: [person('Ana'), person('Ben')],
+  removedIds: [],
 }
+
+// What the second save sends: the two people the first one added.
+const ANA = { id: 'id-2' }
+const BEN = { id: 'id-3' }
+const again = { ...draft, people: [person('Ana', ANA), person('Ben', BEN)] }
 
 let invites: ReturnType<typeof createMemoryRowRepository<Invite>>
 let guests: ReturnType<typeof createMemoryRowRepository<Guest>>
@@ -80,7 +87,7 @@ describe('saveInvite', () => {
     await guests.save({ ...ana, tableId: 't1', seatedAt })
     await saveInvite({ invites, guests, newId })({
       id: 'id-1',
-      draft: { ...draft, people: [person('Ana Rivera')] },
+      draft: { ...draft, people: [person('Ana Rivera', ANA)], removedIds: ['id-3'] },
     })
     expect(await guests.list()).toEqual([{ ...ana, name: 'Ana Rivera', tableId: 't1', seatedAt }])
   })
@@ -95,7 +102,10 @@ describe('saveInvite', () => {
       id: 'id-1',
       draft: {
         ...draft,
-        people: [person('Ana', { dinnerRsvp: 'no' }), person('Ben', { churchRsvp: 'no' })],
+        people: [
+          person('Ana', { ...ANA, dinnerRsvp: 'no' }),
+          person('Ben', { ...BEN, churchRsvp: 'no' }),
+        ],
       },
     })
     expect(await guests.findById('id-2')).toMatchObject({ tableId: null, code: 'Ana1234' })
@@ -116,13 +126,16 @@ describe('saveInvite', () => {
     const save = saveInvite({ invites, guests, newId })
     await save({
       id: 'id-1',
-      draft: { ...draft, people: [person('Ana', { churchRsvp: 'maybe' }), person('Ben')] },
+      draft: {
+        ...draft,
+        people: [person('Ana', { ...ANA, churchRsvp: 'maybe' }), person('Ben', BEN)],
+      },
     })
     expect(await guests.findById('id-2')).toMatchObject({
       churchCheckBackOn: '2027-06-01',
       dinnerCheckBackOn: null,
     })
-    await save({ id: 'id-1', draft })
+    await save({ id: 'id-1', draft: again })
     expect((await guests.findById('id-2'))?.churchCheckBackOn).toBeNull()
   })
 
@@ -130,12 +143,88 @@ describe('saveInvite', () => {
     await saveInvite({ invites, guests, newId })({ id: null, draft })
     await saveInvite({ invites, guests, newId })({
       id: 'id-1',
-      draft: { ...draft, people: [person('Ana', { attendsDinner: false }), person('Ben')] },
+      draft: {
+        ...draft,
+        people: [person('Ana', { ...ANA, attendsDinner: false }), person('Ben', BEN)],
+      },
     })
     expect(await guests.findById('id-2')).toMatchObject({
       churchRsvp: 'yes',
       dinnerRsvp: 'waiting',
     })
+  })
+
+  /** The two people as a page opened before anyone replied would send them: no answers changed. */
+  const untouched = again.people.map(({ id, name, attendsChurch, attendsDinner }) => ({
+    id,
+    name,
+    attendsChurch,
+    attendsDinner,
+  }))
+
+  it('keeps an answer the guest gave since the page was opened', async () => {
+    const save = saveInvite({ invites, guests, newId })
+    await save({
+      id: null,
+      draft: {
+        ...draft,
+        people: ['Ana', 'Ben'].map((name) =>
+          person(name, { churchRsvp: 'waiting', dinnerRsvp: 'waiting' }),
+        ),
+      },
+    })
+    const ana = (await guests.findById('id-2')) as Guest
+    // Ana replies on the guest page.
+    await guests.save({
+      ...ana,
+      churchRsvp: 'yes',
+      dinnerRsvp: 'maybe',
+      dinnerCheckBackOn: '2027-02-01',
+    })
+    await save({ id: 'id-1', draft: { ...draft, notes: 'Plus one?', people: untouched } })
+    expect(await guests.findById('id-2')).toMatchObject({
+      churchRsvp: 'yes',
+      dinnerRsvp: 'maybe',
+      dinnerCheckBackOn: '2027-02-01',
+    })
+    expect((await invites.findById('id-1'))?.notes).toBe('Plus one?')
+  })
+
+  it('leaves everyone else as they were when the first person is taken off', async () => {
+    const save = saveInvite({ invites, guests, newId })
+    await save({ id: null, draft })
+    const ben = (await guests.findById('id-3')) as Guest
+    const own = { tableId: 't2', seatedAt: new Date(2030, 0, 1), code: 'Ben1234', phone: '2' }
+    await guests.save({ ...ben, ...own })
+    await save({
+      id: 'id-1',
+      draft: { ...draft, people: [person('Ben', BEN)], removedIds: ['id-2'] },
+    })
+    expect(await guests.list()).toEqual([{ ...ben, ...own, position: 0 }])
+  })
+
+  it('keeps someone added on another phone meanwhile, after the rest', async () => {
+    const save = saveInvite({ invites, guests, newId })
+    await save({ id: null, draft })
+    const ben = (await guests.findById('id-3')) as Guest
+    await guests.save({ ...ben, id: 'cat', name: 'Cat', position: 1 })
+    await save({ id: 'id-1', draft: again })
+    expect((await sortedGuests()).map(({ name, position }) => [name, position])).toEqual([
+      ['Ana', 0],
+      ['Ben', 1],
+      ['Cat', 2],
+    ])
+  })
+
+  it('changes nothing when someone on the form was taken off on another phone', async () => {
+    const save = saveInvite({ invites, guests, newId })
+    await save({ id: null, draft })
+    await guests.softDelete('id-2')
+    expect(await save({ id: 'id-1', draft: { ...again, name: 'New name' } })).toEqual({
+      ok: false,
+      error: 'not-found',
+    })
+    expect((await invites.findById('id-1'))?.name).toBe('Sample family')
   })
 
   it('refuses bad input and an unknown invite', async () => {

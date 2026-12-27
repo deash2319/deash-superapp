@@ -20,4 +20,14 @@ export type OutBreakTimes = z.infer<typeof outBreakTimesSchema>
 
 export const isOpen = (outBreak: OutBreak) => outBreak.endedAt === null
 
+/**
+ * The open break, ended now. A break has to end after it starts, and `now` can be at or before the
+ * start (two quick taps, or it was opened on a phone whose clock runs ahead), so it then ends one
+ * second after the start.
+ */
+export const endBreak = (open: OutBreak, now: Date) => ({
+  ...open,
+  endedAt: new Date(Math.max(now.getTime(), open.startedAt.getTime() + 1000)),
+})
+
 export const findOpenBreak = (breaks: readonly OutBreak[]) => breaks.find(isOpen)

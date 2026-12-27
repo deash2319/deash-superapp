@@ -73,6 +73,28 @@ describe('readStatementCsv', () => {
     ])
   })
 
+  it('leaves out paying a card bill from the bank account, but not other bills', () => {
+    const csv = [
+      'Date,Details,Withdrawal,Deposit',
+      '2026-11-10,BILL PAYMENT DBS CARDS,1250.00,',
+      '2026-11-11,CREDIT CARD PAYMENT UOB,300.00,',
+      '2026-11-12,BILL PAYMENT SINGTEL,45.00,',
+      '2026-11-13,GIRO PAYMENT SP SERVICES,120.00,',
+      '2026-11-14,DEBIT CARD PAYMENT NTUC,20.00,',
+      '2026-11-15,CREDIT CARD ANNUAL FEE PAYMENT,196.20,',
+    ].join('\n')
+
+    const result = readStatementCsv(csv)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.value.skippedPayments).toBe(2)
+    expect(result.value.lines.map(({ description }) => description)).toEqual([
+      'BILL PAYMENT SINGTEL',
+      'GIRO PAYMENT SP SERVICES',
+      'DEBIT CARD PAYMENT NTUC',
+      'CREDIT CARD ANNUAL FEE PAYMENT',
+    ])
+  })
+
   it('reads separate debit and credit columns', () => {
     const csv = [
       'Transaction Date,Reference,Debit Amount,Credit Amount',

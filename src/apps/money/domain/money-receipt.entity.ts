@@ -17,6 +17,12 @@ export const nextForWhom = (forWhom: SplitFor): SplitFor => {
   return 'both'
 }
 
+/** Who had an item once the other person turns out to have paid: what they had stays theirs. */
+export const forWhomIfOtherPaid = (forWhom: SplitFor): SplitFor => {
+  if (forWhom === 'both') return 'both'
+  return forWhom === 'payer' ? 'other' : 'payer'
+}
+
 /**
  * Splits an itemised bill. Service charge is added first and GST on top of it, as in
  * Singapore, and both are shared in proportion to what each person had. Rounding happens

@@ -3,6 +3,7 @@ import type { AlignerOverview } from '../application/aligner-get-overview.use-ca
 import {
   createAlignerAssistantSource,
   forBoth,
+  inPhoneTime,
   summariseRecent,
   summariseToday,
 } from './aligner.assistant'
@@ -138,5 +139,47 @@ describe('aligner assistant reads', () => {
     expect(await recent?.run({ now, timeZone: 'Asia/Singapore' })).toMatchObject({
       otherPerson: { name: 'Ash', photoCheckins: { count: 1 } },
     })
+  })
+
+  it("answers in the asker's day, not the server's", async () => {
+    // 1:30 AM on 12 December in Singapore is still 11 December in UTC.
+    const utc = (iso: string) => new Date(`${iso}Z`)
+    const saved: AlignerOverview = {
+      ...overview,
+      treatment: overview.treatment && {
+        ...overview.treatment,
+        startedAt: utc('2026-12-01T01:00:00'),
+        trayStartedAt: utc('2026-12-08T17:30:00'),
+      },
+      breaks: [
+        // 9 to 10 PM on the 11th, then 12:30 to 1 AM on the 12th.
+        {
+          id: 'b1',
+          treatmentId: 't1',
+          startedAt: utc('2026-12-11T13:00:00'),
+          endedAt: utc('2026-12-11T14:00:00'),
+        },
+        {
+          id: 'b2',
+          treatmentId: 't1',
+          startedAt: utc('2026-12-11T16:30:00'),
+          endedAt: utc('2026-12-11T17:00:00'),
+        },
+      ],
+    }
+    const context = { now: utc('2026-12-11T17:30:00'), timeZone: 'Asia/Singapore' }
+    const phone = inPhoneTime(saved, context)
+
+    expect(phone.now).toEqual(at(12, 1, 30))
+    expect(summariseToday(phone.overview, phone.now)).toMatchObject({
+      dayOnThisTray: 4,
+      hoursWornToday: 1,
+      hoursOutToday: 0.5,
+    })
+    const recent = summariseRecent(phone.overview, phone.now)
+    expect(recent.hasTreatment && recent.days.slice(0, 2)).toMatchObject([
+      { date: '2026-12-12', isToday: true },
+      { date: '2026-12-11', hoursWorn: 23 },
+    ])
   })
 })

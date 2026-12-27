@@ -334,7 +334,7 @@ export const MacrosLogSheet = ({
             numbersKey={numbersKey}
             initial={initial()}
             submitLabel="Save"
-            onSubmit={(values) => void save(values)}
+            onSubmit={save}
           >
             <Button type="button" variant="ghost" size="block" onClick={() => setReview(null)}>
               Back

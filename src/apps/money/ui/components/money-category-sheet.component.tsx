@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { centsToInput, toCents } from '../../domain/money-amount.entity'
 import type { MoneyCategory } from '../../domain/money-category.entity'
 import { useMoneyStore } from '../hooks/use-money-store.hook'
@@ -27,6 +28,7 @@ const scopeOf = (target: CategorySheetTarget): CategoryScope => {
 /** Renames a category or sets its monthly budget. Mine's are yours; Us's are shared. */
 export const MoneyCategorySheet = ({ target, onClose }: MoneyCategorySheetProps) => {
   const { run } = useMoneyStore()
+  const { isBusy, once } = useOneAtATime()
   const [error, setError] = useState('')
   const category = target?.category ?? null
   const scope = scopeOf(target)
@@ -45,20 +47,22 @@ export const MoneyCategorySheet = ({ target, onClose }: MoneyCategorySheetProps)
     if (name.trim() === '') return setError('Give the category a name.')
     if (budget !== null && budget <= 0) return setError('Leave the budget empty, or above $0.')
     if (budgetText !== '' && budget === null) return setError('The budget should be an amount.')
-    const result = await run(
-      (app) =>
-        app.saveCategory({ id: category?.id ?? null, scope, name, monthlyBudgetCents: budget }),
-      'Saved',
+    const result = await once(() =>
+      run(
+        (app) =>
+          app.saveCategory({ id: category?.id ?? null, scope, name, monthlyBudgetCents: budget }),
+        'Saved',
+      ),
     )
-    if (result.ok) close()
+    if (result?.ok) close()
   }
 
   const remove = async () => {
     if (!category || !window.confirm(`Delete ${category.name}? Its charges stay, uncategorised.`)) {
       return
     }
-    const result = await run((app) => app.deleteCategory(category.id), 'Deleted')
-    if (result.ok) close()
+    const result = await once(() => run((app) => app.deleteCategory(category.id), 'Deleted'))
+    if (result?.ok) close()
   }
 
   return (
@@ -84,11 +88,17 @@ export const MoneyCategorySheet = ({ target, onClose }: MoneyCategorySheetProps)
             />
           </MoneyField>
           <MoneyFormError message={error} />
-          <Button type="submit" size="block">
+          <Button type="submit" size="block" disabled={isBusy}>
             Save category
           </Button>
           {category && (
-            <Button type="button" variant="ghost" className="text-destructive" onClick={remove}>
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-destructive"
+              disabled={isBusy}
+              onClick={remove}
+            >
               Delete category
             </Button>
           )}

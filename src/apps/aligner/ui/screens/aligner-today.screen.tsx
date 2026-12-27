@@ -13,7 +13,7 @@ import {
   startOfDay,
 } from '../../domain/aligner-day.entity'
 import { dayFromKey, timeOutLeft } from '../../domain/aligner-calendar.entity'
-import { findOpenBreak } from '../../domain/aligner-out-break.entity'
+import { endBreak, findOpenBreak } from '../../domain/aligner-out-break.entity'
 import { fromTakenOn } from '../../domain/aligner-photo-checkin.entity'
 import { trayOnDay } from '../../domain/aligner-tray-change.entity'
 import { trayInfo, weekOfTreatment } from '../../domain/aligner-treatment.entity'
@@ -29,7 +29,7 @@ import { AlignerTimeLeft } from '../components/aligner-time-left.component'
 import { AlignerTitle } from '../components/aligner-title.component'
 import { AlignerWearRing } from '../components/aligner-wear-ring.component'
 import { AlignerWeekStrip } from '../components/aligner-week-strip.component'
-import { useAlignerNow } from '../hooks/use-aligner-now.hook'
+import { freshNow, useAlignerNow } from '../hooks/use-aligner-now.hook'
 import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 
 const card = 'rounded-lg border bg-card p-4 text-card-foreground'
@@ -55,6 +55,7 @@ export const AlignerTodayScreen = ({ day: dayKey }: AlignerTodayScreenProps) => 
     return opened ? daysBetween(opened, now) : 0
   })
   const [sheet, setSheet] = useState<BreakSheetTarget | null>(null)
+  const [isToggling, setIsToggling] = useState(false)
   const [putBack, setPutBack] = useState<BreakSheetTarget | null>(null)
 
   const day = addDays(startOfDay(now), -daysBack)
@@ -69,13 +70,17 @@ export const AlignerTodayScreen = ({ day: dayKey }: AlignerTodayScreenProps) => 
   )
 
   const toggleAligners = async () => {
+    const tappedAt = freshNow()
     // Read before the change: once saved, the break is no longer open.
-    const ending = openBreak && { id: openBreak.id, startedAt: openBreak.startedAt, endedAt: now }
+    const ending = openBreak && endBreak(openBreak, tappedAt)
+    // Off until it is saved: a second tap would open or close another break.
+    setIsToggling(true)
     const isSaved = await run(
-      (app) => app.toggleAligners(now),
+      (app) => app.toggleAligners(tappedAt),
       undefined,
-      alignerChanges.toggleAligners(now),
+      alignerChanges.toggleAligners(tappedAt),
     )
+    setIsToggling(false)
     // A refused or offline change saved nothing, so there is no time to correct.
     if (isSaved && ending && asksWhenBackIn(ending)) setPutBack(ending)
   }
@@ -125,6 +130,7 @@ export const AlignerTodayScreen = ({ day: dayKey }: AlignerTodayScreenProps) => 
           <Button
             size="block"
             variant={openBreak ? 'primary' : 'secondary'}
+            disabled={isToggling}
             onClick={toggleAligners}
           >
             {openBreak ? 'Put aligners back in' : 'Take aligners out'}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findOpenBreak, isOpen, outBreakTimesSchema } from './aligner-out-break.entity'
+import { endBreak, findOpenBreak, isOpen, outBreakTimesSchema } from './aligner-out-break.entity'
 
 describe('out breaks', () => {
   it('finds the break that is still open', () => {
@@ -16,6 +16,20 @@ describe('out breaks', () => {
     expect(isOpen({ id: 'b1', treatmentId: 't1', startedAt: started, endedAt: new Date(2) })).toBe(
       false,
     )
+  })
+
+  it('ends an open break now, and always after it started', () => {
+    const startedAt = new Date(2026, 11, 12, 9)
+    const open = { id: 'b1', treatmentId: 't1', startedAt, endedAt: null }
+    const later = new Date(2026, 11, 12, 9, 40)
+    const aSecondAfter = new Date(2026, 11, 12, 9, 0, 1)
+
+    expect(endBreak(open, later)).toEqual({ ...open, endedAt: later })
+    expect(endBreak(open, startedAt)).toEqual({ ...open, endedAt: aSecondAfter })
+    expect(endBreak(open, new Date(2026, 11, 12, 8, 59))).toEqual({
+      ...open,
+      endedAt: aSecondAfter,
+    })
   })
 
   it('needs a past break to end after it starts', () => {

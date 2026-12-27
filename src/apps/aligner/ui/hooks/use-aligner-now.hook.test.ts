@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { readNow, useAlignerNow } from './use-aligner-now.hook'
+import { freshNow, readNow, useAlignerNow } from './use-aligner-now.hook'
 
 describe('useAlignerNow', () => {
   beforeEach(() => {
@@ -24,6 +24,28 @@ describe('useAlignerNow', () => {
       vi.advanceTimersByTime(60_000)
     })
     expect(result.current).toEqual(new Date(2026, 11, 12, 9, 1))
+  })
+
+  it('catches up when the app comes back from the background', () => {
+    const { result } = renderHook(() => useAlignerNow())
+    // The phone slept: time passed and the timer never ran.
+    vi.setSystemTime(new Date(2026, 11, 12, 13, 0))
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(result.current).toEqual(new Date(2026, 11, 12, 13, 0))
+  })
+
+  it('gives the time right now for saving, and the screens follow', () => {
+    const { result } = renderHook(() => useAlignerNow())
+    vi.setSystemTime(new Date(2026, 11, 12, 9, 0, 40))
+    expect(readNow()).toEqual(new Date(2026, 11, 12, 9, 0))
+    let saved: Date | undefined
+    act(() => {
+      saved = freshNow()
+    })
+    expect(saved).toEqual(new Date(2026, 11, 12, 9, 0, 40))
+    expect(result.current).toEqual(saved)
   })
 
   it('stops the clock once no screen is using it', () => {

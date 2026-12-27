@@ -15,5 +15,29 @@ export type CalendarDb = {
 export const calendarDbError = (what: string, error: { message?: string; code?: string }) =>
   new Error(`calendar: ${what} failed: ${error.message || error.code || 'unknown error'}`)
 
+/** Supabase hands back at most 1,000 rows per request. */
+export const PAGE_SIZE = 1000
+
+type Page = { data: unknown[] | null; error: { message?: string; code?: string } | null }
+
+/**
+ * Reads every row a query matches, a page at a time, so years of events are never cut off at the
+ * first 1,000. The query must be in an order that never ties, or a row can fall between pages.
+ */
+export const readAllRows = async (
+  what: string,
+  page: (from: number, to: number) => PromiseLike<Page>,
+): Promise<unknown[]> => {
+  const rows: unknown[] = []
+  let batch: unknown[]
+  do {
+    const { data, error } = await page(rows.length, rows.length + PAGE_SIZE - 1)
+    if (error) throw calendarDbError(what, error)
+    batch = data ?? []
+    rows.push(...batch)
+  } while (batch.length === PAGE_SIZE)
+  return rows
+}
+
 /** Postgres's "that row already exists" code. */
 export const UNIQUE_VIOLATION = '23505'

@@ -1,6 +1,7 @@
 import type { SeenRepository } from '../application/calendar-seen.repository'
 import {
   calendarDbError,
+  readAllRows,
   UNIQUE_VIOLATION,
   type CalendarDb,
 } from './calendar-household.supabase-repository'
@@ -14,13 +15,16 @@ export const createSupabaseSeenRepository = ({
 }: Pick<CalendarDb, 'client' | 'householdId' | 'userId'>): SeenRepository => {
   const table = () => client.schema('calendar').from('event_seen')
   const listSeen = async () => {
-    const { data, error } = await table()
-      .select('event_id')
-      .eq('household_id', householdId)
-      .eq('user_id', userId)
-      .eq('is_deleted', false)
-    if (error) throw calendarDbError('list seen events', error)
-    return pickColumn(data, 'event_id')
+    const rows = await readAllRows('list seen events', (from, to) =>
+      table()
+        .select('event_id')
+        .eq('household_id', householdId)
+        .eq('user_id', userId)
+        .eq('is_deleted', false)
+        .order('event_id')
+        .range(from, to),
+    )
+    return pickColumn(rows, 'event_id')
   }
   return {
     listSeenEventIds: listSeen,

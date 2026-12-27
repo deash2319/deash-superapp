@@ -214,6 +214,9 @@ const timingFrom = (proposal: IntentProposal, keep: CalendarEvent | null): Timin
     const startsAt = fromDateKey(date, startTime)
     const endsOn = validDay(endDate) ? endDate : date
     let endsAt = validTime(endTime) ? fromDateKey(endsOn, endTime) : null
+    // "10pm to 1am" ends the next day. Any other end before the start is a misreading, refused below.
+    const isLateNight = endsOn === date && startsAt.getHours() >= 12 && endTime < '12:00'
+    if (endsAt && isLateNight) endsAt = addDays(endsAt, 1)
     // A moved event keeps its length when only the start was given.
     if (!endsAt && keep && !keep.isAllDay && !keep.dayPeriod && keep.endsAt) {
       endsAt = new Date(startsAt.getTime() + keep.endsAt.getTime() - keep.startsAt.getTime())

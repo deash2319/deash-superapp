@@ -79,6 +79,25 @@ export const zonedMidnight = (key: string, timeZone: string) => {
   return new Date(guess - offsetAt(first, timeZone))
 }
 
+const HOUR_MS = 3_600_000
+
+/**
+ * The day an all-day or am/pm event is on. It is stored as midnight on the phone that added it,
+ * so on a phone in another time zone the same instant is a different hour and often a different
+ * day. Midnight somewhere names its day by itself: clocks run from 11 hours behind UTC to 13
+ * ahead, so 13 hours later it is that day in UTC. In the few places outside that (Samoa, Kiribati)
+ * an instant that is midnight on this phone keeps this phone's day.
+ */
+export const midnightDayKey = (instant: Date, timeZone: string) => {
+  const { hour, minute } = wallClock(instant, timeZone)
+  if (hour === 0 && minute === 0) return zonedDateKey(instant, timeZone)
+  return new Date(instant.getTime() + 13 * HOUR_MS).toISOString().slice(0, 10)
+}
+
+/** An all-day event's stored midnight as midnight of the same day in `timeZone`. */
+const sameDayMidnight = (instant: Date, timeZone: string) =>
+  zonedMidnight(midnightDayKey(instant, timeZone), timeZone)
+
 // ---- Rows ----------------------------------------------------------------------------------
 
 /** Postgres sends timestamps as text; this reads them as Dates. */
@@ -143,17 +162,20 @@ const eventRowSchema = z.object({
   created_at: instant,
 })
 
-/** An event row as the calendar sees it, with date-only fields at midnight in `timeZone`. */
+/** An event row as the calendar sees it, with whole days at midnight in `timeZone`. */
 export const toEvent = (row: unknown, timeZone: string): CalendarEvent => {
   const parsed = eventRowSchema.parse(row)
+  // A whole day is the same day everywhere; only an event with a time moves with the clock.
+  const isWholeDay = parsed.is_all_day || parsed.day_period !== null
+  const read = (at: Date) => (isWholeDay ? sameDayMidnight(at, timeZone) : at)
   return {
     id: parsed.id,
     title: parsed.title,
     badgeId: parsed.badge_id,
     isAllDay: parsed.is_all_day,
     dayPeriod: parsed.day_period,
-    startsAt: parsed.starts_at,
-    endsAt: parsed.ends_at,
+    startsAt: read(parsed.starts_at),
+    endsAt: parsed.ends_at && read(parsed.ends_at),
     recurrence: parsed.recurrence,
     recursUntil: parsed.recurs_until ? zonedMidnight(parsed.recurs_until, timeZone) : null,
     skippedDates: parsed.skipped_dates,

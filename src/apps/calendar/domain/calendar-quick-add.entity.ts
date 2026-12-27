@@ -73,29 +73,69 @@ const absoluteDate = (now: Date, month: number, day: number) => {
 
 type Found<T> = T & { matched: string }
 
-const extractDate = (now: Date, lower: string): Found<{ date: Date }> | null => {
+/** How often a typed day comes round: "friday" every week, "dec 20" every year, "today" never. */
+type FoundDate = Found<{ date: Date; every: 'week' | 'year' | null }>
+
+const extractDate = (now: Date, lower: string): FoundDate | null => {
   let m = lower.match(/\btomorrow\b/)
-  if (m) return { date: addDays(startOfDay(now), 1), matched: m[0] }
+  if (m) return { date: addDays(startOfDay(now), 1), every: null, matched: m[0] }
   m = lower.match(/\btoday\b/)
-  if (m) return { date: startOfDay(now), matched: m[0] }
+  if (m) return { date: startOfDay(now), every: null, matched: m[0] }
   for (const [index, weekday] of WEEKDAY_PATTERNS.entries()) {
     m = lower.match(new RegExp(`\\b(next )?${weekday}\\b`))
     if (m) {
       let diff = (index - now.getDay() + 7) % 7
       if (diff === 0) diff = 7
       if (m[1]) diff += 7
-      return { date: addDays(startOfDay(now), diff), matched: m[0] }
+      return { date: addDays(startOfDay(now), diff), every: 'week', matched: m[0] }
     }
   }
   m = lower.match(new RegExp(`\\b(\\d{1,2})(st|nd|rd|th)?\\s+(${MONTH_PATTERN})[a-z]*\\b`))
   if (m?.[1] && m[3]) {
-    return { date: absoluteDate(now, MONTHS.indexOf(m[3]), Number(m[1])), matched: m[0] }
+    return {
+      date: absoluteDate(now, MONTHS.indexOf(m[3]), Number(m[1])),
+      every: 'year',
+      matched: m[0],
+    }
   }
   m = lower.match(new RegExp(`\\b(${MONTH_PATTERN})[a-z]*\\s+(\\d{1,2})(st|nd|rd|th)?\\b`))
   if (m?.[1] && m[2]) {
-    return { date: absoluteDate(now, MONTHS.indexOf(m[1]), Number(m[2])), matched: m[0] }
+    return {
+      date: absoluteDate(now, MONTHS.indexOf(m[1]), Number(m[2])),
+      every: 'year',
+      matched: m[0],
+    }
   }
   return null
+}
+
+const shiftYear = (date: Date, by: number) => {
+  const moved = new Date(date)
+  moved.setFullYear(date.getFullYear() + by)
+  return moved
+}
+
+/**
+ * Each end of a range is read by itself, as the next time that day comes round, which can put the
+ * end before the start. "dec 20 to jan 3" typed on 27 December already started, so its start goes
+ * back a year; "monday to wednesday" typed on a Tuesday means the Wednesday after that Monday.
+ */
+const orderRange = (now: Date, first: FoundDate, second: FoundDate) => {
+  const start = first.date
+  let end = second.date
+  if (end >= start) return { start, end }
+  if (second.every === 'week') {
+    while (end < start) end = addDays(end, 7)
+    return { start, end }
+  }
+  if (first.every === 'year') {
+    // Already on, or still to come: whichever start is nearer to now.
+    const started = shiftYear(start, -1)
+    if (now.getTime() - started.getTime() < start.getTime() - now.getTime()) {
+      return { start: started, end }
+    }
+  }
+  return { start, end: second.every === 'year' ? shiftYear(end, 1) : start }
 }
 
 const extractDateRange = (now: Date, lower: string) => {
@@ -107,8 +147,7 @@ const extractDateRange = (now: Date, lower: string) => {
   const second = extractDate(now, after.slice(connector[0].length))
   if (!second) return null
   return {
-    start: first.date,
-    end: second.date,
+    ...orderRange(now, first, second),
     matchedParts: [first.matched, connector[1], second.matched],
   }
 }
@@ -249,6 +288,12 @@ const atTime = (day: Date, hour: number, minute: number) => {
   return date
 }
 
+/** The end of a timed event. "10pm-1am" ends the next day. */
+const endAfter = (startsAt: Date, hour: number, minute: number) => {
+  const end = atTime(startsAt, hour, minute)
+  return end < startsAt ? addDays(end, 1) : end
+}
+
 /** Reads a typed line into a new event. Nothing is saved until the person presses Add. */
 export const parseQuickAdd = (
   text: string,
@@ -308,7 +353,7 @@ export const parseQuickAdd = (
   let dayPeriod: DayPeriod | null = null
   if (timeRange) {
     startsAt = atTime(onDay, timeRange.h1, timeRange.min1)
-    endsAt = atTime(onDay, timeRange.h2, timeRange.min2)
+    endsAt = endAfter(startsAt, timeRange.h2, timeRange.min2)
     matched.push(timeRange.matched)
   } else if (time) {
     startsAt = atTime(onDay, time.hour, time.min)
@@ -366,7 +411,7 @@ export const confirmTimeGuess = (
   const startsAt = atTime(add.startsAt, to24(guess.rawHour1, choice1), guess.min1)
   const endsAt =
     guess.kind === 'range' && add.endsAt
-      ? atTime(add.endsAt, to24(guess.rawHour2, choice2 ?? guess.guessedPeriod2), guess.min2)
+      ? endAfter(startsAt, to24(guess.rawHour2, choice2 ?? guess.guessedPeriod2), guess.min2)
       : add.endsAt
   return { ...add, startsAt, endsAt, timeGuess: null }
 }

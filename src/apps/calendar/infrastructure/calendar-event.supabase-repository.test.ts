@@ -59,6 +59,20 @@ describe('events in Supabase', () => {
     expect(argsOf(queries[0], 'order')).toEqual(['starts_at'])
   })
 
+  it('reads on past the first 1,000 events', async () => {
+    const rows = Array.from({ length: 1001 }, (_, index) => ({ ...row, id: `e${index}` }))
+    const { events, queries } = setUp({
+      'calendar.events': (calls) => {
+        const [from, to] = calls.find(({ method }) => method === 'range')?.args as [number, number]
+        return { data: rows.slice(from, to + 1) }
+      },
+    })
+    const listed = await events.listLive()
+    expect(listed).toHaveLength(1001)
+    expect(listed.at(-1)?.id).toBe('e1000')
+    expect(queries).toHaveLength(2)
+  })
+
   it('finds one live event, or null', async () => {
     const found = setUp({ 'calendar.events': { data: [row] } })
     await expect(found.events.findById('e1')).resolves.toEqual(event)

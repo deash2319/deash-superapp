@@ -52,10 +52,10 @@ describe('createSupabaseSummaryRepository', () => {
     )
     const events = query(fake, 'events')
     expect(argsOf(events, 'eq')).toEqual(['is_deleted', false])
-    // Singapore midnight after the 22nd is 16:00 UTC on the 22nd.
-    expect(argsOf(events, 'lt')).toEqual(['starts_at', '2026-12-22T16:00:00.000Z'])
+    // A day past Singapore's midnight after the 22nd, which is 16:00 UTC on the 22nd.
+    expect(argsOf(events, 'lt')).toEqual(['starts_at', '2026-12-23T16:00:00.000Z'])
     expect(argsOf(events, 'or')).toEqual([
-      'recurrence.not.is.null,starts_at.gte.2026-12-15T16:00:00.000Z,ends_at.gte.2026-12-15T16:00:00.000Z',
+      'recurrence.not.is.null,starts_at.gte.2026-12-14T16:00:00.000Z,ends_at.gte.2026-12-14T16:00:00.000Z',
     ])
     expect(argsOf(query(fake, 'badges'), 'in')).toEqual(['household_id', ['h1']])
     expect(households).toHaveLength(1)

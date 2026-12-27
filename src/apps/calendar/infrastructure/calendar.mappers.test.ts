@@ -7,6 +7,7 @@ import {
   toBadge,
   toBadgeChange,
   toBadgeInsert,
+  midnightDayKey,
   toEvent,
   toEventChange,
   toEventInsert,
@@ -76,6 +77,42 @@ describe('days in a time zone', () => {
     for (const key of ['2026-01-01', '2026-03-29', '2026-10-25', '2028-02-29']) {
       expect(zonedDateKey(zonedMidnight(key, LONDON), LONDON)).toBe(key)
     }
+  })
+})
+
+describe('whole days across time zones', () => {
+  // Midnight on 25 December where each phone is.
+  it.each([
+    ['Asia/Singapore', '2026-12-24T16:00:00Z'],
+    ['America/Los_Angeles', '2026-12-25T08:00:00Z'],
+    ['Pacific/Honolulu', '2026-12-25T10:00:00Z'],
+    ['Pacific/Auckland', '2026-12-24T11:00:00Z'],
+    ['Asia/Kolkata', '2026-12-24T18:30:00Z'],
+    ['Europe/London', '2026-12-25T00:00:00Z'],
+  ])('reads midnight in %s as 25 December on every phone', (_, iso) => {
+    for (const zone of [SG, 'America/New_York', 'Europe/London', 'Australia/Sydney']) {
+      expect(midnightDayKey(new Date(iso), zone)).toBe('2026-12-25')
+    }
+  })
+
+  it('keeps an all-day event on its day, and moves only an event with a time', () => {
+    const london = 'Europe/London'
+    const christmas = {
+      ...eventRow,
+      is_all_day: true,
+      starts_at: '2026-12-24T16:00:00+00:00',
+      ends_at: '2026-12-25T16:00:00+00:00',
+      recurrence: null,
+      recurs_until: null,
+    }
+    const read = toEvent(christmas, london)
+    expect(read.startsAt).toEqual(new Date('2026-12-25T00:00:00Z'))
+    expect(read.endsAt).toEqual(new Date('2026-12-26T00:00:00Z'))
+    expect(toEvent({ ...christmas, is_all_day: false }, london).startsAt).toEqual(
+      new Date('2026-12-24T16:00:00Z'),
+    )
+    const morning = { ...christmas, is_all_day: false, day_period: 'am', ends_at: null }
+    expect(toEvent(morning, london).startsAt).toEqual(new Date('2026-12-25T00:00:00Z'))
   })
 })
 

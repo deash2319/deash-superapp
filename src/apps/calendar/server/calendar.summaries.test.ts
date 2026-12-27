@@ -83,7 +83,7 @@ describe('runCalendarSummary', () => {
     deps.admin = fake.client
     expect(await runCalendarSummary('today', now)).toEqual({
       ok: true,
-      value: { households: 1, empty: 0, sent: 1, phones: 1 },
+      value: { households: 1, empty: 0, sent: 1, phones: 1, failed: 0 },
     })
     expect(deps.sender).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'p1' }),

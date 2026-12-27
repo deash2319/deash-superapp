@@ -35,6 +35,9 @@ export const runCalendarSummary = async (
     summaries: createSupabaseSummaryRepository(admin, SUMMARY_TIME_ZONE),
     notify: toMember,
     timeZone: SUMMARY_TIME_ZONE,
+    // The error only: never whose calendar it was or what is on it.
+    onError: (error) =>
+      console.error('calendar summary not sent', error instanceof Error ? error.message : error),
   })(kind, now)
   return { ok: true, value: run }
 }

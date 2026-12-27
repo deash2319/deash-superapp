@@ -18,6 +18,9 @@ export const createMemorySummaryRepository = (households: readonly SummaryHouseh
       sends.set(key, send)
       return true
     },
+    release: async (send) => {
+      sends.delete(sendKey(send))
+    },
   }
   return { ...repository, sent: () => [...sends.values()] }
 }

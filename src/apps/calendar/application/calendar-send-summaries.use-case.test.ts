@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { pushMessageSchema } from '@/lib/push/push.entity'
 import type { CalendarEvent } from '../domain/calendar-event.entity'
 import { sendSummaries } from './calendar-send-summaries.use-case'
 import { createMemorySummaryRepository } from './calendar-summary.memory-repository'
@@ -44,7 +45,7 @@ describe('sendSummaries', () => {
   it("sends today's plans to both people in the morning", async () => {
     const summaries = createMemorySummaryRepository([home([event({})])])
     const run = await sendSummaries({ summaries, notify, timeZone: SG })('today', morning)
-    expect(run).toEqual({ households: 1, empty: 0, sent: 2, phones: 2 })
+    expect(run).toEqual({ households: 1, empty: 0, sent: 2, phones: 2, failed: 0 })
     expect(notify).toHaveBeenCalledWith('ashleigh', {
       title: 'Today: 1 plan',
       body: '7pm dinner (us)',
@@ -67,7 +68,7 @@ describe('sendSummaries', () => {
   it('sends nothing to a household with nothing on', async () => {
     const summaries = createMemorySummaryRepository([home([])])
     const run = await sendSummaries({ summaries, notify, timeZone: SG })('today', morning)
-    expect(run).toEqual({ households: 1, empty: 1, sent: 0, phones: 0 })
+    expect(run).toEqual({ households: 1, empty: 1, sent: 0, phones: 0, failed: 0 })
     expect(notify).not.toHaveBeenCalled()
     expect(summaries.sent()).toEqual([])
   })
@@ -80,6 +81,47 @@ describe('sendSummaries', () => {
     expect(again.sent).toBe(0)
     expect(notify).toHaveBeenCalledTimes(2)
     expect(summaries.sent().map((s) => s.forDate)).toEqual(['2026-12-15', '2026-12-15'])
+  })
+
+  it('carries on past a person it could not reach, who a later run tries again', async () => {
+    const other = { ...home([event({ id: 'e9' })]), id: 'h2', memberIds: ['sam'] }
+    const summaries = createMemorySummaryRepository([home([event({})]), other])
+    const onError = vi.fn()
+    const down = new Error('phones unreadable')
+    notify.mockRejectedValueOnce(down)
+    const send = sendSummaries({ summaries, notify, timeZone: SG, onError })
+
+    expect(await send('today', morning)).toEqual({
+      households: 2,
+      empty: 0,
+      sent: 2,
+      phones: 2,
+      failed: 1,
+    })
+    expect(onError).toHaveBeenCalledExactlyOnceWith(down)
+    expect(notify.mock.calls.map(([userId]) => userId)).toEqual(['ashleigh', 'deon', 'sam'])
+
+    notify.mockClear()
+    expect(await send('today', morning)).toMatchObject({ sent: 1, failed: 0 })
+    expect(notify.mock.calls.map(([userId]) => userId)).toEqual(['ashleigh'])
+  })
+
+  it('sends a week too busy for one notification', async () => {
+    const busy = Array.from({ length: 12 }, (_, index) =>
+      event({
+        id: `e${index}`,
+        title: `dinner with friends ${index}`,
+        startsAt: new Date(Date.UTC(2026, 11, 16 + (index % 7), 11)),
+      }),
+    )
+    const summaries = createMemorySummaryRepository([home(busy)])
+    // The real check every message passes before it goes to a phone.
+    notify.mockImplementation(async (_, message) => {
+      pushMessageSchema.parse(message)
+      return { sent: 1, gone: 0, failed: 0 }
+    })
+    const run = await sendSummaries({ summaries, notify, timeZone: SG })('week', night)
+    expect(run).toMatchObject({ sent: 2, failed: 0 })
   })
 
   it('counts people with no phones as sent but reaching none', async () => {

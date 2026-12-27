@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Badge } from './calendar-badge.entity'
 import type { CalendarEvent } from './calendar-event.entity'
+import { SUMMARY_MAX_LENGTH } from './calendar.constants'
 import {
   occursOnDayKey,
   shiftDayKey,
@@ -219,6 +220,28 @@ describe('summaryMessage', () => {
     expect(message?.title).toBe('Today: 18 plans')
     expect(message?.body.split('\n')).toHaveLength(16)
     expect(message?.body.endsWith('+3 more')).toBe(true)
+  })
+
+  it('lists only as many plans as fit in one notification', () => {
+    const busy = Array.from({ length: 10 }, (_, index) => item(`dinner with friends ${index}`))
+    const message = summaryMessage('week', busy)
+    const lines = message?.body.split('\n') ?? []
+    expect(message?.title).toBe('Next 7 days: 10 plans')
+    expect(message?.body.length).toBeLessThanOrEqual(SUMMARY_MAX_LENGTH)
+    // Whole plans only, and the ones left out are counted.
+    expect(lines.slice(0, -1).every((text) => /friends \d \(us\)$/.test(text))).toBe(true)
+    expect(lines.at(-1)).toBe(`+${10 - (lines.length - 1)} more`)
+  })
+
+  it('cuts a single plan that is too long by itself', () => {
+    const [only, first] = [
+      summaryMessage('today', [item('x'.repeat(400))]),
+      summaryMessage('today', [item('x'.repeat(400)), item('call')]),
+    ]
+    expect(only?.body).toHaveLength(SUMMARY_MAX_LENGTH)
+    expect(only?.body.endsWith('…')).toBe(true)
+    expect(first?.body).toHaveLength(SUMMARY_MAX_LENGTH)
+    expect(first?.body.endsWith('…\n+1 more')).toBe(true)
   })
 })
 

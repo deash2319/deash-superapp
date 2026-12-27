@@ -1,6 +1,11 @@
 import type { Badge } from './calendar-badge.entity'
 import type { CalendarEvent } from './calendar-event.entity'
-import { SUMMARY_MAX_LINES, WEEK_SUMMARY_DAYS, type SummaryKind } from './calendar.constants'
+import {
+  SUMMARY_MAX_LENGTH,
+  SUMMARY_MAX_LINES,
+  WEEK_SUMMARY_DAYS,
+  type SummaryKind,
+} from './calendar.constants'
 
 // The phone summaries are built on the server, which runs in UTC, so days and times here are
 // read in an explicit time zone instead of the phone's local clock that the screens use.
@@ -177,15 +182,33 @@ const line = (item: SummaryItem, withDay: boolean) => {
   return withDay ? `${summaryDayLabel(item.day)}: ${text}` : text
 }
 
+const withMore = (lines: readonly string[], total: number) => {
+  const more = total - lines.length
+  return [...lines, ...(more > 0 ? [`+${more} more`] : [])].join('\n')
+}
+
+/**
+ * As many whole plans as fit in one notification, then how many more there are. A first plan too
+ * long to fit by itself is cut short, so there is always something to read.
+ */
+const summaryBody = (lines: readonly string[]) => {
+  const fits = (count: number) =>
+    withMore(lines.slice(0, count), lines.length).length <= SUMMARY_MAX_LENGTH
+  const most = Math.min(lines.length, SUMMARY_MAX_LINES)
+  const count = Array.from({ length: most }, (_, index) => most - index).find(fits)
+  if (count) return withMore(lines.slice(0, count), lines.length)
+  const [first = ''] = lines
+  const room = SUMMARY_MAX_LENGTH - withMore([''], lines.length).length - 1
+  return withMore([`${first.slice(0, room)}…`], lines.length)
+}
+
 /** What the phone shows, or null when there is nothing on, so an empty day sends nothing. */
 export const summaryMessage = (kind: SummaryKind, items: readonly SummaryItem[]) => {
   if (items.length === 0) return null
-  const shown = items.slice(0, SUMMARY_MAX_LINES).map((item) => line(item, kind === 'week'))
-  const more = items.length - shown.length
   return {
     title:
       kind === 'today' ? `Today: ${plans(items.length)}` : `Next 7 days: ${plans(items.length)}`,
-    body: [...shown, ...(more > 0 ? [`+${more} more`] : [])].join('\n'),
+    body: summaryBody(items.map((item) => line(item, kind === 'week'))),
     url: '/calendar',
     tag: `calendar-summary-${kind}`,
   }

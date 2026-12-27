@@ -97,4 +97,15 @@ export const createSupabaseSummaryRepository = (
     if (error) throw calendarDbError('record summary', error)
     return true
   },
+  release: async ({ userId, kind, forDate }) => {
+    const { error } = await admin
+      .schema('calendar')
+      .from('summary_sends')
+      .update({ is_deleted: true, deleted_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .eq('kind', kind)
+      .eq('for_date', forDate)
+      .eq('is_deleted', false)
+    if (error) throw calendarDbError('take back summary', error)
+  },
 })

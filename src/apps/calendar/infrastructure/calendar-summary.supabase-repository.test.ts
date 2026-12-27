@@ -119,4 +119,25 @@ describe('createSupabaseSummaryRepository', () => {
       'record summary',
     )
   })
+
+  it('takes a record back, so the summary can be tried again', async () => {
+    const fake = createSupabaseFake({ 'calendar.summary_sends': {} })
+    await createSupabaseSummaryRepository(fake.client, SG).release(send)
+    const sends = query(fake, 'summary_sends')
+    // Marked as deleted, never removed (ADR-0003).
+    expect(argsOf(sends, 'update')).toEqual([{ is_deleted: true, deleted_at: expect.any(String) }])
+    expect(sends?.calls.filter(({ method }) => method === 'eq').map(({ args }) => args)).toEqual([
+      ['user_id', 'deon'],
+      ['kind', 'week'],
+      ['for_date', '2026-12-15'],
+      ['is_deleted', false],
+    ])
+  })
+
+  it('throws when a record cannot be taken back', async () => {
+    const fake = createSupabaseFake({ 'calendar.summary_sends': { error: { message: 'boom' } } })
+    await expect(createSupabaseSummaryRepository(fake.client, SG).release(send)).rejects.toThrow(
+      'take back summary',
+    )
+  })
 })

@@ -3,6 +3,7 @@
 import { generateObject, type AiError } from '@/integrations/ai/ai'
 import type { Result } from '@/lib/result'
 import { supabaseEnv } from '@/lib/supabase/env'
+import { readClaims } from '@/lib/supabase/read-claims'
 import { createClient } from '@/lib/supabase/server'
 import { interpretQuickText } from '../application/calendar-interpret-quick-text.use-case'
 import type { InterpretError, InterpretQuickTextPort } from '../application/calendar.ports'
@@ -65,7 +66,7 @@ const geminiInterpret: InterpretQuickTextPort = async (request) => {
 const isSignedIn = async () => {
   if (!supabaseEnv()) return false
   const supabase = await createClient()
-  const { data } = await supabase.auth.getClaims()
+  const { data } = await readClaims(supabase)
   return Boolean(data?.claims)
 }
 

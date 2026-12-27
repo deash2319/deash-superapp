@@ -2,6 +2,13 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-22 — Open feedback, PR 1: Aligner
+
+- Plan for all 18 open feedback notes in `plans/2026-12-22-open-feedback.md` (8 already fixed in #101, #103, #104; 10 in four PRs).
+- Today: the week strip follows the day on screen, so the day arrows move it a week at a time.
+- Progress: a tray in Your trays opens View week or View month, which switches the wear card to that tray's first week or month.
+- AI compare: the reading adds "How the alignment changed", points read across all views; the prompt asks for upper and lower teeth, midline and bite. Old readings load without it. No database change.
+
 ## 2026-12-22 — Aligner: smile calendar, this week on Today, tray recap
 
 - PR 2 of the 22 Dec handover. Progress: a Wear time card with Month (opens first) and Week; the month shows each day as a face (grin, smile, sleepy) in its tray's colour on a band, with arrows back to the month treatment started and a legend in the current tray's colour.

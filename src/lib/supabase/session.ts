@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { supabaseEnv } from './env'
+import { readClaims } from './read-claims'
 
 /** Refreshes the session cookie and reports whether the request is signed in. */
 export const refreshSession = async (request: NextRequest) => {
@@ -19,6 +20,6 @@ export const refreshSession = async (request: NextRequest) => {
       },
     },
   })
-  const { data } = await supabase.auth.getClaims()
+  const { data } = await readClaims(supabase)
   return { response, isSignedIn: Boolean(data?.claims) }
 }

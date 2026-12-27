@@ -97,13 +97,22 @@ const optionalText = (max: number) =>
     .transform((value) => (value ? value : null))
 
 const personSchema = z.object({
+  /** The guest being changed, or null for someone new to the group. */
+  id: z.string().min(1).nullable(),
   name,
   attendsChurch: z.boolean(),
   attendsDinner: z.boolean(),
-  churchRsvp: z.enum(RSVPS),
-  dinnerRsvp: z.enum(RSVPS),
+  /**
+   * Their answers, only where we changed them. Left out, the saved answer stays, so a page opened
+   * before the guest replied never puts back what it showed then.
+   */
+  churchRsvp: z.enum(RSVPS).optional(),
+  dinnerRsvp: z.enum(RSVPS).optional(),
 })
 export type PersonDraft = z.input<typeof personSchema>
+
+/** What one person is invited to and answered, as the forms show it. */
+export type PersonAnswers = Required<Omit<PersonDraft, 'id' | 'name'>>
 
 /**
  * What the Add guest form sends: the group, and each person in order with what they're invited
@@ -116,6 +125,8 @@ export const inviteDraftSchema = z.object({
   dietaryOther: optionalText(NAME_MAX_LENGTH),
   notes: optionalText(NOTES_MAX_LENGTH),
   people: z.array(personSchema).min(1, 'Add at least one person.'),
+  /** Guests taken off the group. Anyone in it who is in neither list is left alone. */
+  removedIds: z.array(z.string().min(1)),
 })
 export type InviteDraft = z.input<typeof inviteDraftSchema>
 

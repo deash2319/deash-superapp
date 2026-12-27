@@ -27,6 +27,7 @@ describe('the mock container', () => {
         notes: null,
         people: [
           {
+            id: null,
             name: 'One',
             attendsChurch: false,
             attendsDinner: true,
@@ -34,6 +35,7 @@ describe('the mock container', () => {
             dinnerRsvp: 'yes',
           },
           {
+            id: null,
             name: 'Two',
             attendsChurch: false,
             attendsDinner: true,
@@ -41,6 +43,7 @@ describe('the mock container', () => {
             dinnerRsvp: 'yes',
           },
         ],
+        removedIds: [],
       },
     })
     expect(table.ok && invite.ok).toBe(true)

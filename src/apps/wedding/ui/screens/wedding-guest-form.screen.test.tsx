@@ -164,33 +164,61 @@ describe('changing a guest', () => {
   })
 })
 
-it('turns the form into what the use case saves', () => {
-  expect(
-    toInviteDraft({
-      name: 'Ana',
+describe('what the form sends', () => {
+  const values = {
+    name: 'Ana & Ben',
+    people: ['ana', 'ben'].map((id) => ({
+      id,
+      name: id,
+      attendsChurch: true,
+      attendsDinner: true,
+      churchRsvp: 'waiting' as const,
+      dinnerRsvp: 'waiting' as const,
+    })),
+    dietary: [],
+    dietaryOther: 'Shellfish',
+    showOther: false,
+    notes: '',
+  }
+  const [ana, ben] = values.people as [(typeof values.people)[0], (typeof values.people)[0]]
+
+  it('is one person under the group’s name when no one is named', () => {
+    const blank = { ...ana, id: null, name: '  ' }
+    expect(
+      toInviteDraft(
+        { ...values, name: 'Ana', people: [{ ...blank, attendsChurch: false }, blank] },
+        { ...values, name: '', people: [blank] },
+      ),
+    ).toMatchObject({
       people: [
         {
-          name: '  ',
+          id: null,
+          name: 'Ana',
           attendsChurch: false,
           attendsDinner: true,
-          churchRsvp: 'waiting',
-          dinnerRsvp: 'yes',
-        },
-        {
-          name: '',
-          attendsChurch: true,
-          attendsDinner: true,
-          churchRsvp: 'waiting',
           dinnerRsvp: 'waiting',
         },
       ],
-      dietary: [],
-      dietaryOther: 'Shellfish',
-      showOther: false,
-      notes: '',
-    }),
-  ).toMatchObject({
-    people: [{ name: 'Ana', attendsChurch: false, attendsDinner: true, dinnerRsvp: 'yes' }],
-    dietaryOther: null,
+      removedIds: [],
+      dietaryOther: null,
+    })
+  })
+
+  it('is only the answers changed on this form', () => {
+    const { people } = toInviteDraft(
+      { ...values, people: [ana, { ...ben, dinnerRsvp: 'no' as never }] },
+      values,
+    )
+    expect(people).toEqual([
+      { id: 'ana', name: 'ana', attendsChurch: true, attendsDinner: true },
+      { id: 'ben', name: 'ben', attendsChurch: true, attendsDinner: true, dinnerRsvp: 'no' },
+    ])
+  })
+
+  it('names who was taken off, so the others stay themselves', () => {
+    expect(toInviteDraft({ ...values, people: [ben] }, values)).toMatchObject({
+      people: [{ id: 'ben' }],
+      removedIds: ['ana'],
+    })
   })
 })

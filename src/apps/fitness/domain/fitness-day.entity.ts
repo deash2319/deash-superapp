@@ -4,6 +4,16 @@ const pad = (value: number) => String(value).padStart(2, '0')
 export const toDayKey = (date: Date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 
+/** HH:MM in local time, the format time inputs use. */
+export const toTimeKey = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`
+
+/** Reads a date input and a time input as one local time; null when either is empty. */
+export const fromDayAndTime = (day: string, time: string) => {
+  if (!day || !time) return null
+  const date = new Date(`${day}T${time}`)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
 /** "Today", "Yesterday", or a short date such as "Mon 7 Dec". */
 export const dayLabel = (date: Date, now: Date) => {
   const key = toDayKey(date)

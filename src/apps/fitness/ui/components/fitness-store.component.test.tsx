@@ -57,6 +57,43 @@ it('reports an entry that is gone', async () => {
   await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('That entry is gone. Try again.'))
 })
 
+it('says so when the connection drops, and carries on', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const app = createMockFitnessContainer('sample', new Date())
+  const Coach = () => {
+    const { run, ask } = useFitnessStore()
+    const [answer, setAnswer] = useState('waiting')
+    return (
+      <>
+        <button onClick={() => void run((live) => live.deleteSet('s'))}>Remove</button>
+        <button onClick={async () => setAnswer(String(await ask((live) => live.getFormTips('e'))))}>
+          Ask
+        </button>
+        <p>{answer}</p>
+      </>
+    )
+  }
+  vi.spyOn(app, 'deleteSet').mockRejectedValue(new TypeError('Failed to fetch'))
+  vi.spyOn(app, 'getFormTips').mockRejectedValue(new TypeError('Failed to fetch'))
+  render(
+    <FitnessStore app={app}>
+      <Coach />
+    </FitnessStore>,
+  )
+  vi.mocked(toast.error).mockClear()
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove' }))
+  await vi.waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith(
+      'Could not reach the database. Check your connection and try again.',
+    ),
+  )
+  // The coach's button gets its answer, so it does not stay on "Drafting…".
+  fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
+  expect(await screen.findByText('null')).toBeInTheDocument()
+  expect(toast.error).toHaveBeenCalledTimes(2)
+  error.mockRestore()
+})
+
 const TIPS = { cues: ['Tuck the elbows'], mistakes: [], injuryNotes: [] }
 
 const AskProbe = () => {

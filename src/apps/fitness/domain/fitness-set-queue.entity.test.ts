@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type { LiftSet } from './fitness-workout.entity'
 import {
   applySetChanges,
+  changedSetId,
   nextSetNo,
   queueSetChange,
   setChangesSchema,
+  stepPast,
   type SetChange,
 } from './fitness-set-queue.entity'
 
@@ -113,4 +115,23 @@ describe('holds', () => {
     const queue: SetChange[] = [{ kind: 'update', id: 's', weightKg: 65, reps: 5 }]
     expect(applySetChanges([saved], queue)[0]).not.toHaveProperty('durationSeconds')
   })
+})
+
+describe('stepPast', () => {
+  it('moves everything about the first set behind the others, in order', () => {
+    const log = (id: string): SetChange => ({ kind: 'log', set: set(id) })
+    const update: SetChange = { kind: 'update', id: 'a', weightKg: 70, reps: 5 }
+    expect(stepPast([log('a'), log('b'), update, log('c')])).toEqual([
+      log('b'),
+      log('c'),
+      log('a'),
+      update,
+    ])
+    expect(stepPast([])).toEqual([])
+  })
+})
+
+it('names the set a change is about', () => {
+  expect(changedSetId({ kind: 'log', set: set('a') })).toBe('a')
+  expect(changedSetId({ kind: 'delete', id: 'b' })).toBe('b')
 })

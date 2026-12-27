@@ -101,8 +101,10 @@ export const cancelRestAlertAction = async () =>
 /** Sends a test rest alert to the signed-in person's phones; true when one went out. */
 export const sendRestTestAction = async (): Promise<boolean> => sendFitnessTestAlert()
 
-export const finishWorkoutAction = async (workoutId: unknown) =>
-  run(id, workoutId, (app, valid) => app.finishWorkout(valid))
+const finishSchema = z.object({ workoutId: id, at: z.coerce.date<Date | string>().optional() })
+
+export const finishWorkoutAction = async (workoutId: unknown, at?: unknown) =>
+  run(finishSchema, { workoutId, at }, (app, valid) => app.finishWorkout(valid.workoutId, valid.at))
 
 export const logCardioAction = async (input: unknown) =>
   run(cardioInputSchema, input, (app, cardio) => app.logCardio(cardio))

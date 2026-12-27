@@ -10,6 +10,16 @@ export type SetChange =
   | { kind: 'update'; id: string; weightKg: number; reps: number; durationSeconds?: number | null }
   | { kind: 'delete'; id: string }
 
+/**
+ * Why changes wait on the phone: it cannot reach the database, the person is signed out, or the
+ * server keeps failing on one of them.
+ */
+export type SetTrouble = 'offline' | 'signed-out' | 'refused'
+
+/** The set a change is about. */
+export const changedSetId = (change: SetChange) =>
+  change.kind === 'log' ? change.set.id : change.id
+
 const weightAndReps = liftSetInputSchema.pick({ weightKg: true, reps: true, durationSeconds: true })
 
 /** How queued changes are kept in the phone's storage; dates come back from text. */
@@ -59,6 +69,17 @@ export const queueSetChange = (queue: readonly SetChange[], change: SetChange): 
   }
   const others = queue.filter((item) => item.kind === 'log' || item.id !== change.id)
   return [...others, change]
+}
+
+/**
+ * Lets the other sets go before the first one, which keeps failing. Everything about that set
+ * moves back together, so it is still logged before it is changed.
+ */
+export const stepPast = (queue: readonly SetChange[]): SetChange[] => {
+  const [head] = queue
+  if (!head) return []
+  const isStuck = (change: SetChange) => changedSetId(change) === changedSetId(head)
+  return [...queue.filter((change) => !isStuck(change)), ...queue.filter(isStuck)]
 }
 
 /**

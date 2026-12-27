@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LiftSet } from '../../domain/fitness-workout.entity'
 import type { FitnessContainer } from '../../server/fitness.container'
-import { RETRY_MS, SET_QUEUE_KEY, useSetQueue } from './use-fitness-set-queue.hook'
+import { MAX_TRIES, RETRY_MS, SET_QUEUE_KEY, useSetQueue } from './use-fitness-set-queue.hook'
 
 const set = (id: string, workoutId = 'w1'): LiftSet => ({
   id,
@@ -52,23 +52,23 @@ describe('useSetQueue', () => {
   it('keeps changes on the phone while offline and sends them when back', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const app = fakeApp()
-    app.logSet.mockRejectedValueOnce(new Error('Failed to fetch'))
+    app.logSet.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     const { hook } = setup(app)
     act(() => hook.result.current.push({ kind: 'log', set: set('a') }))
-    await waitFor(() => expect(hook.result.current.isOffline).toBe(true))
+    await waitFor(() => expect(hook.result.current.trouble).toBe('offline'))
     expect(hook.result.current.queue).toHaveLength(1)
     expect(JSON.parse(localStorage.getItem(SET_QUEUE_KEY)!)).toHaveLength(1)
     await act(() => vi.advanceTimersByTimeAsync(RETRY_MS))
     await waitFor(() => expect(hook.result.current.queue).toEqual([]))
-    expect(hook.result.current.isOffline).toBe(false)
+    expect(hook.result.current.trouble).toBeNull()
   })
 
   it('tries again as soon as the phone is back online', async () => {
     const app = fakeApp()
-    app.deleteSet.mockRejectedValueOnce(new Error('offline'))
+    app.deleteSet.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     const { hook } = setup(app)
     act(() => hook.result.current.push({ kind: 'delete', id: 's1' }))
-    await waitFor(() => expect(hook.result.current.isOffline).toBe(true))
+    await waitFor(() => expect(hook.result.current.trouble).toBe('offline'))
     act(() => {
       window.dispatchEvent(new Event('online'))
     })
@@ -77,17 +77,17 @@ describe('useSetQueue', () => {
 
   it('says whether everything is saved, or not while offline', async () => {
     const app = fakeApp()
-    app.logSet.mockRejectedValue(new Error('offline'))
+    app.logSet.mockRejectedValue(new TypeError('Failed to fetch'))
     const { hook } = setup(app)
-    await expect(hook.result.current.whenSaved()).resolves.toBe(true)
+    await expect(hook.result.current.whenSaved()).resolves.toBeNull()
     act(() => hook.result.current.push({ kind: 'log', set: set('a') }))
-    await waitFor(() => expect(hook.result.current.isOffline).toBe(true))
+    await waitFor(() => expect(hook.result.current.trouble).toBe('offline'))
     // Started in a plain act: an async act would hold back the retry it is waiting for.
-    let saved: boolean | null = null
+    let left: string | null = null
     act(() => {
-      void hook.result.current.whenSaved().then((value) => (saved = value))
+      void hook.result.current.whenSaved().then((why) => (left = why))
     })
-    await waitFor(() => expect(saved).toBe(false))
+    await waitFor(() => expect(left).toBe('offline'))
   })
 
   it('drops a change the database refuses for good, and says so', async () => {
@@ -130,16 +130,68 @@ describe('useSetQueue', () => {
 
   it('forgets the waiting sets of a discarded workout', async () => {
     const app = fakeApp()
-    app.logSet.mockRejectedValue(new Error('offline'))
+    app.logSet.mockRejectedValue(new TypeError('Failed to fetch'))
     const { hook } = setup(app)
     act(() => {
       hook.result.current.push({ kind: 'log', set: set('a', 'w1') })
       hook.result.current.push({ kind: 'log', set: set('b', 'w2') })
     })
-    await waitFor(() => expect(hook.result.current.isOffline).toBe(true))
+    await waitFor(() => expect(hook.result.current.trouble).toBe('offline'))
     act(() => hook.result.current.dropWorkout('w2'))
     expect(
       hook.result.current.queue.map((change) => change.kind === 'log' && change.set.id),
     ).toEqual(['a'])
+  })
+
+  it('keeps a set while signed out, and sends it once signed in again', async () => {
+    const app = fakeApp()
+    app.logSet.mockResolvedValueOnce({ ok: false, error: 'signed-out' })
+    const { hook, onRefused } = setup(app)
+    act(() => hook.result.current.push({ kind: 'log', set: set('a') }))
+    await waitFor(() => expect(hook.result.current.trouble).toBe('signed-out'))
+    expect(hook.result.current.queue).toHaveLength(1)
+    expect(JSON.parse(localStorage.getItem(SET_QUEUE_KEY)!)).toHaveLength(1)
+    expect(onRefused).not.toHaveBeenCalled()
+    // Back from signing in, in another tab or the app switcher.
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await waitFor(() => expect(hook.result.current.queue).toEqual([]))
+    expect(hook.result.current.trouble).toBeNull()
+  })
+
+  it('lets the other sets go when the server keeps failing on one, and keeps that one', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const app = fakeApp()
+    const saved: string[] = []
+    app.logSet.mockImplementation(async (input) => {
+      if (input.id === 'bad') throw new Error('server error')
+      saved.push(input.id!)
+      return ok(set('x'))
+    })
+    const { hook, onSaved } = setup(app)
+    act(() => {
+      hook.result.current.push({ kind: 'log', set: set('bad') })
+      hook.result.current.push({ kind: 'log', set: set('b') })
+      hook.result.current.push({ kind: 'log', set: set('c') })
+    })
+    // At first it waits, as the server may only be down for a moment.
+    await waitFor(() => expect(hook.result.current.trouble).toBe('offline'))
+    expect(saved).toEqual([])
+    for (let tries = 1; tries < MAX_TRIES; tries += 1) {
+      await act(() => vi.advanceTimersByTimeAsync(RETRY_MS))
+    }
+    await waitFor(() => expect(hook.result.current.trouble).toBe('refused'))
+    expect(saved).toEqual(['b', 'c'])
+    expect(hook.result.current.queue).toEqual([{ kind: 'log', set: set('bad') }])
+    // Those saved are read back, though the queue is not empty.
+    expect(onSaved).toHaveBeenCalled()
+    // It is not sent over and over by itself.
+    const tries = app.logSet.mock.calls.length
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_MS * 5))
+    expect(app.logSet).toHaveBeenCalledTimes(tries)
+    // Deleting the set clears it.
+    act(() => hook.result.current.push({ kind: 'delete', id: 'bad' }))
+    await waitFor(() => expect(hook.result.current.queue).toEqual([]))
   })
 })

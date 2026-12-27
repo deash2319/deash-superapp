@@ -1,9 +1,9 @@
-import { CARDIO_ACTIVITIES, LIFTING_MET } from './fitness.constants'
+import { CARDIO_ACTIVITIES, LIFTING_MET, MAX_WORKOUT_KCAL } from './fitness.constants'
 import type { CardioEntry } from './fitness-workout.entity'
 
-/** kcal = MET × body weight in kg × hours: the Compendium's standard estimate. */
+/** kcal = MET × body weight in kg × hours: the Compendium's standard estimate, up to the most a workout holds. */
 const kcal = (met: number, bodyWeightKg: number, seconds: number) =>
-  Math.round(met * bodyWeightKg * (seconds / 3600))
+  Math.min(MAX_WORKOUT_KCAL, Math.round(met * bodyWeightKg * (seconds / 3600)))
 
 /** Running costs more the faster it is; about 1 MET per km/h between 8 and 13 km/h. */
 const runMet = (entry: Pick<CardioEntry, 'durationSeconds' | 'distanceMeters'>) => {

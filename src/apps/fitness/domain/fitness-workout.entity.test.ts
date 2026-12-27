@@ -3,6 +3,7 @@ import {
   cardioInputSchema,
   formatDuration,
   isThisWeek,
+  likelyEnd,
   paceSecondsPerKm,
   startOfWeek,
   setText,
@@ -42,6 +43,21 @@ describe('topSet', () => {
 
   it('is null with no sets', () => {
     expect(topSet([])).toBeNull()
+  })
+})
+
+describe('likelyEnd', () => {
+  const now = new Date(2026, 11, 13, 10)
+
+  it('is the last set of the workout', () => {
+    const other = { ...set(9, 60, 8), workoutId: 'w2', doneAt: new Date(2026, 11, 13, 9) }
+    expect(likelyEnd(workout, [set(3, 60, 8), set(30, 60, 8), other], now)).toEqual(
+      new Date(2026, 11, 12, 18, 30),
+    )
+  })
+
+  it('is now with no sets logged', () => {
+    expect(likelyEnd(workout, [], now)).toEqual(now)
   })
 })
 

@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { Result } from '@/lib/result'
 import type { FitnessError } from '../../domain/fitness.constants'
-import type { SetChange } from '../../domain/fitness-set-queue.entity'
+import type { SetChange, SetTrouble } from '../../domain/fitness-set-queue.entity'
 import type {
   FitnessContainer,
   FitnessOverview,
@@ -28,10 +28,10 @@ export type FitnessSets = {
   change: (change: SetChange) => void
   /** How many changes are still waiting to reach the database. */
   waiting: number
-  /** True while the database cannot be reached; the changes stay on this phone. */
-  isOffline: boolean
-  /** Resolves true once every change is saved, false if the database cannot be reached now. */
-  whenSaved: () => Promise<boolean>
+  /** Why changes are still on this phone, or null while they are being saved. */
+  trouble: SetTrouble | null
+  /** Resolves null once every change is saved, or why some are staying on this phone for now. */
+  whenSaved: () => Promise<SetTrouble | null>
   /** Forgets waiting sets of a workout that was discarded. */
   dropWorkout: (workoutId: string) => void
 }

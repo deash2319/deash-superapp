@@ -1,26 +1,30 @@
 'use client'
 
 import { CloudOffIcon, HeartPulseIcon, PlayIcon, PlusIcon } from 'lucide-react'
+import Link from 'next/link'
 import { useState } from 'react'
 import { usePushStatus, type PushStatus } from '@/lib/push/use-push.hook'
 import { Button } from '@/lib/ui/button'
 import { toast } from '@/lib/ui/toast'
-import { DEFAULT_REST_SECONDS } from '../../domain/fitness.constants'
+import { DEFAULT_REST_SECONDS, LONG_WORKOUT_MINUTES } from '../../domain/fitness.constants'
+import type { SetTrouble } from '../../domain/fitness-set-queue.entity'
 import type { Exercise } from '../../domain/fitness-exercise.entity'
 import { nextRoutineDay, routineWeek, type RoutineDay } from '../../domain/fitness-routine.entity'
 import { lastSetsFor, sessionExercises } from '../../domain/fitness-session.entity'
 import {
   isOpenWorkout,
   isThisWeek,
+  likelyEnd,
   workoutMinutes,
   type Workout,
 } from '../../domain/fitness-workout.entity'
 import { AddExerciseSheet } from '../components/fitness-add-exercise-sheet.component'
 import { CardioSheet } from '../components/fitness-cardio-sheet.component'
 import { ExerciseCard } from '../components/fitness-exercise-card.component'
+import { FinishSheet, type FinishTarget } from '../components/fitness-finish-sheet.component'
 import { InjuryChip } from '../components/fitness-injury-chip.component'
 import { RestBanner } from '../components/fitness-rest-banner.component'
-import { useNow } from '../hooks/use-fitness-now.hook'
+import { readNow, useNow } from '../hooks/use-fitness-now.hook'
 import { useRestLengths } from '../hooks/use-fitness-rest-lengths.hook'
 import { useRestTimer } from '../hooks/use-fitness-rest-timer.hook'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
@@ -98,17 +102,42 @@ const NextDay = ({ day }: { day: RoutineDay }) => {
 
 type OpenWorkoutProps = { workout: Workout; onFinished: () => void }
 
-/** Where the sets stand: saved, still saving, or kept on the phone while offline. */
+const waitingText = (trouble: SetTrouble | null, count: string) => {
+  if (trouble === 'offline')
+    return `No signal: ${count} kept on this phone, saved when you are back online.`
+  if (trouble === 'signed-out')
+    return `You are signed out: ${count} kept on this phone, saved once you sign in.`
+  if (trouble === 'refused')
+    return `${count} could not be saved and stayed on this phone. Change or delete the set, or try Finish again later.`
+  return `Saving ${count}…`
+}
+
+/** What Finish says while sets are still on the phone; the line at the top has the details. */
+const UNSAVED_COPY: Record<SetTrouble, string> = {
+  offline: 'Some sets are still on this phone. Finish once you have signal.',
+  'signed-out': 'Some sets are still on this phone. Sign in, then finish.',
+  refused: 'A set could not be saved. Change or delete it, then finish.',
+}
+
+/** Where the sets stand: saved, still saving, or kept on the phone and why. */
 const SaveStatus = () => {
   const { sets } = useFitnessStore()
   if (sets.waiting === 0) return null
   const count = `${sets.waiting} ${sets.waiting === 1 ? 'change' : 'changes'}`
   return (
     <p role="status" className="flex items-center gap-1.5 type-caption">
-      {sets.isOffline && <CloudOffIcon aria-hidden className="size-4" />}
-      {sets.isOffline
-        ? `No signal: ${count} kept on this phone, saved when you are back online.`
-        : `Saving ${count}…`}
+      {sets.trouble && <CloudOffIcon aria-hidden className="size-4 shrink-0" />}
+      <span>
+        {waitingText(sets.trouble, count)}
+        {sets.trouble === 'signed-out' && (
+          <>
+            {' '}
+            <Link href="/login?next=/fitness" className="font-semibold underline">
+              Sign in
+            </Link>
+          </>
+        )}
+      </span>
     </p>
   )
 }
@@ -127,6 +156,8 @@ const OpenWorkout = ({ workout, onFinished }: OpenWorkoutProps) => {
   const [isAdding, setIsAdding] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [restFor, setRestFor] = useState<string | null>(null)
+  const [isFinishing, setIsFinishing] = useState(false)
+  const [forgotten, setForgotten] = useState<FinishTarget | null>(null)
 
   const planned = sessionExercises(workout, data.routine, data.liftSets, data.workouts)
   const extras = extraIds
@@ -170,13 +201,9 @@ const OpenWorkout = ({ workout, onFinished }: OpenWorkoutProps) => {
     restAlerts.cancel()
   }
 
-  const finish = async () => {
-    if (!(await sets.whenSaved())) {
-      toast.error('Some sets are still on this phone. Finish once you have signal.')
-      return
-    }
+  const saveEnd = async (at?: Date) => {
     const isDone = await run(
-      (app) => app.finishWorkout(workout.id),
+      (app) => app.finishWorkout(workout.id, at),
       (finished) =>
         finished.calories ? `Workout saved · ${finished.calories.kcal} kcal` : 'Workout saved',
     )
@@ -184,6 +211,24 @@ const OpenWorkout = ({ workout, onFinished }: OpenWorkoutProps) => {
       skipRest()
       onFinished()
     }
+  }
+
+  const finish = async (save: () => Promise<void>) => {
+    setIsFinishing(true)
+    const left = await sets.whenSaved()
+    if (left) toast.error(UNSAVED_COPY[left])
+    else await save()
+    setIsFinishing(false)
+  }
+
+  const askOrSave = async () => {
+    const tappedAt = readNow()
+    if (workoutMinutes(workout, tappedAt) <= LONG_WORKOUT_MINUTES) return saveEnd()
+    setForgotten({
+      startedAt: workout.startedAt,
+      likelyEnd: likelyEnd(workout, data.liftSets, tappedAt),
+      now: tappedAt,
+    })
   }
 
   const discard = async () => {
@@ -227,7 +272,7 @@ const OpenWorkout = ({ workout, onFinished }: OpenWorkoutProps) => {
         <PlusIcon />
         Add exercise
       </Button>
-      <Button size="block" onClick={finish}>
+      <Button size="block" disabled={isFinishing} onClick={() => void finish(askOrSave)}>
         Finish workout
       </Button>
       <Button variant="ghost" onClick={discard}>
@@ -241,6 +286,12 @@ const OpenWorkout = ({ workout, onFinished }: OpenWorkoutProps) => {
           setActiveId(exercise.id)
         }}
         onClose={() => setIsAdding(false)}
+      />
+      <FinishSheet
+        target={forgotten}
+        isSaving={isFinishing}
+        onFinish={(at) => void finish(() => saveEnd(at))}
+        onClose={() => setForgotten(null)}
       />
       <RestBanner
         timer={timer}

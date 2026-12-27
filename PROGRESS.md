@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 — Money: Cards tab
+
+- New tab Cards (Mine, Us, Split, Cards, Settings): both people's cards with expiry, the day each month to check the bill, the day each year to ask for the fee waiver, terms (https link, notes, last checked) and MCC whitelist and blacklist; "Does a card earn here?" for a four-digit MCC.
+- Checks: To check and Coming up (30 days), Done and Undo by either person; bill days past the 28th and 29 February fall back to the month's last day; fee checks stay open 60 days; expiry opens the month before.
+- Migration `20261228100000_money_add_cards` (additive): `money.cards`, `card_mcc_rules`, `card_checks`. Both see everything; only the holder changes a card and its lists (RLS, 30 pgTAP tests). Never a card number: four digits at most, and text that looks like one is refused.
+- Not yet: phone reminders (next PR), ranking cards by caps or mile value, Hub Ask reading cards.
+
 ## 2026-12-27 — Release review: 18 bugs fixed across five apps
 
 - Shell: `useOneAtATime` (a second tap on a save button does nothing) and `useToday` (the day moves on after midnight in an app left open), used by Aligner, Fitness, Macros, Money and Wedding.
@@ -60,8 +67,3 @@
 - Add exercise: Muscle group and Equipment chip rows have visible headings.
 - Rest alerts on iPhone: nothing to build (Web Push is the only way iOS allows); waiting on a real rest to try.
 
-## 2026-12-22 — Open feedback, PR 2: Macros
-
-- Estimate prompt works item by item: each part's weight in grams, its calories as eaten, the hidden calories (oil, gravy, coconut milk, sauces, drink sugar), then the sum. Items show their grams in the sheet.
-- Add several photos (up to 10) from the log sheet: each is counted in turn with its name, numbers and a meal from when it was taken; More changes one, Save all logs the ready ones. `PhotoFileInput` takes `onPickMany`.
-- No database change. Not checked here: real photos on a phone (no browser in this workspace).

@@ -1,6 +1,6 @@
 # Money (`money`)
 
-Purpose: see where your own money goes, keep track of what the two of you share, and split bills fairly.
+Purpose: see where your own money goes, keep track of what the two of you share, split bills fairly, and keep track of your cards.
 Status: building
 
 Money is a new app, not a port: it is built from Deon's design (Mine, Us and Split screens). Split lives inside Money rather than as its own app.
@@ -10,6 +10,7 @@ Money is a new app, not a port: it is built from Deon's design (Mine, Us and Spl
 1. Add a charge, or upload a statement, and see this month's spending by category (Mine).
 2. Add a shared expense and see who owes whom (Us).
 3. Split a restaurant bill item by item, with service charge and GST shared in proportion (Split).
+4. See which card checks are due (the bill, the annual fee waiver, a card about to expire), tick them off, and check whether a card earns on a shop's MCC (Cards).
 
 ## What it does beyond the design
 
@@ -23,6 +24,8 @@ Money is a new app, not a port: it is built from Deon's design (Mine, Us and Spl
 - Settle up records that money was paid back. The app never moves money; you pay in your bank app (PayNow) and tap Settle up.
 
 ## Privacy
+
+Cards are shared: both of you see every card, its MCC lists and its checks, so you can help each other keep track (Deon, 27 Dec). Only a card's holder adds, changes or removes it and its lists; either of you can tick a check off or undo a tick. RLS enforces both, not just the screens. A card never holds the card number or security code: the database takes four digits at most, and the app refuses text that looks like a whole card number in any field.
 
 Mine is private to one person even inside the household (ADR-0008). `transactions` and `merchant_rules` carry `owner_id`, and RLS lets only the owner read or write them. Categories can be private (owner set) or shared (no owner). Us, pots and settlements are household-owned like every other app.
 
@@ -76,13 +79,14 @@ The app assumes two people in the household: "the other person" on a bill is the
 
 ## Screens
 
-A bottom tab bar like Aligner's: Mine, Us, Split, Settings. Screens read and write the `money` tables in Supabase; without Supabase settings (local work, tests) they run on sample data held in the browser (ADR-0007).
+A bottom tab bar like Aligner's: Mine, Us, Split, Cards, Settings. Screens read and write the `money` tables in Supabase; without Supabase settings (local work, tests) they run on sample data held in the browser (ADR-0007).
 
 | Route             | Screen   | Holds                                                                                                                                                                                        |
 | ----------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/money`          | Mine     | the month's total with your share of Us, spending by category against budgets, "Worth a look" tips, your charges (tap one with no category to sort it), add a charge, upload a CSV statement |
 | `/money/us`       | Us       | who owes whom across all months, who paid what this month, shared spending by category, pots, shared bills, settle up, what was paid back                                                    |
 | `/money/split`    | Split    | who paid, scan a receipt (read by Gemini), items tagged Both or for one of you, service and GST, what the other person owes, add to Us                                                       |
+| `/money/cards`    | Cards    | what to check now and in the next 30 days on both people's cards (Done and Undo), "Does a card earn here?" for a four-digit MCC, your cards and the other person's; a card's sheet shows its checks, terms and MCC lists, and its holder can edit or remove it |
 | `/money/settings` | Settings | categories and budgets for Mine and Us, merchants you sorted, feedback notes for Our Hub, and on sample data only, reload or clear it                                                                             |
 
 Light and dark: each view keeps its colours (teal Mine, plum Us, blue Split) in both, as `light-dark()` pairs in `money.theme.css`, picked with the sun and moon pill or following the phone (ADR-0012). Settings has the "Follow my phone" switch.
@@ -122,8 +126,27 @@ Receipt photos on Split are read by Gemini through the shared helper in `src/int
 
 PDF statements are still planned; statements are CSV for now.
 
+## Cards
+
+Each card holds a name, the bank, the last four digits (optional), what it earns (cashback, miles, points or none), the expiry month and year as printed, the day each month to check the bill was paid, the day each year to ask for the annual fee to be waived, a https link to the terms with notes and the day they were last read, and notes.
+
+| Check | Comes round | Open until | Ticked off for |
+| --- | --- | --- | --- |
+| Bill | the bill day each month; the 29th to 31st fall on the last day of a shorter month | the day before the next month's | that month (`YYYY-MM`) |
+| Annual fee | that day each year; 29 February is the 28th in other years | 60 days, or the next year's, whichever is first | that year (`YYYY`) |
+| Expiry | the 1st of the month before the card runs out | the end of the expiry month | the expiry month (`YYYY-MM`) |
+
+"Coming up" lists checks in the next 30 days; ticking one early counts. One live tick per check (a unique index), so two taps or both of you at once tick it once. Undo soft-deletes the tick, and the database lets a tick be undone but never moved to another card, month or person.
+
+MCC lists hold single codes or runs (`5811-5814`), typed the way banks list them (commas, spaces, dashes). A typo saves none of the list. For a code, a blacklist entry wins over a whitelist one, and a code on both lists says so. The short list of code names in `domain/money-mcc.entity.ts` is only a label; the bank's own list decides.
+
+Code: `domain/money-card*.entity.ts` and `money-mcc.entity.ts`, use cases `application/money-*-card*.use-case.ts` and `money-*-mcc-rule*.use-case.ts`, `infrastructure/money-card.*`, `server/money-cards.container.ts` and `money-cards.actions.ts`, and the screens' `MoneyCardsStore`, which reads the cards only when the Cards tab first opens. Tables `money.cards`, `money.card_mcc_rules` and `money.card_checks`, migration `20261228100000_money_add_cards`. The sample data has two made-up cards; the repository is public, so real cards never go in it.
+
+Not built yet: phone reminders for the checks (next PR), and ranking cards for a payment by caps, minimum spend or mile value (asked for on 14 Dec, not in the 27 Dec list). Hub Ask does not read cards yet.
+
 ## Decisions
 
 - ADR-0008 (accepted): private rows with `owner_id`, for Mine.
+- ADR-0023 (proposed): cards seen by both, changed only by their holder; either ticks a check.
 - Service charge is added before GST, and both are shared in proportion to what each person had. Rounding happens once, at the end.
 - A half split gives the odd cent to the payer.

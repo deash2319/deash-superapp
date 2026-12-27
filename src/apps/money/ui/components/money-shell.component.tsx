@@ -1,6 +1,6 @@
 'use client'
 
-import { ReceiptIcon, SettingsIcon, UserIcon, UsersIcon } from 'lucide-react'
+import { CreditCardIcon, ReceiptIcon, SettingsIcon, UserIcon, UsersIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSyncExternalStore, type ReactNode } from 'react'
@@ -28,7 +28,18 @@ import {
   saveTransactionAction,
   settleUpAction,
 } from '../../server/money.actions'
+import {
+  addMccRulesAction,
+  deleteCardAction,
+  deleteMccRuleAction,
+  getCardsAction,
+  saveCardAction,
+  tickCardCheckAction,
+  untickCardCheckAction,
+} from '../../server/money-cards.actions'
+import type { MoneyCardsServerActions } from '../../server/money-cards.container'
 import type { MoneyServerActions, MoneyStart } from '../../server/money.container'
+import { MoneyCardsStore } from './money-cards-store.component'
 import { MoneyStore } from './money-store.component'
 
 /** Each use case as a server action: the browser asks, the server reads and writes Supabase. */
@@ -52,10 +63,22 @@ export const MONEY_SERVER_ACTIONS: MoneyServerActions = {
   deletePotContribution: deletePotContributionAction,
 }
 
+/** The Cards tab's use cases as server actions. */
+export const MONEY_CARDS_SERVER_ACTIONS: MoneyCardsServerActions = {
+  getCards: getCardsAction,
+  saveCard: saveCardAction,
+  deleteCard: deleteCardAction,
+  addMccRules: addMccRulesAction,
+  deleteMccRule: deleteMccRuleAction,
+  tickCardCheck: tickCardCheckAction,
+  untickCardCheck: untickCardCheckAction,
+}
+
 export const MONEY_TABS = [
   { href: '/money', label: 'Mine', Icon: UserIcon },
   { href: '/money/us', label: 'Us', Icon: UsersIcon },
   { href: '/money/split', label: 'Split', Icon: ReceiptIcon },
+  { href: '/money/cards', label: 'Cards', Icon: CreditCardIcon },
   { href: '/money/settings', label: 'Settings', Icon: SettingsIcon },
 ] as const
 
@@ -119,15 +142,17 @@ export const MoneyShell = ({
       actions={supabaseEnv() ? MONEY_SERVER_ACTIONS : undefined}
       initial={initial}
     >
-      <FeedbackScreenTracker appSlug="money" />
-      <div
-        data-money-view={moneyViewOf(pathname)}
-        className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] pb-[calc(6rem+env(safe-area-inset-bottom))]"
-      >
-        {children}
-        <AllAppsLink />
-      </div>
-      <MoneyNav />
+      <MoneyCardsStore actions={supabaseEnv() ? MONEY_CARDS_SERVER_ACTIONS : undefined}>
+        <FeedbackScreenTracker appSlug="money" />
+        <div
+          data-money-view={moneyViewOf(pathname)}
+          className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] pb-[calc(6rem+env(safe-area-inset-bottom))]"
+        >
+          {children}
+          <AllAppsLink />
+        </div>
+        <MoneyNav />
+      </MoneyCardsStore>
     </MoneyStore>
   )
 }

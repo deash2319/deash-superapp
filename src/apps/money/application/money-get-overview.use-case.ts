@@ -1,7 +1,12 @@
 import { categoriesFor, type MoneyCategory } from '../domain/money-category.entity'
 import { mineInsights, type MoneyInsight } from '../domain/money-insight.entity'
 import type { MerchantRule } from '../domain/money-merchant-rule.entity'
-import { potProgress, type Pot, type PotProgress } from '../domain/money-pot.entity'
+import {
+  potProgress,
+  type Pot,
+  type PotContribution,
+  type PotProgress,
+} from '../domain/money-pot.entity'
 import { balanceFor, type Settlement } from '../domain/money-shared-expense.entity'
 import { mineMonth, usMonth } from '../domain/money-summary.entity'
 import type { CategoryRepository } from './money-category.repository'
@@ -25,7 +30,8 @@ export type MoneyOverview = {
   balanceCents: number
   /** Newest first. */
   settlements: Settlement[]
-  pots: { pot: Pot; progress: PotProgress }[]
+  /** Each pot with what was put in and taken out, newest first. */
+  pots: { pot: Pot; progress: PotProgress; contributions: PotContribution[] }[]
   rules: MerchantRule[]
 }
 
@@ -70,7 +76,16 @@ export const getOverview =
       ),
       pots: [...pots]
         .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-        .map((pot) => ({ pot, progress: potProgress(pot, contributions, today) })),
+        .map((pot) => ({
+          pot,
+          progress: potProgress(pot, contributions, today),
+          contributions: contributions
+            .filter(({ potId }) => potId === pot.id)
+            .sort(
+              (a, b) =>
+                b.addedOn.localeCompare(a.addedOn) || b.createdAt.getTime() - a.createdAt.getTime(),
+            ),
+        })),
       rules,
     }
   }

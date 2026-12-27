@@ -14,10 +14,12 @@ Money is a new app, not a port: it is built from Deon's design (Mine, Us and Spl
 ## What it does beyond the design
 
 - Monthly budgets per category, with a bar that turns warm when you go over.
-- Merchant rules: pick a category once and tick "always", and later charges from that merchant sort themselves.
-- Statement import from CSV in the browser. Rows are matched on date, amount and description, so importing the same statement twice adds nothing. Card bill payments are left out.
+- Merchant rules: pick a category once and tick "always", and later charges from that merchant sort themselves. The rule leaves out booking codes, which change every time (`GRAB* A-6XYZ` is remembered as `grab`); a rule saved before that still works.
+- Statement import from CSV in the browser. Rows are matched on date, amount and description, so importing the same statement twice adds nothing. Card bill payments are left out, both on the card's statement and on the bank account that paid them. Other bills paid from the bank (GIRO, Singtel) count as spending.
 - "Worth a look": up to three tips, such as over budget, the biggest rise on last month, charges with no category, and charges that repeat every month.
 - Pots: shared savings goals (the wedding) with progress and how much a month gets you there on time.
+- Mistakes can be taken back: a recorded payment (Paid back, on Us), money put into or taken out of a pot, and a pot (Edit on the pot). All are soft deletes.
+- Editing an itemised bill keeps its items, service and GST. If the other person turns out to have paid, each of you still had what you had. Changing the amount or split asks first, because it replaces the items.
 - Settle up records that money was paid back. The app never moves money; you pay in your bank app (PayNow) and tap Settle up.
 
 ## Privacy
@@ -105,7 +107,7 @@ Details worth knowing:
 - Lists are read in pages of 1,000, Supabase's limit per request.
 - Deleting a category clears it from transactions and bills that used it and stops its merchant rules, because the access rules only accept rows that point at a live category.
 - A new household gets starter categories once, on first open; deleted ones count, so they don't come back.
-- `today` is sent as the phone's wall-clock time, because the server runs in UTC.
+- `today` is sent as the phone's wall-clock time, because the server runs in UTC. It comes from `useToday`, so an app left open moves on after midnight, and to the new month unless you were looking at a past one.
 - If a change cannot reach the server, the screen says it did not save; if loading fails, Money offers to try again.
 - Tests use `infrastructure/money-supabase.fake.ts`, an in-memory stand-in for the client with no `delete`.
 

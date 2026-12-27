@@ -2,7 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
-import { createMoneyMocks } from '../../server/money.container'
+import type { SharedExpense } from '../../domain/money-shared-expense.entity'
+import { createMockMoneyContainer, createMoneyMocks } from '../../server/money.container'
 import { MoneyExpenseSheet, type ExpenseSheetTarget } from './money-expense-sheet.component'
 import { MoneyStore } from './money-store.component'
 
@@ -53,6 +54,67 @@ describe('MoneyExpenseSheet', () => {
     await user.type(owes, '120')
     await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
     expect(onClose).toHaveBeenCalled()
+  })
+
+  describe('on an itemised bill', () => {
+    const itemised = burntEnds && {
+      ...burntEnds,
+      servicePercent: 10,
+      gstPercent: 9,
+      items: [
+        { id: 'i1', name: 'Rib', amountCents: 20_000, forWhom: 'both' as const, position: 0 },
+        { id: 'i2', name: 'Wine', amountCents: 5_000, forWhom: 'other' as const, position: 1 },
+      ],
+    }
+
+    const openItemised = async () => {
+      const app = createMockMoneyContainer('sample', today)
+      const save = vi.spyOn(app, 'saveSharedExpense').mockResolvedValue({
+        ok: true,
+        value: itemised as SharedExpense,
+      })
+      const actions = {
+        ...app,
+        getOverview: ({ month }: { month: string }) => app.getOverview({ month, today }),
+      }
+      render(
+        <MoneyStore start="sample" today={today} actions={actions}>
+          <MoneyExpenseSheet target={itemised as SharedExpense} onClose={vi.fn()} />
+        </MoneyStore>,
+      )
+      return { save, sheet: await screen.findByRole('dialog', { name: 'Edit shared expense' }) }
+    }
+
+    it('keeps the items when only the name changes', async () => {
+      const user = userEvent.setup()
+      const { save, sheet } = await openItemised()
+      expect(within(sheet).getByText(/Split by 2 items: \$310.00 in all/)).toBeInTheDocument()
+      expect(within(sheet).queryByLabelText('Amount')).not.toBeInTheDocument()
+      await user.type(within(sheet).getByLabelText('What was it'), ' again')
+      await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({ description: 'Burnt Ends again', splitMode: 'items' }),
+      )
+    })
+
+    it('says the items go before it lets the amount change', async () => {
+      const user = userEvent.setup()
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      const { save, sheet } = await openItemised()
+      const change = within(sheet).getByRole('button', { name: 'Change the amount or split' })
+      await user.click(change)
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('removes its 2 items'))
+      expect(within(sheet).queryByLabelText('Amount')).not.toBeInTheDocument()
+
+      confirm.mockReturnValue(true)
+      await user.click(change)
+      await user.clear(within(sheet).getByLabelText('Amount'))
+      await user.type(within(sheet).getByLabelText('Amount'), '200')
+      await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({ amountCents: 20_000, splitMode: 'half' }),
+      )
+    })
   })
 
   it('opens a bill filled in and deletes it once confirmed', async () => {

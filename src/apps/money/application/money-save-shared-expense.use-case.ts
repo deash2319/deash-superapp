@@ -1,8 +1,10 @@
 import type { Result } from '@/lib/result'
 import { isDayKey } from '../domain/money-month.entity'
+import { forWhomIfOtherPaid, splitReceipt } from '../domain/money-receipt.entity'
 import { otherOwesFor, type SharedExpense } from '../domain/money-shared-expense.entity'
 import { cleanNote, cleanText } from '../domain/money-text.entity'
 import {
+  KEEP_ITEMS,
   MAX_DESCRIPTION_LENGTH,
   NOTE_MAX_LENGTH,
   SPLIT_MODES,
@@ -13,7 +15,7 @@ import type { CategoryRepository } from './money-category.repository'
 import type { SharedExpenseRepository } from './money-shared-expense.repository'
 import type { Clock, MoneyPeople, NewId } from './money.ports'
 
-/** A shared bill without items: `id` null adds one, an id edits that one. */
+/** A shared bill typed in one go: `id` null adds one, an id edits that one. */
 export type SharedExpenseDraft = {
   id: string | null
   spentOn: string
@@ -21,7 +23,11 @@ export type SharedExpenseDraft = {
   amountCents: number
   categoryId: string | null
   paidBy: string
-  splitMode: SplitMode
+  /**
+   * `items` edits an itemised bill and keeps its items, service, GST and total, so `amountCents`
+   * and `customCents` are not read. Any other mode replaces the items with a plain split.
+   */
+  splitMode: SplitMode | typeof KEEP_ITEMS
   /** What the other person owes, when `splitMode` is `custom`. */
   customCents: number
   note: string | null
@@ -34,6 +40,33 @@ type SaveSharedExpenseDeps = {
   newId: NewId
   now: Clock
 }
+
+type Split = Pick<
+  SharedExpense,
+  'amountCents' | 'otherOwesCents' | 'servicePercent' | 'gstPercent' | 'items'
+>
+
+/** The bill's own items under its new payer. Each person still had what they had. */
+const itemisedSplit = (existing: SharedExpense, paidBy: string): Split => {
+  if (existing.paidBy === paidBy) return existing
+  const items = existing.items.map((item) => ({
+    ...item,
+    forWhom: forWhomIfOtherPaid(item.forWhom),
+  }))
+  const split = splitReceipt(items, {
+    servicePercent: existing.servicePercent ?? 0,
+    gstPercent: existing.gstPercent ?? 0,
+  })
+  return { ...existing, otherOwesCents: split.otherOwesCents, items }
+}
+
+const plainSplit = (amountCents: number, mode: SplitMode, customCents: number): Split => ({
+  amountCents,
+  otherOwesCents: otherOwesFor(amountCents, mode, customCents),
+  servicePercent: null,
+  gstPercent: null,
+  items: [],
+})
 
 /** Adds or edits something one of you paid for both of you. */
 export const saveSharedExpense =
@@ -48,7 +81,7 @@ export const saveSharedExpense =
       isDayKey(draft.spentOn) &&
       Number.isInteger(draft.amountCents) &&
       draft.amountCents > 0 &&
-      SPLIT_MODES.includes(draft.splitMode) &&
+      (draft.splitMode === KEEP_ITEMS || SPLIT_MODES.includes(draft.splitMode)) &&
       members.includes(draft.paidBy)
     if (!isValid) return { ok: false, error: 'invalid-input' }
 
@@ -63,18 +96,25 @@ export const saveSharedExpense =
     const existing = draft.id ? await expenses.findById(draft.id) : null
     if (draft.id && !existing) return { ok: false, error: 'not-found' }
 
+    let split: Split
+    if (draft.splitMode === KEEP_ITEMS) {
+      if (!existing || existing.items.length === 0) return { ok: false, error: 'invalid-input' }
+      split = itemisedSplit(existing, draft.paidBy)
+    } else {
+      split = plainSplit(draft.amountCents, draft.splitMode, draft.customCents)
+    }
+
     const expense: SharedExpense = {
       ...(existing ?? { id: newId(), createdBy: people.me.id, createdAt: now() }),
       spentOn: draft.spentOn,
       description,
-      amountCents: draft.amountCents,
       categoryId: draft.categoryId,
       paidBy: draft.paidBy,
-      otherOwesCents: otherOwesFor(draft.amountCents, draft.splitMode, draft.customCents),
-      // A plain split replaces any itemised one.
-      servicePercent: null,
-      gstPercent: null,
-      items: [],
+      amountCents: split.amountCents,
+      otherOwesCents: split.otherOwesCents,
+      servicePercent: split.servicePercent,
+      gstPercent: split.gstPercent,
+      items: split.items,
       note,
     }
     await expenses.save(expense)

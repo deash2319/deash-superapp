@@ -10,6 +10,9 @@ export const SPLIT_FOR = ['both', 'payer', 'other'] as const
 /** How a shared expense is split when there is no itemised receipt. */
 export const SPLIT_MODES = ['half', 'all-theirs', 'all-mine', 'custom'] as const
 
+/** Sent in place of a split mode to edit an itemised bill and leave its items as they are. */
+export const KEEP_ITEMS = 'items'
+
 /** Singapore restaurant defaults; both can be changed per bill. GST is charged on top of service. */
 export const RECEIPT_DEFAULTS = { servicePercent: 10, gstPercent: 9 } as const
 

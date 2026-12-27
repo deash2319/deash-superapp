@@ -8,4 +8,5 @@ export type PotRepository = {
   softDeletePot: (id: string) => Promise<void>
   listContributions: () => Promise<PotContribution[]>
   saveContribution: (contribution: PotContribution) => Promise<void>
+  softDeleteContribution: (id: string) => Promise<void>
 }

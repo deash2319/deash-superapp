@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { centsToInput, toCents } from '../../domain/money-amount.entity'
 import type { Pot } from '../../domain/money-pot.entity'
 import { useMoneyStore } from '../hooks/use-money-store.hook'
@@ -17,6 +18,7 @@ type MoneyPotSheetProps = { target: PotSheetTarget; onClose: () => void }
 /** Sets up something the two of you are saving towards, with a target and an optional date. */
 export const MoneyPotSheet = ({ target, onClose }: MoneyPotSheetProps) => {
   const { run } = useMoneyStore()
+  const { isBusy, once } = useOneAtATime()
   const [error, setError] = useState('')
   const editing = target === 'new' ? null : target
 
@@ -32,17 +34,19 @@ export const MoneyPotSheet = ({ target, onClose }: MoneyPotSheetProps) => {
     const targetCents = toCents(read('target'))
     if (read('name').trim() === '') return setError('Give the pot a name.')
     if (targetCents === null || targetCents <= 0) return setError('Enter a target above $0.')
-    const result = await run(
-      (app) =>
-        app.savePot({
-          id: editing?.id ?? null,
-          name: read('name'),
-          targetCents,
-          targetOn: read('targetOn') || null,
-        }),
-      'Pot saved',
+    const result = await once(() =>
+      run(
+        (app) =>
+          app.savePot({
+            id: editing?.id ?? null,
+            name: read('name'),
+            targetCents,
+            targetOn: read('targetOn') || null,
+          }),
+        'Pot saved',
+      ),
     )
-    if (result.ok) close()
+    if (result?.ok) close()
   }
 
   return (
@@ -71,7 +75,7 @@ export const MoneyPotSheet = ({ target, onClose }: MoneyPotSheetProps) => {
             </MoneyField>
           </div>
           <MoneyFormError message={error} />
-          <Button type="submit" size="block">
+          <Button type="submit" size="block" disabled={isBusy}>
             Save pot
           </Button>
         </form>

@@ -17,6 +17,7 @@ import { readPhotoTakenAt } from '@/lib/photo/photo-taken-at'
 import { Button } from '@/lib/ui/button'
 import { PhotoFileInput } from '@/lib/ui/photo-file-input'
 import { Sheet } from '@/lib/ui/sheet'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import type { CheckinDraft } from '../../server/aligner.container'
 import { alignerChanges } from '../../server/aligner.container'
 import { useAlignerPhotoUrls, useAlignerStore } from '../hooks/use-aligner-store.hook'
@@ -42,6 +43,7 @@ type AlignerCheckinSheetProps = { target: CheckinSheetTarget | null; onClose: ()
  */
 export const AlignerCheckinSheet = ({ target, onClose }: AlignerCheckinSheetProps) => {
   const { data, run } = useAlignerStore()
+  const { isBusy, once } = useOneAtATime()
   const photoUrls = useAlignerPhotoUrls(target?.checkin ? photoPathsOf([target.checkin]) : [])
   const [picked, setPicked] = useState<Partial<Record<PhotoAngle, PickedPhoto>>>({})
   const [error, setError] = useState('')
@@ -113,7 +115,11 @@ export const AlignerCheckinSheet = ({ target, onClose }: AlignerCheckinSheetProp
       note,
       newPhotos,
     }
-    if (await run((app) => app.saveCheckin(draft), 'Photos saved', alignerChanges.saveCheckin())) {
+    if (
+      await once(() =>
+        run((app) => app.saveCheckin(draft), 'Photos saved', alignerChanges.saveCheckin()),
+      )
+    ) {
       close()
     }
   }
@@ -121,7 +127,11 @@ export const AlignerCheckinSheet = ({ target, onClose }: AlignerCheckinSheetProp
   const remove = async () => {
     const id = target?.checkin?.id
     if (!id || !window.confirm('Delete these photos?')) return
-    if (await run((app) => app.deleteCheckin(id), 'Deleted', alignerChanges.deleteCheckin(id))) {
+    if (
+      await once(() =>
+        run((app) => app.deleteCheckin(id), 'Deleted', alignerChanges.deleteCheckin(id)),
+      )
+    ) {
       close()
     }
   }
@@ -197,11 +207,17 @@ export const AlignerCheckinSheet = ({ target, onClose }: AlignerCheckinSheetProp
               {error}
             </p>
           )}
-          <Button type="submit" size="block">
+          <Button type="submit" size="block" disabled={isBusy}>
             Save photos
           </Button>
           {target.checkin && (
-            <Button type="button" variant="ghost" className="text-destructive" onClick={remove}>
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-destructive"
+              disabled={isBusy}
+              onClick={remove}
+            >
               Delete photos
             </Button>
           )}

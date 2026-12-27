@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
 import { toast } from '@/lib/ui/toast'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import type { AiConfidence, EstimateSource } from '../../domain/macros.constants'
 import { toDateKey } from '../../domain/macros-day.entity'
 import { mealForTime, type FoodEntry } from '../../domain/macros-food-entry.entity'
@@ -47,6 +48,7 @@ const countedFrom = (entry: FoodEntry): Counted => ({
 
 const EntryEditor = ({ entry, onClose }: { entry: FoodEntry; onClose: () => void }) => {
   const { run } = useMacrosStore()
+  const { isBusy, once } = useOneAtATime()
   const photo = useMacrosPhoto()
   const [counted, setCounted] = useState(() => countedFrom(entry))
   const [isCounting, setIsCounting] = useState(false)
@@ -207,13 +209,28 @@ const EntryEditor = ({ entry, onClose }: { entry: FoodEntry; onClose: () => void
         numbersKey={`${counted.round}-${counted.eatenPercent ?? 'all'}`}
         initial={{ name: entry.name, meal: entry.meal, nutrition, note: entry.note ?? '' }}
         submitLabel="Save"
-        onSubmit={(values) => void save(values)}
+        isBusy={isBusy}
+        onSubmit={async (values) => {
+          await once(() => save(values))
+        }}
       >
-        <Button type="button" variant="secondary" size="block" onClick={() => void logAgain()}>
+        <Button
+          type="button"
+          variant="secondary"
+          size="block"
+          disabled={isBusy}
+          onClick={() => void once(logAgain)}
+        >
           <RepeatIcon aria-hidden />
           Log again today
         </Button>
-        <Button type="button" variant="destructive" size="block" onClick={() => void remove()}>
+        <Button
+          type="button"
+          variant="destructive"
+          size="block"
+          disabled={isBusy}
+          onClick={() => void once(remove)}
+        >
           <Trash2Icon aria-hidden />
           Delete
         </Button>

@@ -5,6 +5,7 @@ import { formatDay } from '../../domain/aligner-day.entity'
 import { trayInfo, treatmentProgress, weekOfTreatment } from '../../domain/aligner-treatment.entity'
 import { useRef, useState } from 'react'
 import { Button } from '@/lib/ui/button'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { AlignerTitle } from '../components/aligner-title.component'
 import { AlignerStartTraySheet } from '../components/aligner-start-tray-sheet.component'
 import { AlignerTrayList } from '../components/aligner-tray-list.component'
@@ -23,6 +24,7 @@ export const AlignerProgressScreen = () => {
   const isLastTray = treatment.currentTray >= treatment.totalTrays
 
   const [isStarting, setIsStarting] = useState(false)
+  const { isBusy, once } = useOneAtATime()
   // A tray picked in Your trays opens its week or month in the wear card; the count gives the
   // card a fresh key so picking the same tray twice still reopens it.
   const [focus, setFocus] = useState<{ focus: WearFocus; count: number } | null>(null)
@@ -36,10 +38,12 @@ export const AlignerProgressScreen = () => {
   const startTray = () => {
     const next = treatment.currentTray + 1
     setIsStarting(false)
-    void run(
-      (app) => app.startNextTray(now),
-      `Tray ${next} started`,
-      alignerChanges.startNextTray(now),
+    void once(() =>
+      run(
+        (app) => app.startNextTray(now),
+        `Tray ${next} started`,
+        alignerChanges.startNextTray(now),
+      ),
     )
   }
 
@@ -84,13 +88,20 @@ export const AlignerProgressScreen = () => {
             <Button
               variant="secondary"
               className="flex-1"
+              disabled={isBusy}
               onClick={() =>
-                run((app) => app.keepTrayLonger(), undefined, alignerChanges.keepTrayLonger())
+                void once(() =>
+                  run((app) => app.keepTrayLonger(), undefined, alignerChanges.keepTrayLonger()),
+                )
               }
             >
               Keep 1 more week
             </Button>
-            <Button className="flex-1" disabled={isLastTray} onClick={() => setIsStarting(true)}>
+            <Button
+              className="flex-1"
+              disabled={isLastTray || isBusy}
+              onClick={() => setIsStarting(true)}
+            >
               {isLastTray ? 'Last tray' : `Start tray ${treatment.currentTray + 1}`}
             </Button>
           </div>

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { formatMoney, toCents } from '../../domain/money-amount.entity'
 import { dayLabel, toDayKey } from '../../domain/money-month.entity'
 import type { Pot, PotProgress } from '../../domain/money-pot.entity'
@@ -17,6 +18,7 @@ const yearOf = (dayKey: string) => dayKey.slice(0, 4)
 /** One savings pot: how far along it is, who put what in, and what each month needs. */
 export const MoneyPotCard = ({ pot, progress, onEdit }: MoneyPotCardProps) => {
   const { today, run } = useMoneyStore()
+  const { isBusy, once } = useOneAtATime()
   const { me, partner, nameOf } = useMoneyNames()
   const [isAdding, setIsAdding] = useState(false)
   const [error, setError] = useState('')
@@ -32,17 +34,19 @@ export const MoneyPotCard = ({ pot, progress, onEdit }: MoneyPotCardProps) => {
     const amount = toCents(String(form.get('amount') ?? ''))
     if (amount === null || amount <= 0) return setError('Enter an amount above $0.')
     const isTakingOut = form.get('direction') === 'out'
-    const result = await run(
-      (app) =>
-        app.addToPot({
-          potId: pot.id,
-          amountCents: isTakingOut ? -amount : amount,
-          addedOn: toDayKey(today),
-          note: null,
-        }),
-      isTakingOut ? `Took ${formatMoney(amount)} out` : `Added ${formatMoney(amount)}`,
+    const result = await once(() =>
+      run(
+        (app) =>
+          app.addToPot({
+            potId: pot.id,
+            amountCents: isTakingOut ? -amount : amount,
+            addedOn: toDayKey(today),
+            note: null,
+          }),
+        isTakingOut ? `Took ${formatMoney(amount)} out` : `Added ${formatMoney(amount)}`,
+      ),
     )
-    if (result.ok) closeAdding()
+    if (result?.ok) closeAdding()
   }
 
   const by = pot.targetOn ? ` · ${dayLabel(pot.targetOn)} ${yearOf(pot.targetOn)}` : ''
@@ -120,7 +124,7 @@ export const MoneyPotCard = ({ pot, progress, onEdit }: MoneyPotCardProps) => {
               </label>
             </fieldset>
             <MoneyFormError message={error} />
-            <Button type="submit" size="block">
+            <Button type="submit" size="block" disabled={isBusy}>
               Save
             </Button>
           </form>

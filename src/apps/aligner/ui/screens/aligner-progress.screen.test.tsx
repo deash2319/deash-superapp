@@ -100,3 +100,12 @@ it('opens a tray from Your trays as its week in the wear card', async () => {
   expect(within(wear).getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
   expect(within(wear).getByText(/ to /)).toBeInTheDocument()
 })
+
+it('adds one week, not two, when tapped twice', async () => {
+  renderProgress()
+  const keep = await screen.findByRole('button', { name: 'Keep 1 more week' })
+  fireEvent.click(keep)
+  fireEvent.click(keep)
+  await vi.waitFor(() => expect(keep).toBeEnabled())
+  expect(screen.getByText(/^Day \d+ of 14 ·/)).toBeInTheDocument()
+})

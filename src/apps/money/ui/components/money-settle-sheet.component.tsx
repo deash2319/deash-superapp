@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { centsToInput, formatMoney, toCents } from '../../domain/money-amount.entity'
 import { toDayKey } from '../../domain/money-month.entity'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
@@ -17,6 +18,7 @@ type MoneySettleSheetProps = { open: boolean; onClose: () => void }
  */
 export const MoneySettleSheet = ({ open, onClose }: MoneySettleSheetProps) => {
   const { data, today, run } = useMoneyStore()
+  const { isBusy, once } = useOneAtATime()
   const { partner } = useMoneyNames()
   const [error, setError] = useState('')
   const owed = Math.abs(data.balanceCents)
@@ -36,12 +38,14 @@ export const MoneySettleSheet = ({ open, onClose }: MoneySettleSheetProps) => {
     if (amountCents === null || amountCents <= 0 || amountCents > owed) {
       return setError(`Enter an amount from $0.01 to ${formatMoney(owed, { exact: true })}.`)
     }
-    const result = await run(
-      (app) =>
-        app.settleUp({ amountCents, settledOn: read('settledOn'), note: read('note') || null }),
-      amountCents === owed ? 'All settled' : 'Payment recorded',
+    const result = await once(() =>
+      run(
+        (app) =>
+          app.settleUp({ amountCents, settledOn: read('settledOn'), note: read('note') || null }),
+        amountCents === owed ? 'All settled' : 'Payment recorded',
+      ),
     )
-    if (result.ok) close()
+    if (result?.ok) close()
   }
 
   return (
@@ -66,7 +70,7 @@ export const MoneySettleSheet = ({ open, onClose }: MoneySettleSheetProps) => {
             <Input name="note" defaultValue="PayNow" autoComplete="off" />
           </MoneyField>
           <MoneyFormError message={error} />
-          <Button type="submit" size="block">
+          <Button type="submit" size="block" disabled={isBusy}>
             Record payment
           </Button>
         </form>

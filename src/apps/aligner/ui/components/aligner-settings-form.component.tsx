@@ -8,11 +8,13 @@ import {
 } from '../../domain/aligner-treatment.entity'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 
 type AlignerSettingsFormProps = {
   initial: TreatmentSettings
   submitLabel: string
-  onSave: (settings: TreatmentSettings) => void
+  /** The button is off until this is done, so a second tap does not save twice. */
+  onSave: (settings: TreatmentSettings) => void | Promise<unknown>
 }
 
 const toLocalInput = (date: Date) => `${toDateKey(date)}T${toTimeKey(date)}`
@@ -28,6 +30,7 @@ const NUMBER_FIELDS = [
 /** The treatment's dates and numbers, checked by the same rules the database enforces. */
 export const AlignerSettingsForm = ({ initial, submitLabel, onSave }: AlignerSettingsFormProps) => {
   const [error, setError] = useState('')
+  const { isBusy, once } = useOneAtATime()
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -42,7 +45,7 @@ export const AlignerSettingsForm = ({ initial, submitLabel, onSave }: AlignerSet
       return setError(parsed.error.issues[0]?.message ?? 'Please check the values.')
     }
     setError('')
-    onSave(parsed.data)
+    void once(async () => onSave(parsed.data))
   }
 
   return (
@@ -83,7 +86,7 @@ export const AlignerSettingsForm = ({ initial, submitLabel, onSave }: AlignerSet
           {error}
         </p>
       )}
-      <Button type="submit" size="block">
+      <Button type="submit" size="block" disabled={isBusy}>
         {submitLabel}
       </Button>
     </form>

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { injuryDraftSchema, type InjuryDraft } from '../../domain/fitness-injury.entity'
 import {
   BODY_AREAS,
@@ -38,6 +39,7 @@ type InjurySheetProps = { target: InjuryTarget | null; onClose: () => void }
 /** Record an injury so routines and suggestions work around it. */
 export const InjurySheet = ({ target, onClose }: InjurySheetProps) => {
   const { run } = useFitnessStore()
+  const { isBusy, once } = useOneAtATime()
   const [error, setError] = useState('')
 
   const close = () => {
@@ -60,13 +62,14 @@ export const InjurySheet = ({ target, onClose }: InjurySheetProps) => {
     })
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Check the dates.')
     const id = target.id
-    if (await run((app) => app.saveInjury({ id, draft: parsed.data }), 'Injury saved')) close()
+    if (await once(() => run((app) => app.saveInjury({ id, draft: parsed.data }), 'Injury saved')))
+      close()
   }
 
   const remove = async () => {
     if (!target?.id || !window.confirm('Delete this injury?')) return
     const id = target.id
-    if (await run((app) => app.deleteInjury(id), 'Injury deleted')) close()
+    if (await once(() => run((app) => app.deleteInjury(id), 'Injury deleted'))) close()
   }
 
   return (
@@ -142,11 +145,11 @@ export const InjurySheet = ({ target, onClose }: InjurySheetProps) => {
               {error}
             </p>
           )}
-          <Button type="submit" size="block">
+          <Button type="submit" size="block" disabled={isBusy}>
             Save
           </Button>
           {target.id && (
-            <Button type="button" variant="ghost" onClick={remove}>
+            <Button type="button" variant="ghost" disabled={isBusy} onClick={remove}>
               Delete injury
             </Button>
           )}

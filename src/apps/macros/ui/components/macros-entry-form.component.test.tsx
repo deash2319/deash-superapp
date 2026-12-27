@@ -70,3 +70,16 @@ it('treats empty boxes as zero', () => {
     expect.objectContaining({ nutrition: { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 } }),
   )
 })
+
+it('saves once however often Save is tapped, then can save again', async () => {
+  let finish: () => void = () => {}
+  const onSubmit = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
+  render(<MacrosEntryForm initial={initial} submitLabel="Save" onSubmit={onSubmit} />)
+  const save = screen.getByRole('button', { name: 'Save' })
+  fireEvent.click(save)
+  fireEvent.click(save)
+  expect(onSubmit).toHaveBeenCalledTimes(1)
+  expect(save).toBeDisabled()
+  finish()
+  await vi.waitFor(() => expect(save).toBeEnabled())
+})

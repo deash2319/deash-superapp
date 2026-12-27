@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { Result } from '@/lib/result'
 import { ErrorState, LoadingState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
 import type { FitnessError } from '../../domain/fitness.constants'
@@ -35,6 +36,8 @@ const ERROR_COPY: Record<FitnessError, string> = {
   'coach-failed': 'The coach could not answer that. Try again.',
   'signed-out': 'You are signed out. Sign in again to save this.',
 }
+
+const OFFLINE_COPY = 'Could not reach the database. Check your connection and try again.'
 
 type FitnessStoreProps = {
   children: ReactNode
@@ -125,21 +128,30 @@ export const FitnessStore = ({
         toast.error('Saved, but the screen could not refresh. Pull down or reopen the app.')
       }
     }
-    const ask: FitnessAsk = async (action) => {
-      const result = await action(app)
-      if (!result.ok) {
+    /** Runs one action and says so when it was refused or never got through; null then. */
+    const attemptAction = async <T,>(
+      action: (app: FitnessContainer) => Promise<Result<T, FitnessError>>,
+    ) => {
+      try {
+        const result = await action(app)
+        if (result.ok) return result
         toast.error(ERROR_COPY[result.error])
-        return null
+      } catch (error) {
+        // A dropped connection rejects; without this the button would just do nothing.
+        console.error('fitness: action failed', error instanceof Error ? error.message : error)
+        toast.error(OFFLINE_COPY)
       }
+      return null
+    }
+    const ask: FitnessAsk = async (action) => {
+      const result = await attemptAction(action)
+      if (!result) return null
       await refresh()
       return result.value
     }
     const run: FitnessRun = async (action, success) => {
-      const result = await action(app)
-      if (!result.ok) {
-        toast.error(ERROR_COPY[result.error])
-        return false
-      }
+      const result = await attemptAction(action)
+      if (!result) return false
       await refresh()
       const message = typeof success === 'function' ? success(result.value) : success
       if (message) toast(message)
@@ -149,7 +161,7 @@ export const FitnessStore = ({
     const sets = {
       change: queue.push,
       waiting: queue.queue.length,
-      isOffline: queue.isOffline,
+      trouble: queue.trouble,
       whenSaved: queue.whenSaved,
       dropWorkout: queue.dropWorkout,
     }
@@ -159,7 +171,7 @@ export const FitnessStore = ({
       cancel: () => void app.cancelRestAlert().catch(() => {}),
     }
     return { data, run, ask, sets, restAlerts }
-  }, [app, load, queue.queue, queue.isOffline, queue.push, queue.whenSaved, queue.dropWorkout])
+  }, [app, load, queue.queue, queue.trouble, queue.push, queue.whenSaved, queue.dropWorkout])
 
   if (load.state === 'failed') {
     return (

@@ -6,17 +6,20 @@ import { isOpenWorkout, workoutMinutes, type Workout } from '../domain/fitness-w
 import type { FitnessDeps } from './fitness.ports'
 
 /**
- * Ends the workout now and works out calories burnt from its length and the newest body weight.
+ * Ends the workout now, or at `at` when it was left open and ended earlier, and works out calories burnt from its length and the newest body weight.
  * With no body weight the figure is left empty for the person or the coach to fill in.
  */
 export const finishWorkout =
   ({ workouts, bodyWeights, personId, now }: FitnessDeps) =>
-  async (workoutId: string): Promise<Result<Workout, FitnessError>> => {
+  async (workoutId: string, at?: Date): Promise<Result<Workout, FitnessError>> => {
     const workout = await workouts.findById(workoutId)
     if (!workout || workout.personId !== personId) return { ok: false, error: 'not-found' }
     if (!isOpenWorkout(workout)) return { ok: false, error: 'no-open-workout' }
 
-    const ended = { ...workout, endedAt: now() }
+    // A phone's clock can run a little ahead of the server's.
+    const endedAt = at && at < now() ? at : now()
+    if (endedAt < workout.startedAt) return { ok: false, error: 'invalid-input' }
+    const ended = { ...workout, endedAt }
     const weight = latestBodyWeight(
       (await bodyWeights.list()).filter((w) => w.personId === personId),
     )
@@ -26,7 +29,7 @@ export const finishWorkout =
         workout.calories ??
         (weight
           ? {
-              kcal: liftingCalories(weight.weightKg, workoutMinutes(ended, now())),
+              kcal: liftingCalories(weight.weightKg, workoutMinutes(ended, endedAt)),
               source: 'formula',
             }
           : null),

@@ -149,6 +149,12 @@ export const DEFAULT_STEP_KG = 2.5
 export const MAX_REPS_FOR_MAX = 10
 export const NOTE_MAX_LENGTH = 200
 
+/** The most calories one workout can hold; the database refuses more. */
+export const MAX_WORKOUT_KCAL = 5000
+
+/** Open longer than this, a workout was probably forgotten, so Finish asks when it ended. */
+export const LONG_WORKOUT_MINUTES = 4 * 60
+
 /** Expected failures a use case returns instead of throwing; the screens turn them into words. */
 export const FITNESS_ERRORS = [
   'not-found',

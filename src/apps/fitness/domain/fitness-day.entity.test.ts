@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayLabel, timeLabel, toDayKey } from './fitness-day.entity'
+import { dayLabel, fromDayAndTime, timeLabel, toDayKey, toTimeKey } from './fitness-day.entity'
 
 describe('toDayKey', () => {
   it('uses local time and pads', () => {
@@ -23,5 +23,19 @@ describe('dayLabel', () => {
 describe('timeLabel', () => {
   it('shows hours and minutes', () => {
     expect(timeLabel(new Date(2026, 11, 12, 19, 5))).toMatch(/7:05|19:05/)
+  })
+})
+
+describe('time inputs', () => {
+  it('writes and reads a local time', () => {
+    const evening = new Date(2026, 11, 14, 19, 5)
+    expect(toTimeKey(evening)).toBe('19:05')
+    expect(fromDayAndTime('2026-12-14', '19:05')).toEqual(evening)
+  })
+
+  it('reads nothing from an empty or broken field', () => {
+    expect(fromDayAndTime('', '19:05')).toBeNull()
+    expect(fromDayAndTime('2026-12-14', '')).toBeNull()
+    expect(fromDayAndTime('2026-13-40', '19:05')).toBeNull()
   })
 })

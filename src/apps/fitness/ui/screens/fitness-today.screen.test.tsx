@@ -67,7 +67,7 @@ describe('FitnessTodayScreen', () => {
 
   it('will not finish while sets are still on the phone, and says why', async () => {
     const app = createMockFitnessContainer('sample', new Date())
-    vi.spyOn(app, 'logSet').mockRejectedValue(new Error('Failed to fetch'))
+    vi.spyOn(app, 'logSet').mockRejectedValue(new TypeError('Failed to fetch'))
     render(
       <FitnessStore app={app} initial={await app.getOverview()}>
         <FitnessTodayScreen />
@@ -85,6 +85,63 @@ describe('FitnessTodayScreen', () => {
       ),
     )
     expect(screen.getByRole('region', { name: 'Push day' })).toBeInTheDocument()
+  })
+
+  it('keeps a set while signed out, with a way to sign in', async () => {
+    const app = createMockFitnessContainer('sample', new Date())
+    vi.spyOn(app, 'logSet').mockResolvedValue({ ok: false, error: 'signed-out' })
+    render(
+      <FitnessStore app={app} initial={await app.getOverview()}>
+        <FitnessTodayScreen />
+      </FitnessStore>,
+    )
+    const bench = await screen.findByRole('region', { name: 'Bench press' })
+    fireEvent.click(within(bench).getByRole('button', { name: /^Log set 3/ }))
+    await vi.waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('You are signed out: 1 change kept'),
+    )
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      '/login?next=/fitness',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Finish workout' }))
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Some sets are still on this phone. Sign in, then finish.',
+      ),
+    )
+  })
+
+  it('asks when a forgotten workout ended, starting at its last set', async () => {
+    const app = createMockFitnessContainer('sample', new Date())
+    const overview = await app.getOverview()
+    const open = overview.workouts.find((workout) => workout.endedAt === null)!
+    const startedAt = new Date(2026, 0, 5, 18, 0)
+    const lastSet = new Date(2026, 0, 5, 18, 50)
+    const finishWorkout = vi.spyOn(app, 'finishWorkout')
+    render(
+      <FitnessStore
+        app={app}
+        initial={{
+          ...overview,
+          workouts: overview.workouts.map((each) =>
+            each === open ? { ...open, startedAt } : each,
+          ),
+          liftSets: overview.liftSets.map((each) =>
+            each.workoutId === open.id ? { ...each, doneAt: lastSet } : each,
+          ),
+        }}
+      >
+        <FitnessTodayScreen />
+      </FitnessStore>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Finish workout' }))
+    const sheet = await screen.findByRole('dialog', { name: 'When did this workout end?' })
+    expect(within(sheet).getByLabelText('Date')).toHaveValue('2026-01-05')
+    expect(within(sheet).getByLabelText('Time')).toHaveValue('18:50')
+    expect(finishWorkout).not.toHaveBeenCalled()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save this time' }))
+    await vi.waitFor(() => expect(finishWorkout).toHaveBeenCalledWith(open.id, lastSet))
   })
 
   it('undoes the last set', async () => {

@@ -13,6 +13,7 @@ import {
   type MoneyCardsState,
 } from '../hooks/use-money-cards.hook'
 import { useMoneyStore } from '../hooks/use-money-store.hook'
+import { useMoneyTimeZone, type SaveTimeZone } from '../hooks/use-money-time-zone.hook'
 import { ERROR_COPY } from './money-store.component'
 
 type MoneyCardsStoreProps = {
@@ -22,14 +23,18 @@ type MoneyCardsStoreProps = {
    * cards held in this browser (ADR-0007).
    */
   actions?: MoneyCardsServerActions
+  /** Saves the phone's time zone for the card reminders; left out on sample data. */
+  saveTimeZone?: SaveTimeZone
 }
 
 /**
  * Holds the Cards tab's data for as long as Money is open, so moving between tabs keeps it.
- * Nothing is read until the Cards tab first opens. Sits inside `MoneyStore`, for the names.
+ * Nothing is read until the Cards tab first opens, but the phone's time zone is saved as Money
+ * opens, for the card reminders. Sits inside `MoneyStore`, for the names.
  */
-export const MoneyCardsStore = ({ children, actions }: MoneyCardsStoreProps) => {
+export const MoneyCardsStore = ({ children, actions, saveTimeZone }: MoneyCardsStoreProps) => {
   const { data, today } = useMoneyStore()
+  useMoneyTimeZone(data.people.me.id, saveTimeZone)
   const [app] = useState<MoneyCardsContainer>(
     () => actions ?? createMockMoneyCardsContainer(data.people, today),
   )

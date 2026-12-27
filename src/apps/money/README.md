@@ -142,7 +142,13 @@ MCC lists hold single codes or runs (`5811-5814`), typed the way banks list them
 
 Code: `domain/money-card*.entity.ts` and `money-mcc.entity.ts`, use cases `application/money-*-card*.use-case.ts` and `money-*-mcc-rule*.use-case.ts`, `infrastructure/money-card.*`, `server/money-cards.container.ts` and `money-cards.actions.ts`, and the screens' `MoneyCardsStore`, which reads the cards only when the Cards tab first opens. Tables `money.cards`, `money.card_mcc_rules` and `money.card_checks`, migration `20261228100000_money_add_cards`. The sample data has two made-up cards; the repository is public, so real cards never go in it.
 
-Not built yet: phone reminders for the checks (next PR), and ranking cards for a payment by caps, minimum spend or mile value (asked for on 14 Dec, not in the 27 Dec list). Hub Ask does not read cards yet.
+### Card reminders
+
+Both of you get a phone reminder for every check due, on your own Money phones (Settings, Reminders, Turn on reminders), at 9 AM where each of you is: on the check's day, and again 3 days later ("still to do") if nobody has ticked it off. A check either of you ticks off is never brought up again. A run that comes late still sends, until 9 PM, and nothing goes out at night. Each reminder names whose card it is ("Ash's Travel Miles: ..."), and the checks due on one day come in one notification.
+
+Supabase's schedule (`money-card-reminders`, every half hour) calls `/api/cron/money-card-reminders` with the cron secret (ADR-0010). The sender reads with the service role, since nobody is signed in, and records each send in `money.card_reminder_sends` before it goes (one live row per person, check and round), so overlapping runs send once; a send that fails is taken back for a later run. Each person's time zone is their Money row in `core.user_app_prefs`, saved when Money opens on a phone in a new zone; until then their Calendar zone, then Singapore. Migration `20261228110000_money_add_card_reminders`.
+
+Not built yet: ranking cards for a payment by caps, minimum spend or mile value (asked for on 14 Dec, not in the 27 Dec list). Hub Ask does not read cards yet.
 
 ## Decisions
 

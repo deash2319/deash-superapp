@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 — Money: card reminders for both of you
+
+- Both people get a reminder on their Money phones at 9 AM where each is, on a check's day and 3 days later if nobody ticked it off; ticked checks never come up. Late runs still send until 9 PM. Each names whose card it is; one notification a day.
+- Migration `20261228110000_money_add_card_reminders` (additive): `money.card_reminder_sends` (one live send per person, check and round; 9 pgTAP tests) and the half-hourly `money-card-reminders` job calling `/api/cron/money-card-reminders`.
+- Money saves the phone's time zone on its `core.user_app_prefs` row as it opens; the sender falls back to the Calendar zone, then Singapore. Settings has Reminders with Send a test.
+
 ## 2026-12-27 — Money: Cards tab
 
 - New tab Cards (Mine, Us, Split, Cards, Settings): both people's cards with expiry, the day each month to check the bill, the day each year to ask for the fee waiver, terms (https link, notes, last checked) and MCC whitelist and blacklist; "Does a card earn here?" for a four-digit MCC.
@@ -59,11 +65,4 @@
 - Feedback: Edit note changes a sent note's words, Idea or Bug, and remark (`editNote`, action `edit`); open and parked notes show their remark on the card and in the sheet. No schema change.
 - Settings: the Appearance card ("Follow my phone") is gone from every app and the hub; the pill keeps what was last picked. `ThemeEntry` deleted; ADR-0012 amended.
 - Open feedback plan done: Aligner #118, Macros #119, Fitness #120, this PR. Not deployed.
-
-## 2026-12-22 — Open feedback, PR 3: Fitness
-
-- Timed exercises (planks): `exercises.measure` (`reps` or `time`) and `lift_sets.duration_seconds`, additive migration `20261222120000_fitness_timed_exercises` with pgTAP 004. ADR-0005 amendment (proposed).
-- A timed exercise logs seconds with a Time stepper; chips read "45 s", the best is the longest hold, no weight suggestion, kept out of the weight chart. Library: Plank, Side plank, Wall sit, Dead hang are timed; new exercises can be.
-- Add exercise: Muscle group and Equipment chip rows have visible headings.
-- Rest alerts on iPhone: nothing to build (Web Push is the only way iOS allows); waiting on a real rest to try.
 

@@ -21,7 +21,7 @@
 - [ ] Aligner: try the smile calendar, week strip and tray recap on both phones; then the 22 Dec feedback fixes (week strip follows the arrows, tap a tray for View week or View month, alignment points in AI compare)
 - [ ] After the next deploy: try the release-review fixes on both phones (Fitness: finish an old workout; Money: edit an itemised bill, remove a payment; Wedding: edit a guest who answered)
 - [ ] Calendar: turn on summaries in Calendar Settings on both phones
-- [ ] Money: after the next deploy, add your cards in Cards on both phones, tick a check on the other person's card, and try an MCC in "Does a card earn here?"
+- [ ] Money: after the next deploy, add your cards in Cards on both phones, tick a check on the other person's card, and try an MCC in "Does a card earn here?"; then open Money from its Home Screen icon, Settings, Turn on reminders, Send a test (on both phones)
 - [ ] After the next deploy: Ashleigh opens Aligner from its Home Screen icon, Settings, Turn on reminders, then Send a test
 - [ ] Fitness rest alerts reach no phone yet: open Fitness from its Home Screen icon, Me, Rest alerts, Turn on, Send a test
 - [ ] Test the 17 Dec fixes on the phone, then close their notes on the hub (each has a remark ready): Aligner goal line, Fitness alerts hint and exercise order, Macros fixes of #101

@@ -29,6 +29,13 @@ beforeEach(async () => {
 })
 
 describe('MoneySettingsScreen', () => {
+  it('has the card reminders, which both of you get at 9 AM', async () => {
+    await renderSettings()
+    const reminders = screen.getByRole('region', { name: 'Reminders' })
+    expect(reminders).toHaveTextContent('Card checks on this phone at 9 AM, your time')
+    expect(reminders).toHaveTextContent('Both of you get them')
+  })
+
   it('lists the categories of Mine and Us, with budgets, and the merchants sorted', async () => {
     await renderSettings()
     const mine = screen.getByRole('region', { name: 'Mine' })

@@ -3,11 +3,13 @@
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
+import { PushEntry } from '@/lib/push/push-entry'
 import type { FeedbackScreen } from '@/lib/feedback/feedback-screen'
 import { Button } from '@/lib/ui/button'
 import { ListRow } from '@/lib/ui/list-row'
 import { toast } from '@/lib/ui/toast'
 import { formatMoney } from '../../domain/money-amount.entity'
+import { sendTestCardReminderAction } from '../../server/money-cards.actions'
 import type { MoneyCategory } from '../../domain/money-category.entity'
 import {
   MoneyCategorySheet,
@@ -135,6 +137,12 @@ export const MoneySettingsScreen = () => {
           </Button>
         </section>
       )}
+
+      <PushEntry
+        appSlug="money"
+        description="Card checks on this phone at 9 AM, your time: a bill to check, an annual fee to ask about, a card about to expire. Both of you get them, and a check either of you ticks off stops them."
+        onSendTest={sendTestCardReminderAction}
+      />
 
       <FeedbackEntry appSlug="money" screens={MONEY_FEEDBACK_SCREENS} />
 

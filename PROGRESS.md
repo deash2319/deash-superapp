@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-27 — Release review: 18 bugs fixed across five apps
+
+- Shell: `useOneAtATime` (a second tap on a save button does nothing) and `useToday` (the day moves on after midnight in an app left open), used by Aligner, Fitness, Macros, Money and Wedding.
+- Aligner saves the real time of a tap, and Ask uses the wearer's day. Wedding matches people by id and keeps answers given meanwhile. Fitness can finish an old workout, says when it is offline and keeps every set.
+- Money: rules without booking codes, card bills left out of the bank side, itemised bills keep their items, payments and pots can be removed. Calendar: a busy week's summary goes out, nights past midnight, ranges over new year, more than 1,000 events, whole days the same in every time zone.
+- Migration `20261227150000_core_add_app_time_zone` (additive): each person's time zone, and a half-hourly job, so summaries come at 7:30 AM and 9 PM where they are. The two older summary jobs go in a later cleanup (TODO).
+- Not checked here: phones and local e2e (no browser in this workspace).
+
 ## 2026-12-22 — Wedding on desktop, PR 5: Expenses, Vendors, Home, To-do, Settings
 
 - Hooks `use-wedding-expenses`, `use-wedding-vendors`, `use-wedding-home`, `use-wedding-todos`; each screen draws a phone view (markup unchanged) or a desktop view. `WeddingDesktopPage` frames the desktop screens.
@@ -58,10 +66,3 @@
 - Today: the week strip follows the day on screen, so the day arrows move it a week at a time.
 - Progress: a tray in Your trays opens View week or View month, which switches the wear card to that tray's first week or month.
 - AI compare: the reading adds "How the alignment changed", points read across all views; the prompt asks for upper and lower teeth, midline and bite. Old readings load without it. No database change.
-
-## 2026-12-22 — Aligner: smile calendar, this week on Today, tray recap
-
-- PR 2 of the 22 Dec handover. Progress: a Wear time card with Month (opens first) and Week; the month shows each day as a face (grin, smile, sleepy) in its tray's colour on a band, with arrows back to the month treatment started and a legend in the current tray's colour.
-- Today: this week's faces above the ring, linking to the month; a calendar day opens on Today through `/aligner?day=`.
-- "Your trays" on Progress (days, days on goal, average a day) and a recap sheet before "Start tray N", in place of the confirm box. Five tray colours as theme tokens. No database change.
-- Not checked here: screenshots and the 320px width (no build or browser in this workspace).

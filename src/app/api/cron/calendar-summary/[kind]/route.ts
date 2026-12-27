@@ -2,8 +2,9 @@ import { runCalendarSummary } from '@/apps/calendar'
 import { isCronRequest } from '@/lib/cron'
 
 /**
- * Sends Calendar's daily summaries: `today` at 7:30 AM and `week` (the next 7 days) at 9 PM,
- * Singapore time. Supabase's schedule calls this with the cron secret (ADR-0010).
+ * Sends Calendar's daily summaries to everyone for whom it is time: today's plans at 7:30 AM and
+ * the next 7 days at 9 PM, on their own clock. Supabase's schedule calls `due` every half hour
+ * with the cron secret (ADR-0010); `today` and `week` are the older schedule's names.
  */
 export const GET = async (request: Request, { params }: { params: Promise<{ kind: string }> }) => {
   if (!isCronRequest(request)) return new Response('Unauthorized', { status: 401 })

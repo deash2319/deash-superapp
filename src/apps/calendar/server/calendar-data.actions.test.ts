@@ -7,6 +7,7 @@ import {
   restoreEventsAction,
   saveBadgeAction,
   saveEventAction,
+  saveTimeZoneAction,
   skipDayAction,
   unskipDayAction,
 } from './calendar-data.actions'
@@ -15,6 +16,11 @@ import { createLiveCalendarContainer } from './calendar-live.container'
 const viewer = vi.hoisted(() => ({ getViewer: vi.fn() }))
 vi.mock('@/lib/auth/viewer', () => viewer)
 vi.mock('./calendar-live.container', () => ({ createLiveCalendarContainer: vi.fn() }))
+
+const saveZone = vi.hoisted(() => vi.fn())
+vi.mock('../infrastructure/calendar-time-zone.supabase-repository', () => ({
+  createSupabaseTimeZoneRepository: vi.fn(() => ({ save: saveZone })),
+}))
 
 const ok = { ok: true, value: undefined }
 const calendar = {
@@ -57,6 +63,15 @@ describe('the calendar’s server actions', () => {
       userId: 'u1',
       timeZone: SG,
     })
+  })
+
+  it('save the time zone of someone signed in, when it is a real one', async () => {
+    await expect(saveTimeZoneAction('Europe/London')).resolves.toEqual({ ok: true, value: null })
+    expect(saveZone).toHaveBeenCalledExactlyOnceWith('Europe/London')
+    await expect(saveTimeZoneAction('Mars/Olympus')).resolves.toMatchObject({ ok: false })
+    signIn(null)
+    await expect(saveTimeZoneAction(SG)).resolves.toEqual({ ok: false, error: 'signed-out' })
+    expect(saveZone).toHaveBeenCalledTimes(1)
   })
 
   it('pass each change to its use case', async () => {

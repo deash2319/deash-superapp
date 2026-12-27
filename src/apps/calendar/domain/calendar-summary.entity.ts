@@ -1,8 +1,11 @@
 import type { Badge } from './calendar-badge.entity'
 import type { CalendarEvent } from './calendar-event.entity'
 import {
+  SUMMARY_DUE_MINUTES,
+  SUMMARY_KINDS,
   SUMMARY_MAX_LENGTH,
   SUMMARY_MAX_LINES,
+  SUMMARY_TIMES,
   WEEK_SUMMARY_DAYS,
   type SummaryKind,
 } from './calendar.constants'
@@ -52,6 +55,16 @@ export const shiftDayKey = (key: string, days: number) => {
   const date = keyToUtc(key)
   date.setUTCDate(date.getUTCDate() + days)
   return date.toISOString().slice(0, 10)
+}
+
+/** The summaries it is time for on a clock in `timeZone`: usually none. */
+export const dueSummaryKinds = (now: Date, timeZone: string): SummaryKind[] => {
+  const { hour, minute } = zonedClock(now, timeZone)
+  const minutes = hour * 60 + minute
+  return SUMMARY_KINDS.filter((kind) => {
+    const late = minutes - SUMMARY_TIMES[kind]
+    return late >= 0 && late < SUMMARY_DUE_MINUTES
+  })
 }
 
 /** The days a summary covers: today, or the 7 days after today. */

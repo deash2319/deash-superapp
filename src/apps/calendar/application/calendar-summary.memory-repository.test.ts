@@ -7,7 +7,12 @@ const send = { householdId: 'h1', userId: 'a', kind: 'today', forDate: '2026-12-
 describe('createMemorySummaryRepository', () => {
   it('lists the households it was given', async () => {
     const repository = createMemorySummaryRepository([household])
-    expect(await repository.listHouseholds('2026-12-15', '2026-12-15')).toEqual([household])
+    expect(await repository.listHouseholds('2026-12-15', '2026-12-15', 'UTC')).toEqual([household])
+  })
+
+  it('lists the time zones it was given', async () => {
+    const repository = createMemorySummaryRepository([], { a: 'Europe/London' })
+    expect(await repository.listTimeZones()).toEqual(new Map([['a', 'Europe/London']]))
   })
 
   it('records a send once', async () => {

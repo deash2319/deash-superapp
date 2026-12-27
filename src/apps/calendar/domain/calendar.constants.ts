@@ -32,11 +32,17 @@ export const SHARED_BADGE = { name: 'us', colour: '#C9A036' } as const
 export const SUMMARY_KINDS = ['today', 'week'] as const
 export type SummaryKind = (typeof SUMMARY_KINDS)[number]
 
+/** When each summary goes, in minutes after midnight on the person's own clock. */
+export const SUMMARY_TIMES: Record<SummaryKind, number> = { today: 7 * 60 + 30, week: 21 * 60 }
+
 /**
- * Summaries are written on Singapore's clock, where the household lives; the server runs in
- * UTC. The schedule in the database sends them at 7:30 AM and 9 PM on this clock.
+ * A summary is due for this long after its time. The schedule looks every half hour, so a person
+ * it could not reach at first gets one more try.
  */
-export const SUMMARY_TIME_ZONE = 'Asia/Singapore'
+export const SUMMARY_DUE_MINUTES = 60
+
+/** The clock for someone whose phone has not told us its time zone yet. */
+export const DEFAULT_TIME_ZONE = 'Asia/Singapore'
 
 /** The night summary covers this many days, starting tomorrow. */
 export const WEEK_SUMMARY_DAYS = 7

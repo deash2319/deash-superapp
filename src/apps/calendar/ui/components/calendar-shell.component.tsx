@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { createLiveCalendarBackend } from '../../server/calendar-live.backend'
 import type { CalendarData } from '../../server/calendar.container'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
+import { useCalendarTimeZone } from '../hooks/use-calendar-time-zone.hook'
 import { CalendarBadges } from './calendar-badges.component'
 import { CalendarNav } from './calendar-nav.component'
 import { CalendarNewEventsSheet } from './calendar-new-events-sheet.component'
@@ -38,38 +39,41 @@ const SampleControls = () => {
   )
 }
 
-const CalendarFrame = ({ children }: { children: ReactNode }) => (
-  <>
-    <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(15rem+env(safe-area-inset-bottom))]">
-      <header className="mb-3 flex items-center justify-between gap-3">
-        <h1 className={cn('calendar-display type-title font-bold tracking-tight')}>
-          deash&apos;s cal!
-        </h1>
-        <div className="flex items-center gap-1">
-          <AppThemePill />
-          <CalendarBadges />
-          <Button asChild variant="ghost" size="icon">
-            <Link href="/calendar/settings" aria-label="Settings">
-              <SettingsIcon />
-            </Link>
-          </Button>
-        </div>
-        <FeedbackScreenTracker appSlug="calendar" />
-      </header>
-      <main className="flex-1">{children}</main>
-      <footer className="mt-8 flex flex-col gap-2 text-center type-caption">
-        <p>{HELP}</p>
-        <SampleControls />
-        <AllAppsLink />
-      </footer>
-    </div>
-    <div className="fixed right-0 left-(--sidebar-room,0px) bottom-0 z-10 mx-auto w-full max-w-lg border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      <CalendarQuickAdd />
-      <CalendarNav />
-    </div>
-    <CalendarNewEventsSheet />
-  </>
-)
+const CalendarFrame = ({ children }: { children: ReactNode }) => {
+  useCalendarTimeZone()
+  return (
+    <>
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(15rem+env(safe-area-inset-bottom))]">
+        <header className="mb-3 flex items-center justify-between gap-3">
+          <h1 className={cn('calendar-display type-title font-bold tracking-tight')}>
+            deash&apos;s cal!
+          </h1>
+          <div className="flex items-center gap-1">
+            <AppThemePill />
+            <CalendarBadges />
+            <Button asChild variant="ghost" size="icon">
+              <Link href="/calendar/settings" aria-label="Settings">
+                <SettingsIcon />
+              </Link>
+            </Button>
+          </div>
+          <FeedbackScreenTracker appSlug="calendar" />
+        </header>
+        <main className="flex-1">{children}</main>
+        <footer className="mt-8 flex flex-col gap-2 text-center type-caption">
+          <p>{HELP}</p>
+          <SampleControls />
+          <AllAppsLink />
+        </footer>
+      </div>
+      <div className="fixed right-0 left-(--sidebar-room,0px) bottom-0 z-10 mx-auto w-full max-w-lg border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+        <CalendarQuickAdd />
+        <CalendarNav />
+      </div>
+      <CalendarNewEventsSheet />
+    </>
+  )
+}
 
 const subscribe = () => () => {}
 const inBrowser = () => true

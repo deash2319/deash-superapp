@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
 import { AppTheme } from '@/lib/ui/app-theme'
+import { saveTimeZoneAction } from '../../server/calendar-data.actions'
 import { createLiveCalendarBackend } from '../../server/calendar-live.backend'
 import { createMockCalendarContainer } from '../../server/calendar.container'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
@@ -15,8 +16,12 @@ vi.mock('../../server/calendar-live.backend', async () => {
   const { createMockCalendarContainer } = await import('../../server/calendar.container')
   return {
     createLiveCalendarBackend: vi.fn(() => createMockCalendarContainer('empty', new Date())),
+    browserTimeZone: () => 'Europe/London',
   }
 })
+vi.mock('../../server/calendar-data.actions', () => ({
+  saveTimeZoneAction: vi.fn(async () => ({ ok: true, value: null })),
+}))
 
 const EventCount = () => {
   const { data } = useCalendarStore()
@@ -39,6 +44,7 @@ describe('CalendarShell', () => {
     )
     expect(await screen.findByLabelText('events')).toHaveTextContent('0')
     expect(createLiveCalendarBackend).toHaveBeenCalledOnce()
+    expect(saveTimeZoneAction).toHaveBeenCalledWith('Europe/London')
     expect(screen.queryByRole('button', { name: 'Start empty' })).not.toBeInTheDocument()
   })
 

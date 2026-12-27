@@ -56,12 +56,20 @@ describe('runCalendarSummary', () => {
     expect(deps.createWebPushSender).not.toHaveBeenCalled()
   })
 
+  it('sends nothing outside the hour a summary is due', async () => {
+    deps.admin = createSupabaseFake({ 'core.user_app_prefs': { data: [] } }).client
+    expect(await runCalendarSummary('due', new Date('2026-12-15T04:00:00Z'))).toEqual({
+      ok: true,
+      value: { households: 0, empty: 0, sent: 0, phones: 0, failed: 0 },
+    })
+  })
+
   it('does nothing when push is not set up', async () => {
     deps.createWebPushSender.mockReturnValue(null)
     expect(await runCalendarSummary('today', now)).toEqual({ ok: false, error: 'not-configured' })
   })
 
-  it("sends today's plans to each member's Calendar phones", async () => {
+  it.each(['today', 'due'])("%s sends today's plans to each member's phones", async (asked) => {
     const fake = createSupabaseFake({
       'calendar.events': { data: [dinner] },
       'calendar.badges': {
@@ -77,11 +85,12 @@ describe('runCalendarSummary', () => {
         ],
       },
       'core.household_members': { data: [{ household_id: 'h1', user_id: 'deon' }] },
+      'core.user_app_prefs': { data: [] },
       'calendar.summary_sends': {},
       'core.push_subscriptions': { data: [phone] },
     })
     deps.admin = fake.client
-    expect(await runCalendarSummary('today', now)).toEqual({
+    expect(await runCalendarSummary(asked, now)).toEqual({
       ok: true,
       value: { households: 1, empty: 0, sent: 1, phones: 1, failed: 0 },
     })

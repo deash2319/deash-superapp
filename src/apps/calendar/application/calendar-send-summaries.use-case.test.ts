@@ -44,7 +44,7 @@ beforeEach(() => {
 describe('sendSummaries', () => {
   it("sends today's plans to both people in the morning", async () => {
     const summaries = createMemorySummaryRepository([home([event({})])])
-    const run = await sendSummaries({ summaries, notify, timeZone: SG })('today', morning)
+    const run = await sendSummaries({ summaries, notify, defaultTimeZone: SG })(['today'], morning)
     expect(run).toEqual({ households: 1, empty: 0, sent: 2, phones: 2, failed: 0 })
     expect(notify).toHaveBeenCalledWith('ashleigh', {
       title: 'Today: 1 plan',
@@ -58,7 +58,7 @@ describe('sendSummaries', () => {
   it('sends the next 7 days at night, leaving out today', async () => {
     const tomorrow = event({ id: 'e2', title: 'gym', startsAt: new Date('2026-12-16T01:00:00Z') })
     const summaries = createMemorySummaryRepository([home([event({}), tomorrow])])
-    await sendSummaries({ summaries, notify, timeZone: SG })('week', night)
+    await sendSummaries({ summaries, notify, defaultTimeZone: SG })(['week'], night)
     expect(notify.mock.calls[0]?.[1]).toMatchObject({
       title: 'Next 7 days: 1 plan',
       body: 'Wed 16 Dec: 9am gym (us)',
@@ -67,7 +67,7 @@ describe('sendSummaries', () => {
 
   it('sends nothing to a household with nothing on', async () => {
     const summaries = createMemorySummaryRepository([home([])])
-    const run = await sendSummaries({ summaries, notify, timeZone: SG })('today', morning)
+    const run = await sendSummaries({ summaries, notify, defaultTimeZone: SG })(['today'], morning)
     expect(run).toEqual({ households: 1, empty: 1, sent: 0, phones: 0, failed: 0 })
     expect(notify).not.toHaveBeenCalled()
     expect(summaries.sent()).toEqual([])
@@ -75,9 +75,9 @@ describe('sendSummaries', () => {
 
   it('sends each summary once a day, even when the job runs twice', async () => {
     const summaries = createMemorySummaryRepository([home([event({})])])
-    const send = sendSummaries({ summaries, notify, timeZone: SG })
-    await send('today', morning)
-    const again = await send('today', morning)
+    const send = sendSummaries({ summaries, notify, defaultTimeZone: SG })
+    await send(['today'], morning)
+    const again = await send(['today'], morning)
     expect(again.sent).toBe(0)
     expect(notify).toHaveBeenCalledTimes(2)
     expect(summaries.sent().map((s) => s.forDate)).toEqual(['2026-12-15', '2026-12-15'])
@@ -89,9 +89,9 @@ describe('sendSummaries', () => {
     const onError = vi.fn()
     const down = new Error('phones unreadable')
     notify.mockRejectedValueOnce(down)
-    const send = sendSummaries({ summaries, notify, timeZone: SG, onError })
+    const send = sendSummaries({ summaries, notify, defaultTimeZone: SG, onError })
 
-    expect(await send('today', morning)).toEqual({
+    expect(await send(['today'], morning)).toEqual({
       households: 2,
       empty: 0,
       sent: 2,
@@ -102,7 +102,7 @@ describe('sendSummaries', () => {
     expect(notify.mock.calls.map(([userId]) => userId)).toEqual(['ashleigh', 'deon', 'sam'])
 
     notify.mockClear()
-    expect(await send('today', morning)).toMatchObject({ sent: 1, failed: 0 })
+    expect(await send(['today'], morning)).toMatchObject({ sent: 1, failed: 0 })
     expect(notify.mock.calls.map(([userId]) => userId)).toEqual(['ashleigh'])
   })
 
@@ -120,14 +120,42 @@ describe('sendSummaries', () => {
       pushMessageSchema.parse(message)
       return { sent: 1, gone: 0, failed: 0 }
     })
-    const run = await sendSummaries({ summaries, notify, timeZone: SG })('week', night)
+    const run = await sendSummaries({ summaries, notify, defaultTimeZone: SG })(['week'], night)
     expect(run).toMatchObject({ sent: 2, failed: 0 })
   })
 
   it('counts people with no phones as sent but reaching none', async () => {
     notify.mockResolvedValue({ sent: 0, gone: 0, failed: 0 })
     const summaries = createMemorySummaryRepository([home([event({})])])
-    const run = await sendSummaries({ summaries, notify, timeZone: SG })('today', morning)
+    const run = await sendSummaries({ summaries, notify, defaultTimeZone: SG })(['today'], morning)
     expect(run).toMatchObject({ sent: 2, phones: 0 })
+  })
+
+  describe('on each person’s own clock', () => {
+    const both = ['today', 'week'] as const
+    const away = { deon: 'Europe/London' }
+
+    it('sends to each person when it is time where they are', async () => {
+      const summaries = createMemorySummaryRepository([home([event({})])], away)
+      const send = sendSummaries({ summaries, notify, defaultTimeZone: SG })
+
+      expect(await send(both, morning)).toMatchObject({ households: 1, sent: 1 })
+      expect(notify.mock.calls.map(([userId]) => userId)).toEqual(['ashleigh'])
+
+      // 7:30 AM in London: the 7 PM dinner in Singapore is at 11 AM there.
+      expect(await send(both, new Date('2026-12-15T07:30:00Z'))).toMatchObject({ sent: 1 })
+      expect(notify.mock.calls[1]).toEqual([
+        'deon',
+        expect.objectContaining({ title: 'Today: 1 plan', body: '11am dinner (us)' }),
+      ])
+    })
+
+    it('reads no calendar when nobody is due', async () => {
+      const summaries = createMemorySummaryRepository([home([event({})])], away)
+      const listHouseholds = vi.spyOn(summaries, 'listHouseholds')
+      const send = sendSummaries({ summaries, notify, defaultTimeZone: SG })
+      expect(await send(both, new Date('2026-12-15T04:00:00Z'))).toMatchObject({ sent: 0 })
+      expect(listHouseholds).not.toHaveBeenCalled()
+    })
   })
 })

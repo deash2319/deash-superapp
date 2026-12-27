@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { createMockFitnessContainer } from '../../server/fitness.container'
 import { FitnessStore } from './fitness-store.component'
 import { CardioSheet } from './fitness-cardio-sheet.component'
 
@@ -26,4 +27,21 @@ it('asks for minutes before saving', async () => {
   fireEvent.submit(await screen.findByRole('form', { name: 'Cardio' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Enter at least one minute')
   expect(onClose).not.toHaveBeenCalled()
+})
+
+it('logs once however often Save is tapped', async () => {
+  const app = createMockFitnessContainer('sample', new Date())
+  const logCardio = vi.spyOn(app, 'logCardio')
+  const onClose = vi.fn()
+  render(
+    <FitnessStore app={app}>
+      <CardioSheet open onClose={onClose} />
+    </FitnessStore>,
+  )
+  fireEvent.change(await screen.findByLabelText('Minutes'), { target: { value: '25' } })
+  const save = screen.getByRole('button', { name: 'Save' })
+  fireEvent.click(save)
+  fireEvent.click(save)
+  await vi.waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(logCardio).toHaveBeenCalledTimes(1)
 })

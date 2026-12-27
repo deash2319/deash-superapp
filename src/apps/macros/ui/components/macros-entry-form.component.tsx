@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { FOOD_NAME_MAX_LENGTH, MEAL_LABELS, MEALS, type Meal } from '../../domain/macros.constants'
 import {
   caloriesFromMacros,
@@ -39,7 +40,10 @@ const mismatch = (nutrition: Nutrition) => {
 type EntryFormProps = {
   initial: EntryFormValues
   submitLabel: string
-  onSubmit: (values: EntryFormValues) => void
+  /** Save is off until this is done, so a second tap doesn't log the food twice. */
+  onSubmit: (values: EntryFormValues) => void | Promise<void>
+  /** True while something else about this food is saving, so Save has to wait. */
+  isBusy?: boolean
   /** Extra buttons under Save, such as Delete. */
   children?: ReactNode
   /**
@@ -54,6 +58,7 @@ export const MacrosEntryForm = ({
   initial,
   submitLabel,
   onSubmit,
+  isBusy: isOtherBusy = false,
   children,
   numbersKey,
 }: EntryFormProps) => {
@@ -69,6 +74,7 @@ export const MacrosEntryForm = ({
   }
   const [note, setNote] = useState(initial.note)
   const [error, setError] = useState<string | null>(null)
+  const { isBusy, once } = useOneAtATime()
 
   const parsed = nutritionSchema.safeParse({
     calories: Number(numbers.calories || 0),
@@ -83,7 +89,8 @@ export const MacrosEntryForm = ({
     if (!name.trim()) return setError('Name the food.')
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Check the numbers.')
     setError(null)
-    onSubmit({ name: name.trim(), meal, nutrition: parsed.data, note: note.trim() })
+    const values = { name: name.trim(), meal, nutrition: parsed.data, note: note.trim() }
+    void once(async () => onSubmit(values))
   }
 
   return (
@@ -159,7 +166,7 @@ export const MacrosEntryForm = ({
           {error}
         </p>
       )}
-      <Button type="submit" size="block">
+      <Button type="submit" size="block" disabled={isBusy || isOtherBusy}>
         {submitLabel}
       </Button>
       {children}

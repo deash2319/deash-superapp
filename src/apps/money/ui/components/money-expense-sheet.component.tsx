@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { centsToInput, toCents } from '../../domain/money-amount.entity'
 import { toDayKey } from '../../domain/money-month.entity'
 import { splitModeOf, type SharedExpense } from '../../domain/money-shared-expense.entity'
@@ -28,6 +29,7 @@ type ExpenseFormProps = { editing: SharedExpense | null; onDone: () => void }
 
 const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   const { data, today, run } = useMoneyStore()
+  const { isBusy, once } = useOneAtATime()
   const { me, partner } = useMoneyNames()
   const [mode, setMode] = useState<SplitMode>(editing ? splitModeOf(editing) : 'half')
   const [error, setError] = useState('')
@@ -44,28 +46,30 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
     if (customCents === null || customCents < 0 || customCents > amountCents) {
       return setError('The set amount has to be between $0 and the total.')
     }
-    const result = await run(
-      (app) =>
-        app.saveSharedExpense({
-          id: editing?.id ?? null,
-          spentOn: read('spentOn'),
-          description: read('description'),
-          amountCents,
-          categoryId: read('categoryId') || null,
-          paidBy: read('paidBy'),
-          splitMode: mode,
-          customCents,
-          note: read('note') || null,
-        }),
-      'Saved to Us',
+    const result = await once(() =>
+      run(
+        (app) =>
+          app.saveSharedExpense({
+            id: editing?.id ?? null,
+            spentOn: read('spentOn'),
+            description: read('description'),
+            amountCents,
+            categoryId: read('categoryId') || null,
+            paidBy: read('paidBy'),
+            splitMode: mode,
+            customCents,
+            note: read('note') || null,
+          }),
+        'Saved to Us',
+      ),
     )
-    if (result.ok) onDone()
+    if (result?.ok) onDone()
   }
 
   const remove = async () => {
     if (!editing || !window.confirm('Delete this shared expense for both of you?')) return
-    const result = await run((app) => app.deleteSharedExpense(editing.id), 'Deleted')
-    if (result.ok) onDone()
+    const result = await once(() => run((app) => app.deleteSharedExpense(editing.id), 'Deleted'))
+    if (result?.ok) onDone()
   }
 
   return (
@@ -140,11 +144,17 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
         <Input name="note" defaultValue={editing?.note ?? ''} autoComplete="off" />
       </MoneyField>
       <MoneyFormError message={error} />
-      <Button type="submit" size="block">
+      <Button type="submit" size="block" disabled={isBusy}>
         Save to Us
       </Button>
       {editing && (
-        <Button type="button" variant="ghost" className="text-destructive" onClick={remove}>
+        <Button
+          type="button"
+          variant="ghost"
+          className="text-destructive"
+          disabled={isBusy}
+          onClick={remove}
+        >
           Delete shared expense
         </Button>
       )}

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { EXERCISE_LIBRARY, isLibraryKey } from '../../domain/fitness-exercise.entity'
 import { ROUTINE_GOAL_KEYS, ROUTINE_GOALS, type RoutineGoal } from '../../domain/fitness.constants'
 import type { RoutinePreview } from '../../server/fitness.container'
@@ -25,6 +26,7 @@ export const RoutineCoachSheet = ({ open, onOpenChange }: RoutineCoachSheetProps
   const { data, ask, run } = useFitnessStore()
   const [preview, setPreview] = useState<RoutinePreview | null>(null)
   const [isBusy, setIsBusy] = useState(false)
+  const saving = useOneAtATime()
   const [error, setError] = useState('')
   const current = data.routine
 
@@ -74,7 +76,11 @@ export const RoutineCoachSheet = ({ open, onOpenChange }: RoutineCoachSheetProps
   const use = async () => {
     if (!preview) return
     const routine = preview.routine
-    if (await run((app) => app.saveRoutine(routine), `${routine.name} is your plan now`)) {
+    if (
+      await saving.once(() =>
+        run((app) => app.saveRoutine(routine), `${routine.name} is your plan now`),
+      )
+    ) {
       close(false)
     }
   }
@@ -151,7 +157,7 @@ export const RoutineCoachSheet = ({ open, onOpenChange }: RoutineCoachSheetProps
             </section>
           )}
           <NotMedicalAdvice />
-          <Button size="block" onClick={use}>
+          <Button size="block" disabled={saving.isBusy} onClick={use}>
             Use this routine
           </Button>
           <Button variant="secondary" size="block" onClick={() => setPreview(null)}>

@@ -13,6 +13,7 @@ import { outBreakTimesSchema } from '../../domain/aligner-out-break.entity'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
 
 /** The break being edited, or a new one with suggested times. */
@@ -28,6 +29,7 @@ const field = 'flex min-w-0 flex-1 flex-col gap-1.5 type-caption'
 /** Add or correct a time the aligners were out. Everything else in the day counts as worn. */
 export const AlignerBreakSheet = ({ target, onClose }: AlignerBreakSheetProps) => {
   const { run } = useAlignerStore()
+  const { isBusy, once } = useOneAtATime()
   const [error, setError] = useState('')
 
   const close = () => {
@@ -50,10 +52,8 @@ export const AlignerBreakSheet = ({ target, onClose }: AlignerBreakSheetProps) =
     if (isLong && !window.confirm('This entry is longer than 24 hours. Save it?')) return
 
     const entry = { id: target.id, times: parsed.data }
-    const isSaved = await run(
-      (app) => app.saveOutBreak(entry),
-      'Saved',
-      alignerChanges.saveOutBreak(entry),
+    const isSaved = await once(() =>
+      run((app) => app.saveOutBreak(entry), 'Saved', alignerChanges.saveOutBreak(entry)),
     )
     if (isSaved) close()
   }
@@ -61,7 +61,11 @@ export const AlignerBreakSheet = ({ target, onClose }: AlignerBreakSheetProps) =
   const remove = async () => {
     if (!target?.id || !window.confirm('Delete this entry?')) return
     const id = target.id
-    if (await run((app) => app.deleteOutBreak(id), 'Deleted', alignerChanges.deleteOutBreak(id))) {
+    if (
+      await once(() =>
+        run((app) => app.deleteOutBreak(id), 'Deleted', alignerChanges.deleteOutBreak(id)),
+      )
+    ) {
       close()
     }
   }
@@ -100,11 +104,17 @@ export const AlignerBreakSheet = ({ target, onClose }: AlignerBreakSheetProps) =
               {error}
             </p>
           )}
-          <Button type="submit" size="block">
+          <Button type="submit" size="block" disabled={isBusy}>
             Save entry
           </Button>
           {target.id && (
-            <Button type="button" variant="ghost" className="text-destructive" onClick={remove}>
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-destructive"
+              disabled={isBusy}
+              onClick={remove}
+            >
               Delete entry
             </Button>
           )}

@@ -4,6 +4,7 @@ import { UploadIcon } from 'lucide-react'
 import { useRef, type ChangeEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { toast } from '@/lib/ui/toast'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { useMoneyStore } from '../hooks/use-money-store.hook'
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
@@ -30,6 +31,7 @@ export const importMessage = (summary: {
  */
 export const MoneyStatementUpload = () => {
   const { run } = useMoneyStore()
+  const { isBusy, once } = useOneAtATime()
   const input = useRef<HTMLInputElement>(null)
 
   const upload = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -41,14 +43,19 @@ export const MoneyStatementUpload = () => {
       return
     }
     const text = await file.text()
-    await run((app) => app.importStatement(text), importMessage)
+    await once(() => run((app) => app.importStatement(text), importMessage))
   }
 
   return (
     <div className="flex flex-col gap-1">
-      <Button variant="secondary" size="block" onClick={() => input.current?.click()}>
+      <Button
+        variant="secondary"
+        size="block"
+        disabled={isBusy}
+        onClick={() => input.current?.click()}
+      >
         <UploadIcon aria-hidden />
-        Upload statement (CSV)
+        {isBusy ? 'Adding charges…' : 'Upload statement (CSV)'}
       </Button>
       <input
         ref={input}

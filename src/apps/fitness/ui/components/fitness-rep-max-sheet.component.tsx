@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { repMaxDraftSchema, type RepMaxDraft } from '../../domain/fitness-rep-max.entity'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 import { FIELD, SELECT, readNumber, readText } from './fitness-form'
@@ -16,6 +17,7 @@ type RepMaxSheetProps = { target: RepMaxTarget | null; onClose: () => void }
 /** Record the heaviest weight lifted for a few reps; routines and suggestions work from it. */
 export const RepMaxSheet = ({ target, onClose }: RepMaxSheetProps) => {
   const { data, run } = useFitnessStore()
+  const { isBusy, once } = useOneAtATime()
   const [error, setError] = useState('')
   const exercises = [...data.exercises].sort((a, b) => a.name.localeCompare(b.name))
 
@@ -36,13 +38,14 @@ export const RepMaxSheet = ({ target, onClose }: RepMaxSheetProps) => {
     })
     if (!parsed.success) return setError('Check the weight, the reps (1 to 10) and the date.')
     const id = target.id
-    if (await run((app) => app.saveRepMax({ id, draft: parsed.data }), 'Max saved')) close()
+    if (await once(() => run((app) => app.saveRepMax({ id, draft: parsed.data }), 'Max saved')))
+      close()
   }
 
   const remove = async () => {
     if (!target?.id || !window.confirm('Delete this max?')) return
     const id = target.id
-    if (await run((app) => app.deleteRepMax(id), 'Max deleted')) close()
+    if (await once(() => run((app) => app.deleteRepMax(id), 'Max deleted'))) close()
   }
 
   return (
@@ -102,11 +105,11 @@ export const RepMaxSheet = ({ target, onClose }: RepMaxSheetProps) => {
               {error}
             </p>
           )}
-          <Button type="submit" size="block">
+          <Button type="submit" size="block" disabled={isBusy}>
             Save
           </Button>
           {target.id && (
-            <Button type="button" variant="ghost" onClick={remove}>
+            <Button type="button" variant="ghost" disabled={isBusy} onClick={remove}>
               Delete max
             </Button>
           )}

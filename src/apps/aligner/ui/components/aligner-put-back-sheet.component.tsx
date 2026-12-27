@@ -14,6 +14,7 @@ import { REMINDER_MAX_MINUTES } from '../../domain/aligner-reminder.entity'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
 import type { BreakSheetTarget } from './aligner-break-sheet.component'
 
@@ -41,6 +42,7 @@ const field = 'flex min-w-0 flex-1 flex-col gap-1.5 type-caption'
  */
 export const AlignerPutBackSheet = ({ target, onClose }: AlignerPutBackSheetProps) => {
   const { run } = useAlignerStore()
+  const { isBusy, once } = useOneAtATime()
   const [error, setError] = useState('')
 
   const close = () => {
@@ -61,10 +63,8 @@ export const AlignerPutBackSheet = ({ target, onClose }: AlignerPutBackSheetProp
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Check the time.')
 
     const entry = { id: target.id, times: parsed.data }
-    const isSaved = await run(
-      (app) => app.saveOutBreak(entry),
-      'Saved',
-      alignerChanges.saveOutBreak(entry),
+    const isSaved = await once(() =>
+      run((app) => app.saveOutBreak(entry), 'Saved', alignerChanges.saveOutBreak(entry)),
     )
     if (isSaved) close()
   }
@@ -98,7 +98,7 @@ export const AlignerPutBackSheet = ({ target, onClose }: AlignerPutBackSheetProp
           <Button type="button" size="block" onClick={close}>
             Just now
           </Button>
-          <Button type="submit" size="block" variant="secondary">
+          <Button type="submit" size="block" variant="secondary" disabled={isBusy}>
             Save this time
           </Button>
         </form>

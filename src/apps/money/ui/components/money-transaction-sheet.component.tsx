@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { centsToInput, toCents } from '../../domain/money-amount.entity'
 import { toDayKey } from '../../domain/money-month.entity'
 import type { MoneyTransaction } from '../../domain/money-transaction.entity'
@@ -25,6 +26,7 @@ const KIND_LABELS: Record<TransactionKind, string> = {
 /** Add or correct one of your own charges. Only you ever see these. */
 export const MoneyTransactionSheet = ({ target, onClose }: MoneyTransactionSheetProps) => {
   const { data, today, run } = useMoneyStore()
+  const { isBusy, once } = useOneAtATime()
   const [error, setError] = useState('')
   const editing = target === 'new' ? null : target
 
@@ -40,26 +42,28 @@ export const MoneyTransactionSheet = ({ target, onClose }: MoneyTransactionSheet
     const amountCents = toCents(read('amount'))
     if (read('description').trim() === '') return setError('Say what it was.')
     if (amountCents === null || amountCents <= 0) return setError('Enter an amount above $0.')
-    const result = await run(
-      (app) =>
-        app.saveTransaction({
-          id: editing?.id ?? null,
-          spentOn: read('spentOn'),
-          description: read('description'),
-          amountCents,
-          kind: read('kind') as TransactionKind,
-          categoryId: read('categoryId') || null,
-          note: read('note') || null,
-        }),
-      'Saved',
+    const result = await once(() =>
+      run(
+        (app) =>
+          app.saveTransaction({
+            id: editing?.id ?? null,
+            spentOn: read('spentOn'),
+            description: read('description'),
+            amountCents,
+            kind: read('kind') as TransactionKind,
+            categoryId: read('categoryId') || null,
+            note: read('note') || null,
+          }),
+        'Saved',
+      ),
     )
-    if (result.ok) close()
+    if (result?.ok) close()
   }
 
   const remove = async () => {
     if (!editing || !window.confirm('Delete this charge?')) return
-    const result = await run((app) => app.deleteTransaction(editing.id), 'Deleted')
-    if (result.ok) close()
+    const result = await once(() => run((app) => app.deleteTransaction(editing.id), 'Deleted'))
+    if (result?.ok) close()
   }
 
   return (
@@ -128,11 +132,17 @@ export const MoneyTransactionSheet = ({ target, onClose }: MoneyTransactionSheet
             <Input name="note" defaultValue={editing?.note ?? ''} autoComplete="off" />
           </MoneyField>
           <MoneyFormError message={error} />
-          <Button type="submit" size="block">
+          <Button type="submit" size="block" disabled={isBusy}>
             Save charge
           </Button>
           {editing && (
-            <Button type="button" variant="ghost" className="text-destructive" onClick={remove}>
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-destructive"
+              disabled={isBusy}
+              onClick={remove}
+            >
               Delete charge
             </Button>
           )}

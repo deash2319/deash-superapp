@@ -71,6 +71,7 @@ Everyone on our lists is invited to the church; the dinner has a pax limit. The 
 - **Select:** tick people to move them, put them on one side's list, or add them to a group together.
 - **A person:** tap a name to rename them, change whose list they're on and their groups, or, for a shared name, "Same person" keeps this one with the other's groups and both sides (the other is soft-deleted, and its group too when nobody is left in it).
 - **Add people:** paste names (one a line, or with commas; list numbers are fine) with a side, a group (or a new one) and a plan. Each becomes a person on their own; couples and families are put together on the guest form.
+- **Saving a group** (`wedding-save-invite.use-case.ts`): people are matched by their id, so taking one off leaves everyone else's code, phone, seat and answers alone. Only answers changed on the page are sent, so a reply a guest gave on `/rsvp` since the page was opened stays.
 
 ## Guest page (`/rsvp`, ADR-0018)
 

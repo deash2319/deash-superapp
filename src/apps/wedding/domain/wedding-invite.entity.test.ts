@@ -31,6 +31,7 @@ const guest = (
 })
 
 const person = {
+  id: null,
   name: 'Ana',
   attendsChurch: true,
   attendsDinner: false,
@@ -43,6 +44,7 @@ const draft = {
   dietaryOther: ' ',
   notes: 'Plus-one maybe',
   people: [person, { ...person, name: ' Ben ', churchRsvp: 'maybe' as const }],
+  removedIds: [],
 }
 
 describe('invite drafts', () => {
@@ -52,6 +54,12 @@ describe('invite drafts', () => {
     expect(parsed.dietary).toEqual(['halal'])
     expect(parsed.dietaryOther).toBeNull()
     expect(parsed.people[1]).toEqual({ ...person, name: 'Ben', churchRsvp: 'maybe' })
+  })
+
+  it('takes a person with no change to their answers', () => {
+    const { id, name, attendsChurch, attendsDinner } = person
+    const unchanged = { id, name, attendsChurch, attendsDinner }
+    expect(inviteDraftSchema.parse({ ...draft, people: [unchanged] }).people).toEqual([unchanged])
   })
 
   it('needs a name and at least one person', () => {

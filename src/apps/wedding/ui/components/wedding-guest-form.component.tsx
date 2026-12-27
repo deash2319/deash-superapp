@@ -17,6 +17,7 @@ import {
   type Guest,
   type Invite,
   type InviteDraft,
+  type PersonAnswers,
   type PersonDraft,
 } from '../../domain/wedding-invite.entity'
 import { WeddingChoice, WeddingChoiceGroup } from './wedding-choice.component'
@@ -31,16 +32,20 @@ import { useWeddingStore } from '../hooks/use-wedding-store.hook'
 
 const BACK = '/wedding/guests'
 
+/** One person on the form: who they are, and every answer, to show and change. */
+type PersonValues = Pick<PersonDraft, 'id' | 'name'> & PersonAnswers
+
 type FormValues = {
   name: string
-  people: PersonDraft[]
+  people: PersonValues[]
   dietary: DietaryNeed[]
   dietaryOther: string
   showOther: boolean
   notes: string
 }
 
-const NEW_PERSON: PersonDraft = {
+const NEW_PERSON: PersonValues = {
+  id: null,
   name: '',
   attendsChurch: true,
   attendsDinner: true,
@@ -62,7 +67,8 @@ export const valuesFor = (invite: Invite, people: Guest[]): FormValues => ({
   name: invite.name,
   people:
     people.length > 0
-      ? people.map(({ name, attendsChurch, attendsDinner, churchRsvp, dinnerRsvp }) => ({
+      ? people.map(({ id, name, attendsChurch, attendsDinner, churchRsvp, dinnerRsvp }) => ({
+          id,
           name,
           attendsChurch,
           attendsDinner,
@@ -76,18 +82,37 @@ export const valuesFor = (invite: Invite, people: Guest[]): FormValues => ({
   notes: invite.notes ?? '',
 })
 
-/** With no one named, the group is one person: its own name. */
-export const toInviteDraft = (values: FormValues): InviteDraft => {
+/** One person as they are sent: an answer goes only if it was changed on this form. */
+const toPersonDraft = (person: PersonValues, start: PersonValues | undefined): PersonDraft => {
+  const { churchRsvp, dinnerRsvp, ...rest } = person
+  return {
+    ...rest,
+    ...(churchRsvp === start?.churchRsvp ? {} : { churchRsvp }),
+    ...(dinnerRsvp === start?.dinnerRsvp ? {} : { dinnerRsvp }),
+  }
+}
+
+/**
+ * What the form sends: only what was changed since it opened with `start`, so answers guests gave
+ * meanwhile stay. With no one named, the group is one person: its own name.
+ */
+export const toInviteDraft = (values: FormValues, start: FormValues): InviteDraft => {
+  const startOf = new Map(start.people.map((person) => [person.id, person]))
   const named = values.people
     .map((person) => ({ ...person, name: person.name.trim() }))
     .filter((person) => person.name)
   const first = values.people[0] ?? NEW_PERSON
+  const people = named.length > 0 ? named : [{ ...first, name: values.name }]
+  const kept = new Set(people.map(({ id }) => id))
   return {
     name: values.name,
     dietary: values.dietary,
     dietaryOther: values.showOther ? values.dietaryOther : null,
     notes: values.notes,
-    people: named.length > 0 ? named : [{ ...first, name: values.name }],
+    people: people.map((person) =>
+      toPersonDraft(person, person.id === null ? undefined : startOf.get(person.id)),
+    ),
+    removedIds: start.people.flatMap(({ id }) => (id !== null && !kept.has(id) ? [id] : [])),
   }
 }
 
@@ -120,12 +145,14 @@ export const WeddingGuestForm = ({
   const [isSaving, setIsSaving] = useState(false)
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false)
   const set = (changes: Partial<FormValues>) => setValues({ ...values, ...changes })
-  const setPerson = (index: number, changes: Partial<PersonDraft>) =>
+  const setPerson = (index: number, changes: Partial<PersonValues>) =>
     set({
       people: values.people.map((person, at) =>
         at === index ? { ...person, ...changes } : person,
       ),
     })
+  // By id: taking a person off the form moves everyone after them up.
+  const savedPerson = (person: PersonValues) => people.find((guest) => guest.id === person.id)
   const toggleNeed = (need: DietaryNeed) =>
     set({
       dietary: values.dietary.includes(need)
@@ -135,7 +162,7 @@ export const WeddingGuestForm = ({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    const draft = toInviteDraft(values)
+    const draft = toInviteDraft(values, start)
     const parsed = inviteDraftSchema.safeParse(draft)
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Check the form.')
     setError(null)
@@ -201,8 +228,8 @@ export const WeddingGuestForm = ({
                   label={person.name.trim() || `Person ${index + 1}`}
                   person={person}
                   checkBack={{
-                    church: people[index]?.churchCheckBackOn ?? null,
-                    dinner: people[index]?.dinnerCheckBackOn ?? null,
+                    church: savedPerson(person)?.churchCheckBackOn ?? null,
+                    dinner: savedPerson(person)?.dinnerCheckBackOn ?? null,
                   }}
                   onChange={(changes) => setPerson(index, changes)}
                 />

@@ -103,6 +103,7 @@ describe('changing the planner', () => {
           notes: null,
           people: [
             {
+              id: null,
               name: 'One',
               attendsChurch: true,
               attendsDinner: true,
@@ -110,6 +111,7 @@ describe('changing the planner', () => {
               dinnerRsvp: 'yes',
             },
           ],
+          removedIds: [],
         },
       }),
     ).toMatchObject({ ok: true })

@@ -11,6 +11,7 @@ const category = (id: string, budget: number | null = null): MoneyCategory => ({
   name: id.charAt(0).toUpperCase() + id.slice(1),
   monthlyBudgetCents: budget,
   position: 0,
+  split: null,
 })
 
 let seq = 0

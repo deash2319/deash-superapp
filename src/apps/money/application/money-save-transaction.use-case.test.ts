@@ -12,6 +12,7 @@ const category = (id: string, ownerId: string | null): MoneyCategory => ({
   name: id,
   monthlyBudgetCents: null,
   position: 0,
+  split: null,
 })
 
 const setup = () => {

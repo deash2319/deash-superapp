@@ -4,6 +4,7 @@ import { ListRow } from '@/lib/ui/list-row'
 import { formatMoney } from '../../domain/money-amount.entity'
 import { dayLabel } from '../../domain/money-month.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
+import { formatPercent } from '../../domain/money-split.entity'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 
 type MoneyExpenseListProps = {
@@ -15,7 +16,9 @@ type MoneyExpenseListProps = {
 export const useOwesLine = () => {
   const { me, partner, nameOf } = useMoneyNames()
   return (expense: SharedExpense) => {
-    const owed = formatMoney(expense.otherOwesCents, { exact: true })
+    const percent = expense.otherOwesPercent
+    const share = percent === null ? '' : ` (${formatPercent(percent)})`
+    const owed = `${formatMoney(expense.otherOwesCents, { exact: true })}${share}`
     if (expense.otherOwesCents === 0) return `${nameOf(expense.paidBy)} paid, nothing owed`
     if (expense.paidBy === me.id) return `You paid, ${partner?.name ?? 'they'} owes ${owed}`
     return `${nameOf(expense.paidBy)} paid, you owe ${owed}`

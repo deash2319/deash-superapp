@@ -35,29 +35,62 @@ const at = new Date('2026-12-01T01:00:00.000Z')
 describe('mapRows', () => {
   it('checks every row and maps it', () => {
     const rows = [
-      { id: 'c1', owner_id: null, name: 'Food', monthly_budget_cents: null, position: 0 },
+      {
+        id: 'c1',
+        owner_id: null,
+        name: 'Food',
+        monthly_budget_cents: null,
+        position: 0,
+        split_person_id: null,
+        split_percent: null,
+      },
     ]
     expect(mapRows(categoryRowSchema, rows, toCategory)).toEqual([
-      { id: 'c1', ownerId: null, name: 'Food', monthlyBudgetCents: null, position: 0 },
+      { id: 'c1', ownerId: null, name: 'Food', monthlyBudgetCents: null, position: 0, split: null },
     ])
   })
 
   it('fails loudly when a column has the wrong shape', () => {
     const rows = [
-      { id: 'c1', owner_id: null, name: 'Food', monthly_budget_cents: '12', position: 0 },
+      {
+        id: 'c1',
+        owner_id: null,
+        name: 'Food',
+        monthly_budget_cents: '12',
+        position: 0,
+        split_person_id: null,
+        split_percent: null,
+      },
     ]
     expect(() => mapRows(categoryRowSchema, rows, toCategory)).toThrow()
   })
 })
 
 describe('categories', () => {
-  const category = { id: 'c1', ownerId: ME, name: 'Food', monthlyBudgetCents: 50000, position: 2 }
+  const category = {
+    id: 'c1',
+    ownerId: ME,
+    name: 'Food',
+    monthlyBudgetCents: 50000,
+    position: 2,
+    split: null,
+  }
 
-  it('edits only name, budget and order', () => {
+  it('carries the usual split both ways, reading a text percent as a number', () => {
+    const home = { ...category, ownerId: null, split: { personId: PARTNER, percent: 62.5 } }
+    const row = categoryRow(home, owner)
+    expect(row).toMatchObject({ split_person_id: PARTNER, split_percent: 62.5 })
+    const read = categoryRowSchema.parse({ ...row, split_percent: '62.50' })
+    expect(toCategory(read)).toEqual(home)
+  })
+
+  it('edits only name, budget, order and usual split', () => {
     expect(categoryChanges(category)).toEqual({
       name: 'Food',
       monthly_budget_cents: 50000,
       position: 2,
+      split_person_id: null,
+      split_percent: null,
     })
   })
 
@@ -70,6 +103,8 @@ describe('categories', () => {
       name: 'Food',
       monthly_budget_cents: 50000,
       position: 2,
+      split_person_id: null,
+      split_percent: null,
     })
   })
 })
@@ -135,6 +170,7 @@ describe('shared expenses', () => {
     category_id: null,
     paid_by: PARTNER,
     other_owes_cents: 4000,
+    other_owes_percent: null,
     service_percent: '10',
     gst_percent: '9',
     note: null,
@@ -166,6 +202,15 @@ describe('shared expenses', () => {
     expect(expense.gstPercent).toBe(9)
     expect(expense.items.map((item) => item.id)).toEqual(['i1', 'i2'])
     expect(expense.createdBy).toBe(PARTNER)
+  })
+
+  it('keeps the percentage a bill was split by, and tells none from 0%', () => {
+    const read = (percent: unknown) =>
+      toSharedExpense(sharedExpenseRowSchema.parse({ ...dbRow, other_owes_percent: percent }), [])
+    expect(read('35.00').otherOwesPercent).toBe(35)
+    expect(read(0).otherOwesPercent).toBe(0)
+    expect(read(null).otherOwesPercent).toBeNull()
+    expect(sharedExpenseRow(read(35), owner).other_owes_percent).toBe(35)
   })
 
   it('writes a new expense and its items into the household', () => {

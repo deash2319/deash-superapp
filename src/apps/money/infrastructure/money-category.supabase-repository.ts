@@ -15,7 +15,7 @@ import {
   type MoneyDb,
 } from './money-rows.supabase-repository'
 
-const COLUMNS = 'id, owner_id, name, monthly_budget_cents, position'
+const COLUMNS = 'id, owner_id, name, monthly_budget_cents, position, split_person_id, split_percent'
 
 /**
  * Categories in `money.categories`. RLS returns the household's shared ones and only your own

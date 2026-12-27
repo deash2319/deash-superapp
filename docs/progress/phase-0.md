@@ -2,6 +2,12 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-22 — Open feedback, PR 2: Macros
+
+- Estimate prompt works item by item: each part's weight in grams, its calories as eaten, the hidden calories (oil, gravy, coconut milk, sauces, drink sugar), then the sum. Items show their grams in the sheet.
+- Add several photos (up to 10) from the log sheet: each is counted in turn with its name, numbers and a meal from when it was taken; More changes one, Save all logs the ready ones. `PhotoFileInput` takes `onPickMany`.
+- No database change. Not checked here: real photos on a phone (no browser in this workspace).
+
 ## 2026-12-22 — Open feedback, PR 1: Aligner
 
 - Plan for all 18 open feedback notes in `plans/2026-12-22-open-feedback.md` (8 already fixed in #101, #103, #104; 10 in four PRs).

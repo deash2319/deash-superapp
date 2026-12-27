@@ -14,6 +14,7 @@ const category = (
   name: id.charAt(0).toUpperCase() + id.slice(1),
   monthlyBudgetCents: budget,
   position: 0,
+  split: null,
 })
 
 const categories = [
@@ -49,6 +50,7 @@ const shared = (overrides: Partial<SharedExpense>): SharedExpense => ({
   categoryId: 'groceries',
   paidBy: 'me',
   otherOwesCents: 5000,
+  otherOwesPercent: null,
   servicePercent: null,
   gstPercent: null,
   items: [],

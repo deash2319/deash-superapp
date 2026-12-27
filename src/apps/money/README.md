@@ -17,6 +17,8 @@ Money is a new app, not a port: it is built from Deon's design (Mine, Us and Spl
 - Merchant rules: pick a category once and tick "always", and later charges from that merchant sort themselves. The rule leaves out booking codes, which change every time (`GRAB* A-6XYZ` is remembered as `grab`); a rule saved before that still works.
 - Statement import from CSV in the browser. Rows are matched on date, amount and description, so importing the same statement twice adds nothing. Card bill payments are left out, both on the card's statement and on the bank account that paid them. Other bills paid from the bank (GIRO, Singtel) count as spending.
 - "Worth a look": up to three tips, such as over budget, the biggest rise on last month, charges with no category, and charges that repeat every month.
+- Splitting by percentage (ADR-0022): each Us category has a usual split (Settings, tap the category), such as you 65%, Ash 35%. It belongs to the person, whoever pays. A new bill starts from it and can be changed; logged bills never follow a later change. The form says in dollars who will owe whom before you save.
+- Paid for you: pick who paid, then "All for you", and you owe all of it.
 - Pots: shared savings goals (the wedding) with progress and how much a month gets you there on time.
 - Mistakes can be taken back: a recorded payment (Paid back, on Us), money put into or taken out of a pot, and a pot (Edit on the pot). All are soft deletes.
 - Editing an itemised bill keeps its items, service and GST. If the other person turns out to have paid, each of you still had what you had. Changing the amount or split asks first, because it replaces the items.
@@ -50,6 +52,7 @@ Rules live in `domain/`, all with tests next to them:
 | `money-transaction.entity.ts`    | a Mine charge, refund or income; what it adds to spending          |
 | `money-category.entity.ts`       | Mine and Us categories, name clashes                               |
 | `money-merchant-rule.entity.ts`  | merchant keys from statement text, rule matching                   |
+| `money-split.entity.ts`          | who covers what percent of a bill, and the rounding                |
 | `money-shared-expense.entity.ts` | Us expenses, split modes, each person's share, the running balance |
 | `money-receipt.entity.ts`        | item-by-item bill split with service and GST                       |
 | `money-pot.entity.ts`            | pot progress and what is needed each month                         |
@@ -61,10 +64,10 @@ Amounts are whole cents in SGD. Tables in schema `money` (all with soft delete, 
 
 | Table               | Holds                                                                                  | Who sees it                                       |
 | ------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `categories`        | name, monthly budget, order                                                            | owner only when `owner_id` is set, both when null |
+| `categories`        | name, monthly budget, order, an Us category's usual split                                                            | owner only when `owner_id` is set, both when null |
 | `transactions`      | your charges, refunds and income; `source = 'statement'` rows carry the statement line | owner only                                        |
 | `merchant_rules`    | lower-case words → category                                                            | owner only                                        |
-| `shared_expenses`   | an Us bill: who paid, what the other owes, service and GST when itemised               | both                                              |
+| `shared_expenses`   | an Us bill: who paid, what the other owes (and by what percentage), service and GST when itemised               | both                                              |
 | `split_items`       | a bill's items and who each is for                                                     | both                                              |
 | `settlements`       | money paid back from one of you to the other                                           | both                                              |
 | `pots`              | a savings goal and its date                                                            | both                                              |
@@ -126,4 +129,6 @@ PDF statements are still planned; statements are CSV for now.
 
 - ADR-0008 (accepted): private rows with `owner_id`, for Mine.
 - Service charge is added before GST, and both are shared in proportion to what each person had. Rounding happens once, at the end.
-- A half split gives the odd cent to the payer.
+- ADR-0022 (proposed): a percentage belongs to a person, not to whoever paid.
+- A half split gives the odd cent to the payer, and a percentage split any part of a cent.
+- Split (item by item) still shares "Both" items half and half; percentages are for bills logged in one go.

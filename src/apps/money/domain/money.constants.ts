@@ -8,7 +8,13 @@ export const TRANSACTION_KINDS = ['spend', 'refund', 'income'] as const
 export const SPLIT_FOR = ['both', 'payer', 'other'] as const
 
 /** How a shared expense is split when there is no itemised receipt. */
-export const SPLIT_MODES = ['half', 'all-theirs', 'all-mine', 'custom'] as const
+export const SPLIT_MODES = ['percent', 'half', 'all-theirs', 'all-mine', 'custom'] as const
+
+/**
+ * The same splits as the form offers them. "All for" names a person, so it keeps its meaning when
+ * the payer changes: Ash pays for your wallet and it is all for you, so you owe all of it.
+ */
+export const SPLIT_CHOICES = ['percent', 'half', 'all-me', 'all-partner', 'custom'] as const
 
 /** Sent in place of a split mode to edit an itemised bill and leave its items as they are. */
 export const KEEP_ITEMS = 'items'
@@ -33,6 +39,8 @@ export const DEFAULT_US_CATEGORIES = [
   'Home and mortgage',
   'Groceries',
   'Dining',
+  'Food',
+  'Transport',
   'Wedding',
   'Travel',
   'Other',
@@ -74,3 +82,4 @@ export type MoneyError = (typeof MONEY_ERRORS)[number]
 export type TransactionKind = (typeof TRANSACTION_KINDS)[number]
 export type SplitFor = (typeof SPLIT_FOR)[number]
 export type SplitMode = (typeof SPLIT_MODES)[number]
+export type SplitChoice = (typeof SPLIT_CHOICES)[number]

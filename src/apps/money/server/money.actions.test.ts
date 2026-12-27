@@ -8,6 +8,8 @@ import {
   deleteTransactionAction,
   getMoneyOverviewAction,
   readReceiptAction,
+  saveCategoryAction,
+  saveSharedExpenseAction,
   saveTransactionAction,
 } from './money.actions'
 
@@ -161,6 +163,39 @@ describe('Money data actions', () => {
         description: 'Kopi',
       }),
     ])
+  })
+
+  it('logs a bill by percentage and a category’s usual split in the household', async () => {
+    const fake = signInWithData()
+    const saved = await saveCategoryAction({
+      id: null,
+      scope: 'us',
+      name: 'Home',
+      monthlyBudgetCents: null,
+      split: { personId: ME, percent: 65 },
+    })
+    expect(saved).toMatchObject({ ok: true })
+    expect(fake.rows('money.categories')).toEqual([
+      expect.objectContaining({ owner_id: null, split_person_id: ME, split_percent: 65 }),
+    ])
+    const bill = {
+      id: null,
+      spentOn: '2026-12-14',
+      description: 'Mortgage',
+      amountCents: 200_000,
+      categoryId: null,
+      paidBy: ME,
+      splitMode: 'percent' as const,
+      customCents: 0,
+      percentSplit: { personId: ME, percent: 65 },
+      note: null,
+    }
+    expect(await saveSharedExpenseAction(bill)).toMatchObject({ ok: true })
+    expect(fake.rows('money.shared_expenses')).toEqual([
+      expect.objectContaining({ other_owes_cents: 70_000, other_owes_percent: 35 }),
+    ])
+    const tooMuch = { ...bill, percentSplit: { personId: ME, percent: 165 } }
+    expect(await saveSharedExpenseAction(tooMuch)).toEqual({ ok: false, error: 'invalid-input' })
   })
 
   it('adds starter categories, then shows them in the overview for the phone’s date', async () => {

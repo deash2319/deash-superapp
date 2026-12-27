@@ -34,6 +34,13 @@ describe('MoneyExpenseList', () => {
     expect(onOpen).toHaveBeenCalledWith(find('Burnt Ends'))
   })
 
+  it('shows the percentage a bill was split by', async () => {
+    renderList([{ ...find('Mortgage'), otherOwesCents: 42_000, otherOwesPercent: 35 }])
+    expect(await screen.findByRole('button', { name: /^Mortgage/ })).toHaveTextContent(
+      'You paid, Ash owes $420.00 (35%)',
+    )
+  })
+
   it('says when nobody owes anything on a bill', async () => {
     renderList([{ ...find('Mortgage'), otherOwesCents: 0 }])
     expect(await screen.findByRole('button', { name: /^Mortgage/ })).toHaveTextContent(

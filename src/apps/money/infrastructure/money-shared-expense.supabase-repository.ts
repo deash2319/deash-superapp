@@ -21,7 +21,7 @@ import {
 } from './money-rows.supabase-repository'
 
 const EXPENSE_COLUMNS =
-  'id, spent_on, description, amount_cents, category_id, paid_by, other_owes_cents, service_percent, gst_percent, note, created_by, created_at'
+  'id, spent_on, description, amount_cents, category_id, paid_by, other_owes_cents, other_owes_percent, service_percent, gst_percent, note, created_by, created_at'
 const ITEM_COLUMNS = 'id, expense_id, name, amount_cents, for_whom, position'
 
 const groupByExpense = (rows: unknown[]) => {

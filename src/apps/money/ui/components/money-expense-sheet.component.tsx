@@ -8,22 +8,32 @@ import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { centsToInput, formatMoney, toCents } from '../../domain/money-amount.entity'
 import { toDayKey } from '../../domain/money-month.entity'
 import { splitModeOf, type SharedExpense } from '../../domain/money-shared-expense.entity'
-import { KEEP_ITEMS, type SplitMode } from '../../domain/money.constants'
+import { EVEN_PERCENT, restOf, splitChoiceFor } from '../../domain/money-split.entity'
+import { KEEP_ITEMS } from '../../domain/money.constants'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 import { MoneyField, MoneyFormError, moneySelectClass } from './money-form.component'
+import { pairFrom } from './money-percent-fields.component'
+import {
+  MoneySplitFields,
+  readSplit,
+  startingSplit,
+  type SplitDraft,
+} from './money-split-fields.component'
 
 /** The shared bill being edited, `'new'` for a new one, or null when the sheet is closed. */
 export type ExpenseSheetTarget = SharedExpense | 'new' | null
 
 type MoneyExpenseSheetProps = { target: ExpenseSheetTarget; onClose: () => void }
 
-/** How each split reads, from whoever paid: the other person owes half, all, nothing or a set amount. */
-const splitLabels = (other: string): Record<SplitMode, string> => ({
-  half: 'Split in half',
-  'all-theirs': `All for ${other}`,
-  'all-mine': 'All for whoever paid',
-  custom: `${other} owes a set amount`,
-})
+/** A saved bill's split as the form shows it: your percentage, whoever paid. */
+export const savedSplit = (expense: SharedExpense, meId: string): SplitDraft => {
+  const other = expense.otherOwesPercent ?? EVEN_PERCENT
+  return {
+    choice: splitChoiceFor(splitModeOf(expense), { paidBy: expense.paidBy, meId }),
+    percents: pairFrom(expense.paidBy === meId ? restOf(other) : other),
+    custom: centsToInput(expense.otherOwesCents),
+  }
+}
 
 const countItems = (count: number) => (count === 1 ? '1 item' : `${count} items`)
 
@@ -33,24 +43,30 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   const { data, today, run } = useMoneyStore()
   const { isBusy, once } = useOneAtATime()
   const { me, partner } = useMoneyNames()
-  const [mode, setMode] = useState<SplitMode>(editing ? splitModeOf(editing) : 'half')
+  const [amount, setAmount] = useState(editing ? centsToInput(editing.amountCents) : '')
+  const [paidBy, setPaidBy] = useState(editing?.paidBy ?? me.id)
+  const [categoryId, setCategoryId] = useState(editing?.categoryId ?? '')
+  // Null follows the category's usual split. Once it is changed by hand, or the bill was logged
+  // before, a new category leaves it alone.
+  const [ownSplit, setOwnSplit] = useState<SplitDraft | null>(
+    editing ? savedSplit(editing, me.id) : null,
+  )
+  const category = data.usCategories.find(({ id }) => id === categoryId) ?? null
+  const split = ownSplit ?? startingSplit(category, me.id)
   const [error, setError] = useState('')
   // An itemised bill keeps its items unless someone asks to split it another way.
   const [isResplitting, setIsResplitting] = useState(false)
   const itemised = editing && editing.items.length > 0 && !isResplitting ? editing : null
-  const other = partner?.name ?? 'the other person'
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const read = (name: string) => String(form.get(name) ?? '')
-    const amountCents = itemised ? itemised.amountCents : toCents(read('amount'))
-    const customCents = mode === 'custom' && !itemised ? toCents(read('custom')) : 0
+    const amountCents = itemised ? itemised.amountCents : toCents(amount)
     if (read('description').trim() === '') return setError('Say what it was.')
     if (amountCents === null || amountCents <= 0) return setError('Enter an amount above $0.')
-    if (customCents === null || customCents < 0 || customCents > amountCents) {
-      return setError('The set amount has to be between $0 and the total.')
-    }
+    const reading = itemised ? null : readSplit(split, { amountCents, paidBy, meId: me.id })
+    if (reading && !reading.ok) return setError(reading.message)
     const result = await once(() =>
       run(
         (app) =>
@@ -59,10 +75,11 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
             spentOn: read('spentOn'),
             description: read('description'),
             amountCents,
-            categoryId: read('categoryId') || null,
-            paidBy: read('paidBy'),
-            splitMode: itemised ? KEEP_ITEMS : mode,
-            customCents,
+            categoryId: categoryId || null,
+            paidBy: paidBy,
+            splitMode: reading ? reading.mode : KEEP_ITEMS,
+            customCents: reading?.customCents ?? 0,
+            percentSplit: reading?.percentSplit ?? null,
             note: read('note') || null,
           }),
         'Saved to Us',
@@ -93,10 +110,11 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
         {!itemised && (
           <MoneyField label="Amount">
             <Input
-              name="amount"
+              autoComplete="off"
               inputMode="decimal"
               placeholder="0.00"
-              defaultValue={editing ? centsToInput(editing.amountCents) : ''}
+              value={amount}
+              onChange={({ target }) => setAmount(target.value)}
             />
           </MoneyField>
         )}
@@ -107,8 +125,8 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
       <div className="flex gap-3">
         <MoneyField label="Paid by">
           <select
-            name="paidBy"
-            defaultValue={editing?.paidBy ?? me.id}
+            value={paidBy}
+            onChange={({ target }) => setPaidBy(target.value)}
             className={moneySelectClass}
           >
             <option value={me.id}>You</option>
@@ -117,8 +135,8 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
         </MoneyField>
         <MoneyField label="Category">
           <select
-            name="categoryId"
-            defaultValue={editing?.categoryId ?? ''}
+            value={categoryId}
+            onChange={({ target }) => setCategoryId(target.value)}
             className={moneySelectClass}
           >
             <option value="">No category</option>
@@ -143,32 +161,13 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
           </Button>
         </div>
       ) : (
-        <>
-          <MoneyField label="Split">
-            <select
-              name="splitMode"
-              value={mode}
-              onChange={(event) => setMode(event.target.value as SplitMode)}
-              className={moneySelectClass}
-            >
-              {Object.entries(splitLabels(other)).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </MoneyField>
-          {mode === 'custom' && (
-            <MoneyField label="What the other person owes">
-              <Input
-                name="custom"
-                inputMode="decimal"
-                placeholder="0.00"
-                defaultValue={editing ? centsToInput(editing.otherOwesCents) : ''}
-              />
-            </MoneyField>
-          )}
-        </>
+        <MoneySplitFields
+          value={split}
+          onChange={setOwnSplit}
+          amountCents={toCents(amount)}
+          paidBy={paidBy}
+          category={category}
+        />
       )}
       <MoneyField label="Note (optional)">
         <Input name="note" defaultValue={editing?.note ?? ''} autoComplete="off" />

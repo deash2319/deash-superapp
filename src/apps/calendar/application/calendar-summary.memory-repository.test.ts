@@ -17,6 +17,14 @@ describe('createMemorySummaryRepository', () => {
     expect(repository.sent()).toEqual([send])
   })
 
+  it('records a send again once it was taken back', async () => {
+    const repository = createMemorySummaryRepository()
+    await repository.claim(send)
+    await repository.release(send)
+    expect(repository.sent()).toEqual([])
+    expect(await repository.claim(send)).toBe(true)
+  })
+
   it('keeps sends for another day, kind or person apart', async () => {
     const repository = createMemorySummaryRepository()
     await repository.claim(send)

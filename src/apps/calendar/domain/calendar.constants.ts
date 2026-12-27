@@ -43,3 +43,6 @@ export const WEEK_SUMMARY_DAYS = 7
 
 /** A summary lists at most this many plans and says how many more there are. */
 export const SUMMARY_MAX_LINES = 15
+
+/** The longest text a phone notification takes; `pushMessageSchema` refuses anything longer. */
+export const SUMMARY_MAX_LENGTH = 300

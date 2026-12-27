@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createCalendarMocks } from '../../server/calendar.container'
@@ -27,6 +27,29 @@ describe('CalendarEventSheet', () => {
     await user.type(title, 'anniversary dinner')
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
     expect(await screen.findByRole('dialog', { name: 'anniversary dinner' })).toBeInTheDocument()
+  })
+
+  it('saves a night that ends after midnight', async () => {
+    renderAgenda()
+    fireEvent.click(screen.getByRole('button', { name: /^dinner date,/ }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Edit' }))
+    const sheet = within(screen.getByRole('dialog'))
+    const type = (label: string, value: string) =>
+      fireEvent.change(sheet.getByLabelText(label), { target: { value } })
+    if (!sheet.queryByLabelText('Ends at')) fireEvent.click(sheet.getByLabelText(/Ends at a set/))
+    type('Starts at', '22:00')
+    type('Ends at', '23:30')
+    expect(sheet.queryByText('Ends the next day.')).not.toBeInTheDocument()
+    type('Ends at', '01:00')
+    expect(sheet.getByText('Ends the next day.')).toBeInTheDocument()
+    fireEvent.click(sheet.getByRole('button', { name: 'Save' }))
+    expect(await within(screen.getByRole('dialog')).findByText(/10pm–1am/)).toBeInTheDocument()
+
+    // Opened again, the end is still the next day.
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByText('Ends the next day.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await within(screen.getByRole('dialog')).findByText(/10pm–1am/)).toBeInTheDocument()
   })
 
   it('refuses a link that is not a web address', async () => {

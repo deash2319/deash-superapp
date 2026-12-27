@@ -27,6 +27,8 @@ export type SummaryRepository = {
   listHouseholds: (firstDay: string, lastDay: string) => Promise<SummaryHousehold[]>
   /** Records the send. True when this call recorded it, so two runs at once never both send. */
   claim: (send: SummarySend) => Promise<boolean>
+  /** Takes back a claim whose message could not be sent, so another run can try it again. */
+  release: (send: SummarySend) => Promise<void>
 }
 
 /** Sends a message to a person's Calendar phones. The tally is how many phones it reached. */

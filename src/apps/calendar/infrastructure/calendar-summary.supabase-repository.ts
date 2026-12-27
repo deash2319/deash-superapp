@@ -5,7 +5,11 @@ import type {
   SummaryRepository,
 } from '../application/calendar-summary.repository'
 import { shiftDayKey } from '../domain/calendar-summary.entity'
-import { calendarDbError, UNIQUE_VIOLATION } from './calendar-household.supabase-repository'
+import {
+  calendarDbError,
+  readAllRows,
+  UNIQUE_VIOLATION,
+} from './calendar-household.supabase-repository'
 import { BADGE_COLUMNS, EVENT_COLUMNS, toBadge, toEvent, zonedMidnight } from './calendar.mappers'
 
 const householdOf = z.object({ household_id: z.string() })
@@ -29,19 +33,24 @@ export const createSupabaseSummaryRepository = (
   timeZone: string,
 ): SummaryRepository => ({
   listHouseholds: async (firstDay, lastDay) => {
-    const from = zonedMidnight(firstDay, timeZone).toISOString()
-    const until = zonedMidnight(shiftDayKey(lastDay, 1), timeZone).toISOString()
+    // A day wider on each side: an all-day event is stored at midnight where it was added, which
+    // can be most of a day away from midnight here. The summary itself keeps only its own days.
+    const from = zonedMidnight(shiftDayKey(firstDay, -1), timeZone).toISOString()
+    const until = zonedMidnight(shiftDayKey(lastDay, 2), timeZone).toISOString()
     // Started before the span ends, and either repeats or reaches into the span.
-    const { data: eventRows, error: eventError } = await admin
-      .schema('calendar')
-      .from('events')
-      .select(`household_id, ${EVENT_COLUMNS}`)
-      .eq('is_deleted', false)
-      .lt('starts_at', until)
-      .or(`recurrence.not.is.null,starts_at.gte.${from},ends_at.gte.${from}`)
-    if (eventError) throw calendarDbError('list events for summaries', eventError)
+    const eventRows = await readAllRows('list events for summaries', (first, last) =>
+      admin
+        .schema('calendar')
+        .from('events')
+        .select(`household_id, ${EVENT_COLUMNS}`)
+        .eq('is_deleted', false)
+        .lt('starts_at', until)
+        .or(`recurrence.not.is.null,starts_at.gte.${from},ends_at.gte.${from}`)
+        .order('id')
+        .range(first, last),
+    )
 
-    const events = (eventRows ?? []).map((row) => ({
+    const events = eventRows.map((row) => ({
       householdId: householdOf.parse(row).household_id,
       value: toEvent(row, timeZone),
     }))
@@ -96,5 +105,16 @@ export const createSupabaseSummaryRepository = (
     if (error?.code === UNIQUE_VIOLATION) return false
     if (error) throw calendarDbError('record summary', error)
     return true
+  },
+  release: async ({ userId, kind, forDate }) => {
+    const { error } = await admin
+      .schema('calendar')
+      .from('summary_sends')
+      .update({ is_deleted: true, deleted_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .eq('kind', kind)
+      .eq('for_date', forDate)
+      .eq('is_deleted', false)
+    if (error) throw calendarDbError('take back summary', error)
   },
 })

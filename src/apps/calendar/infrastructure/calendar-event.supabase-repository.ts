@@ -1,5 +1,9 @@
 import type { EventRepository } from '../application/calendar-event.repository'
-import { calendarDbError, type CalendarDb } from './calendar-household.supabase-repository'
+import {
+  calendarDbError,
+  readAllRows,
+  type CalendarDb,
+} from './calendar-household.supabase-repository'
 import {
   EVENT_COLUMNS,
   RESTORE_COLUMNS,
@@ -19,13 +23,16 @@ export const createSupabaseEventRepository = ({
   const table = () => client.schema('calendar').from('events')
   return {
     listLive: async () => {
-      const { data, error } = await table()
-        .select(EVENT_COLUMNS)
-        .eq('household_id', householdId)
-        .eq('is_deleted', false)
-        .order('starts_at')
-      if (error) throw calendarDbError('list events', error)
-      return data.map((row) => toEvent(row, timeZone))
+      const rows = await readAllRows('list events', (from, to) =>
+        table()
+          .select(EVENT_COLUMNS)
+          .eq('household_id', householdId)
+          .eq('is_deleted', false)
+          .order('starts_at')
+          .order('id')
+          .range(from, to),
+      )
+      return rows.map((row) => toEvent(row, timeZone))
     },
     findById: async (id) => {
       const { data, error } = await table()

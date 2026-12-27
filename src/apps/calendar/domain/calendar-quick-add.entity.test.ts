@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Badge } from './calendar-badge.entity'
-import type { CalendarEvent } from './calendar-event.entity'
+import { eventDraftSchema, type CalendarEvent } from './calendar-event.entity'
 import {
   confirmTimeGuess,
   needsAi,
@@ -47,6 +47,55 @@ describe('parseQuickAdd: days', () => {
   })
 })
 
+describe('parseQuickAdd: ranges that cross a week or a year', () => {
+  const addOn = (text: string, day: Date) =>
+    parseQuickAdd(text, { now: day, selectedBadgeId: 'deon', badges })
+
+  it('reads a range over new year, before it starts and while it is on', () => {
+    const range = { startsAt: new Date(2026, 11, 20), endsAt: new Date(2027, 0, 3) }
+    expect(addOn('holiday dec 20 to jan 3', new Date(2026, 11, 1))).toMatchObject(range)
+    expect(addOn('holiday dec 20 to jan 3', new Date(2026, 11, 27, 15))).toMatchObject(range)
+    expect(addOn('holiday dec 20 to jan 3', new Date(2027, 0, 2))).toMatchObject({
+      startsAt: new Date(2026, 11, 20),
+      endsAt: new Date(2027, 0, 3),
+    })
+  })
+
+  it('reads a range still to come that ends in a later year', () => {
+    expect(add('course dec 20 to aug 15')).toMatchObject({
+      startsAt: new Date(2026, 11, 20),
+      endsAt: new Date(2027, 7, 15),
+    })
+  })
+
+  it('reads a range that started a few days ago', () => {
+    expect(add('camp aug 5 to aug 15')).toMatchObject({
+      startsAt: new Date(2026, 7, 5),
+      endsAt: new Date(2026, 7, 15),
+    })
+  })
+
+  it('takes the weekday after the start as the end', () => {
+    // Tuesday 11 August: the next Monday is the 17th, and the Wednesday after it the 19th.
+    expect(addOn('course monday to wednesday', new Date(2026, 7, 11))).toMatchObject({
+      startsAt: new Date(2026, 7, 17),
+      endsAt: new Date(2026, 7, 19),
+    })
+  })
+
+  it('never ends before it starts, and can always be saved', () => {
+    for (const text of [
+      'trip dec 31 to jan 1',
+      'trip aug 20 to wed',
+      'trip aug 12 to tomorrow',
+      'trip feb 3 to feb 1',
+    ]) {
+      const draft = quickAddDraft(add(text))
+      expect(eventDraftSchema.safeParse(draft).success, text).toBe(true)
+    }
+  })
+})
+
 describe('parseQuickAdd: times', () => {
   it('needs no question when am or pm is typed', () => {
     const p = add('dinner tomorrow 7:30pm')
@@ -77,6 +126,13 @@ describe('parseQuickAdd: times', () => {
     expect(p.startsAt).toEqual(new Date(2026, 7, 15, 11))
     expect(p.endsAt).toEqual(new Date(2026, 7, 15, 13))
     expect(p.timeGuess).toMatchObject({ kind: 'range', guessedPeriod1: 'am', guessedPeriod2: 'pm' })
+  })
+
+  it('ends a late night the next day', () => {
+    const p = add('party tomorrow 10pm-1am')
+    expect(p.startsAt).toEqual(new Date(2026, 7, 11, 22))
+    expect(p.endsAt).toEqual(new Date(2026, 7, 12, 1))
+    expect(eventDraftSchema.safeParse(quickAddDraft(p)).success).toBe(true)
   })
 
   it('pins a bare am or pm to half of the day', () => {
@@ -114,6 +170,14 @@ describe('confirmTimeGuess', () => {
     const fixed = confirmTimeGuess(p, 'pm', null)
     expect(fixed.startsAt).toEqual(new Date(2026, 7, 10, 21))
     expect(fixed.timeGuess).toBeNull()
+  })
+
+  it('moves the end to the next day, or back, as the choices say', () => {
+    const night = confirmTimeGuess(add('shift 9-11'), 'pm', 'am')
+    expect(night.startsAt).toEqual(new Date(2026, 7, 10, 21))
+    expect(night.endsAt).toEqual(new Date(2026, 7, 11, 11))
+    const morning = confirmTimeGuess(add('shift 9-1am'), 'am', 'pm')
+    expect(morning.endsAt).toEqual(new Date(2026, 7, 10, 13))
   })
 
   it('applies both choices for a range', () => {

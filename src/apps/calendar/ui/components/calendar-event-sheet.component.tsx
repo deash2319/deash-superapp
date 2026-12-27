@@ -2,8 +2,12 @@
 
 import { useState, type ReactNode } from 'react'
 import { sortBadges } from '../../domain/calendar-badge.entity'
-import { dateKey, fromDateKey } from '../../domain/calendar-day.entity'
-import { eventDraftSchema, type CalendarEvent } from '../../domain/calendar-event.entity'
+import { addDays, dateKey, daysBetween, fromDateKey } from '../../domain/calendar-day.entity'
+import {
+  eventDraftSchema,
+  occurrenceOn,
+  type CalendarEvent,
+} from '../../domain/calendar-event.entity'
 import {
   dayHeading,
   recurrenceLabel,
@@ -35,6 +39,8 @@ type EventForm = {
   startTime: string
   hasEndTime: boolean
   endTime: string
+  /** Whole days a timed event runs before its end time; 0 but for the rare long one. */
+  extraDays: number
   period: DayPeriod
   recurrence: Recurrence | ''
   until: string
@@ -46,18 +52,26 @@ type EventForm = {
 const timeValue = (date: Date) =>
   `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 
+/** "10pm to 1am": an end time earlier than the start is on the next day. */
+const endsNextDay = ({ startTime, endTime }: Pick<EventForm, 'startTime' | 'endTime'>) =>
+  endTime !== '' && startTime !== '' && endTime < startTime
+
 /** The form starts from the stored event, so editing a repeat changes the whole series. */
 const formFromEvent = (event: CalendarEvent): EventForm => {
   const when: WhenMode = event.isAllDay ? 'allday' : event.dayPeriod ? 'period' : 'timed'
+  const startTime = when === 'timed' ? timeValue(event.startsAt) : '09:00'
+  const endTime = when === 'timed' && event.endsAt ? timeValue(event.endsAt) : '10:00'
+  const nights = when === 'timed' && event.endsAt ? daysBetween(event.startsAt, event.endsAt) : 0
   return {
     title: event.title,
     badgeId: event.badgeId,
     when,
     startDate: dateKey(event.startsAt),
     endDate: dateKey(event.endsAt ?? event.startsAt),
-    startTime: when === 'timed' ? timeValue(event.startsAt) : '09:00',
+    startTime,
     hasEndTime: when === 'timed' && event.endsAt !== null,
-    endTime: when === 'timed' && event.endsAt ? timeValue(event.endsAt) : '10:00',
+    endTime,
+    extraDays: Math.max(0, nights - (endsNextDay({ startTime, endTime }) ? 1 : 0)),
     period: event.dayPeriod ?? 'am',
     recurrence: event.recurrence ?? '',
     until: event.recursUntil ? dateKey(event.recursUntil) : '',
@@ -65,6 +79,11 @@ const formFromEvent = (event: CalendarEvent): EventForm => {
     notes: event.notes ?? '',
     link: event.link ?? '',
   }
+}
+
+const timedEnd = (form: EventForm, startDay: string) => {
+  const end = fromDateKey(startDay, form.endTime || '10:00')
+  return addDays(end, form.extraDays + (endsNextDay(form) ? 1 : 0))
 }
 
 const draftFromForm = (form: EventForm) => {
@@ -83,7 +102,7 @@ const draftFromForm = (form: EventForm) => {
             isAllDay: false,
             dayPeriod: null,
             startsAt: fromDateKey(startDay, form.startTime || '09:00'),
-            endsAt: form.hasEndTime ? fromDateKey(startDay, form.endTime || '10:00') : null,
+            endsAt: form.hasEndTime ? timedEnd(form, startDay) : null,
           }
   return eventDraftSchema.safeParse({
     title: form.title.trim() || 'untitled',
@@ -149,6 +168,8 @@ export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetPr
     onClose()
   }
   if (!occurrence || !stored) return null
+  // The saved event, on the day that was tapped, so an edit shows here at once.
+  const shown = occurrenceOn(stored, occurrence.startsAt)
 
   const badges = sortBadges(data.badges)
   const badge = badges.find((item) => item.id === stored.badgeId)
@@ -312,6 +333,9 @@ export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetPr
                     onChange={(change) => set('endTime', change.target.value)}
                   />
                 )}
+                {form.hasEndTime && endsNextDay(form) && (
+                  <p className="type-caption">Ends the next day.</p>
+                )}
               </div>
             )}
           </Field>
@@ -410,7 +434,7 @@ export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetPr
               stored.endsAt &&
               dateKey(stored.endsAt) !== dateKey(stored.startsAt)
                 ? `${shortDate(stored.startsAt)} – ${shortDate(stored.endsAt)}, all day`
-                : `${dayHeading(occurrence.startsAt, now)}, ${timeLabel(occurrence)}`}
+                : `${dayHeading(shown.startsAt, now)}, ${timeLabel(shown)}`}
             </Detail>
             {stored.recurrence && <Detail label="Repeats">{recurrenceLabel(stored)}</Detail>}
             {stored.location && <Detail label="Location">{stored.location}</Detail>}

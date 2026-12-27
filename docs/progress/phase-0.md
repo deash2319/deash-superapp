@@ -2,6 +2,13 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-22 — Aligner: smile calendar, this week on Today, tray recap
+
+- PR 2 of the 22 Dec handover. Progress: a Wear time card with Month (opens first) and Week; the month shows each day as a face (grin, smile, sleepy) in its tray's colour on a band, with arrows back to the month treatment started and a legend in the current tray's colour.
+- Today: this week's faces above the ring, linking to the month; a calendar day opens on Today through `/aligner?day=`.
+- "Your trays" on Progress (days, days on goal, average a day) and a recap sheet before "Start tray N", in place of the confirm box. Five tray colours as theme tokens. No database change.
+- Not checked here: screenshots and the 320px width (no build or browser in this workspace).
+
 ## 2026-12-22 — Aligner: time out left and "When did you put them back in?"
 
 - PR 1 of the smile calendar handover (22 Dec). Today shows the time out left under the ring, today only, and how far over once it is used up.

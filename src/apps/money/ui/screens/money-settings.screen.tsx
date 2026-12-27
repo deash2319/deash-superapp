@@ -20,6 +20,7 @@ import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 export const MONEY_FEEDBACK_SCREENS: readonly FeedbackScreen[] = [
   { path: '/money', label: 'Mine' },
   { path: '/money/us', label: 'Us' },
+  { path: '/money/us/friends', label: 'Us: friends' },
   { path: '/money/split', label: 'Split' },
 ]
 

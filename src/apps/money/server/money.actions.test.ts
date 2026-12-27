@@ -7,7 +7,10 @@ import {
   addStarterCategoriesAction,
   deleteTransactionAction,
   getMoneyOverviewAction,
+  deleteFriendBillAction,
   readReceiptAction,
+  recordFriendPaymentAction,
+  saveFriendBillAction,
   saveCategoryAction,
   saveSharedExpenseAction,
   saveTransactionAction,
@@ -196,6 +199,45 @@ describe('Money data actions', () => {
     ])
     const tooMuch = { ...bill, percentSplit: { personId: ME, percent: 165 } }
     expect(await saveSharedExpenseAction(tooMuch)).toEqual({ ok: false, error: 'invalid-input' })
+  })
+
+  it('collects from friends: adds once however often it is sent, takes payments, deletes', async () => {
+    const fake = signInWithData()
+    const bill = {
+      id: '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0a01',
+      isNew: true,
+      owedTo: ME,
+      spentOn: '2026-12-14',
+      description: 'Hotpot',
+      note: null,
+      people: [
+        {
+          id: '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0a02',
+          name: 'Robin',
+          owesCents: 3000,
+          paidCents: 0,
+        },
+      ],
+    }
+    expect(await saveFriendBillAction(bill)).toMatchObject({ ok: true })
+    expect(await saveFriendBillAction(bill)).toMatchObject({ ok: true })
+    expect(fake.rows('money.friend_bills')).toEqual([
+      expect.objectContaining({ household_id: HOUSEHOLD, created_by: ME, owed_to: ME }),
+    ])
+    expect(fake.rows('money.friend_shares')).toHaveLength(1)
+
+    const payment = { billId: bill.id, shareId: bill.people[0]?.id ?? '', paidCents: 1000 }
+    expect(await recordFriendPaymentAction({ ...payment, wasPaidCents: 0 })).toMatchObject({
+      ok: true,
+    })
+    expect(fake.rows('money.friend_shares')[0]).toMatchObject({ paid_cents: 1000 })
+
+    expect(await deleteFriendBillAction(bill.id)).toEqual({ ok: true, value: null })
+    expect(fake.rows('money.friend_shares')[0]).toMatchObject({ is_deleted: true })
+    expect(await saveFriendBillAction({ ...bill, id: 'not-a-uuid' })).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
   })
 
   it('adds starter categories, then shows them in the overview for the phone’s date', async () => {

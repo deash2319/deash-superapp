@@ -76,7 +76,7 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
             description: read('description'),
             amountCents,
             categoryId: categoryId || null,
-            paidBy: paidBy,
+            paidBy,
             splitMode: reading ? reading.mode : KEEP_ITEMS,
             customCents: reading?.customCents ?? 0,
             percentSplit: reading?.percentSplit ?? null,

@@ -4,6 +4,8 @@ import type { SharedExpense } from '../domain/money-shared-expense.entity'
 import type { MoneyTransaction } from '../domain/money-transaction.entity'
 import { createMemoryCategoryRepository } from './money-category.memory-repository'
 import { getOverview } from './money-get-overview.use-case'
+import type { FriendBill } from '../domain/money-friend.entity'
+import { createMemoryFriendBillRepository } from './money-friend-bill.memory-repository'
 import { createMemoryMerchantRuleRepository } from './money-merchant-rule.memory-repository'
 import { createMemoryPotRepository } from './money-pot.memory-repository'
 import { createMemorySettlementRepository } from './money-settlement.memory-repository'
@@ -53,6 +55,17 @@ const bill = (paidBy: string, amountCents: number): SharedExpense => ({
   createdAt: today,
 })
 
+const hotpot: FriendBill = {
+  id: 'hotpot',
+  owedTo: 'partner',
+  spentOn: '2026-10-01',
+  description: 'Hotpot',
+  note: null,
+  people: [{ id: 'p1', name: 'Robin', owesCents: 9000, paidCents: 2000, position: 0 }],
+  createdBy: 'me',
+  createdAt: today,
+}
+
 const overviewFor = (viewer: 'me' | 'partner') =>
   getOverview({
     people: viewer === 'me' ? people : { me: people.partner, partner: people.me },
@@ -99,6 +112,7 @@ const overviewFor = (viewer: 'me' | 'partner') =>
         },
       ],
     }),
+    friends: createMemoryFriendBillRepository([hotpot]),
   })({ month: '2026-12', today })
 
 describe('getOverview', () => {
@@ -109,6 +123,18 @@ describe('getOverview', () => {
     expect(mine.mineCategories.map(({ id }) => id)).toEqual(['food'])
     expect(theirs.mine.transactions.map(({ id }) => id)).toEqual(['ring'])
     expect(mine.us.totalCents).toBe(theirs.us.totalCents)
+  })
+
+  it('shows both of you what friends owe, from any month, outside your own balance', async () => {
+    const mine = await overviewFor('me')
+    const theirs = await overviewFor('partner')
+    expect(mine.friends).toEqual(theirs.friends)
+    expect(mine.friends.open).toEqual([hotpot])
+    expect(mine.friends.owedCents.get('partner')).toBe(7000)
+    expect(mine.friends.owedCents.get('me')).toBeUndefined()
+    // $70 owed to Ash by a friend changes neither the balance nor anyone's spending.
+    expect(mine.balanceCents).toBe(41000)
+    expect(theirs.mine.totalCents).toBe(99000 + 107000)
   })
 
   it('works out the design’s numbers: Ash owes $410 and the pot is 31% there', async () => {

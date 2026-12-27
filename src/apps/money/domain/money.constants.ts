@@ -54,6 +54,8 @@ export const MAX_NAME_LENGTH = 40
 export const MAX_ITEM_NAME_LENGTH = 80
 export const NOTE_MAX_LENGTH = 200
 export const MAX_PERCENT = 30
+/** Far more friends than one bill ever has; it only stops a runaway request. */
+export const MAX_FRIENDS_ON_BILL = 50
 
 /** A category is called out in "Worth a look" when it rose this much on last month. */
 export const INSIGHT_RISE_CENTS = 5_000
@@ -71,6 +73,8 @@ export const MONEY_ERRORS = [
   'unreadable-statement',
   'nothing-to-settle',
   'unreadable-receipt',
+  /** Someone else changed it since this screen read it; the newest is shown instead. */
+  'changed-meanwhile',
   'ai-unavailable',
   'ai-busy',
   'signed-out',

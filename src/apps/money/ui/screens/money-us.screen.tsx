@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { EmptyState } from '@/lib/ui/states'
 import { formatMoney } from '../../domain/money-amount.entity'
-import { dayLabel, monthLabel } from '../../domain/money-month.entity'
+import { monthLabel } from '../../domain/money-month.entity'
 import type { Pot } from '../../domain/money-pot.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
 import { MoneyCategoryBars } from '../components/money-category-bars.component'
@@ -18,6 +18,7 @@ import { MoneyMonthSwitcher } from '../components/money-month-switcher.component
 import { MoneyPotCard } from '../components/money-pot-card.component'
 import { MoneyPotSheet, type PotSheetTarget } from '../components/money-pot-sheet.component'
 import { MoneySettleSheet } from '../components/money-settle-sheet.component'
+import { MoneySettlementList } from '../components/money-settlement-list.component'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 
 /** The headline: who owes whom, across every month. */
@@ -30,7 +31,7 @@ export const balanceHeadline = (balanceCents: number, other: string) => {
 /** Us: what the two of you shared this month, who owes whom, and what you're saving for. */
 export const MoneyUsScreen = () => {
   const { data, month, today } = useMoneyStore()
-  const { partner, nameOf } = useMoneyNames()
+  const { partner } = useMoneyNames()
   const [expense, setExpense] = useState<ExpenseSheetTarget>(null)
   const [pot, setPot] = useState<PotSheetTarget>(null)
   const [isSettling, setIsSettling] = useState(false)
@@ -127,15 +128,7 @@ export const MoneyUsScreen = () => {
           <h2 id="money-us-settled" className="type-heading">
             Paid back
           </h2>
-          <ul className="flex flex-col gap-1 text-sm">
-            {data.settlements.slice(0, 5).map((settlement) => (
-              <li key={settlement.id}>
-                {dayLabel(settlement.settledOn)}: {nameOf(settlement.fromId)} paid{' '}
-                {nameOf(settlement.toId) === 'You' ? 'you' : nameOf(settlement.toId)}{' '}
-                {formatMoney(settlement.amountCents, { exact: true })}
-              </li>
-            ))}
-          </ul>
+          <MoneySettlementList settlements={data.settlements.slice(0, 5)} />
         </section>
       )}
 

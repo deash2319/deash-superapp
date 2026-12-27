@@ -51,4 +51,25 @@ describe('MoneyPotSheet', () => {
     expect(within(sheet).getByLabelText('Target')).toHaveValue('20000.00')
     expect(within(sheet).getByLabelText('By (optional)')).toHaveValue('2027-11-27')
   })
+
+  it('removes money recorded by mistake, and deletes the pot, each once confirmed', async () => {
+    const user = userEvent.setup()
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const onClose = renderSheet(createMoneyMocks(today).pots[0] ?? null)
+    const sheet = await screen.findByRole('dialog', { name: 'Edit pot' })
+    const remove = () => within(sheet).getByRole('button', { name: /^Remove .*You put in/ })
+    await user.click(remove())
+    expect(remove()).toBeInTheDocument()
+
+    confirm.mockReturnValue(true)
+    await user.click(remove())
+    expect(toast).toHaveBeenCalledWith('Removed')
+    expect(within(sheet).queryByText(/You put in/)).not.toBeInTheDocument()
+    expect(within(sheet).getByText(/Ash put in \$2,500.00/)).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+
+    await user.click(within(sheet).getByRole('button', { name: 'Delete pot' }))
+    expect(toast).toHaveBeenCalledWith('Pot deleted')
+    expect(onClose).toHaveBeenCalled()
+  })
 })

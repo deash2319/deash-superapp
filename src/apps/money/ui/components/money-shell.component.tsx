@@ -13,6 +13,9 @@ import {
   addToPotAction,
   categoriseTransactionAction,
   deleteCategoryAction,
+  deletePotAction,
+  deletePotContributionAction,
+  deleteSettlementAction,
   deleteSharedExpenseAction,
   deleteTransactionAction,
   getMoneyOverviewAction,
@@ -44,6 +47,9 @@ export const MONEY_SERVER_ACTIONS: MoneyServerActions = {
   settleUp: settleUpAction,
   savePot: savePotAction,
   addToPot: addToPotAction,
+  deleteSettlement: deleteSettlementAction,
+  deletePot: deletePotAction,
+  deletePotContribution: deletePotContributionAction,
 }
 
 export const MONEY_TABS = [

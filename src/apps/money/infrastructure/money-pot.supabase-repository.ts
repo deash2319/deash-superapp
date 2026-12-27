@@ -71,4 +71,11 @@ export const createSupabasePotRepository = (db: MoneyDb): PotRepository => ({
       potContributionChanges(contribution),
       potContributionRow(contribution, db),
     ),
+
+  softDeleteContribution: async (id) => {
+    unwrap(
+      await moneyTable(db, 'pot_contributions').update(softDeleted(db)).eq('id', id),
+      'delete pot contribution',
+    )
+  },
 })

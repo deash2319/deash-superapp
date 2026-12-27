@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SharedExpense } from '../domain/money-shared-expense.entity'
+import { deleteSettlement } from './money-delete-settlement.use-case'
 import { createMemorySettlementRepository } from './money-settlement.memory-repository'
 import { settleUp } from './money-settle-up.use-case'
 import { createMemorySharedExpenseRepository } from './money-shared-expense.memory-repository'
@@ -84,5 +85,16 @@ describe('settleUp', () => {
         note: null,
       }),
     ).toEqual({ ok: false, error: 'nothing-to-settle' })
+  })
+})
+
+describe('deleteSettlement', () => {
+  it('takes back a payment recorded by mistake, once, so the balance is owed again', async () => {
+    const { settlements, run } = setup([bill('partner', 10000)])
+    await run({ amountCents: null, settledOn: '2026-12-12', note: null })
+    const remove = deleteSettlement({ settlements })
+    expect(await remove('s1')).toEqual({ ok: true, value: null })
+    expect(await settlements.list()).toEqual([])
+    expect(await remove('s1')).toEqual({ ok: false, error: 'not-found' })
   })
 })

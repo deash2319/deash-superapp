@@ -4,6 +4,9 @@ import { categoriseTransaction } from '../application/money-categorise-transacti
 import { createMemoryCategoryRepository } from '../application/money-category.memory-repository'
 import type { CategoryRepository } from '../application/money-category.repository'
 import { deleteCategory } from '../application/money-delete-category.use-case'
+import { deletePotContribution } from '../application/money-delete-pot-contribution.use-case'
+import { deletePot } from '../application/money-delete-pot.use-case'
+import { deleteSettlement } from '../application/money-delete-settlement.use-case'
 import { deleteSharedExpense } from '../application/money-delete-shared-expense.use-case'
 import { deleteTransaction } from '../application/money-delete-transaction.use-case'
 import { getOverview, type MoneyOverview } from '../application/money-get-overview.use-case'
@@ -104,8 +107,11 @@ export const createMoneyContainer = (
     saveReceiptSplit: saveReceiptSplit({ people, expenses, categories, newId, now }),
     deleteSharedExpense: deleteSharedExpense({ expenses }),
     settleUp: settleUp({ people, expenses, settlements, newId, now }),
+    deleteSettlement: deleteSettlement({ settlements }),
     savePot: savePot({ pots, newId, now }),
+    deletePot: deletePot({ pots }),
     addToPot: addToPot({ people, pots, newId, now }),
+    deletePotContribution: deletePotContribution({ pots }),
     readReceipt: readReceipt({ reader }),
   }
 }

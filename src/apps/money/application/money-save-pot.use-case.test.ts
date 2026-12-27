@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addToPot } from './money-add-to-pot.use-case'
+import { deletePotContribution } from './money-delete-pot-contribution.use-case'
+import { deletePot } from './money-delete-pot.use-case'
 import { createMemoryPotRepository } from './money-pot.memory-repository'
 import { savePot } from './money-save-pot.use-case'
 
@@ -63,5 +65,22 @@ describe('addToPot', () => {
       ok: false,
       error: 'not-found',
     })
+  })
+})
+
+describe('deletePot and deletePotContribution', () => {
+  it('takes back money put in by mistake, then the pot itself', async () => {
+    const { pots, save, add } = setup()
+    await save({ id: null, name: 'Wedding', targetCents: 100, targetOn: null })
+    await add({ potId: 'id1', amountCents: 5000, addedOn: '2026-12-12', note: null })
+    const removeMoney = deletePotContribution({ pots })
+    expect(await removeMoney('id2')).toEqual({ ok: true, value: null })
+    expect(await pots.listContributions()).toEqual([])
+    expect(await removeMoney('id2')).toEqual({ ok: false, error: 'not-found' })
+
+    const removePot = deletePot({ pots })
+    expect(await removePot('id1')).toEqual({ ok: true, value: null })
+    expect(await pots.listPots()).toEqual([])
+    expect(await removePot('id1')).toEqual({ ok: false, error: 'not-found' })
   })
 })

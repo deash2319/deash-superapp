@@ -15,5 +15,6 @@ export const createMemoryPotRepository = (
     softDeletePot: async (id) => pots.softDelete(id),
     listContributions: async () => contributions.visible(),
     saveContribution: async (contribution) => contributions.put(contribution),
+    softDeleteContribution: async (id) => contributions.softDelete(id),
   }
 }

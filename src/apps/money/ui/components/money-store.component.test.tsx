@@ -1,6 +1,6 @@
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
 import { fromLocalDateTime } from '../../domain/money-month.entity'
 import { MONEY_ERRORS } from '../../domain/money.constants'
@@ -222,6 +222,60 @@ describe('MoneyStore on the database', () => {
     await waitFor(() => expect(hook.result.current).toBeTruthy())
     act(() => hook.result.current.restart('empty'))
     expect(actions.addStarterCategories).toHaveBeenCalledTimes(1)
+  })
+
+  describe('left open past midnight', () => {
+    const showNextMonth = () => {
+      vi.setSystemTime(new Date(2027, 0, 1, 8))
+      act(() => document.dispatchEvent(new Event('visibilitychange')))
+    }
+
+    const renderFromServer = async () => {
+      const actions = actionsOn()
+      const overview = await actions.getOverview({ month: '2026-12', today: '2026-12-31T23:30:00' })
+      vi.mocked(actions.getOverview).mockClear()
+      vi.setSystemTime(new Date(2026, 11, 31, 23, 30))
+      const hook = renderHook(() => useMoneyStore(), {
+        wrapper: ({ children }) => (
+          <MoneyStore
+            start="sample"
+            actions={actions}
+            initial={{ overview, today: '2026-12-31T23:30:00' }}
+          >
+            {children}
+          </MoneyStore>
+        ),
+      })
+      return { actions, hook }
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('moves on to the new day and month, and reads them', async () => {
+      const { actions, hook } = await renderFromServer()
+      showNextMonth()
+      expect(hook.result.current.thisMonth).toBe('2027-01')
+      expect(hook.result.current.month).toBe('2027-01')
+      await waitFor(() => expect(hook.result.current.data.month).toBe('2027-01'))
+      expect(actions.getOverview).toHaveBeenCalledWith({
+        month: '2027-01',
+        today: '2027-01-01T08:00:00',
+      })
+    })
+
+    it('stays on a past month you were looking at', async () => {
+      const { hook } = await renderFromServer()
+      act(() => hook.result.current.setMonth('2026-11'))
+      await waitFor(() => expect(hook.result.current.data.month).toBe('2026-11'))
+      showNextMonth()
+      expect(hook.result.current.month).toBe('2026-11')
+      expect(hook.result.current.thisMonth).toBe('2027-01')
+    })
   })
 
   it('says it could not load, and tries again on request', async () => {

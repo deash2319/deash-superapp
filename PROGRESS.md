@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-27 — Faster opens: sign-in keys built in
+
+- Every newly started server fetched Supabase's public sign-in keys before it could answer, once in the proxy and once in the page: about 0.5 s of each open after a break (Supabase logs, 27 Dec).
+- `next.config.ts` now reads the keys once per build; `readClaims` (`src/lib/supabase/read-claims.ts`) checks tokens with them in all four places. An unknown key, or a build without them, fetches as before.
+- To do after revoking a key in Supabase: redeploy. No database change.
+
 ## 2026-12-22 — Wedding on desktop, PR 5: Expenses, Vendors, Home, To-do, Settings
 
 - Hooks `use-wedding-expenses`, `use-wedding-vendors`, `use-wedding-home`, `use-wedding-todos`; each screen draws a phone view (markup unchanged) or a desktop view. `WeddingDesktopPage` frames the desktop screens.
@@ -58,10 +64,3 @@
 - Today: the week strip follows the day on screen, so the day arrows move it a week at a time.
 - Progress: a tray in Your trays opens View week or View month, which switches the wear card to that tray's first week or month.
 - AI compare: the reading adds "How the alignment changed", points read across all views; the prompt asks for upper and lower teeth, midline and bite. Old readings load without it. No database change.
-
-## 2026-12-22 — Aligner: smile calendar, this week on Today, tray recap
-
-- PR 2 of the 22 Dec handover. Progress: a Wear time card with Month (opens first) and Week; the month shows each day as a face (grin, smile, sleepy) in its tray's colour on a band, with arrows back to the month treatment started and a legend in the current tray's colour.
-- Today: this week's faces above the ring, linking to the month; a calendar day opens on Today through `/aligner?day=`.
-- "Your trays" on Progress (days, days on goal, average a day) and a recap sheet before "Start tray N", in place of the confirm box. Five tray colours as theme tokens. No database change.
-- Not checked here: screenshots and the 320px width (no build or browser in this workspace).

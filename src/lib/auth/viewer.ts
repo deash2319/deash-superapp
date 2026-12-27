@@ -5,6 +5,7 @@ import { cache } from 'react'
 import { z } from 'zod'
 import type { Result } from '@/lib/result'
 import { supabaseEnv } from '@/lib/supabase/env'
+import { readClaims } from '@/lib/supabase/read-claims'
 import { createClient } from '@/lib/supabase/server'
 
 export type Viewer = { userId: string; householdId: string; client: SupabaseClient }
@@ -47,7 +48,7 @@ export const getViewer = cache(async (): Promise<Result<Viewer, ViewerError>> =>
   // page that reaches here without its own `connection()` is not treated as prerenderable.
   await connection()
   const client = await createClient()
-  const { data } = await client.auth.getClaims()
+  const { data } = await readClaims(client)
   const sub = data?.claims.sub
   if (!sub) return { ok: false, error: 'signed-out' }
 

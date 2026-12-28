@@ -26,6 +26,7 @@ export const ERROR_COPY: Record<MoneyError, string> = {
   'unreadable-statement': 'That file does not look like a bank or card statement.',
   'nothing-to-settle': 'There is nothing to settle up.',
   'unreadable-receipt': 'Could not read that receipt. Try a clearer photo, or type the items in.',
+  'changed-meanwhile': 'That changed since you opened it. Check it, then try again.',
   'ai-unavailable': 'Receipt reading is not set up yet. Type the items in for now.',
   'ai-busy': 'Receipt reading is busy. Try again in a minute, or type the items in.',
   'signed-out': 'Sign in again to keep using Money.',
@@ -136,6 +137,15 @@ export const MoneyStore = ({
   const store = useMemo(() => {
     const { data } = loaded
     if (!data) return null
+    const refresh = async () => {
+      try {
+        const data = await app.getOverview({ month, today })
+        setLoaded({ data, failed: false, from: app, day })
+      } catch (error) {
+        // Only the refresh failed, so the next change or a reload shows it.
+        console.error('money: refresh failed', error instanceof Error ? error.message : error)
+      }
+    }
     const run: MoneyRun = async (action, success) => {
       let result: Awaited<ReturnType<typeof action>>
       try {
@@ -148,15 +158,11 @@ export const MoneyStore = ({
       }
       if (!result.ok) {
         toast.error(ERROR_COPY[result.error])
+        // This screen is behind the database, so show what is there now.
+        if (result.error === 'changed-meanwhile') await refresh()
         return result
       }
-      try {
-        const data = await app.getOverview({ month, today })
-        setLoaded({ data, failed: false, from: app, day })
-      } catch (error) {
-        // It saved; only the refresh failed, so the next change or a reload shows it.
-        console.error('money: refresh failed', error instanceof Error ? error.message : error)
-      }
+      await refresh()
       const message = typeof success === 'function' ? success(result.value) : success
       if (message) toast(message)
       return result

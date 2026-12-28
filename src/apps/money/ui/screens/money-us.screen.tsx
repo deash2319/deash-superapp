@@ -19,6 +19,7 @@ import { MoneyPotCard } from '../components/money-pot-card.component'
 import { MoneyPotSheet, type PotSheetTarget } from '../components/money-pot-sheet.component'
 import { MoneySettleSheet } from '../components/money-settle-sheet.component'
 import { MoneySettlementList } from '../components/money-settlement-list.component'
+import { MoneyUsSwitch } from '../components/money-us-switch.component'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 
 /** The headline: who owes whom, across every month. */
@@ -39,11 +40,14 @@ export const MoneyUsScreen = () => {
 
   if (!partner) {
     return (
-      <EmptyState
-        icon={<UsersIcon aria-hidden />}
-        title="Us needs two of you"
-        message="Once your partner joins the household, what you share shows here."
-      />
+      <div className="flex flex-col gap-6">
+        <MoneyUsSwitch />
+        <EmptyState
+          icon={<UsersIcon aria-hidden />}
+          title="Us needs two of you"
+          message="Once your partner joins the household, what you share shows here."
+        />
+      </div>
     )
   }
 
@@ -55,6 +59,7 @@ export const MoneyUsScreen = () => {
 
   return (
     <div className="flex flex-col gap-6">
+      <MoneyUsSwitch />
       <header className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-1.5 type-caption">
           <UsersIcon aria-hidden className="size-3.5" />

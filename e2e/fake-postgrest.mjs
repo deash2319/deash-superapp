@@ -1,6 +1,6 @@
 // A small in-memory stand-in for Supabase's REST API (PostgREST), so apps that read and write
-// their tables can be tested end to end. It understands only what the apps send: `eq.` and `in.`
-// filters, `order`, `limit` and `offset` on reads, upserts on `id`, and updates. Tables are named
+// their tables can be tested end to end. It understands only what the apps send: `eq.`, `in.`
+// and `is.null` filters, `order`, `limit` and `offset` on reads, upserts on `id`, and updates. Tables are named
 // by schema (the Accept-Profile or Content-Profile header) and table, and start empty, except that
 // the fake user is in one household.
 
@@ -38,6 +38,7 @@ const filtersOf = (params) =>
         const value = filter.slice(3)
         return (row) => String(row[column]) === value
       }
+      if (filter === 'is.null') return (row) => (row[column] ?? null) === null
       if (filter.startsWith('in.')) {
         const values = filter.slice(4, -1).split(',').map(unquote)
         return (row) => values.includes(String(row[column]))
@@ -96,7 +97,10 @@ const answer = (request, url, body, send) => {
 
   if (request.method === 'PATCH') {
     const change = JSON.parse(body || '{}')
-    for (const row of matching(table, params)) Object.assign(row, change)
+    const changed = matching(table, params)
+    for (const row of changed) Object.assign(row, change)
+    // `.select()` after an update asks for the changed rows; Money uses it to tell edits from adds.
+    if (headers.prefer?.includes('return=representation')) return send(200, changed)
     return send(204, null)
   }
 

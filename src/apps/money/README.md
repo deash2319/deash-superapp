@@ -19,6 +19,7 @@ Money is a new app, not a port: it is built from Deon's design (Mine, Us and Spl
 - "Worth a look": up to three tips, such as over budget, the biggest rise on last month, charges with no category, and charges that repeat every month.
 - Splitting by percentage (ADR-0022): each Us category has a usual split (Settings, tap the category), such as you 65%, Ash 35%. It belongs to the person, whoever pays. A new bill starts from it and can be changed; logged bills never follow a later change. The form says in dollars who will owe whom before you save.
 - Paid for you: pick who paid, then "All for you", and you owe all of it.
+- Friends (inside Us): money to collect from friends. Log what it was, the amount and which of you gets it, then type each friend's name. The amount is shared evenly until you change what someone owes. Tap a name to record what they have paid so far, in part or in full. It is kept apart from who owes whom between the two of you, and from both of your spending (ADR-0024).
 - Pots: shared savings goals (the wedding) with progress and how much a month gets you there on time.
 - Mistakes can be taken back: a recorded payment (Paid back, on Us), money put into or taken out of a pot, and a pot (Edit on the pot). All are soft deletes.
 - Editing an itemised bill keeps its items, service and GST. If the other person turns out to have paid, each of you still had what you had. Changing the amount or split asks first, because it replaces the items.
@@ -39,7 +40,7 @@ Ask on Our Hub reads Money through `server/money.assistant.ts` (ADR-0013): the a
 | `money.mine` | the asker's Mine this month (total, income, spending by category against budgets, tips, the newest 20 charges) and last month's totals by category |
 | `money.us` | this month's shared bills (who paid, the asker's share, by category, the newest 20), who owes whom overall, the last 5 settle-ups, and the pots with who saved what |
 
-`summariseMine` lists only rows the asker owns even if a repository returned more, and the tests feed it the other person's charges and private categories on purpose to prove they never appear. Notes and ids are not sent.
+`summariseMine` lists only rows the asker owns even if a repository returned more, and the tests feed it the other person's charges and private categories on purpose to prove they never appear. Notes and ids are not sent, and neither is anything from Friends: those are other people's names (ADR-0024, with a test).
 
 ## Domain and data
 
@@ -55,6 +56,8 @@ Rules live in `domain/`, all with tests next to them:
 | `money-split.entity.ts`          | who covers what percent of a bill, and the rounding                |
 | `money-shared-expense.entity.ts` | Us expenses, split modes, each person's share, the running balance |
 | `money-receipt.entity.ts`        | item-by-item bill split with service and GST                       |
+| `money-friend.entity.ts`         | what friends still owe, part payments, sharing an amount evenly    |
+| `money-friend-draft.entity.ts`   | checking the friends form: names, amounts, adding up to the total  |
 | `money-pot.entity.ts`            | pot progress and what is needed each month                         |
 | `money-statement.entity.ts`      | reading bank and card CSV statements                               |
 | `money-summary.entity.ts`        | a month in Mine and in Us                                          |
@@ -72,6 +75,8 @@ Amounts are whole cents in SGD. Tables in schema `money` (all with soft delete, 
 | `settlements`       | money paid back from one of you to the other                                           | both                                              |
 | `pots`              | a savings goal and its date                                                            | both                                              |
 | `pot_contributions` | money put in or taken out of a pot                                                     | both                                              |
+| `friend_bills`      | something friends are paying back: what, when, which of you gets the money | both |
+| `friend_shares`     | a friend on a bill: typed name, what they owe, all they have paid so far | both |
 
 The database also stops a shared row pointing at a private category and the other way round, a private category turning shared, and payers or settlements naming someone outside the household.
 
@@ -85,6 +90,7 @@ A bottom tab bar like Aligner's: Mine, Us, Split, Settings. Screens read and wri
 | ----------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/money`          | Mine     | the month's total with your share of Us, spending by category against budgets, "Worth a look" tips, your charges (tap one with no category to sort it), add a charge, upload a CSV statement |
 | `/money/us`       | Us       | who owes whom across all months, who paid what this month, shared spending by category, pots, shared bills, settle up, what was paid back                                                    |
+| `/money/us/friends` | Us: Friends | what friends owe each of you, open bills with who has paid, add or edit one, record a payment, and the bills that are all paid |
 | `/money/split`    | Split    | who paid, scan a receipt (read by Gemini), items tagged Both or for one of you, service and GST, what the other person owes, add to Us                                                       |
 | `/money/settings` | Settings | categories and budgets for Mine and Us, merchants you sorted, feedback notes for Our Hub, and on sample data only, reload or clear it                                                                             |
 
@@ -111,6 +117,7 @@ Details worth knowing:
 - Deleting a category clears it from transactions and bills that used it and stops its merchant rules, because the access rules only accept rows that point at a live category.
 - A new household gets starter categories once, on first open; deleted ones count, so they don't come back.
 - `today` is sent as the phone's wall-clock time, because the server runs in UTC. It comes from `useToday`, so an app left open moves on after midnight, and to the new month unless you were looking at a past one.
+- Friends: the form makes the ids, so a save sent again after a dropped connection adds nothing twice. A payment is stored as everything paid so far, with what the screen showed before; if the other of you changed it meanwhile, nothing is written over and the newest shows.
 - If a change cannot reach the server, the screen says it did not save; if loading fails, Money offers to try again.
 - Tests use `infrastructure/money-supabase.fake.ts`, an in-memory stand-in for the client with no `delete`.
 
@@ -129,6 +136,7 @@ PDF statements are still planned; statements are CSV for now.
 
 - ADR-0008 (accepted): private rows with `owner_id`, for Mine.
 - Service charge is added before GST, and both are shared in proportion to what each person had. Rounding happens once, at the end.
+- ADR-0024 (proposed): friends' debts are their own thing, seen by both of you and never sent to the assistant.
 - ADR-0022 (proposed): a percentage belongs to a person, not to whoever paid.
 - A half split gives the odd cent to the payer, and a percentage split any part of a cent.
 - Split (item by item) still shares "Both" items half and half; percentages are for bills logged in one go.

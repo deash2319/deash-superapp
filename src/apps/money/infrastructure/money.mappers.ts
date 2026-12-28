@@ -5,6 +5,7 @@
  */
 import { z } from 'zod'
 import type { MoneyCategory } from '../domain/money-category.entity'
+import type { FriendBill, FriendShare } from '../domain/money-friend.entity'
 import type { MerchantRule } from '../domain/money-merchant-rule.entity'
 import type { Pot, PotContribution } from '../domain/money-pot.entity'
 import type { Settlement, SharedExpense, SplitItem } from '../domain/money-shared-expense.entity'
@@ -345,4 +346,78 @@ export const potContributionRow = (contribution: PotContribution, owner: RowOwne
   created_by: owner.userId,
   created_at: contribution.createdAt.toISOString(),
   ...potContributionChanges(contribution),
+})
+
+// Money to collect from friends --------------------------------------------------------------
+
+export const friendBillRowSchema = z.object({
+  id,
+  owed_to: id,
+  spent_on: day,
+  description: z.string(),
+  note: z.string().nullable(),
+  created_by: id.nullable(),
+  created_at: timestamp,
+})
+
+export const friendShareRowSchema = z.object({
+  id,
+  bill_id: id,
+  name: z.string(),
+  owes_cents: cents,
+  paid_cents: cents,
+  position: z.number().int(),
+})
+
+export const toFriendShare = (row: z.output<typeof friendShareRowSchema>): FriendShare => ({
+  id: row.id,
+  name: row.name,
+  owesCents: row.owes_cents,
+  paidCents: row.paid_cents,
+  position: row.position,
+})
+
+/** A bill row with its people; they come from their own table, in order. */
+export const toFriendBill = (
+  row: z.output<typeof friendBillRowSchema>,
+  people: readonly FriendShare[],
+): FriendBill => ({
+  id: row.id,
+  owedTo: row.owed_to,
+  spentOn: row.spent_on,
+  description: row.description,
+  note: row.note,
+  people: [...people].sort((a, b) => a.position - b.position),
+  createdBy: row.created_by ?? row.owed_to,
+  createdAt: row.created_at,
+})
+
+export const friendBillChanges = (bill: FriendBill) => ({
+  owed_to: bill.owedTo,
+  spent_on: bill.spentOn,
+  description: bill.description,
+  note: bill.note,
+})
+
+export const friendBillRow = (bill: FriendBill, owner: RowOwner) => ({
+  id: bill.id,
+  household_id: owner.householdId,
+  created_by: owner.userId,
+  created_at: bill.createdAt.toISOString(),
+  ...friendBillChanges(bill),
+})
+
+export const friendShareChanges = (share: FriendShare) => ({
+  name: share.name,
+  owes_cents: share.owesCents,
+  paid_cents: share.paidCents,
+  position: share.position,
+})
+
+export const friendShareRow = (share: FriendShare, billId: string, owner: RowOwner) => ({
+  id: share.id,
+  household_id: owner.householdId,
+  bill_id: billId,
+  created_by: owner.userId,
+  ...friendShareChanges(share),
 })

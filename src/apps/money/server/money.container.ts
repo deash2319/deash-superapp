@@ -4,11 +4,14 @@ import { categoriseTransaction } from '../application/money-categorise-transacti
 import { createMemoryCategoryRepository } from '../application/money-category.memory-repository'
 import type { CategoryRepository } from '../application/money-category.repository'
 import { deleteCategory } from '../application/money-delete-category.use-case'
+import { deleteFriendBill } from '../application/money-delete-friend-bill.use-case'
 import { deletePotContribution } from '../application/money-delete-pot-contribution.use-case'
 import { deletePot } from '../application/money-delete-pot.use-case'
 import { deleteSettlement } from '../application/money-delete-settlement.use-case'
 import { deleteSharedExpense } from '../application/money-delete-shared-expense.use-case'
 import { deleteTransaction } from '../application/money-delete-transaction.use-case'
+import { createMemoryFriendBillRepository } from '../application/money-friend-bill.memory-repository'
+import type { FriendBillRepository } from '../application/money-friend-bill.repository'
 import { getOverview, type MoneyOverview } from '../application/money-get-overview.use-case'
 import { importStatement } from '../application/money-import-statement.use-case'
 import { createMemoryMerchantRuleRepository } from '../application/money-merchant-rule.memory-repository'
@@ -16,7 +19,9 @@ import type { MerchantRuleRepository } from '../application/money-merchant-rule.
 import { createMemoryPotRepository } from '../application/money-pot.memory-repository'
 import type { PotRepository } from '../application/money-pot.repository'
 import { readReceipt } from '../application/money-read-receipt.use-case'
+import { recordFriendPayment } from '../application/money-record-friend-payment.use-case'
 import { saveCategory } from '../application/money-save-category.use-case'
+import { saveFriendBill } from '../application/money-save-friend-bill.use-case'
 import { savePot } from '../application/money-save-pot.use-case'
 import { saveReceiptSplit } from '../application/money-save-receipt-split.use-case'
 import { saveSharedExpense } from '../application/money-save-shared-expense.use-case'
@@ -31,6 +36,7 @@ import type { TransactionRepository } from '../application/money-transaction.rep
 import type { Clock, MoneyPeople, NewId, ReceiptReader } from '../application/money.ports'
 import { toLocalDateTime } from '../domain/money-month.entity'
 import { createSupabaseCategoryRepository } from '../infrastructure/money-category.supabase-repository'
+import { createSupabaseFriendBillRepository } from '../infrastructure/money-friend-bill.supabase-repository'
 import { createSupabaseMerchantRuleRepository } from '../infrastructure/money-merchant-rule.supabase-repository'
 import { createSupabasePotRepository } from '../infrastructure/money-pot.supabase-repository'
 import type { MoneyDb } from '../infrastructure/money-rows.supabase-repository'
@@ -45,6 +51,7 @@ import {
 } from '../infrastructure/money.mocks'
 
 export type { CategoryDraft } from '../application/money-save-category.use-case'
+export type { FriendBillDraft } from '../application/money-save-friend-bill.use-case'
 export type { MoneyOverview } from '../application/money-get-overview.use-case'
 export type { PotDraft } from '../application/money-save-pot.use-case'
 export type { ReceiptSplitDraft } from '../application/money-save-receipt-split.use-case'
@@ -67,6 +74,7 @@ export type MoneyRepositories = {
   expenses: SharedExpenseRepository
   settlements: SettlementRepository
   pots: PotRepository
+  friends: FriendBillRepository
 }
 
 type MoneyContainerOptions = {
@@ -87,7 +95,7 @@ export const createMoneyContainer = (
     reader = null,
   }: MoneyContainerOptions,
 ) => {
-  const { categories, transactions, rules, expenses, settlements, pots } = repositories
+  const { categories, transactions, rules, expenses, settlements, pots, friends } = repositories
   return {
     addStarterCategories: addStarterCategories({ people, categories, newId }),
     getOverview: getOverview({ people, ...repositories }),
@@ -112,6 +120,9 @@ export const createMoneyContainer = (
     deletePot: deletePot({ pots }),
     addToPot: addToPot({ people, pots, newId, now }),
     deletePotContribution: deletePotContribution({ pots }),
+    saveFriendBill: saveFriendBill({ people, friends, now }),
+    recordFriendPayment: recordFriendPayment({ friends }),
+    deleteFriendBill: deleteFriendBill({ friends }),
     readReceipt: readReceipt({ reader }),
   }
 }
@@ -131,6 +142,7 @@ const fromSeed = (seed: MoneySeed, reader: ReceiptReader) => {
       expenses: createMemorySharedExpenseRepository(seed.expenses),
       settlements: createMemorySettlementRepository(seed.settlements),
       pots: createMemoryPotRepository({ pots: seed.pots, contributions: seed.contributions }),
+      friends: createMemoryFriendBillRepository(seed.friendBills),
     },
     { people: seed.people, reader },
   )
@@ -175,6 +187,7 @@ export const createSupabaseMoneyContainer = (
       expenses: createSupabaseSharedExpenseRepository(db),
       settlements: createSupabaseSettlementRepository(db),
       pots: createSupabasePotRepository(db),
+      friends: createSupabaseFriendBillRepository(db),
     },
     { people },
   )

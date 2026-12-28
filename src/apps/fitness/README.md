@@ -101,3 +101,7 @@ No ids or notes are sent, and asking writes nothing.
 - ADR-0016: sets saved on the phone first; rest alerts by push every 10 seconds.
 - ADR-0017: a finished workout's calories are shared with Macros through `core.activity_burns` (the workouts repository writes them).
 - Calories: worked out from MET values at once; the coach can refine them; always editable.
+
+## Hub widgets
+What Fitness offers the hub's home (ADR-0025), in `ui/widgets/`:
+- Workouts, last 7 days (`fitness.week`): the calorie estimate kept on each workout, added up per day, with the other person's bars on a switch (ADR-0013). A workout with no estimate counts nothing and says so.

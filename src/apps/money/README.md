@@ -169,3 +169,7 @@ Not built yet: ranking cards for a payment by caps, minimum spend or mile value 
 - ADR-0022 (proposed): a percentage belongs to a person, not to whoever paid.
 - A half split gives the odd cent to the payer, and a percentage split any part of a cent.
 - Split (item by item) still shares "Both" items half and half; percentages are for bills logged in one go.
+
+## Hub widgets
+What Money offers the hub's home (ADR-0025), in `ui/widgets/`:
+- Does a card earn here? (`money.card-check`): the Cards tab's MCC check, for both people's cards (ADR-0023). It reads cards and their lists only, never Mine.

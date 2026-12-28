@@ -97,3 +97,9 @@ Telegram backfill (events) in Phase 2; MCP tools in Phase 3.
 ## Done when
 
 Definition of Done (standards §10), and the hub's next-event card reads real events (#11).
+
+## Hub widgets
+What Calendar offers the hub's home (ADR-0025), in `ui/widgets/`:
+- Add to Calendar (`calendar.quick-add`): the app's own quick add on a store of its own. Lines the rules can read are added at once; anything else goes to the same AI and is checked with you first.
+- Next event (`calendar.next-event`), Next 14 days (`calendar.next-days`; a day opens `/calendar/month?day=`) and Countdown (`calendar.countdown`, to one event picked in the widget's settings).
+- They read every event and badge once per page (`server/calendar-read.queries.ts`, shared with Ask). Days and times are worked out on the server in the person's own time zone (`domain/calendar-upcoming.entity.ts`).

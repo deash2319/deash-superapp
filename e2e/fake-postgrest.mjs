@@ -1,5 +1,5 @@
 // A small in-memory stand-in for Supabase's REST API (PostgREST), so apps that read and write
-// their tables can be tested end to end. It understands only what the apps send: `eq.`, `in.`
+// their tables can be tested end to end. It understands only what the apps send: `eq.`, `gte.`, `in.`
 // and `is.null` filters, `order`, `limit` and `offset` on reads, upserts on `id`, and updates. Tables are named
 // by schema (the Accept-Profile or Content-Profile header) and table, and start empty, except that
 // the fake user is in one household.
@@ -37,6 +37,10 @@ const filtersOf = (params) =>
       if (filter.startsWith('eq.')) {
         const value = filter.slice(3)
         return (row) => String(row[column]) === value
+      }
+      if (filter.startsWith('gte.')) {
+        const value = filter.slice(4)
+        return (row) => String(row[column]) >= value
       }
       if (filter === 'is.null') return (row) => (row[column] ?? null) === null
       if (filter.startsWith('in.')) {

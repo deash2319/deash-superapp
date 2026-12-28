@@ -31,6 +31,14 @@ export const dateKey = (date: Date) => {
   return `${yyyy}-${mm}-${dd}`
 }
 
+/** The day in an address, such as `?day=2026-12-30`; null when it is not a real day. */
+export const dayFromAddress = (day: string | undefined) => {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null
+  const date = fromDateKey(day)
+  // 31 February would quietly become a day in March.
+  return dateKey(date) === day ? date : null
+}
+
 /** Reads a local `YYYY-MM-DD` (and optional `HH:MM`) back into a date. */
 export const fromDateKey = (key: string, time = '00:00') => {
   const [y = 0, m = 1, d = 1] = key.split('-').map(Number)

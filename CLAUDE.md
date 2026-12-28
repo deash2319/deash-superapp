@@ -34,7 +34,7 @@ kebab-case files, type after a dot (ADR-0004): `<slug>-<name>.<type>` (`macros-m
 - Our Hub Ask reads every app through read-only reads in `server/<slug>.assistant.ts`, exported from the app's `index.ts` and listed in `src/apps/assistant-sources.ts` (a test checks all six are listed). Who sees whose data is ADR-0013: Money gives only the asker's own Mine plus Us, never the other person's Mine. Each app's README has an "Our Hub Ask" section; the full list is in `src/lib/assistant/README.md`.
 
 ## Hub widgets
-The hub's home is a grid of widgets (ADR-0025). An app exports `<slug>Widgets` from `index.ts`, listed in `src/apps/widget-sources.ts`; each is `ui/widgets/<slug>-<name>.widget.tsx`, reads as the signed-in person, and uses only `--hub-*` tokens so it works in Classic and Glass. How to add one: `src/lib/hub-widgets/README.md`.
+The hub's home is a grid of widgets (ADR-0025). An app exports `<slug>Widgets` from `index.ts`, listed in `src/apps/widget-sources.ts`; each is `ui/widgets/<slug>-<name>.widget.tsx`, reads as the signed-in person, and uses only `--hub-*` tokens so it works in Classic and Glass. How to add one: `src/lib/hub-widgets/README.md`; the look and arrangement: `src/lib/hub-prefs/README.md`; moods: `src/lib/moods/README.md`.
 
 ## Tests
 Every function, hook, component and screen gets a colocated `<file>.test.ts(x)` next to it in `src/apps/<slug>/` (standards §8): Vitest for domain, use cases with in-memory fakes, memory repositories, mocks and the container; Testing Library for hooks, components and screens; pgTAP for RLS; one Playwright smoke per app. Only type-only files, `index.ts` and the theme are exempt. CI must be green before review.

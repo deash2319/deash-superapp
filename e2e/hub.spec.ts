@@ -68,3 +68,27 @@ test('hub: Glass is set for one screen and is there from the first paint', async
     .click()
   await expect(page.locator('html')).toHaveAttribute('data-hub-style', 'classic')
 })
+
+test('hub: add a widget, use it, and find what it saved after a reload', async ({ page }) => {
+  await signIn(page, '/')
+  await expect(page.getByRole('heading', { name: 'Hi, Deon' })).toBeVisible()
+  await page.getByRole('button', { name: 'Edit home' }).locator('visible=true').click()
+  await page.getByRole('button', { name: 'Add widget' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Mood/ }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Done' }).click()
+
+  // Both runs are the same fake person on the same day, so start from whichever face is there.
+  const great = page.getByRole('button', { name: 'Great' })
+  await expect(great).toBeVisible()
+  const wasPicked = (await great.getAttribute('aria-pressed')) === 'true'
+  await great.click()
+  await expect(great).toHaveAttribute('aria-pressed', String(!wasPicked))
+  await expect
+    .poll(async () => {
+      await page.reload()
+      await expect(great).toBeVisible()
+      return great.getAttribute('aria-pressed')
+    })
+    .toBe(String(!wasPicked))
+})

@@ -12,6 +12,7 @@ const category = (id: string, ownerId: string | null, position = 0): MoneyCatego
   name: id,
   monthlyBudgetCents: null,
   position,
+  split: null,
 })
 
 const categories = [

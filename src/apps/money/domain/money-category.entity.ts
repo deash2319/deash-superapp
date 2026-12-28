@@ -1,3 +1,5 @@
+import type { PersonSplit } from './money-split.entity'
+
 /**
  * A spending category. Mine categories belong to one person and only they can see them;
  * Us categories (no owner) are shared by the household. A budget is optional and monthly.
@@ -9,6 +11,8 @@ export type MoneyCategory = {
   name: string
   monthlyBudgetCents: number | null
   position: number
+  /** Us only: how a new bill here is split to start with. Null splits it evenly. */
+  split: PersonSplit | null
 }
 
 export const isSharedCategory = (category: MoneyCategory) => category.ownerId === null

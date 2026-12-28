@@ -2,6 +2,19 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-22 — Wedding on desktop, PR 1: shared sidebar
+
+- From 1024 px a sidebar beside every app and the hub: Home, Ask, the apps, Feedback, Settings; the open app's tabs sit under it, indented (`src/lib/ui/app-sidebar.tsx`, new `src/app/(apps)/layout.tsx`). Folds to icons; the choice is kept in this browser, and it starts folded below 1280 px.
+- Tabs as data: `AppManifest.tabs`; Wedding's six in `WEDDING_TABS`, read by the bottom bar and the sidebar (plus Settings). Other apps show as one line.
+- Fixed bars and sheets sit beside the sidebar (`--sidebar-room`); All apps is phone-only. The three sidebar tokens moved to `:root`. ADR-0021 proposed. No database change.
+- Not checked here: screenshots and e2e (this workspace has no browser to run). PRs 2 to 5 next.
+
+## 2026-12-22 — Open feedback, PR 4: feedback form and Settings
+
+- Feedback: Edit note changes a sent note's words, Idea or Bug, and remark (`editNote`, action `edit`); open and parked notes show their remark on the card and in the sheet. No schema change.
+- Settings: the Appearance card ("Follow my phone") is gone from every app and the hub; the pill keeps what was last picked. `ThemeEntry` deleted; ADR-0012 amended.
+- Open feedback plan done: Aligner #118, Macros #119, Fitness #120, this PR. Not deployed.
+
 ## 2026-12-22 — Open feedback, PR 3: Fitness
 
 - Timed exercises (planks): `exercises.measure` (`reps` or `time`) and `lift_sets.duration_seconds`, additive migration `20261222120000_fitness_timed_exercises` with pgTAP 004. ADR-0005 amendment (proposed).

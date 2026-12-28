@@ -22,6 +22,7 @@ vi.mock('../../server/money.actions', () => {
     'addToPotAction',
     'categoriseTransactionAction',
     'deleteCategoryAction',
+    'deleteFriendBillAction',
     'deletePotAction',
     'deletePotContributionAction',
     'deleteSettlementAction',
@@ -30,7 +31,9 @@ vi.mock('../../server/money.actions', () => {
     'getMoneyOverviewAction',
     'importStatementAction',
     'readReceiptAction',
+    'recordFriendPaymentAction',
     'saveCategoryAction',
+    'saveFriendBillAction',
     'savePotAction',
     'saveReceiptSplitAction',
     'saveSharedExpenseAction',
@@ -184,6 +187,7 @@ describe('moneyViewOf', () => {
   it('reads the view from the address', () => {
     expect(moneyViewOf('/money')).toBe('mine')
     expect(moneyViewOf('/money/us')).toBe('us')
+    expect(moneyViewOf('/money/us/friends')).toBe('us')
     expect(moneyViewOf('/money/split')).toBe('split')
     expect(moneyViewOf('/money/settings')).toBe('mine')
     expect(moneyViewOf('/money/cards')).toBe('mine')

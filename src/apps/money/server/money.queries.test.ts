@@ -33,8 +33,24 @@ const row = (fields: Record<string, unknown>) => ({
 const signedIn = () => {
   const fake = createFakeSupabase({
     'money.categories': [
-      row({ id: 'c1', owner_id: ME, name: 'Food', monthly_budget_cents: null, position: 0 }),
-      row({ id: 'c2', owner_id: null, name: 'Home', monthly_budget_cents: null, position: 0 }),
+      row({
+        id: 'c1',
+        owner_id: ME,
+        name: 'Food',
+        monthly_budget_cents: null,
+        position: 0,
+        split_person_id: null,
+        split_percent: null,
+      }),
+      row({
+        id: 'c2',
+        owner_id: null,
+        name: 'Home',
+        monthly_budget_cents: null,
+        position: 0,
+        split_person_id: null,
+        split_percent: null,
+      }),
     ],
     'money.transactions': [
       row({

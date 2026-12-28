@@ -5,6 +5,7 @@
  */
 import { z } from 'zod'
 import type { MoneyCategory } from '../domain/money-category.entity'
+import type { FriendBill, FriendShare } from '../domain/money-friend.entity'
 import type { MerchantRule } from '../domain/money-merchant-rule.entity'
 import type { Pot, PotContribution } from '../domain/money-pot.entity'
 import type { Settlement, SharedExpense, SplitItem } from '../domain/money-shared-expense.entity'
@@ -18,7 +19,8 @@ const id = z.string().min(1)
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const cents = z.number().int()
 /** Postgres `numeric` can arrive as text; percents are small, so a number is exact enough. */
-const percent = z.coerce.number().nullable()
+const percent = z.coerce.number()
+const optionalPercent = percent.nullable()
 const timestamp = z.string().transform((text) => new Date(text))
 
 /** Checks a list of rows and maps each one. */
@@ -36,6 +38,8 @@ export const categoryRowSchema = z.object({
   name: z.string(),
   monthly_budget_cents: cents.nullable(),
   position: z.number().int(),
+  split_person_id: id.nullable(),
+  split_percent: optionalPercent,
 })
 
 export const toCategory = (row: z.output<typeof categoryRowSchema>): MoneyCategory => ({
@@ -44,6 +48,10 @@ export const toCategory = (row: z.output<typeof categoryRowSchema>): MoneyCatego
   name: row.name,
   monthlyBudgetCents: row.monthly_budget_cents,
   position: row.position,
+  split:
+    row.split_person_id === null || row.split_percent === null
+      ? null
+      : { personId: row.split_person_id, percent: row.split_percent },
 })
 
 /** What can change on a category. Its owner never does (ADR-0008, enforced by a trigger). */
@@ -51,6 +59,8 @@ export const categoryChanges = (category: MoneyCategory) => ({
   name: category.name,
   monthly_budget_cents: category.monthlyBudgetCents,
   position: category.position,
+  split_person_id: category.split?.personId ?? null,
+  split_percent: category.split?.percent ?? null,
 })
 
 export const categoryRow = (category: MoneyCategory, owner: RowOwner) => ({
@@ -147,8 +157,9 @@ export const sharedExpenseRowSchema = z.object({
   category_id: id.nullable(),
   paid_by: id,
   other_owes_cents: cents,
-  service_percent: percent,
-  gst_percent: percent,
+  other_owes_percent: optionalPercent,
+  service_percent: optionalPercent,
+  gst_percent: optionalPercent,
   note: z.string().nullable(),
   created_by: id.nullable(),
   created_at: timestamp,
@@ -183,6 +194,7 @@ export const toSharedExpense = (
   categoryId: row.category_id,
   paidBy: row.paid_by,
   otherOwesCents: row.other_owes_cents,
+  otherOwesPercent: row.other_owes_percent,
   servicePercent: row.service_percent,
   gstPercent: row.gst_percent,
   items: [...items].sort((a, b) => a.position - b.position),
@@ -199,6 +211,7 @@ export const sharedExpenseChanges = (expense: SharedExpense) => ({
   category_id: expense.categoryId,
   paid_by: expense.paidBy,
   other_owes_cents: expense.otherOwesCents,
+  other_owes_percent: expense.otherOwesPercent,
   service_percent: expense.servicePercent,
   gst_percent: expense.gstPercent,
   note: expense.note,
@@ -333,4 +346,78 @@ export const potContributionRow = (contribution: PotContribution, owner: RowOwne
   created_by: owner.userId,
   created_at: contribution.createdAt.toISOString(),
   ...potContributionChanges(contribution),
+})
+
+// Money to collect from friends --------------------------------------------------------------
+
+export const friendBillRowSchema = z.object({
+  id,
+  owed_to: id,
+  spent_on: day,
+  description: z.string(),
+  note: z.string().nullable(),
+  created_by: id.nullable(),
+  created_at: timestamp,
+})
+
+export const friendShareRowSchema = z.object({
+  id,
+  bill_id: id,
+  name: z.string(),
+  owes_cents: cents,
+  paid_cents: cents,
+  position: z.number().int(),
+})
+
+export const toFriendShare = (row: z.output<typeof friendShareRowSchema>): FriendShare => ({
+  id: row.id,
+  name: row.name,
+  owesCents: row.owes_cents,
+  paidCents: row.paid_cents,
+  position: row.position,
+})
+
+/** A bill row with its people; they come from their own table, in order. */
+export const toFriendBill = (
+  row: z.output<typeof friendBillRowSchema>,
+  people: readonly FriendShare[],
+): FriendBill => ({
+  id: row.id,
+  owedTo: row.owed_to,
+  spentOn: row.spent_on,
+  description: row.description,
+  note: row.note,
+  people: [...people].sort((a, b) => a.position - b.position),
+  createdBy: row.created_by ?? row.owed_to,
+  createdAt: row.created_at,
+})
+
+export const friendBillChanges = (bill: FriendBill) => ({
+  owed_to: bill.owedTo,
+  spent_on: bill.spentOn,
+  description: bill.description,
+  note: bill.note,
+})
+
+export const friendBillRow = (bill: FriendBill, owner: RowOwner) => ({
+  id: bill.id,
+  household_id: owner.householdId,
+  created_by: owner.userId,
+  created_at: bill.createdAt.toISOString(),
+  ...friendBillChanges(bill),
+})
+
+export const friendShareChanges = (share: FriendShare) => ({
+  name: share.name,
+  owes_cents: share.owesCents,
+  paid_cents: share.paidCents,
+  position: share.position,
+})
+
+export const friendShareRow = (share: FriendShare, billId: string, owner: RowOwner) => ({
+  id: share.id,
+  household_id: owner.householdId,
+  bill_id: billId,
+  created_by: owner.userId,
+  ...friendShareChanges(share),
 })

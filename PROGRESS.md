@@ -13,6 +13,20 @@
 - Migration `20261228100000_money_add_cards` (additive): `money.cards`, `card_mcc_rules`, `card_checks`. Both see everything; only the holder changes a card and its lists (RLS, 30 pgTAP tests). Never a card number: four digits at most, and text that looks like one is refused.
 - Not yet: phone reminders (next PR), ranking cards by caps or mile value, Hub Ask reading cards.
 
+## 2026-12-27 — Money: collect from friends
+
+- Us has a second view, Friends (`/money/us/friends`): what friends owe each of you, with names typed in, part payments and bills that are all paid. Both of you see and change it (ADR-0024, proposed). It never counts in the balance between the two of you, and the assistant never sees it.
+- A repeated save adds nothing twice, and a payment the other of you just recorded is not written over.
+- Migration `20261228091000_money_add_friends` (additive): `friend_bills` and `friend_shares`.
+- Money has its first e2e test (split by percentage, then collect from a friend). Not checked: phones.
+
+## 2026-12-27 — Money: split by percentage
+
+- Us bills can be split by percentage, starting from the category's usual split (Settings, tap a category). The percentage belongs to a person whoever pays (ADR-0022, proposed). The form shows who will owe whom before saving.
+- "All for whoever paid" is now "All for you" and "All for Ash", which keep their meaning when the payer changes; "All for Ash" used to read wrong when Ash had paid.
+- Migration `20261228090000_money_add_percent_splits` (additive): the new columns, and Food and Transport in the shared categories.
+- Not checked here: phones (no browser in this workspace).
+
 ## 2026-12-27 — Release review: 18 bugs fixed across five apps
 
 - Shell: `useOneAtATime` (a second tap on a save button does nothing) and `useToday` (the day moves on after midnight in an app left open), used by Aligner, Fitness, Macros, Money and Wedding.
@@ -52,17 +66,3 @@
 - Desktop: filters column from 1400 px, a table per group with tick boxes and a bulk bar, sticky right column with headcount, waitlist and overdue seats, or the person (focus moves to them and back), or quick add.
 - Shell: a screen marked `data-desktop` gets the full width; the bottom bar and its padding go from 1024 px. Pax meter, waitlist, overdue seats, quick add and guest views take a `className`.
 - Tests run as a 390 px phone (`test/setup.ts`), since jsdom answers width queries for 1024 px; `test/desktop-window.ts` stubs a wide window. No database change.
-
-## 2026-12-22 — Wedding on desktop, PR 1: shared sidebar
-
-- From 1024 px a sidebar beside every app and the hub: Home, Ask, the apps, Feedback, Settings; the open app's tabs sit under it, indented (`src/lib/ui/app-sidebar.tsx`, new `src/app/(apps)/layout.tsx`). Folds to icons; the choice is kept in this browser, and it starts folded below 1280 px.
-- Tabs as data: `AppManifest.tabs`; Wedding's six in `WEDDING_TABS`, read by the bottom bar and the sidebar (plus Settings). Other apps show as one line.
-- Fixed bars and sheets sit beside the sidebar (`--sidebar-room`); All apps is phone-only. The three sidebar tokens moved to `:root`. ADR-0021 proposed. No database change.
-- Not checked here: screenshots and e2e (this workspace has no browser to run). PRs 2 to 5 next.
-
-## 2026-12-22 — Open feedback, PR 4: feedback form and Settings
-
-- Feedback: Edit note changes a sent note's words, Idea or Bug, and remark (`editNote`, action `edit`); open and parked notes show their remark on the card and in the sheet. No schema change.
-- Settings: the Appearance card ("Follow my phone") is gone from every app and the hub; the pill keeps what was last picked. `ThemeEntry` deleted; ADR-0012 amended.
-- Open feedback plan done: Aligner #118, Macros #119, Fitness #120, this PR. Not deployed.
-

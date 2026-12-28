@@ -11,16 +11,18 @@ import { toast } from '@/lib/ui/toast'
 import { formatMoney } from '../../domain/money-amount.entity'
 import { sendTestCardReminderAction } from '../../server/money-cards.actions'
 import type { MoneyCategory } from '../../domain/money-category.entity'
+import { formatPercent, percentFor } from '../../domain/money-split.entity'
 import {
   MoneyCategorySheet,
   type CategorySheetTarget,
 } from '../components/money-category-sheet.component'
-import { useMoneyStore } from '../hooks/use-money-store.hook'
+import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 
 /** Money's screens, so a feedback note can say which one it is about. */
 export const MONEY_FEEDBACK_SCREENS: readonly FeedbackScreen[] = [
   { path: '/money', label: 'Mine' },
   { path: '/money/us', label: 'Us' },
+  { path: '/money/us/friends', label: 'Us: friends' },
   { path: '/money/split', label: 'Split' },
   { path: '/money/cards', label: 'Cards' },
 ]
@@ -33,35 +35,44 @@ type CategoryGroupProps = {
   scope: 'mine' | 'us'
 }
 
-const CategoryGroup = ({ title, caption, categories, onOpen, scope }: CategoryGroupProps) => (
-  <section aria-label={title} className="flex flex-col gap-1">
-    <div className="flex items-center justify-between">
-      <h2 className="type-heading">{title}</h2>
-      <Button variant="ghost" onClick={() => onOpen({ category: null, scope })}>
-        <PlusIcon aria-hidden />
-        Add
-      </Button>
-    </div>
-    <p className="type-caption">{caption}</p>
-    <ul className="-mx-4 flex flex-col">
-      {categories.map((category) => (
-        <li key={category.id}>
-          <ListRow
-            asChild
-            title={category.name}
-            subtitle={
-              category.monthlyBudgetCents === null
-                ? 'No budget'
-                : `${formatMoney(category.monthlyBudgetCents)} a month`
-            }
-          >
-            <button type="button" onClick={() => onOpen({ category })} />
-          </ListRow>
-        </li>
-      ))}
-    </ul>
-  </section>
-)
+const budgetLine = ({ monthlyBudgetCents }: MoneyCategory) =>
+  monthlyBudgetCents === null ? 'No budget' : `${formatMoney(monthlyBudgetCents)} a month`
+
+/** What a category's row says: in Us its usual split too. */
+export const useCategoryLine = () => {
+  const { me, partner } = useMoneyNames()
+  return (category: MoneyCategory) => {
+    if (category.ownerId !== null || !partner) return budgetLine(category)
+    const mine = formatPercent(percentFor(category.split, me.id))
+    const theirs = formatPercent(percentFor(category.split, partner.id))
+    return `You ${mine}, ${partner.name} ${theirs} · ${budgetLine(category)}`
+  }
+}
+
+const CategoryGroup = ({ title, caption, categories, onOpen, scope }: CategoryGroupProps) => {
+  const lineOf = useCategoryLine()
+  return (
+    <section aria-label={title} className="flex flex-col gap-1">
+      <div className="flex items-center justify-between">
+        <h2 className="type-heading">{title}</h2>
+        <Button variant="ghost" onClick={() => onOpen({ category: null, scope })}>
+          <PlusIcon aria-hidden />
+          Add
+        </Button>
+      </div>
+      <p className="type-caption">{caption}</p>
+      <ul className="-mx-4 flex flex-col">
+        {categories.map((category) => (
+          <li key={category.id}>
+            <ListRow asChild title={category.name} subtitle={lineOf(category)}>
+              <button type="button" onClick={() => onOpen({ category })} />
+            </ListRow>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
 
 /**
  * Categories and budgets for Mine and Us, the merchants you have taught it, and, on sample data
@@ -91,7 +102,7 @@ export const MoneySettingsScreen = () => {
       />
       <CategoryGroup
         title="Us"
-        caption="You both see and use these."
+        caption="You both see and use these. Tap one to set how its bills are usually split."
         categories={data.usCategories}
         onOpen={setTarget}
         scope="us"

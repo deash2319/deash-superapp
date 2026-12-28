@@ -19,6 +19,7 @@ const bill = (paidBy: string, amountCents: number): SharedExpense => ({
   categoryId: null,
   paidBy,
   otherOwesCents: amountCents / 2,
+  otherOwesPercent: null,
   servicePercent: null,
   gstPercent: null,
   items: [],

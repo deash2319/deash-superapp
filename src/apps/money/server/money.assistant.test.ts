@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { getOverview, type MoneyOverview } from '../application/money-get-overview.use-case'
 import type { MoneyPeople } from '../application/money.ports'
 import type { MoneyCategory } from '../domain/money-category.entity'
+import type { FriendBill } from '../domain/money-friend.entity'
 import type { Pot, PotContribution } from '../domain/money-pot.entity'
 import type { Settlement, SharedExpense } from '../domain/money-shared-expense.entity'
 import type { MoneyTransaction } from '../domain/money-transaction.entity'
@@ -39,6 +40,7 @@ const category = (
   name,
   monthlyBudgetCents: budget,
   position: 0,
+  split: null,
 })
 
 const charge = (
@@ -87,6 +89,7 @@ const expense = (
   categoryId: 'c-us-home',
   paidBy,
   otherOwesCents,
+  otherOwesPercent: null,
   servicePercent: null,
   gstPercent: null,
   items: [],
@@ -114,6 +117,18 @@ const pots: Pot[] = [
     targetCents: 3000000,
     targetOn: '2027-11-27',
     createdAt: new Date('2026-01-01'),
+  },
+]
+const friendBills: FriendBill[] = [
+  {
+    id: 'f1',
+    owedTo: 'deon',
+    spentOn: '2026-12-08',
+    description: 'FRIENDS HOTPOT',
+    note: null,
+    people: [{ id: 'fs1', name: 'ROBIN FRIEND', owesCents: 777_00, paidCents: 0, position: 0 }],
+    createdBy: 'deon',
+    createdAt: new Date('2026-12-08'),
   },
 ]
 const contributions: PotContribution[] = [
@@ -150,6 +165,7 @@ const leakyOverview = (month: string) =>
     expenses: { list: async () => expenses } as never,
     settlements: { list: async () => settlements } as never,
     pots: { listPots: async () => pots, listContributions: async () => contributions } as never,
+    friends: { list: async () => friendBills } as never,
   })({ month, today: new Date(2026, 11, 21, 10) })
 
 const ZONE = 'Asia/Singapore'
@@ -160,6 +176,17 @@ describe('askerToday', () => {
     expect(askerToday({ now: new Date('2026-11-30T17:00:00Z'), timeZone: ZONE }).month).toBe(
       '2026-12',
     )
+  })
+})
+
+describe('friends who owe you', () => {
+  it('never reach the assistant: their names are other people’s details (ADR-0024)', async () => {
+    const overview = await leakyOverview('2026-12')
+    expect(overview.friends.open).toHaveLength(1)
+    const text = JSON.stringify([summariseUs(overview), summariseMine(overview)])
+    expect(text).not.toContain('ROBIN')
+    expect(text).not.toContain('HOTPOT')
+    expect(text).not.toContain('777')
   })
 })
 

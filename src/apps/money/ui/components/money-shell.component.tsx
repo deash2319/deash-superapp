@@ -13,6 +13,7 @@ import {
   addToPotAction,
   categoriseTransactionAction,
   deleteCategoryAction,
+  deleteFriendBillAction,
   deletePotAction,
   deletePotContributionAction,
   deleteSettlementAction,
@@ -21,7 +22,9 @@ import {
   getMoneyOverviewAction,
   importStatementAction,
   readReceiptAction,
+  recordFriendPaymentAction,
   saveCategoryAction,
+  saveFriendBillAction,
   savePotAction,
   saveReceiptSplitAction,
   saveSharedExpenseAction,
@@ -62,6 +65,9 @@ export const MONEY_SERVER_ACTIONS: MoneyServerActions = {
   deleteSettlement: deleteSettlementAction,
   deletePot: deletePotAction,
   deletePotContribution: deletePotContributionAction,
+  saveFriendBill: saveFriendBillAction,
+  recordFriendPayment: recordFriendPaymentAction,
+  deleteFriendBill: deleteFriendBillAction,
 }
 
 /** The Cards tab's use cases as server actions. */

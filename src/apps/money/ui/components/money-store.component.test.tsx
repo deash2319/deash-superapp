@@ -139,6 +139,23 @@ describe('MoneyStore on the database', () => {
       ),
     })
 
+  it('shows the newest when the other person changed something meanwhile', async () => {
+    const app = createMockMoneyContainer('sample', today)
+    const actions = actionsOn(app)
+    const hook = renderOn(actions)
+    await waitFor(() => expect(hook.result.current).toBeTruthy())
+    const robin = { billId: 'mock-friends-hotpot', shareId: 'mock-friend-1' }
+    // Ash records $25 on another phone; this screen still says $10.
+    await app.recordFriendPayment({ ...robin, paidCents: 2500, wasPaidCents: 1000 })
+    const result = await act(() =>
+      hook.result.current.run((run) =>
+        run.recordFriendPayment({ ...robin, paidCents: 1500, wasPaidCents: 1000 }),
+      ),
+    )
+    expect(result).toEqual({ ok: false, error: 'changed-meanwhile' })
+    expect(hook.result.current.data.friends.open[0]?.people[0]?.paidCents).toBe(2500)
+  })
+
   it('adds starter categories first, then loads, and is not sample data', async () => {
     const actions = actionsOn()
     const hook = renderOn(actions)

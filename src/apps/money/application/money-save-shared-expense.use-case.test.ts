@@ -17,6 +17,7 @@ const dinner: SharedExpense = {
   categoryId: null,
   paidBy: 'me',
   otherOwesCents: 2530,
+  otherOwesPercent: null,
   servicePercent: 10,
   gstPercent: 0,
   items: [
@@ -35,8 +36,22 @@ const setup = (seed: SharedExpense[] = []) => {
     people,
     expenses,
     categories: createMemoryCategoryRepository('me', [
-      { id: 'groceries', ownerId: null, name: 'Groceries', monthlyBudgetCents: null, position: 0 },
-      { id: 'food', ownerId: 'me', name: 'Food', monthlyBudgetCents: null, position: 0 },
+      {
+        id: 'groceries',
+        ownerId: null,
+        name: 'Groceries',
+        monthlyBudgetCents: null,
+        position: 0,
+        split: null,
+      },
+      {
+        id: 'food',
+        ownerId: 'me',
+        name: 'Food',
+        monthlyBudgetCents: null,
+        position: 0,
+        split: null,
+      },
     ]),
     newId: () => 'e1',
     now: () => new Date(2026, 11, 12),
@@ -53,6 +68,7 @@ const draft = (overrides: Partial<SharedExpenseDraft> = {}): SharedExpenseDraft 
   paidBy: 'partner',
   splitMode: 'half',
   customCents: 0,
+  percentSplit: null,
   note: null,
   ...overrides,
 })
@@ -67,6 +83,75 @@ describe('saveSharedExpense', () => {
       createdBy: 'me',
     })
     expect(await expenses.list()).toHaveLength(1)
+  })
+
+  it('splits by who covers what, whichever of you paid', async () => {
+    const { expenses, run } = setup()
+    const deonCovers65 = { personId: 'me', percent: 65 }
+    const mortgage = draft({
+      amountCents: 200_000,
+      paidBy: 'me',
+      splitMode: 'percent',
+      percentSplit: deonCovers65,
+    })
+    expect(await run(mortgage)).toMatchObject({
+      ok: true,
+      value: { otherOwesCents: 70_000, otherOwesPercent: 35 },
+    })
+    // Ash turns out to have paid: Deon still covers 65%, so now he owes it.
+    await run({ ...mortgage, id: 'e1', paidBy: 'partner' })
+    expect(await expenses.findById('e1')).toMatchObject({
+      otherOwesCents: 130_000,
+      otherOwesPercent: 65,
+    })
+    // The same split, told from Ash's side.
+    await run({ ...mortgage, id: 'e1', percentSplit: { personId: 'partner', percent: 35 } })
+    expect((await expenses.findById('e1'))?.otherOwesCents).toBe(70_000)
+  })
+
+  it('works out a new amount from the percentage, and forgets it for another split', async () => {
+    const { expenses, run } = setup()
+    const byPercent = draft({
+      paidBy: 'me',
+      splitMode: 'percent',
+      percentSplit: { personId: 'me', percent: 65 },
+    })
+    await run(byPercent)
+    await run({ ...byPercent, id: 'e1', amountCents: 9999 })
+    expect(await expenses.findById('e1')).toMatchObject({
+      otherOwesCents: 3499,
+      otherOwesPercent: 35,
+    })
+    await run({ ...byPercent, id: 'e1', splitMode: 'all-theirs' })
+    expect(await expenses.findById('e1')).toMatchObject({
+      otherOwesCents: 4201,
+      otherOwesPercent: null,
+    })
+  })
+
+  it('records something paid for you as owed in full', async () => {
+    const { run } = setup()
+    const wallet = draft({ description: 'Wallet', amountCents: 7000, splitMode: 'all-theirs' })
+    expect(await run(wallet)).toMatchObject({
+      ok: true,
+      value: { paidBy: 'partner', otherOwesCents: 7000, otherOwesPercent: null },
+    })
+  })
+
+  it.each([
+    ['no split', null],
+    ['someone outside the household', { personId: 'stranger', percent: 50 }],
+    ['more than 100%', { personId: 'me', percent: 101 }],
+    ['less than 0%', { personId: 'me', percent: -1 }],
+    ['three decimals', { personId: 'me', percent: 33.333 }],
+    ['not a number', { personId: 'me', percent: Number.NaN }],
+  ])('refuses a percentage split with %s', async (_, percentSplit) => {
+    const { expenses, run } = setup()
+    expect(await run(draft({ splitMode: 'percent', percentSplit }))).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
+    expect(await expenses.list()).toEqual([])
   })
 
   it('edits the split', async () => {

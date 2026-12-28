@@ -1,0 +1,156 @@
+'use client'
+
+import { PlusIcon } from 'lucide-react'
+import { useState } from 'react'
+import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
+import type { FeedbackScreen } from '@/lib/feedback/feedback-screen'
+import { Button } from '@/lib/ui/button'
+import { ListRow } from '@/lib/ui/list-row'
+import { toast } from '@/lib/ui/toast'
+import { formatMoney } from '../../domain/money-amount.entity'
+import type { MoneyCategory } from '../../domain/money-category.entity'
+import { formatPercent, percentFor } from '../../domain/money-split.entity'
+import {
+  MoneyCategorySheet,
+  type CategorySheetTarget,
+} from '../components/money-category-sheet.component'
+import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
+
+/** Money's screens, so a feedback note can say which one it is about. */
+export const MONEY_FEEDBACK_SCREENS: readonly FeedbackScreen[] = [
+  { path: '/money', label: 'Mine' },
+  { path: '/money/us', label: 'Us' },
+  { path: '/money/us/friends', label: 'Us: friends' },
+  { path: '/money/split', label: 'Split' },
+  { path: '/money/cards', label: 'Cards' },
+]
+
+type CategoryGroupProps = {
+  title: string
+  caption: string
+  categories: readonly MoneyCategory[]
+  onOpen: (target: CategorySheetTarget) => void
+  scope: 'mine' | 'us'
+}
+
+const budgetLine = ({ monthlyBudgetCents }: MoneyCategory) =>
+  monthlyBudgetCents === null ? 'No budget' : `${formatMoney(monthlyBudgetCents)} a month`
+
+/** What a category's row says: in Us its usual split too. */
+export const useCategoryLine = () => {
+  const { me, partner } = useMoneyNames()
+  return (category: MoneyCategory) => {
+    if (category.ownerId !== null || !partner) return budgetLine(category)
+    const mine = formatPercent(percentFor(category.split, me.id))
+    const theirs = formatPercent(percentFor(category.split, partner.id))
+    return `You ${mine}, ${partner.name} ${theirs} · ${budgetLine(category)}`
+  }
+}
+
+const CategoryGroup = ({ title, caption, categories, onOpen, scope }: CategoryGroupProps) => {
+  const lineOf = useCategoryLine()
+  return (
+    <section aria-label={title} className="flex flex-col gap-1">
+      <div className="flex items-center justify-between">
+        <h2 className="type-heading">{title}</h2>
+        <Button variant="ghost" onClick={() => onOpen({ category: null, scope })}>
+          <PlusIcon aria-hidden />
+          Add
+        </Button>
+      </div>
+      <p className="type-caption">{caption}</p>
+      <ul className="-mx-4 flex flex-col">
+        {categories.map((category) => (
+          <li key={category.id}>
+            <ListRow asChild title={category.name} subtitle={lineOf(category)}>
+              <button type="button" onClick={() => onOpen({ category })} />
+            </ListRow>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/**
+ * Categories and budgets for Mine and Us, the merchants you have taught it, and, on sample data
+ * only, a way to reload or clear it.
+ */
+export const MoneySettingsScreen = () => {
+  const { data, isSample, restart } = useMoneyStore()
+  const [target, setTarget] = useState<CategorySheetTarget>(null)
+  const categoryName = (id: string) =>
+    data.mineCategories.find((category) => category.id === id)?.name ?? 'a deleted category'
+
+  const startEmpty = () => {
+    if (!window.confirm('Clear the test data and start with nothing spent?')) return
+    restart('empty')
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="type-title">Settings</h1>
+
+      <CategoryGroup
+        title="Mine"
+        caption="Only you see these. Add a budget to get a nudge when you go past it."
+        categories={data.mineCategories}
+        onOpen={setTarget}
+        scope="mine"
+      />
+      <CategoryGroup
+        title="Us"
+        caption="You both see and use these. Tap one to set how its bills are usually split."
+        categories={data.usCategories}
+        onOpen={setTarget}
+        scope="us"
+      />
+
+      <section aria-label="Merchants you sorted" className="flex flex-col gap-1">
+        <h2 className="type-heading">Merchants you sorted</h2>
+        <p className="type-caption">
+          Charges from these go straight to their category, including from statements.
+        </p>
+        {data.rules.length === 0 ? (
+          <p className="text-sm">
+            None yet. When you sort a charge, you can have that merchant filed there from then on.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-1 text-sm">
+            {data.rules.map((rule) => (
+              <li key={rule.id}>
+                {rule.match} → {categoryName(rule.categoryId)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {isSample && (
+        <section className="flex flex-col gap-2 rounded-lg border border-dashed p-4">
+          <h2 className="type-heading">Test data</h2>
+          <p className="type-caption">
+            Money runs on sample data in this browser for now. Nothing is saved to the database, and
+            a reload starts the sample again.
+          </p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              restart('sample')
+              toast('Sample data loaded')
+            }}
+          >
+            Reload sample data
+          </Button>
+          <Button variant="ghost" className="text-destructive" onClick={startEmpty}>
+            Start empty
+          </Button>
+        </section>
+      )}
+
+      <FeedbackEntry appSlug="money" screens={MONEY_FEEDBACK_SCREENS} />
+
+      <MoneyCategorySheet target={target} onClose={() => setTarget(null)} />
+    </div>
+  )
+}

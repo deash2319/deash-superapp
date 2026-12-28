@@ -1,0 +1,50 @@
+/* The hub's own look: design A/L in light, B's colours in dark. See docs/design/our-hub/.
+   Each colour is a light-dark(light, dark) pair (ADR-0012). */
+[data-app='shell'] {
+  --background: light-dark(#fbf6f1, #18141d);
+  --foreground: light-dark(#2b2230, #f3eef6);
+  --card: light-dark(#ffffff, #26202e);
+  --card-foreground: light-dark(#2b2230, #f3eef6);
+  --popover: light-dark(#ffffff, #26202e);
+  --popover-foreground: light-dark(#2b2230, #f3eef6);
+  --primary: light-dark(#3b2a4a, #f28ba6);
+  --primary-foreground: light-dark(#ffffff, #18141d);
+  --muted-foreground: light-dark(#54445c, #b9aec4);
+  --border: light-dark(#eadfe3, #3a3145);
+  --input: light-dark(#d9cbd4, #4a4057);
+  --ring: light-dark(#9a2f52, #f28ba6);
+  /* The sun and moon pill: darker than the page in light, lighter in dark. */
+  --theme-pill-track: light-dark(#d9c6d2, #5b4e6a);
+  --theme-pill-ring: light-dark(#c4a9ba, transparent);
+  /* Tiles sit under an app's own theme, so they use names no app overrides. */
+  --hub-ink: light-dark(#2b2230, #f3eef6);
+  --hub-card: light-dark(#ffffff, #26202e);
+  --hub-muted: light-dark(#54445c, #b9aec4);
+  --hub-accent: light-dark(#9a2f52, #f28ba6);
+  --hub-hero: light-dark(#3b2a4a, #2e2538);
+  --hub-hero-foreground: #ffffff;
+  --hub-hero-muted: #e4d8ee;
+  --hub-avatar: #d96c8a;
+  --hub-avatar-foreground: #ffffff;
+  font-family: var(--font-dm-sans), sans-serif;
+}
+
+/* Keeps the strip behind the phone's status bar the same colour as the page. */
+body:has([data-app='shell']) {
+  background: light-dark(#fbf6f1, #18141d);
+}
+
+.hub-serif {
+  font-family: var(--font-fraunces), serif;
+}
+
+/* Each app supplies --app-tile: the tile's fill in light, its icon chip in dark. */
+.hub-tile {
+  background: light-dark(var(--app-tile), var(--hub-card));
+  color: var(--hub-ink);
+}
+
+.hub-chip {
+  background: light-dark(transparent, var(--app-tile));
+  color: light-dark(var(--hub-ink), #18141d);
+}

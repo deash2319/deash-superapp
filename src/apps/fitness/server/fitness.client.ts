@@ -1,0 +1,57 @@
+import type { FitnessContainer } from './fitness.container'
+import {
+  addExerciseAction,
+  cancelRestAlertAction,
+  deleteInjuryAction,
+  deleteRepMaxAction,
+  deleteSetAction,
+  deleteWorkoutAction,
+  draftRoutineAction,
+  estimateCaloriesAction,
+  finishWorkoutAction,
+  getFormTipsAction,
+  getOverviewAction,
+  logBodyWeightAction,
+  logCardioAction,
+  logSetAction,
+  updateSetAction,
+  saveInjuryAction,
+  saveRepMaxAction,
+  saveRoutineAction,
+  scheduleRestAlertAction,
+  setCaloriesAction,
+  startWorkoutAction,
+} from './fitness.actions'
+
+/**
+ * The live app as the browser sees it. It has the same shape as the container the tests build on
+ * sample data, so the screens work with either; here every call is a server action, which runs
+ * the use case on the server against the real tables. Safe to import from client components.
+ */
+export const liveFitness: FitnessContainer = {
+  getOverview: async () => {
+    const result = await getOverviewAction()
+    if (!result.ok) throw new Error(`fitness overview failed: ${result.error}`)
+    return result.value
+  },
+  startWorkout: (start) => startWorkoutAction(start),
+  logSet: (set) => logSetAction(set),
+  updateSet: (change) => updateSetAction(change),
+  deleteSet: (id) => deleteSetAction(id),
+  finishWorkout: (id, at) => finishWorkoutAction(id, at),
+  logCardio: (cardio) => logCardioAction(cardio),
+  setCalories: (change) => setCaloriesAction(change),
+  deleteWorkout: (id) => deleteWorkoutAction(id),
+  addExercise: (exercise) => addExerciseAction(exercise),
+  saveRepMax: (max) => saveRepMaxAction(max),
+  deleteRepMax: (id) => deleteRepMaxAction(id),
+  saveInjury: (injury) => saveInjuryAction(injury),
+  deleteInjury: (id) => deleteInjuryAction(id),
+  logBodyWeight: (weight) => logBodyWeightAction(weight),
+  draftRoutine: (request) => draftRoutineAction(request),
+  saveRoutine: (routine) => saveRoutineAction(routine),
+  getFormTips: (exerciseId) => getFormTipsAction(exerciseId),
+  estimateCalories: (workoutId) => estimateCaloriesAction(workoutId),
+  scheduleRestAlert: (request) => scheduleRestAlertAction(request),
+  cancelRestAlert: () => cancelRestAlertAction(),
+}

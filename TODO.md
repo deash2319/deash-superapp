@@ -1,0 +1,39 @@
+# TODO — Phase 0
+
+## Claude
+- [ ] Calendar: after the deploy, unschedule the old summary jobs `calendar-summary-today` and `calendar-summary-week` (`calendar-summary-due` does both)
+- [ ] Wedding: after the deploy, drop guests.rsvp, guests.check_back_on, the four-argument save_rsvp and the old keys in wedding_public.page
+- [ ] Wedding: planner screens for templates, codes and WhatsApp drafts (groups are done)
+- [ ] Our Hub assistant: record the model and token counts on each run once `src/integrations/ai` reports them (ADR-0014)
+- [ ] Calendar: live updates when the other person changes something, and the hub's next-event card from real events (#11)
+- [ ] Settings and Integrations screens (after wireframe approval)
+- [ ] Money: read PDF statements with the AI helper
+
+## Deon (in this order)
+- [ ] Money, after the next deploy: Settings → Us, set the usual split of each category (all start at 50/50); then log one bill you paid and one Ash paid. Accept or change ADR-0022
+- [ ] Money, after the next deploy: Us → Friends, add one thing friends owe you and record a part payment; check it shows on both phones. Accept or change ADR-0024
+- [ ] Wedding: set the wedding date, reply-by date and dinner limit; put the waitlist in order
+- [ ] Set `WEDDING_GUEST_HASH_SECRET` in Vercel (any long random string; not set as of 21 Dec), and add `wedding_public` to the exposed schemas in Supabase Data API settings
+- [ ] Then: `select wedding.seed_test_guests();` in the SQL editor, open /rsvp with TestFamily1, TestClose1 and TestFriend1 on both phones, and `select wedding.turn_off_test_guests();` when done
+- [ ] Wedding: open Guests → Groups and mark VIP (and any other role) as Role; set the dinner limit on the meter and go through the "Same name" filter
+- [ ] Wedding: try the planner and the guest page on both phones (plan of 20 Dec, Task 0)
+- [ ] Sign-in: check Supabase → Authentication → Hooks → Custom Access Token is on (`core.custom_access_token_hook`), then merge PR #95 or say no (ADR-0015)
+- [ ] Try Aligner's album photos and the Ask answers from every app on both phones after the next deploy
+- [ ] Aligner: try time out left and "When did you put them back in?" on the phone
+- [ ] Aligner: try the smile calendar, week strip and tray recap on both phones; then the 22 Dec feedback fixes (week strip follows the arrows, tap a tray for View week or View month, alignment points in AI compare)
+- [ ] After the next deploy: try the release-review fixes on both phones (Fitness: finish an old workout; Money: edit an itemised bill, remove a payment; Wedding: edit a guest who answered)
+- [ ] Calendar: turn on summaries in Calendar Settings on both phones
+- [ ] Money: after the next deploy, add your cards in Cards on both phones, tick a check on the other person's card, and try an MCC in "Does a card earn here?"
+- [ ] After the next deploy: Ashleigh opens Aligner from its Home Screen icon, Settings, Turn on reminders, then Send a test
+- [ ] Fitness rest alerts reach no phone yet: open Fitness from its Home Screen icon, Me, Rest alerts, Turn on, Send a test
+- [ ] Test the 17 Dec fixes on the phone, then close their notes on the hub (each has a remark ready): Aligner goal line, Fitness alerts hint and exercise order, Macros fixes of #101
+- [ ] After the next deploy: Edit note and remarks on open notes in Feedback, and Settings without the Appearance card; then close the 22 Dec notes
+- [ ] Fitness: after the next deploy, try a Plank or Side plank from the library (timed, in seconds) and the Add exercise headings. The old custom "Side planks" stays as reps
+- [ ] Macros: after the next deploy, try the new estimate on a few meals against ChatGPT, and Add several photos; send any meal that is still far off (photo + both answers)
+- [ ] Accept or change ADR-0021 (desktop layouts and the shared sidebar)
+- [ ] Accept or change the proposed ADRs: 0005 (Fitness data model), 0006 (UI primitives), 0007 (memory repositories), 0013 (who sees whose data), 0014 (private Ask history), 0015 (server loads, household in the token), 0016 (Fitness local-first sets, rest alerts), 0017 (activity burns in core)
+- [ ] Delete the Supabase secret key that was pasted into chat, if still active
+- [ ] Approve the Settings and Integrations wireframes (then Claude builds them)
+- [ ] Restore one real backup into an empty database
+- [ ] Export the Telegram group (JSON + photos) and store the zip
+- [ ] Optional: allow `ui.shadcn.com` and `fonts.googleapis.com` for the Claude workspace

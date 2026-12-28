@@ -1,0 +1,16 @@
+import { appRegistry } from '@/apps/registry'
+import type { SidebarApp } from '@/lib/ui/app-sidebar'
+
+/**
+ * Every app that isn't archived, for the desktop sidebar (ADR-0021). Each icon is drawn here,
+ * because a server layout can hand the browser an element but not a component.
+ */
+export const sidebarApps = (): SidebarApp[] =>
+  appRegistry
+    .filter((app) => app.status !== 'archived')
+    .map(({ slug, name, icon: Icon, tabs }) => ({
+      slug,
+      name,
+      icon: <Icon aria-hidden />,
+      tabs,
+    }))

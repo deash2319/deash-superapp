@@ -1,0 +1,16 @@
+# ADR-0021: Desktop layouts inside the same app
+Date: 2026-12-22 · Status: proposed
+
+Context: On a laptop every mini-app shows its phone screens in a narrow column. The Wedding Planner is mostly desk work (about 180 people, seating, a budget), while Aligner, Macros and Fitness are recorded on the phone. Deon doesn't want to maintain two apps.
+
+Options:
+- A) Stretch the phone screens. Cheapest, but gives a wide phone list.
+- B) One app, with a second layout for the screens that need it, sharing one hook of state and actions.
+- C) A separate desktop site. Two codebases to keep in step.
+
+Decision: B.
+- From 1024 px, one shared sidebar moves between apps and shows the open app's tabs, from the same list as its bottom bar.
+- A screen picks its layout from the window's width. Desktop has no features the phone lacks.
+- The Wedding Planner is first. Other apps keep their phone layout, centred, until they need more.
+
+Consequences: A changed screen can mean two layouts to update, but never two sets of rules. Tests cover both layouts. To undo it for a screen, delete its desktop view.

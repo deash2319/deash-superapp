@@ -1,0 +1,79 @@
+/* Lilac and peach from the old Aligner Tracker, as light-dark(light, dark) pairs (ADR-0012). `--aligner-*` tokens are this app's own. */
+[data-app='aligner'] {
+  --radius: 1rem;
+  /* The hub tile: its fill in light mode, its icon chip in dark mode. */
+  --app-tile: light-dark(#eadffb, #b79bea);
+  --overlay: light-dark(rgb(45 35 71 / 45%), rgb(0 0 0 / 55%));
+  --background: light-dark(#f8f5fe, #1c1629);
+  --foreground: light-dark(#2d2347, #f3eefc);
+  --card: light-dark(#ffffff, #2a2140);
+  --card-foreground: light-dark(#2d2347, #f3eefc);
+  --popover: light-dark(#ffffff, #2a2140);
+  --popover-foreground: light-dark(#2d2347, #f3eefc);
+  --primary: light-dark(#b79bea, #c9b2f2);
+  --primary-foreground: #2d1b5c;
+  --secondary: light-dark(#eadffb, #3a2e57);
+  --secondary-foreground: light-dark(#5b3fa8, #e2d6fa);
+  --muted: light-dark(#eadffb, #3a2e57);
+  --muted-foreground: light-dark(#5e5578, #b8adcf);
+  --accent: light-dark(#eadffb, #3a2e57);
+  --accent-foreground: light-dark(#2d2347, #f3eefc);
+  --destructive: light-dark(#a32b2b, #f08a8a);
+  --border: light-dark(#e6ddf5, #3a2e57);
+  --input: light-dark(#e6ddf5, #4a3c6b);
+  --ring: light-dark(#5b3fa8, #c9b2f2);
+  /* Today, the current tray and anything still running. */
+  --aligner-highlight: #f2a98c;
+  --aligner-on-highlight: #5c2810;
+  --aligner-highlight-soft: light-dark(#fdeadf, #4a2a1f);
+  --aligner-highlight-text: light-dark(#8a4021, #f6c3ad);
+  /* The empty part of the wear ring and of progress bars. */
+  --aligner-track: light-dark(#eadffb, #3a2e57);
+  /* Days that missed the goal in the week chart. */
+  --aligner-short: light-dark(#d3c2f2, #5a4a82);
+  --aligner-link: light-dark(#5b3fa8, #d3c2f2);
+  /* The sun and moon pill: darker than the page in light, lighter in dark. */
+  --theme-pill-track: light-dark(#c4b2e6, #7a6aa3);
+  --theme-pill-ring: light-dark(#b79bea, transparent);
+  /* Calendar faces for a day more than 2h short of the goal, whatever the tray. */
+  --aligner-face-short: light-dark(#d6d3dc, #565061);
+  --aligner-face-short-ink: light-dark(#4a4655, #f3eefc);
+  --aligner-face-teeth: #ffffff;
+}
+
+/* One tray's colours: goal met, up to 2h short, and the band behind its days. */
+[data-app='aligner'] [data-tray-colour='lilac'] {
+  --tray-full: light-dark(#b79bea, #c9b2f2);
+  --tray-full-ink: #2d1b5c;
+  --tray-pale: light-dark(#e3d6f9, #6d58a0);
+  --tray-pale-ink: light-dark(#2d1b5c, #ffffff);
+  --tray-band: light-dark(#f5f0fd, #352a50);
+}
+[data-app='aligner'] [data-tray-colour='mint'] {
+  --tray-full: light-dark(#86cbb0, #8fd3b8);
+  --tray-full-ink: #0f4a37;
+  --tray-pale: light-dark(#cdebdf, #3c7561);
+  --tray-pale-ink: light-dark(#0f4a37, #ffffff);
+  --tray-band: light-dark(#eef8f4, #22382f);
+}
+[data-app='aligner'] [data-tray-colour='peach'] {
+  --tray-full: #f2a98c;
+  --tray-full-ink: #5c2810;
+  --tray-pale: light-dark(#fad9ca, #95583f);
+  --tray-pale-ink: light-dark(#5c2810, #ffffff);
+  --tray-band: light-dark(#fef3ed, #44291f);
+}
+[data-app='aligner'] [data-tray-colour='sky'] {
+  --tray-full: light-dark(#8fbfe8, #9cc8ee);
+  --tray-full-ink: #123f66;
+  --tray-pale: light-dark(#d2e5f6, #41698c);
+  --tray-pale-ink: light-dark(#123f66, #ffffff);
+  --tray-band: light-dark(#eff6fc, #22334a);
+}
+[data-app='aligner'] [data-tray-colour='butter'] {
+  --tray-full: light-dark(#ecc95f, #eccf74);
+  --tray-full-ink: #574106;
+  --tray-pale: light-dark(#f8e9b8, #7d682a);
+  --tray-pale-ink: light-dark(#574106, #ffffff);
+  --tray-band: light-dark(#fdf8e6, #3b331c);
+}

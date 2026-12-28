@@ -5,7 +5,7 @@ import { Button } from './button'
 type EmptyStateProps = { title: string; message?: string; icon?: ReactNode; action?: ReactNode }
 
 export const EmptyState = ({ title, message, icon, action }: EmptyStateProps) => (
-  <div className="flex flex-col items-center gap-3 p-8 text-center">
+  <div data-empty-state className="flex flex-col items-center gap-3 p-8 text-center">
     {icon}
     <h2 className="type-heading">{title}</h2>
     {message && <p className="type-caption">{message}</p>}

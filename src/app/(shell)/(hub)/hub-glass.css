@@ -17,17 +17,17 @@
 :root[data-hub-style='glass'] [data-app='shell']:has([data-hub]) {
   --background: light-dark(#e9eff7, #0b1320);
   --foreground: light-dark(#152033, #eef4fb);
-  --card: light-dark(rgb(255 255 255 / 66%), rgb(9 15 25 / 50%));
+  --card: light-dark(rgb(255 255 255 / 66%), rgb(9 15 25 / 58%));
   --card-foreground: light-dark(#152033, #eef4fb);
   --popover: light-dark(#f6f9fd, #131d2c);
   --popover-foreground: light-dark(#152033, #eef4fb);
   --primary: light-dark(#152033, #eef4fb);
   --primary-foreground: light-dark(#ffffff, #0b1320);
-  --secondary: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 17%));
+  --secondary: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 15%));
   --secondary-foreground: light-dark(#152033, #eef4fb);
-  --muted: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 17%));
+  --muted: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 15%));
   --muted-foreground: light-dark(#33425a, #dbe5f1);
-  --accent: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 17%));
+  --accent: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 15%));
   --accent-foreground: light-dark(#152033, #eef4fb);
   --destructive: light-dark(#a3241c, #ffb0a3);
   --border: light-dark(rgb(21 32 51 / 20%), rgb(225 236 250 / 22%));
@@ -128,16 +128,35 @@
   }
 
   /* Every card on the hub's screens. Chromium's bent edge is set on top by useHubLenses. */
-  & [data-hub] :is(.hub-surface, .bg-card) {
+  & [data-hub] :is(.hub-surface, .bg-card:not(.hub-surface *)) {
     box-shadow: var(--hub-rim);
     -webkit-backdrop-filter: blur(10px) saturate(1.25);
     backdrop-filter: blur(10px) saturate(1.25);
   }
 
-  /* Soft buttons that sit straight on the picture, such as Ask's example questions. */
-  & [data-hub] .bg-secondary:not(.hub-surface *, .bg-card *, .hub-rail *) {
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+  /*
+   * What sits straight on the picture, with no card under it: Ask's example questions, Feedback's
+   * tabs, an empty screen's words, the hint under the widgets. It gets glass of its own, because
+   * a moon or a bright cloud can be right behind it.
+   */
+  &
+    [data-hub]
+    :is(.bg-secondary, .bg-muted, .hub-on-picture, [data-empty-state]):not(
+      .hub-surface *,
+      .bg-card *,
+      .hub-rail *,
+      .hub-on-picture *,
+      [data-empty-state] *
+    ) {
+    background: var(--hub-card);
+    -webkit-backdrop-filter: blur(10px) saturate(1.25);
+    backdrop-filter: blur(10px) saturate(1.25);
+  }
+
+  & [data-hub] :is(.hub-on-picture, [data-empty-state]):not(.hub-surface *, .bg-card *) {
+    padding: 1.25rem;
+    border-radius: 1.625rem;
+    box-shadow: var(--hub-rim);
   }
 
   & [data-hub] .hub-surface {

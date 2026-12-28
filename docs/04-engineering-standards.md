@@ -34,6 +34,7 @@ src/apps/<slug>/
   ui/
     screens/                 #   one per route (macros-today.screen.tsx), composes components, receives data as props
     components/              #   presentational, small, one job each (macros-meal-row.component.tsx)
+    widgets/                 #   what the hub home can show (macros-week.widget.tsx), exported from index.ts (ADR-0025)
     hooks/                   #   client-side state/interaction only; use-fitness-rest-timer.hook.ts
   <slug>.theme.css           # [data-app="<slug>"] tokens
 
@@ -43,7 +44,7 @@ supabase/tests/<slug>/       # RLS + constraint tests (pgTAP)
 scripts/import/<slug>.ts     # import from the old app / Telegram
 ```
 
-**File names (ADR-0004):** every app file says which app it belongs to and what it is: `<slug>-<name>.<type>.ts(x)` with type `entity`, `use-case`, `repository`, `memory-repository`, `supabase-repository`, `screen` or `component`; hooks are `use-<slug>-<name>.hook.ts`; one-per-app files are `<slug>.actions.ts`, `.queries.ts`, `.container.ts`, `.ports.ts`, `.mappers.ts`, `.mocks.ts`, `.constants.ts`, `.manifest.ts`, `.theme.css`. Only `index.ts`, `README.md` and the Next.js route files keep plain names.
+**File names (ADR-0004):** every app file says which app it belongs to and what it is: `<slug>-<name>.<type>.ts(x)` with type `entity`, `use-case`, `repository`, `memory-repository`, `supabase-repository`, `screen`, `component` or `widget`; hooks are `use-<slug>-<name>.hook.ts`; one-per-app files are `<slug>.actions.ts`, `.queries.ts`, `.container.ts`, `.ports.ts`, `.mappers.ts`, `.mocks.ts`, `.constants.ts`, `.manifest.ts`, `.theme.css`. Only `index.ts`, `README.md` and the Next.js route files keep plain names.
 
 **Dependency rule (Clean Architecture):** `ui → server → application → domain`, and `infrastructure → application/domain`. Domain imports nothing. Application imports only domain + its own ports. Nothing imports `ui` except routes. Enforce with an ESLint boundaries rule (`eslint-plugin-boundaries`).
 
@@ -158,6 +159,8 @@ Keeping CI cheap (each full run is about 13 minutes of GitHub Actions time):
 - **Slow checks only when they matter.** The generated-app and backup-restore jobs run only when their files change (`scripts/ci-changes.ts` lists them); on `main` a new migration also re-runs the restore. A skipped job counts as passed.
 - **Few tasks at once.** Several tasks pushing at the same time is what used up the minutes on 2026-12-13.
 - **The repo is public** (since 2026-12-13), so GitHub's standard runners cost nothing; these rules still keep checks quick. Never commit a secret: anyone can read the code and its history.
+
+Every hub widget is tested in four combinations: Classic and Glass, each on laptop and phone.
 
 Write the test first for domain rules and use cases (they're pure and quick to TDD); test UI after it settles.
 

@@ -8,7 +8,7 @@ Options:
 - B) Slug prefix plus a type suffix, and the slug on one-per-app files too.
 
 Decision: B.
-- `<slug>-<name>.<type>.ts(x)`, type: `entity`, `use-case`, `repository`, `supabase-repository`, `screen`, `component`.
+- `<slug>-<name>.<type>.ts(x)`, type: `entity`, `use-case`, `repository`, `supabase-repository`, `screen`, `component`, `widget` (added by ADR-0025).
 - Hooks: `use-<slug>-<name>.hook.ts`.
 - One per app: `<slug>.actions.ts`, `.queries.ts`, `.container.ts`, `.ports.ts`, `.mappers.ts`, `.constants.ts`, `.manifest.ts`, `.theme.css`.
 - Unchanged: `index.ts`, `README.md`, Next.js route files, shared files in `src/lib` and `src/integrations`.

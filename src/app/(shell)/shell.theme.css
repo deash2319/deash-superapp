@@ -38,6 +38,29 @@ body:has([data-app='shell']) {
   font-family: var(--font-fraunces), serif;
 }
 
+/*
+ * What every widget sits on (ADR-0025): a widget names the surface, the style in use decides how
+ * it looks. `--hub-surface-muted` is the muted text that belongs on that surface.
+ */
+.hub-surface {
+  --hub-surface-muted: var(--hub-muted);
+  border-radius: 1.25rem;
+  background: var(--hub-card);
+  color: var(--hub-ink);
+}
+
+.hub-surface-hero {
+  --hub-surface-muted: var(--hub-hero-muted);
+  background: var(--hub-hero);
+  color: var(--hub-hero-foreground);
+}
+
+@media (width >= 64rem) {
+  .hub-surface {
+    border-radius: 1.5rem;
+  }
+}
+
 /* Each app supplies --app-tile: the tile's fill in light, its icon chip in dark. */
 .hub-tile {
   background: light-dark(var(--app-tile), var(--hub-card));

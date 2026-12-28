@@ -20,4 +20,8 @@ export type HubWidget = {
   /** The sizes it looks right in; the first is the one it is added with. */
   sizes: readonly [WidgetSize, ...WidgetSize[]]
   Body: () => ReactNode | Promise<ReactNode>
+  /** What can be set about it, such as which event to count to. Opened from the edit buttons. */
+  Settings?: () => ReactNode | Promise<ReactNode>
+  /** It reads nothing, so it can be sent before the server knows who is asking. */
+  isStatic?: boolean
 }

@@ -81,3 +81,8 @@ Ask on Our Hub reads Macros through `server/macros.assistant.ts` (ADR-0013: both
 | `macros.week` | each of the last 7 days' totals and exercise burnt, days logged, averages over logged days, days near the calorie target |
 
 No photos are signed or sent, and notes and ids stay out. Asking writes nothing.
+
+## Hub widgets
+What Macros offers the hub's home (ADR-0025), in `ui/widgets/`:
+- Calories left (`macros.calories-left`), by the Today screen's rule, so exercise is given back; and Calories, last 7 days (`macros.week`), with the other person's bars on a switch (ADR-0013).
+- Both read `server/macros-logs.queries.ts`, shared with Ask.

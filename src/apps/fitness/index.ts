@@ -1,8 +1,12 @@
+import type { HubWidget } from '@/lib/hub-widgets/hub-widget.types'
 import { fitnessManifest } from './fitness.manifest'
 import { createFitnessAssistantSource } from './server/fitness.assistant'
+import { fitnessWeekWidget } from './ui/widgets/fitness-week.widget'
 
 export { fitnessManifest }
 export const fitnessAssistantSource = createFitnessAssistantSource(fitnessManifest)
+/** What Fitness offers the hub's home page (ADR-0025). */
+export const fitnessWidgets: readonly HubWidget[] = [fitnessWeekWidget]
 export { loadFitnessStart } from './server/fitness.queries'
 export { runFitnessRestAlerts } from './server/fitness.rest-alerts'
 export { FitnessShell } from './ui/components/fitness-shell.component'

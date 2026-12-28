@@ -1,12 +1,9 @@
 import 'server-only'
-import { getViewer } from '@/lib/auth/viewer'
 import type { AssistantSource } from '@/lib/assistant/assistant.types'
 import { wallClockIn } from '@/lib/time-zone/wall-clock'
 import type { Badge } from '../domain/calendar-badge.entity'
-import type { CalendarEvent } from '../domain/calendar-event.entity'
 import { shiftDayKey, summaryItems } from '../domain/calendar-summary.entity'
-import { createSupabaseBadgeRepository } from '../infrastructure/calendar-badge.supabase-repository'
-import { createSupabaseEventRepository } from '../infrastructure/calendar-event.supabase-repository'
+import { loadCalendarRead, type CalendarRead } from './calendar-read.queries'
 
 /** Days each read covers, counted from the asker's today. Kept small for the AI's data budget. */
 export const ASK_WINDOWS = {
@@ -16,24 +13,6 @@ export const ASK_WINDOWS = {
 } as const
 
 type Window = { readonly from: number; readonly days: number }
-
-/** The asker's calendar as the database lets them see it: every live event and badge. */
-export type CalendarAskData = { userId: string; badges: Badge[]; events: CalendarEvent[] }
-
-/**
- * Every event and badge, read as the person asking so row-level security decides what the
- * assistant sees. Read only: unlike the app's first load, it never sets up badges.
- */
-const loadCalendar = async (timeZone: string): Promise<CalendarAskData> => {
-  const viewer = await getViewer()
-  if (!viewer.ok) throw new Error(`calendar: ask read failed: ${viewer.error}`)
-  const db = { ...viewer.value, timeZone }
-  const [badges, events] = await Promise.all([
-    createSupabaseBadgeRepository(db).listLive(),
-    createSupabaseEventRepository(db).listLive(),
-  ])
-  return { userId: viewer.value.userId, badges, events }
-}
 
 /** The `YYYY-MM-DD` days of a window, oldest first, from the asker's today. */
 export const windowDays = (today: string, { from, days }: Window) =>
@@ -68,7 +47,7 @@ const weekdayOf = (key: string) =>
  * legend. No ids, notes or links: only what answers need.
  */
 export const summariseWindow = (
-  { userId, badges, events }: CalendarAskData,
+  { userId, badges, events }: CalendarRead,
   today: string,
   window: Window,
   timeZone: string,
@@ -96,7 +75,12 @@ type AppNames = { slug: string; name: string }
 export const createCalendarAssistantSource = ({ slug, name }: AppNames): AssistantSource => {
   const read = (window: Window) => async (context: { now: Date; timeZone: string }) => {
     const today = wallClockIn(context.timeZone, context.now).slice(0, 10)
-    return summariseWindow(await loadCalendar(context.timeZone), today, window, context.timeZone)
+    return summariseWindow(
+      await loadCalendarRead(context.timeZone),
+      today,
+      window,
+      context.timeZone,
+    )
   }
   return {
     slug,

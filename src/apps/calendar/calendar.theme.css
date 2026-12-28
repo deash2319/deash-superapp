@@ -40,3 +40,8 @@
 [data-app='calendar'] .calendar-display {
   font-family: var(--font-calendar-display), var(--font-sans), sans-serif;
 }
+
+/* The hub's quick add uses the hub's own colours, but its badges are still coloured in. */
+.calendar-on-hub {
+  --calendar-on-badge: #ffffff;
+}

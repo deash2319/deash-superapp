@@ -13,14 +13,9 @@ import {
   type MccVerdict,
 } from '../../domain/money-mcc.entity'
 import { useCardOwnerLabel } from './money-card-check-list.component'
+import { VERDICT_WORDS } from './money-mcc-verdict-words'
 
 type MoneyMccCheckerProps = { cards: readonly MoneyCard[]; rules: readonly MccRule[] }
-
-const VERDICT_WORDS: Record<MccVerdict['verdict'], string> = {
-  earns: 'Earns',
-  excluded: "Doesn't earn",
-  'not-listed': 'Not on its lists',
-}
 
 /** The entries behind a verdict, as the bank's terms might read them. */
 const matchWords = ({ matches, isOnBoth }: MccVerdict) => {

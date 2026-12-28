@@ -29,6 +29,11 @@ export const createMemoryHubPrefsRepository = ({
     },
     saveLook: async (look) =>
       change((current) => ({ ...current, look: { ...current.look, ...look } })),
+    saveWidgets: async (screen, widgets) =>
+      change((current) => ({
+        ...current,
+        widgets: { ...current.widgets, [screen]: widgets },
+      })),
   }
 
   return { prefs, all: () => rows.map((row) => ({ ...row })) }

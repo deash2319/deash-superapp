@@ -70,7 +70,7 @@ const describeCancel = (cancel: QuickCancel, now: Date) => {
  * The one-line way to add ("dinner fri 7pm for us") or remove ("cancel dinner fri").
  * Sits just above the bottom bar, within reach of a thumb.
  */
-export const CalendarQuickAdd = () => {
+export const CalendarQuickAdd = ({ className }: { className?: string }) => {
   const { data, dispatch, now } = useCalendarStore()
   const deleteEvents = useCalendarDelete()
   const badges = sortBadges(data.badges)
@@ -204,7 +204,7 @@ export const CalendarQuickAdd = () => {
         : 'Add'
 
   return (
-    <div className="px-5 pt-3 pb-3">
+    <div className={cn('px-5 pt-3 pb-3', className)}>
       {intent && (
         <CalendarIntentCard
           intent={intent}

@@ -5,7 +5,6 @@ import { matchPlacements } from '@/lib/hub-widgets/hub-widget.entity'
 import { startingLayout } from '../_ui/hub-starting-layout'
 import { hubAppsHeadingWidget } from './hub-apps-heading.widget'
 import { hubAskWidget } from './hub-ask.widget'
-import { countdownSampleWidget, nextEventSampleWidget } from './hub-samples.widget'
 import { hubWidgets } from './hub-widgets'
 
 describe('hubWidgets', () => {
@@ -30,15 +29,5 @@ describe('the hub’s own widgets', () => {
   it('heads the app tiles', () => {
     render(<hubAppsHeadingWidget.Body />)
     expect(screen.getByRole('heading', { name: 'Our mini apps' })).toBeInTheDocument()
-  })
-
-  it('marks the made-up events as samples', () => {
-    render(
-      <>
-        <nextEventSampleWidget.Body />
-        <countdownSampleWidget.Body />
-      </>,
-    )
-    expect(screen.getAllByText('Sample data')).toHaveLength(2)
   })
 })

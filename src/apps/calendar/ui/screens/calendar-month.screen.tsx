@@ -2,7 +2,13 @@
 
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { useState } from 'react'
-import { isSameDay, monthMatrix, shiftMonth, startOfDay } from '../../domain/calendar-day.entity'
+import {
+  dayFromAddress,
+  isSameDay,
+  monthMatrix,
+  shiftMonth,
+  startOfDay,
+} from '../../domain/calendar-day.entity'
 import { coversDay, eventsOnDay } from '../../domain/calendar-event.entity'
 import { dayHeading, monthHeading } from '../../domain/calendar-label.entity'
 import { CalendarEventList } from '../components/calendar-event-list.component'
@@ -12,11 +18,19 @@ import { cn } from '@/lib/utils'
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
 
+type MonthProps = {
+  /** The day asked for in the address (`?day=`), as the hub's Next 14 days opens one. */
+  day?: string
+}
+
 /** A month grid starting on Monday; tap a day to see its events below. */
-export const CalendarMonthScreen = () => {
+export const CalendarMonthScreen = ({ day }: MonthProps) => {
   const { data, now } = useCalendarStore()
-  const [cursor, setCursor] = useState(() => ({ year: now.getFullYear(), month: now.getMonth() }))
-  const [selected, setSelected] = useState(() => startOfDay(now))
+  const [selected, setSelected] = useState(() => dayFromAddress(day) ?? startOfDay(now))
+  const [cursor, setCursor] = useState(() => ({
+    year: selected.getFullYear(),
+    month: selected.getMonth(),
+  }))
   const colourOf = (badgeId: string) => data.badges.find((badge) => badge.id === badgeId)?.colour
 
   return (

@@ -1,5 +1,5 @@
 # ADR-0025: The hub home is made of widgets, in a style each person picks
-Date: 2026-12-28 · Status: proposed
+Date: 2026-12-28 · Status: accepted
 
 Context: The hub home only links to apps. Deon wants numbers, graphs and quick actions there, in a new Glass look, while Ash keeps today's page. Laptop and phone should be able to differ.
 

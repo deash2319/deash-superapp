@@ -4,6 +4,10 @@
 # you must: git push --no-verify
 set -e
 
+# In a second worktree git sets GIT_DIR for this hook, and any git command a test runs would then
+# act on the real repo instead of the test's own. Clear it and its relatives.
+unset $(git rev-parse --local-env-vars)
+
 echo "pre-push: typecheck, lint, format and unit tests"
 pnpm typecheck
 pnpm lint

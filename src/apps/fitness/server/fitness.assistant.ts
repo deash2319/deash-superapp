@@ -33,10 +33,10 @@ const loadBoth = async (): Promise<BothOverviews> => {
   const viewer = await getViewer()
   if (!viewer.ok) throw new Error(`fitness: ask read failed: ${viewer.error}`)
   const { client, householdId, userId } = viewer.value
-  const repositories = createSupabaseFitnessRepositories(client, { householdId, userId })
   const overviewOf = (personId: string) =>
     getOverview({
-      ...repositories,
+      // Lists read the rows of the id they are given, so each person gets repositories of their own.
+      ...createSupabaseFitnessRepositories(client, { householdId, userId: personId }),
       personId,
       newId: () => crypto.randomUUID(),
       now: () => new Date(),

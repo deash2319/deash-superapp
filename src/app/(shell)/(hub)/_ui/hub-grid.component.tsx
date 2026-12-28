@@ -1,5 +1,3 @@
-import { Suspense } from 'react'
-import { HubWidgetBoundary } from '@/lib/hub-widgets/hub-widget-boundary'
 import { matchPlacements } from '@/lib/hub-widgets/hub-widget.entity'
 import { HubWidgetSkeleton } from '@/lib/hub-widgets/hub-widget-skeleton'
 import { WIDGET_GRID, WIDGET_SPANS } from '@/lib/hub-widgets/hub-widget-spans'
@@ -9,7 +7,10 @@ import type { StartingPlacement } from './hub-starting-layout'
 
 type HubGridProps = { placements: readonly StartingPlacement[]; widgets: readonly HubWidget[] }
 
-/** The widgets in their places. Each loads and fails by itself, so a slow one holds up nobody. */
+/**
+ * The page before the server knows whose it is: links work at once, and widgets that read data
+ * hold their place. `HubEditableHome` takes over with the same classes, so nothing jumps.
+ */
 export const HubGrid = ({ placements, widgets }: HubGridProps) => (
   <ul aria-label="Widgets" className={WIDGET_GRID}>
     {matchPlacements(placements, widgets).map(({ widget, placement }) => (
@@ -23,12 +24,19 @@ export const HubGrid = ({ placements, widgets }: HubGridProps) => (
           placement.hasRoomBelow && 'mb-2',
         )}
       >
-        <HubWidgetBoundary name={widget.name}>
-          <Suspense fallback={<HubWidgetSkeleton name={widget.name} />}>
-            <widget.Body />
-          </Suspense>
-        </HubWidgetBoundary>
+        {widget.isStatic ? <widget.Body /> : <HubWidgetSkeleton name={widget.name} />}
       </li>
     ))}
   </ul>
+)
+
+/** Blank cards for someone who arranged their own page, until it comes. */
+export const HubGridWait = () => (
+  <div className={WIDGET_GRID}>
+    {(['wide', 'wide', 'medium', 'medium', 'medium'] as const).map((size, index) => (
+      <div key={index} className={WIDGET_SPANS[size]}>
+        <HubWidgetSkeleton name="your home page" />
+      </div>
+    ))}
+  </div>
 )

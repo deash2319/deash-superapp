@@ -1,8 +1,13 @@
+import type { HubWidget } from '@/lib/hub-widgets/hub-widget.types'
 import { macrosManifest } from './macros.manifest'
 import { createMacrosAssistantSource } from './server/macros.assistant'
+import { macrosCaloriesLeftWidget } from './ui/widgets/macros-calories-left.widget'
+import { macrosWeekWidget } from './ui/widgets/macros-week.widget'
 
 export { macrosManifest }
 export const macrosAssistantSource = createMacrosAssistantSource(macrosManifest)
+/** What Macros offers the hub's home page (ADR-0025). */
+export const macrosWidgets: readonly HubWidget[] = [macrosCaloriesLeftWidget, macrosWeekWidget]
 export { loadMacrosStart } from './server/macros.queries'
 export { MacrosShell } from './ui/components/macros-shell.component'
 export { MacrosPhotosScreen } from './ui/screens/macros-photos.screen'

@@ -38,5 +38,6 @@ export const createAppLinkWidget = (app: LinkedApp): HubWidget => ({
   description: app.description,
   group: 'apps',
   sizes: ['small', 'mini'],
+  isStatic: true,
   Body: () => <HubAppLink {...app} />,
 })

@@ -155,6 +155,7 @@ CI on every PR: typecheck, lint, format, unit/integration, build; RLS tests and 
 
 Keeping CI cheap (each full run is about 13 minutes of GitHub Actions time):
 - **Test locally, push once per task.** The pre-push hook (`.githooks/pre-push`, turned on by `pnpm install`) runs typecheck, lint, format and unit tests before every push. Run `pnpm test:db` and `pnpm test:e2e` yourself when the change touches them. Push when the task's work is done, not after every commit.
+- **Tests that call git** pass `env: withoutGitEnv()` (`scripts/ci-changes.ts`) and work in a temporary folder. The hook clears git's repo variables too; without that, a push from a second worktree sent a test's commits to the real branch.
 - **A newer push cancels the older run** on the same PR (`concurrency` in `ci.yml`). Runs on `main` are never cancelled, and migrations stay serial in `migrate.yml`.
 - **Slow checks only when they matter.** The generated-app and backup-restore jobs run only when their files change (`scripts/ci-changes.ts` lists them); on `main` a new migration also re-runs the restore. A skipped job counts as passed.
 - **Few tasks at once.** Several tasks pushing at the same time is what used up the minutes on 2026-12-13.

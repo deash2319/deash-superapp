@@ -8,9 +8,10 @@ import type { SidebarApp } from '@/lib/ui/app-sidebar'
 export const sidebarApps = (): SidebarApp[] =>
   appRegistry
     .filter((app) => app.status !== 'archived')
-    .map(({ slug, name, icon: Icon, tabs }) => ({
+    .map(({ slug, name, shortName, icon: Icon, tabs }) => ({
       slug,
       name,
+      shortName,
       icon: <Icon aria-hidden />,
       tabs,
     }))

@@ -21,7 +21,7 @@ const db = vi.hoisted(() => ({
 vi.mock('@/lib/auth/viewer', () => ({ getViewer: db.getViewer }))
 vi.mock('@/lib/hub-context/hub-context.queries', () => ({ getHubContext: db.getHubContext }))
 vi.mock('../infrastructure/fitness-rows.supabase-repository', () => ({
-  createSupabaseFitnessRepositories: () =>
+  createSupabaseFitnessRepositories: (_: unknown, { userId }: { userId: string }) =>
     Object.fromEntries(
       [
         'exercises',
@@ -32,7 +32,17 @@ vi.mock('../infrastructure/fitness-rows.supabase-repository', () => ({
         'repMaxes',
         'injuries',
         'bodyWeights',
-      ].map((key) => [key, { list: async () => [...(db.rows[key] ?? [])] }]),
+      ].map((key) => [
+        key,
+        {
+          // The real lists read only the rows of the id they are given; shared rows have none.
+          list: async () =>
+            (db.rows[key] ?? []).filter((row) => {
+              const { personId } = row as { personId?: string }
+              return personId === undefined || personId === userId
+            }),
+        },
+      ]),
     ),
 }))
 

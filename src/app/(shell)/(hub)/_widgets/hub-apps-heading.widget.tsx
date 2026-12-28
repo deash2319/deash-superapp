@@ -11,5 +11,6 @@ export const hubAppsHeadingWidget: HubWidget = {
   description: 'A line of text to put above the app links.',
   group: 'apps',
   sizes: ['full'],
+  isStatic: true,
   Body: HubAppsHeadingBody,
 }

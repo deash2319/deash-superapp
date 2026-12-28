@@ -33,7 +33,7 @@ test('a signed-out visitor signs in without leaving the address they opened', as
       ? sidebar.getByRole('link', { name: 'Settings' })
       : page.getByRole('link', { name: 'Settings' })
   ).click()
-  await expect(page.getByRole('heading', { name: 'Coming soon' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Home style' })).toBeVisible()
 })
 
 test('each app installs under its own manifest and icon', async ({ page, request }) => {

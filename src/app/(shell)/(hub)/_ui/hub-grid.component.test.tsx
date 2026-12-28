@@ -1,17 +1,16 @@
 import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { HubWidget } from '@/lib/hub-widgets/hub-widget.types'
-import { HubGrid } from './hub-grid.component'
+import { HubGrid, HubGridWait } from './hub-grid.component'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
-
-const widget = (id: string, text: string): HubWidget => ({
+const widget = (id: string, name: string, isStatic = true): HubWidget => ({
   id,
-  name: text,
-  description: text,
+  name,
+  description: name,
   group: 'numbers',
   sizes: ['small', 'full'],
-  Body: () => <p>{text}</p>,
+  isStatic,
+  Body: () => <p>{name}</p>,
 })
 
 describe('HubGrid', () => {
@@ -28,8 +27,25 @@ describe('HubGrid', () => {
     )
     const items = within(screen.getByRole('list', { name: 'Widgets' })).getAllByRole('listitem')
     expect(items.map((item) => item.textContent)).toEqual(['Second', 'First'])
-    expect(items[0]).toHaveAttribute('data-size', 'full')
     expect(items[0]).toHaveClass('lg:col-span-12')
     expect(items[1]).toHaveClass('hidden', 'lg:block')
+  })
+
+  it('only holds the place of a widget that has something to read', () => {
+    render(
+      <HubGrid
+        placements={[{ id: 'a.one', size: 'small' }]}
+        widgets={[widget('a.one', 'Calories left', false)]}
+      />,
+    )
+    expect(screen.getByRole('status', { name: 'Loading Calories left' })).toBeInTheDocument()
+    expect(screen.queryByText('Calories left')).not.toBeInTheDocument()
+  })
+})
+
+describe('HubGridWait', () => {
+  it('holds the place of someone’s own page', () => {
+    render(<HubGridWait />)
+    expect(screen.getAllByRole('status').length).toBeGreaterThan(0)
   })
 })

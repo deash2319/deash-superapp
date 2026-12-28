@@ -5,6 +5,8 @@
   --radius: 1rem;
   /* The hub tile: its fill in light mode, its icon chip in dark mode. */
   --app-tile: light-dark(#e4f7b8, #c8f250);
+  /* Bars on the hub's cards: strong enough on white and on dark. */
+  --app-bar: light-dark(#4a6b00, #c8f250);
   --overlay: light-dark(rgb(21 26 18 / 45%), rgb(0 0 0 / 60%));
   --background: light-dark(#f5f7f1, #101312);
   --foreground: light-dark(#151a12, #f2f5ef);

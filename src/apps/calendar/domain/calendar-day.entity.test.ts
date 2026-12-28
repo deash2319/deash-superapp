@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addDays,
   dateKey,
+  dayFromAddress,
   daysBetween,
   fromDateKey,
   isSameDay,
@@ -10,6 +11,15 @@ import {
   startOfDay,
   timeZoneSchema,
 } from './calendar-day.entity'
+
+describe('dayFromAddress', () => {
+  it('takes a real day and nothing else', () => {
+    expect(dayFromAddress('2026-12-30')).toEqual(new Date(2026, 11, 30))
+    for (const odd of [undefined, '', 'today', '2026-2-3', '2026-02-31', '2026-12-30T00:00']) {
+      expect(dayFromAddress(odd)).toBeNull()
+    }
+  })
+})
 
 describe('calendar days', () => {
   it('starts a day at local midnight', () => {

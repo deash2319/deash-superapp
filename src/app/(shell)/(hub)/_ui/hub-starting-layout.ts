@@ -12,8 +12,8 @@ export type StartingPlacement = WidgetPlacement & {
  * One list for both screens, so it can be sent before the server knows who is asking.
  */
 export const startingLayout = (apps: readonly { slug: string }[]): StartingPlacement[] => [
-  { id: 'hub.next-event-sample', size: 'large', hasRoomBelow: true },
-  { id: 'hub.countdown-sample', size: 'medium', isLaptopOnly: true, hasRoomBelow: true },
+  { id: 'calendar.next-event', size: 'large', hasRoomBelow: true },
+  { id: 'calendar.countdown', size: 'medium', isLaptopOnly: true, hasRoomBelow: true },
   { id: 'hub.ask', size: 'full', hasRoomBelow: true },
   { id: 'hub.apps-heading', size: 'full' },
   ...apps.map(({ slug }) => ({ id: `${slug}.link`, size: 'small' as const })),

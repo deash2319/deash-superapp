@@ -1,72 +1,11 @@
 import 'server-only'
 import type { AssistantContext, AssistantSource } from '@/lib/assistant/assistant.types'
-import { getViewer } from '@/lib/auth/viewer'
-import { getHubContext } from '@/lib/hub-context/hub-context.queries'
 import { wallClockIn } from '@/lib/time-zone/wall-clock'
-import { DEFAULT_TARGETS, MEAL_LABELS } from '../domain/macros.constants'
+import { MEAL_LABELS } from '../domain/macros.constants'
 import type { Burn } from '../domain/macros-burn.entity'
-import { addDaysToKey, formatWeekday, fromDateKey, type DateKey } from '../domain/macros-day.entity'
-import type { FoodEntry } from '../domain/macros-food-entry.entity'
-import type { Nutrition } from '../domain/macros-nutrition.entity'
+import { formatWeekday, type DateKey } from '../domain/macros-day.entity'
 import { summarizeDay, summarizeWeek } from '../domain/macros-summary.entity'
-import { createSupabaseBurnRepository } from '../infrastructure/macros-burn.supabase-repository'
-import { createSupabaseFoodEntryRepository } from '../infrastructure/macros-food-entry.supabase-repository'
-import { createSupabaseTargetRepository } from '../infrastructure/macros-target.supabase-repository'
-
-/** One person's last 7 days of food, their targets and exercise burns, as Ask sees them. */
-export type MacrosLog = {
-  targets: Nutrition
-  usesDefaultTargets: boolean
-  entries: FoodEntry[]
-  burns: Burn[]
-}
-
-/** The asker's log and the other person's, each with their name; null without a partner. */
-export type BothLogs = { own: MacrosLog; other: { name: string; log: MacrosLog } | null }
-
-/**
- * Both people's last 7 days, read as the person asking so row-level security decides what the
- * assistant sees (ADR-0013: the household reads both food logs). No photos are signed: Ask
- * never sends them. Read only.
- */
-const loadBoth = async (today: DateKey): Promise<BothLogs> => {
-  const viewer = await getViewer()
-  if (!viewer.ok) throw new Error(`macros: ask read failed: ${viewer.error}`)
-  const context = viewer.value
-  const entries = createSupabaseFoodEntryRepository(context)
-  const targets = createSupabaseTargetRepository(context)
-  const burns = createSupabaseBurnRepository(context)
-  const since = addDaysToKey(today, -6)
-  // A day early, as the server's midnight may come before the phone's; extra burns do no harm.
-  const burnsSince = fromDateKey(addDaysToKey(since, -1))
-  const logOf = async (personId: string): Promise<MacrosLog> => {
-    const [listed, saved, burnt] = await Promise.all([
-      entries.listForPerson(personId, since),
-      targets.findForPerson(personId),
-      burns.listForPerson(personId, burnsSince),
-    ])
-    return {
-      targets: saved
-        ? {
-            calories: saved.calories,
-            proteinG: saved.proteinG,
-            carbsG: saved.carbsG,
-            fatG: saved.fatG,
-          }
-        : { ...DEFAULT_TARGETS },
-      usesDefaultTargets: !saved,
-      entries: listed,
-      burns: burnt,
-    }
-  }
-  const hub = await getHubContext()
-  const partner = hub?.members.find((member) => member.id !== context.userId) ?? null
-  const [own, other] = await Promise.all([
-    logOf(context.userId),
-    partner ? logOf(partner.id) : Promise.resolve(null),
-  ])
-  return { own, other: partner && other ? { name: partner.name || 'Partner', log: other } : null }
-}
+import { loadBothLogs, type BothLogs, type MacrosLog } from './macros-logs.queries'
 
 /**
  * One summary for each person: `asker` is the person asking; `otherPerson` is the other
@@ -128,6 +67,8 @@ export const summariseWeek = (log: MacrosLog, today: DateKey, timeZone: string) 
   }
 }
 
+export type { BothLogs, MacrosLog } from './macros-logs.queries'
+
 type AppNames = { slug: string; name: string }
 
 /** What the Our Hub assistant may read from Macros: both people's food logs, labelled. */
@@ -144,7 +85,9 @@ export const createMacrosAssistantSource = ({ slug, name }: AppNames): Assistant
         'calories burnt by exercise, and each meal with its foods and their calories.',
       run: async (context) => {
         const today = todayIn(context)
-        return forBoth(await loadBoth(today), (log) => summariseToday(log, today, context.timeZone))
+        return forBoth(await loadBothLogs(today), (log) =>
+          summariseToday(log, today, context.timeZone),
+        )
       },
     },
     {
@@ -156,7 +99,9 @@ export const createMacrosAssistantSource = ({ slug, name }: AppNames): Assistant
         'for the person asking and for the other person, each labelled with their targets.',
       run: async (context) => {
         const today = todayIn(context)
-        return forBoth(await loadBoth(today), (log) => summariseWeek(log, today, context.timeZone))
+        return forBoth(await loadBothLogs(today), (log) =>
+          summariseWeek(log, today, context.timeZone),
+        )
       },
     },
   ],

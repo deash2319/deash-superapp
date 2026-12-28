@@ -44,6 +44,16 @@ export const pickSlowChecks = (files: readonly string[], onMain: boolean): SlowC
   restore: files.some((file) => matchesAny(file, onMain ? RESTORE_PATHS_ON_MAIN : RESTORE_PATHS)),
 })
 
+/**
+ * The environment for a git command that must work on the folder it runs in. Git hooks set
+ * `GIT_DIR` and friends, and git follows those before the folder, so it would use the repo
+ * being pushed instead.
+ */
+export const withoutGitEnv = (env: Record<string, string | undefined> = process.env) =>
+  Object.fromEntries(
+    Object.entries(env).filter(([name]) => !name.startsWith('GIT_')),
+  ) as NodeJS.ProcessEnv
+
 // A missing base (first push of a branch, or a force push) can't be compared, so everything runs.
 const NO_BASE = /^0*$/
 
@@ -52,6 +62,7 @@ export const changedFiles = (base: string, head: string, cwd = process.cwd()): s
   try {
     const out = execFileSync('git', ['diff', '--name-only', `${base}...${head}`], {
       cwd,
+      env: withoutGitEnv(),
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     })

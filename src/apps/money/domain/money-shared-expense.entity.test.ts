@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   balanceFor,
+  isEvenSplit,
   otherOwesFor,
   shareOf,
   splitModeOf,
@@ -16,6 +17,7 @@ const expense = (paidBy: string, amountCents: number, otherOwesCents: number): S
   categoryId: null,
   paidBy,
   otherOwesCents,
+  otherOwesPercent: null,
   servicePercent: null,
   gstPercent: null,
   items: [],
@@ -43,18 +45,44 @@ describe('otherOwesFor', () => {
   it('handles all-theirs, all-mine and a custom amount capped at the bill', () => {
     expect(otherOwesFor(4200, 'all-theirs')).toBe(4200)
     expect(otherOwesFor(4200, 'all-mine')).toBe(0)
-    expect(otherOwesFor(4200, 'custom', 1000)).toBe(1000)
-    expect(otherOwesFor(4200, 'custom', 9000)).toBe(4200)
-    expect(otherOwesFor(4200, 'custom', -5)).toBe(0)
+    expect(otherOwesFor(4200, 'custom', { customCents: 1000 })).toBe(1000)
+    expect(otherOwesFor(4200, 'custom', { customCents: 9000 })).toBe(4200)
+    expect(otherOwesFor(4200, 'custom', { customCents: -5 })).toBe(0)
+  })
+})
+
+describe('splitting by percentage', () => {
+  it('takes the percentage of the bill, leaving a part of a cent with the payer', () => {
+    expect(otherOwesFor(200_000, 'percent', { otherPercent: 35 })).toBe(70_000)
+    expect(otherOwesFor(1001, 'percent', { otherPercent: 35 })).toBe(350)
+    expect(otherOwesFor(1001, 'percent')).toBe(otherOwesFor(1001, 'half'))
+  })
+
+  it('reads back as a percentage, even when the cents look like another split', () => {
+    const even = { amountCents: 4200, otherOwesCents: 2100, otherOwesPercent: 50 }
+    expect(splitModeOf(even)).toBe('percent')
+    expect(isEvenSplit(even)).toBe(true)
+    expect(isEvenSplit({ amountCents: 4200, otherOwesCents: 1470 })).toBe(false)
+    expect(splitModeOf({ amountCents: 4200, otherOwesCents: 0, otherOwesPercent: 0 })).toBe(
+      'percent',
+    )
   })
 })
 
 describe('splitModeOf', () => {
   it('reads the mode back from the amounts', () => {
-    expect(splitModeOf({ amountCents: 4201, otherOwesCents: 2100 })).toBe('half')
-    expect(splitModeOf({ amountCents: 4200, otherOwesCents: 4200 })).toBe('all-theirs')
-    expect(splitModeOf({ amountCents: 4200, otherOwesCents: 0 })).toBe('all-mine')
-    expect(splitModeOf({ amountCents: 4200, otherOwesCents: 1000 })).toBe('custom')
+    expect(splitModeOf({ amountCents: 4201, otherOwesCents: 2100, otherOwesPercent: null })).toBe(
+      'half',
+    )
+    expect(splitModeOf({ amountCents: 4200, otherOwesCents: 4200, otherOwesPercent: null })).toBe(
+      'all-theirs',
+    )
+    expect(splitModeOf({ amountCents: 4200, otherOwesCents: 0, otherOwesPercent: null })).toBe(
+      'all-mine',
+    )
+    expect(splitModeOf({ amountCents: 4200, otherOwesCents: 1000, otherOwesPercent: null })).toBe(
+      'custom',
+    )
   })
 })
 

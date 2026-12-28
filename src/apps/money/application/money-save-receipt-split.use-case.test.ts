@@ -12,7 +12,14 @@ const setup = () => {
     people,
     expenses,
     categories: createMemoryCategoryRepository('me', [
-      { id: 'dining', ownerId: null, name: 'Dining', monthlyBudgetCents: null, position: 0 },
+      {
+        id: 'dining',
+        ownerId: null,
+        name: 'Dining',
+        monthlyBudgetCents: null,
+        position: 0,
+        split: null,
+      },
     ]),
     newId: () => `id${(next += 1)}`,
     now: () => new Date(2026, 11, 12),

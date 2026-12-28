@@ -21,6 +21,7 @@ const starters = (names: readonly string[], ownerId: string | null, newId: NewId
     name,
     monthlyBudgetCents: null,
     position,
+    split: null,
   }))
 
 /**

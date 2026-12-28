@@ -45,6 +45,7 @@ const defaultCategories = (): MoneyCategory[] => [
     name,
     monthlyBudgetCents: null,
     position,
+    split: null,
   })),
   ...DEFAULT_US_CATEGORIES.map((name, position) => ({
     id: `mock-us-${slug(name)}`,
@@ -52,6 +53,7 @@ const defaultCategories = (): MoneyCategory[] => [
     name,
     monthlyBudgetCents: null,
     position,
+    split: null,
   })),
 ]
 
@@ -153,6 +155,7 @@ export const createMoneyMocks = (now: Date): MoneySeed => {
     categoryId: us(category),
     paidBy,
     otherOwesCents: Math.floor(toCents(dollars) / 2),
+    otherOwesPercent: null,
     servicePercent: null,
     gstPercent: null,
     items: [],
@@ -165,6 +168,9 @@ export const createMoneyMocks = (now: Date): MoneySeed => {
   const categories = seed.categories.map((category) => {
     if (category.id === mine('Food')) return { ...category, monthlyBudgetCents: 40_000 }
     if (category.id === mine('Transport')) return { ...category, monthlyBudgetCents: 15_000 }
+    if (category.id === us('Home and mortgage')) {
+      return { ...category, split: { personId: ME, percent: 65 } }
+    }
     return category
   })
 
@@ -179,6 +185,7 @@ export const createMoneyMocks = (now: Date): MoneySeed => {
         name: 'Gifts',
         monthlyBudgetCents: null,
         position: 0,
+        split: null,
       },
     ],
     transactions: [

@@ -39,6 +39,7 @@ const category = (
   name,
   monthlyBudgetCents: budget,
   position: 0,
+  split: null,
 })
 
 const charge = (
@@ -87,6 +88,7 @@ const expense = (
   categoryId: 'c-us-home',
   paidBy,
   otherOwesCents,
+  otherOwesPercent: null,
   servicePercent: null,
   gstPercent: null,
   items: [],

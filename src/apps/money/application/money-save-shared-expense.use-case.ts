@@ -2,6 +2,7 @@ import type { Result } from '@/lib/result'
 import { isDayKey } from '../domain/money-month.entity'
 import { forWhomIfOtherPaid, splitReceipt } from '../domain/money-receipt.entity'
 import { otherOwesFor, type SharedExpense } from '../domain/money-shared-expense.entity'
+import { isSplitPercent, otherPercentOf, type PersonSplit } from '../domain/money-split.entity'
 import { cleanNote, cleanText } from '../domain/money-text.entity'
 import {
   KEEP_ITEMS,
@@ -30,6 +31,8 @@ export type SharedExpenseDraft = {
   splitMode: SplitMode | typeof KEEP_ITEMS
   /** What the other person owes, when `splitMode` is `custom`. */
   customCents: number
+  /** Who covers how much, when `splitMode` is `percent`. */
+  percentSplit: PersonSplit | null
   note: string | null
 }
 
@@ -43,7 +46,7 @@ type SaveSharedExpenseDeps = {
 
 type Split = Pick<
   SharedExpense,
-  'amountCents' | 'otherOwesCents' | 'servicePercent' | 'gstPercent' | 'items'
+  'amountCents' | 'otherOwesCents' | 'otherOwesPercent' | 'servicePercent' | 'gstPercent' | 'items'
 >
 
 /** The bill's own items under its new payer. Each person still had what they had. */
@@ -60,13 +63,22 @@ const itemisedSplit = (existing: SharedExpense, paidBy: string): Split => {
   return { ...existing, otherOwesCents: split.otherOwesCents, items }
 }
 
-const plainSplit = (amountCents: number, mode: SplitMode, customCents: number): Split => ({
-  amountCents,
-  otherOwesCents: otherOwesFor(amountCents, mode, customCents),
-  servicePercent: null,
-  gstPercent: null,
-  items: [],
-})
+const plainSplit = (draft: SharedExpenseDraft, mode: SplitMode): Split => {
+  const { amountCents, customCents, percentSplit, paidBy } = draft
+  const otherPercent =
+    mode === 'percent' && percentSplit ? otherPercentOf(percentSplit, paidBy) : null
+  return {
+    amountCents,
+    otherOwesCents: otherOwesFor(amountCents, mode, {
+      customCents,
+      otherPercent: otherPercent ?? undefined,
+    }),
+    otherOwesPercent: otherPercent,
+    servicePercent: null,
+    gstPercent: null,
+    items: [],
+  }
+}
 
 /** Adds or edits something one of you paid for both of you. */
 export const saveSharedExpense =
@@ -82,7 +94,11 @@ export const saveSharedExpense =
       Number.isInteger(draft.amountCents) &&
       draft.amountCents > 0 &&
       (draft.splitMode === KEEP_ITEMS || SPLIT_MODES.includes(draft.splitMode)) &&
-      members.includes(draft.paidBy)
+      members.includes(draft.paidBy) &&
+      (draft.splitMode !== 'percent' ||
+        (draft.percentSplit !== null &&
+          members.includes(draft.percentSplit.personId) &&
+          isSplitPercent(draft.percentSplit.percent)))
     if (!isValid) return { ok: false, error: 'invalid-input' }
 
     if (draft.categoryId !== null) {
@@ -101,7 +117,7 @@ export const saveSharedExpense =
       if (!existing || existing.items.length === 0) return { ok: false, error: 'invalid-input' }
       split = itemisedSplit(existing, draft.paidBy)
     } else {
-      split = plainSplit(draft.amountCents, draft.splitMode, draft.customCents)
+      split = plainSplit(draft, draft.splitMode)
     }
 
     const expense: SharedExpense = {
@@ -112,6 +128,7 @@ export const saveSharedExpense =
       paidBy: draft.paidBy,
       amountCents: split.amountCents,
       otherOwesCents: split.otherOwesCents,
+      otherOwesPercent: split.otherOwesPercent,
       servicePercent: split.servicePercent,
       gstPercent: split.gstPercent,
       items: split.items,

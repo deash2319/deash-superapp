@@ -1,5 +1,5 @@
 import { categoriesFor, type MoneyCategory } from './money-category.entity'
-import { shareOf, splitModeOf, type SharedExpense } from './money-shared-expense.entity'
+import { isEvenSplit, shareOf, type SharedExpense } from './money-shared-expense.entity'
 import {
   byNewest,
   inMonth,
@@ -123,7 +123,7 @@ export const usMonth = (input: {
     partnerPaidCents: sum((row) => (row.paidBy === input.me ? 0 : row.amountCents)),
     myShareCents: sum((row) => shareOf(row, input.me)),
     /** True when every bill this month was split down the middle, so the screen can say 50/50. */
-    isEvenSplit: rows.length > 0 && rows.every((row) => splitModeOf(row) === 'half'),
+    isEvenSplit: rows.length > 0 && rows.every(isEvenSplit),
     bars: byMostSpent(barsFrom(usCategories, spentBy, 'No category')),
     expenses: byNewest(rows),
   }

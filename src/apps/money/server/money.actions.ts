@@ -160,11 +160,14 @@ const categoriseSchema = z.object({
   remember: z.boolean(),
 }) satisfies z.ZodType<CategoriseInput>
 
+const splitSchema = z.object({ personId: id, percent: z.number().min(0).max(100) })
+
 const categoryDraftSchema = z.object({
   id: id.nullable(),
   scope: z.enum(['mine', 'us']),
   name: text,
   monthlyBudgetCents: amount.nullable(),
+  split: splitSchema.nullable(),
 }) satisfies z.ZodType<CategoryDraft>
 
 const sharedExpenseDraftSchema = z.object({
@@ -176,6 +179,7 @@ const sharedExpenseDraftSchema = z.object({
   paidBy: id,
   splitMode: z.enum([...SPLIT_MODES, KEEP_ITEMS]),
   customCents: amount,
+  percentSplit: splitSchema.nullable(),
   note,
 }) satisfies z.ZodType<SharedExpenseDraft>
 

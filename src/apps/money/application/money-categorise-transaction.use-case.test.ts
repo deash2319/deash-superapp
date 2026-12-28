@@ -32,7 +32,14 @@ const setup = () => {
     transactions,
     rules,
     categories: createMemoryCategoryRepository('me', [
-      { id: 'food', ownerId: 'me', name: 'Food', monthlyBudgetCents: null, position: 0 },
+      {
+        id: 'food',
+        ownerId: 'me',
+        name: 'Food',
+        monthlyBudgetCents: null,
+        position: 0,
+        split: null,
+      },
     ]),
     newId: () => 'rule-1',
   })

@@ -36,7 +36,12 @@ describe('MoneySettingsScreen', () => {
     expect(within(mine).getByRole('button', { name: /^Fun/ })).toHaveTextContent('No budget')
     expect(within(mine).queryByRole('button', { name: /^Gifts/ })).not.toBeInTheDocument()
     const us = screen.getByRole('region', { name: 'Us' })
-    expect(within(us).getByRole('button', { name: /^Dining/ })).toBeInTheDocument()
+    expect(within(us).getByRole('button', { name: /^Dining/ })).toHaveTextContent(
+      'You 50%, Ash 50% · No budget',
+    )
+    expect(within(us).getByRole('button', { name: /^Home and/ })).toHaveTextContent(
+      'You 65%, Ash 35% · No budget',
+    )
     const merchants = screen.getByRole('region', { name: 'Merchants you sorted' })
     expect(merchants).toHaveTextContent('grab trip → Transport')
   })

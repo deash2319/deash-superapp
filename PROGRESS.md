@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 — Money: split by percentage
+
+- Us bills can be split by percentage, starting from the category's usual split (Settings, tap a category). The percentage belongs to a person whoever pays (ADR-0022, proposed). The form shows who will owe whom before saving.
+- "All for whoever paid" is now "All for you" and "All for Ash", which keep their meaning when the payer changes; "All for Ash" used to read wrong when Ash had paid.
+- Migration `20261228090000_money_add_percent_splits` (additive): the new columns, and Food and Transport in the shared categories.
+- Not checked here: phones (no browser in this workspace).
+
 ## 2026-12-27 — Release review: 18 bugs fixed across five apps
 
 - Shell: `useOneAtATime` (a second tap on a save button does nothing) and `useToday` (the day moves on after midnight in an app left open), used by Aligner, Fitness, Macros, Money and Wedding.
@@ -59,9 +66,3 @@
 - A timed exercise logs seconds with a Time stepper; chips read "45 s", the best is the longest hold, no weight suggestion, kept out of the weight chart. Library: Plank, Side plank, Wall sit, Dead hang are timed; new exercises can be.
 - Add exercise: Muscle group and Equipment chip rows have visible headings.
 - Rest alerts on iPhone: nothing to build (Web Push is the only way iOS allows); waiting on a real rest to try.
-
-## 2026-12-22 — Open feedback, PR 2: Macros
-
-- Estimate prompt works item by item: each part's weight in grams, its calories as eaten, the hidden calories (oil, gravy, coconut milk, sauces, drink sugar), then the sum. Items show their grams in the sheet.
-- Add several photos (up to 10) from the log sheet: each is counted in turn with its name, numbers and a meal from when it was taken; More changes one, Save all logs the ready ones. `PhotoFileInput` takes `onPickMany`.
-- No database change. Not checked here: real photos on a phone (no browser in this workspace).

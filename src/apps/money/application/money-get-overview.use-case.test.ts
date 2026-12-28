@@ -19,6 +19,7 @@ const category = (id: string, ownerId: string | null): MoneyCategory => ({
   name: id,
   monthlyBudgetCents: null,
   position: 0,
+  split: null,
 })
 
 const charge = (id: string, ownerId: string, amountCents: number): MoneyTransaction => ({
@@ -43,6 +44,7 @@ const bill = (paidBy: string, amountCents: number): SharedExpense => ({
   categoryId: 'home',
   paidBy,
   otherOwesCents: amountCents / 2,
+  otherOwesPercent: null,
   servicePercent: null,
   gstPercent: null,
   items: [],

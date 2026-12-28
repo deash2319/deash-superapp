@@ -14,7 +14,7 @@ Everything belongs to the household, except private rows like Money's Mine (ADR-
 | pins | Place pins | to port | weekly | Next.js + Supabase | TikTok/IG saves **+ what we ate there** (absorbs food diary and "foodtotry"). |
 | inbox | Notes / quick capture | new | daily | Telegram supergroup | One tagged notes feed replaces the too-specific Telegram topics. |
 | aligner | Aligner Tracker | live | several times a day | HTML/JS + Supabase | Wear time against a daily goal, trays, weekly left/front/right photos. One treatment per wearer. Real data imported (14 Dec); reminders, AI photo compare, album photos. |
-| money | Money (Mine, Us, Split, Cards) | live | daily | new | Your own spending (private to you, ADR-0008), shared spending and who owes whom, item-by-item bill splits, pots, CSV statement import, both people's cards with bill, fee and expiry checks and MCC lists. |
+| money | Money (Mine, Us, Split, Cards) | live | daily | new | Your own spending (private to you, ADR-0008), shared spending and who owes whom, item-by-item bill splits, money to collect from friends, pots, CSV statement import, both people's cards with bill, fee and expiry checks and MCC lists. |
 | wedding | Wedding Planner | live | weekly until the wedding | new | Guests in groups, each person with church, dinner, RSVP (yes, no, maybe), side and categories; dinner seating, budget and payments due, vendors, to-do. Built from Deon's design. A public guest page at `/rsvp` opens with each guest's own code (ADR-0018). |
 
 Our Hub Ask can read all six live apps (ADR-0013; Money only the asker's own Mine plus Us); what each read holds is in `src/lib/assistant/README.md`.

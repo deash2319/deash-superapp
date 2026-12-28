@@ -77,6 +77,7 @@ export const saveReceiptSplit =
       categoryId: draft.categoryId,
       paidBy: draft.paidBy,
       otherOwesCents: split.otherOwesCents,
+      otherOwesPercent: null,
       servicePercent: draft.servicePercent,
       gstPercent: draft.gstPercent,
       items: lines.map((line, position) => ({

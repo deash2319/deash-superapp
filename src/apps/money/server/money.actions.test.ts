@@ -7,7 +7,12 @@ import {
   addStarterCategoriesAction,
   deleteTransactionAction,
   getMoneyOverviewAction,
+  deleteFriendBillAction,
   readReceiptAction,
+  recordFriendPaymentAction,
+  saveFriendBillAction,
+  saveCategoryAction,
+  saveSharedExpenseAction,
   saveTransactionAction,
 } from './money.actions'
 
@@ -161,6 +166,78 @@ describe('Money data actions', () => {
         description: 'Kopi',
       }),
     ])
+  })
+
+  it('logs a bill by percentage and a category’s usual split in the household', async () => {
+    const fake = signInWithData()
+    const saved = await saveCategoryAction({
+      id: null,
+      scope: 'us',
+      name: 'Home',
+      monthlyBudgetCents: null,
+      split: { personId: ME, percent: 65 },
+    })
+    expect(saved).toMatchObject({ ok: true })
+    expect(fake.rows('money.categories')).toEqual([
+      expect.objectContaining({ owner_id: null, split_person_id: ME, split_percent: 65 }),
+    ])
+    const bill = {
+      id: null,
+      spentOn: '2026-12-14',
+      description: 'Mortgage',
+      amountCents: 200_000,
+      categoryId: null,
+      paidBy: ME,
+      splitMode: 'percent' as const,
+      customCents: 0,
+      percentSplit: { personId: ME, percent: 65 },
+      note: null,
+    }
+    expect(await saveSharedExpenseAction(bill)).toMatchObject({ ok: true })
+    expect(fake.rows('money.shared_expenses')).toEqual([
+      expect.objectContaining({ other_owes_cents: 70_000, other_owes_percent: 35 }),
+    ])
+    const tooMuch = { ...bill, percentSplit: { personId: ME, percent: 165 } }
+    expect(await saveSharedExpenseAction(tooMuch)).toEqual({ ok: false, error: 'invalid-input' })
+  })
+
+  it('collects from friends: adds once however often it is sent, takes payments, deletes', async () => {
+    const fake = signInWithData()
+    const bill = {
+      id: '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0a01',
+      isNew: true,
+      owedTo: ME,
+      spentOn: '2026-12-14',
+      description: 'Hotpot',
+      note: null,
+      people: [
+        {
+          id: '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0a02',
+          name: 'Robin',
+          owesCents: 3000,
+          paidCents: 0,
+        },
+      ],
+    }
+    expect(await saveFriendBillAction(bill)).toMatchObject({ ok: true })
+    expect(await saveFriendBillAction(bill)).toMatchObject({ ok: true })
+    expect(fake.rows('money.friend_bills')).toEqual([
+      expect.objectContaining({ household_id: HOUSEHOLD, created_by: ME, owed_to: ME }),
+    ])
+    expect(fake.rows('money.friend_shares')).toHaveLength(1)
+
+    const payment = { billId: bill.id, shareId: bill.people[0]?.id ?? '', paidCents: 1000 }
+    expect(await recordFriendPaymentAction({ ...payment, wasPaidCents: 0 })).toMatchObject({
+      ok: true,
+    })
+    expect(fake.rows('money.friend_shares')[0]).toMatchObject({ paid_cents: 1000 })
+
+    expect(await deleteFriendBillAction(bill.id)).toEqual({ ok: true, value: null })
+    expect(fake.rows('money.friend_shares')[0]).toMatchObject({ is_deleted: true })
+    expect(await saveFriendBillAction({ ...bill, id: 'not-a-uuid' })).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
   })
 
   it('adds starter categories, then shows them in the overview for the phone’s date', async () => {

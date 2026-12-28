@@ -7,7 +7,9 @@ import { getViewer } from '@/lib/auth/viewer'
 import type { PotMoveInput } from '../application/money-add-to-pot.use-case'
 import type { CategoriseInput } from '../application/money-categorise-transaction.use-case'
 import type { MoneyOverview } from '../application/money-get-overview.use-case'
+import type { FriendPaymentInput } from '../application/money-record-friend-payment.use-case'
 import type { CategoryDraft } from '../application/money-save-category.use-case'
+import type { FriendBillDraft } from '../application/money-save-friend-bill.use-case'
 import type { PotDraft } from '../application/money-save-pot.use-case'
 import type { ReceiptSplitDraft } from '../application/money-save-receipt-split.use-case'
 import type { SharedExpenseDraft } from '../application/money-save-shared-expense.use-case'
@@ -23,6 +25,7 @@ import {
 import { fromLocalDateTime } from '../domain/money-month.entity'
 import {
   KEEP_ITEMS,
+  MAX_FRIENDS_ON_BILL,
   SPLIT_FOR,
   SPLIT_MODES,
   TRANSACTION_KINDS,
@@ -160,11 +163,14 @@ const categoriseSchema = z.object({
   remember: z.boolean(),
 }) satisfies z.ZodType<CategoriseInput>
 
+const splitSchema = z.object({ personId: id, percent: z.number().min(0).max(100) })
+
 const categoryDraftSchema = z.object({
   id: id.nullable(),
   scope: z.enum(['mine', 'us']),
   name: text,
   monthlyBudgetCents: amount.nullable(),
+  split: splitSchema.nullable(),
 }) satisfies z.ZodType<CategoryDraft>
 
 const sharedExpenseDraftSchema = z.object({
@@ -176,6 +182,7 @@ const sharedExpenseDraftSchema = z.object({
   paidBy: id,
   splitMode: z.enum([...SPLIT_MODES, KEEP_ITEMS]),
   customCents: amount,
+  percentSplit: splitSchema.nullable(),
   note,
 }) satisfies z.ZodType<SharedExpenseDraft>
 
@@ -210,6 +217,28 @@ const potMoveSchema = z.object({
   addedOn: text,
   note,
 }) satisfies z.ZodType<PotMoveInput>
+
+/** The form makes these ids, and the tables only take uuids. */
+const newRowId = z.uuid()
+
+const friendBillDraftSchema = z.object({
+  id: newRowId,
+  isNew: z.boolean(),
+  owedTo: id,
+  spentOn: text,
+  description: text,
+  note,
+  people: z
+    .array(z.object({ id: newRowId, name: text, owesCents: amount, paidCents: amount }))
+    .max(MAX_FRIENDS_ON_BILL),
+}) satisfies z.ZodType<FriendBillDraft>
+
+const friendPaymentSchema = z.object({
+  billId: id,
+  shareId: id,
+  paidCents: amount,
+  wasPaidCents: amount,
+}) satisfies z.ZodType<FriendPaymentInput>
 
 /** A statement is read in the browser's upload; server actions take about 1 MB. */
 const statementSchema = z.string().max(1_000_000)
@@ -281,3 +310,12 @@ export const deletePotAction = async (potId: string) =>
 
 export const deletePotContributionAction = async (contributionId: string) =>
   parsed(id, contributionId, (app, value) => app.deletePotContribution(value))
+
+export const saveFriendBillAction = async (draft: FriendBillDraft) =>
+  parsed(friendBillDraftSchema, draft, (app, value) => app.saveFriendBill(value))
+
+export const recordFriendPaymentAction = async (input: FriendPaymentInput) =>
+  parsed(friendPaymentSchema, input, (app, value) => app.recordFriendPayment(value))
+
+export const deleteFriendBillAction = async (billId: string) =>
+  parsed(id, billId, (app, value) => app.deleteFriendBill(value))

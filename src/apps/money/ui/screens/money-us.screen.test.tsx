@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { MoneyStore } from '../components/money-store.component'
 import { balanceHeadline, MoneyUsScreen } from './money-us.screen'
 
+vi.mock('next/navigation', () => ({ usePathname: () => '/money/us' }))
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
 const today = new Date(2026, 11, 20, 12)
@@ -28,6 +29,13 @@ describe('MoneyUsScreen', () => {
     expect(screen.getByRole('list', { name: 'Shared spending by category' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Wedding pot' })).toBeInTheDocument()
     expect(screen.getByText('28 Nov: Ash paid you $300.00')).toBeInTheDocument()
+  })
+
+  it('leads to what friends owe', async () => {
+    renderUs()
+    const nav = within(await screen.findByRole('navigation', { name: 'Us' }))
+    expect(nav.getByRole('link', { name: 'Friends' })).toHaveAttribute('href', '/money/us/friends')
+    expect(nav.getByRole('link', { name: 'The two of us' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('settles up, and the two of you are even', async () => {

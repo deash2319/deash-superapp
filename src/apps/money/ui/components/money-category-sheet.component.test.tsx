@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
-import { createMoneyMocks } from '../../server/money.container'
+import { createMockMoneyContainer, createMoneyMocks } from '../../server/money.container'
 import { MoneyCategorySheet, type CategorySheetTarget } from './money-category-sheet.component'
 import { MoneyStore } from './money-store.component'
 
@@ -40,6 +40,45 @@ describe('MoneyCategorySheet', () => {
     renderSheet(dining ? { category: dining } : null)
     const sheet = await screen.findByRole('dialog', { name: 'Edit category' })
     expect(within(sheet).getByText('Shared: you both see it in Us.')).toBeInTheDocument()
+  })
+
+  it('sets the usual split of an Us category, one side filling in the other', async () => {
+    const user = userEvent.setup()
+    const app = createMockMoneyContainer('sample', today)
+    const save = vi.spyOn(app, 'saveCategory')
+    const actions = {
+      ...app,
+      getOverview: ({ month }: { month: string }) => app.getOverview({ month, today }),
+    }
+    render(
+      <MoneyStore start="sample" today={today} actions={actions}>
+        <MoneyCategorySheet target={dining ? { category: dining } : null} onClose={vi.fn()} />
+      </MoneyStore>,
+    )
+    const sheet = await screen.findByRole('dialog', { name: 'Edit category' })
+    const mine = within(sheet).getByLabelText('You cover (%)')
+    const theirs = within(sheet).getByLabelText('Ash covers (%)')
+    expect(mine).toHaveValue('50')
+    await user.clear(theirs)
+    await user.click(within(sheet).getByRole('button', { name: 'Save category' }))
+    expect(within(sheet).getByRole('alert')).toHaveTextContent(
+      'Each percentage has to be from 0 to 100.',
+    )
+    await user.type(theirs, '35')
+    expect(mine).toHaveValue('65')
+    await user.click(within(sheet).getByRole('button', { name: 'Save category' }))
+    expect(save).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        id: 'mock-us-dining',
+        split: { personId: 'mock-me', percent: 65 },
+      }),
+    )
+  })
+
+  it('has no split for a category of your own', async () => {
+    renderSheet(food ? { category: food } : null)
+    const sheet = await screen.findByRole('dialog', { name: 'Edit category' })
+    expect(within(sheet).queryByLabelText('You cover (%)')).not.toBeInTheDocument()
   })
 
   it('opens a category with its budget, and checks the budget', async () => {

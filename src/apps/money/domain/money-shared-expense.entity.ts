@@ -1,3 +1,4 @@
+import { EVEN_PERCENT, owedByPercent } from './money-split.entity'
 import type { SplitFor, SplitMode } from './money.constants'
 
 /** One line of an itemised bill; a negative amount is a discount. */
@@ -22,6 +23,8 @@ export type SharedExpense = {
   categoryId: string | null
   paidBy: string
   otherOwesCents: number
+  /** Set when the bill was split by percentage: the share `otherOwesCents` was worked out from. */
+  otherOwesPercent: number | null
   /** Set when the bill was split item by item. */
   servicePercent: number | null
   gstPercent: number | null
@@ -45,18 +48,31 @@ export type Settlement = {
 
 /**
  * What the other person owes for a bill split without items.
- * `half` gives the odd cent to the payer, so it never asks for more than half.
+ * `half` gives the odd cent to the payer, so it never asks for more than half; `percent` does the
+ * same with a part of a cent.
  */
-export const otherOwesFor = (amountCents: number, mode: SplitMode, customCents = 0) => {
+export const otherOwesFor = (
+  amountCents: number,
+  mode: SplitMode,
+  { customCents = 0, otherPercent = EVEN_PERCENT } = {},
+) => {
+  if (mode === 'percent') return owedByPercent(amountCents, otherPercent)
   if (mode === 'half') return Math.floor(amountCents / 2)
   if (mode === 'all-theirs') return amountCents
   if (mode === 'all-mine') return 0
   return Math.min(amountCents, Math.max(0, customCents))
 }
 
+/** Whether each of you covers half, however the bill was split. */
+export const isEvenSplit = (expense: Pick<SharedExpense, 'amountCents' | 'otherOwesCents'>) =>
+  expense.otherOwesCents === otherOwesFor(expense.amountCents, 'half')
+
 /** The split mode that gives this split, for showing it again in the form. */
-export const splitModeOf = (expense: Pick<SharedExpense, 'amountCents' | 'otherOwesCents'>) => {
-  if (expense.otherOwesCents === otherOwesFor(expense.amountCents, 'half')) return 'half'
+export const splitModeOf = (
+  expense: Pick<SharedExpense, 'amountCents' | 'otherOwesCents' | 'otherOwesPercent'>,
+): SplitMode => {
+  if (expense.otherOwesPercent !== null) return 'percent'
+  if (isEvenSplit(expense)) return 'half'
   if (expense.otherOwesCents === expense.amountCents) return 'all-theirs'
   if (expense.otherOwesCents === 0) return 'all-mine'
   return 'custom'

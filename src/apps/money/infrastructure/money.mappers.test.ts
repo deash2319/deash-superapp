@@ -3,6 +3,10 @@ import {
   categoryChanges,
   categoryRow,
   categoryRowSchema,
+  friendBillRow,
+  friendBillRowSchema,
+  friendShareRow,
+  friendShareRowSchema,
   mapRows,
   merchantRuleRow,
   merchantRuleRowSchema,
@@ -16,6 +20,8 @@ import {
   sharedExpenseRowSchema,
   splitItemRow,
   toCategory,
+  toFriendBill,
+  toFriendShare,
   toMerchantRule,
   toPot,
   toPotContribution,
@@ -35,29 +41,62 @@ const at = new Date('2026-12-01T01:00:00.000Z')
 describe('mapRows', () => {
   it('checks every row and maps it', () => {
     const rows = [
-      { id: 'c1', owner_id: null, name: 'Food', monthly_budget_cents: null, position: 0 },
+      {
+        id: 'c1',
+        owner_id: null,
+        name: 'Food',
+        monthly_budget_cents: null,
+        position: 0,
+        split_person_id: null,
+        split_percent: null,
+      },
     ]
     expect(mapRows(categoryRowSchema, rows, toCategory)).toEqual([
-      { id: 'c1', ownerId: null, name: 'Food', monthlyBudgetCents: null, position: 0 },
+      { id: 'c1', ownerId: null, name: 'Food', monthlyBudgetCents: null, position: 0, split: null },
     ])
   })
 
   it('fails loudly when a column has the wrong shape', () => {
     const rows = [
-      { id: 'c1', owner_id: null, name: 'Food', monthly_budget_cents: '12', position: 0 },
+      {
+        id: 'c1',
+        owner_id: null,
+        name: 'Food',
+        monthly_budget_cents: '12',
+        position: 0,
+        split_person_id: null,
+        split_percent: null,
+      },
     ]
     expect(() => mapRows(categoryRowSchema, rows, toCategory)).toThrow()
   })
 })
 
 describe('categories', () => {
-  const category = { id: 'c1', ownerId: ME, name: 'Food', monthlyBudgetCents: 50000, position: 2 }
+  const category = {
+    id: 'c1',
+    ownerId: ME,
+    name: 'Food',
+    monthlyBudgetCents: 50000,
+    position: 2,
+    split: null,
+  }
 
-  it('edits only name, budget and order', () => {
+  it('carries the usual split both ways, reading a text percent as a number', () => {
+    const home = { ...category, ownerId: null, split: { personId: PARTNER, percent: 62.5 } }
+    const row = categoryRow(home, owner)
+    expect(row).toMatchObject({ split_person_id: PARTNER, split_percent: 62.5 })
+    const read = categoryRowSchema.parse({ ...row, split_percent: '62.50' })
+    expect(toCategory(read)).toEqual(home)
+  })
+
+  it('edits only name, budget, order and usual split', () => {
     expect(categoryChanges(category)).toEqual({
       name: 'Food',
       monthly_budget_cents: 50000,
       position: 2,
+      split_person_id: null,
+      split_percent: null,
     })
   })
 
@@ -70,6 +109,8 @@ describe('categories', () => {
       name: 'Food',
       monthly_budget_cents: 50000,
       position: 2,
+      split_person_id: null,
+      split_percent: null,
     })
   })
 })
@@ -135,6 +176,7 @@ describe('shared expenses', () => {
     category_id: null,
     paid_by: PARTNER,
     other_owes_cents: 4000,
+    other_owes_percent: null,
     service_percent: '10',
     gst_percent: '9',
     note: null,
@@ -168,6 +210,15 @@ describe('shared expenses', () => {
     expect(expense.createdBy).toBe(PARTNER)
   })
 
+  it('keeps the percentage a bill was split by, and tells none from 0%', () => {
+    const read = (percent: unknown) =>
+      toSharedExpense(sharedExpenseRowSchema.parse({ ...dbRow, other_owes_percent: percent }), [])
+    expect(read('35.00').otherOwesPercent).toBe(35)
+    expect(read(0).otherOwesPercent).toBe(0)
+    expect(read(null).otherOwesPercent).toBeNull()
+    expect(sharedExpenseRow(read(35), owner).other_owes_percent).toBe(35)
+  })
+
   it('writes a new expense and its items into the household', () => {
     const expense = toSharedExpense(sharedExpenseRowSchema.parse(dbRow), [])
     expect(sharedExpenseRow(expense, owner)).toMatchObject({
@@ -188,6 +239,40 @@ describe('shared expenses', () => {
       for_whom: 'payer',
       position: 0,
     })
+  })
+})
+
+describe('money to collect from friends', () => {
+  it('round-trips a bill and its people, in order', () => {
+    const people = [
+      { id: 'fs1', name: 'Robin', owesCents: 3000, paidCents: 1000, position: 0 },
+      { id: 'fs2', name: 'Sam', owesCents: 3001, paidCents: 0, position: 1 },
+    ]
+    const bill = {
+      id: 'f1',
+      owedTo: PARTNER,
+      spentOn: '2026-12-08',
+      description: 'Hotpot',
+      note: null,
+      people,
+      createdBy: ME,
+      createdAt: at,
+    }
+    const row = friendBillRow(bill, owner)
+    expect(row).toMatchObject({ household_id: HOUSEHOLD, created_by: ME, owed_to: PARTNER })
+    const shareRows = people.map((share) => friendShareRow(share, 'f1', owner))
+    expect(shareRows[0]).toEqual({
+      id: 'fs1',
+      household_id: HOUSEHOLD,
+      bill_id: 'f1',
+      created_by: ME,
+      name: 'Robin',
+      owes_cents: 3000,
+      paid_cents: 1000,
+      position: 0,
+    })
+    const read = mapRows(friendShareRowSchema, [...shareRows].reverse(), toFriendShare)
+    expect(toFriendBill(friendBillRowSchema.parse(row), read)).toEqual(bill)
   })
 })
 

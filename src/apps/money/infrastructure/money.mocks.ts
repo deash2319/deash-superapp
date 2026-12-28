@@ -5,6 +5,7 @@
  */
 import type { MoneyPeople, ReceiptDraft, ReceiptReader } from '../application/money.ports'
 import type { MoneyCategory } from '../domain/money-category.entity'
+import type { FriendBill } from '../domain/money-friend.entity'
 import type { MerchantRule } from '../domain/money-merchant-rule.entity'
 import { monthOf, shiftMonth } from '../domain/money-month.entity'
 import type { Pot, PotContribution } from '../domain/money-pot.entity'
@@ -31,6 +32,7 @@ export type MoneySeed = {
   settlements: Settlement[]
   pots: Pot[]
   contributions: PotContribution[]
+  friendBills: FriendBill[]
 }
 
 const ME = MOCK_PEOPLE.me.id
@@ -45,6 +47,7 @@ const defaultCategories = (): MoneyCategory[] => [
     name,
     monthlyBudgetCents: null,
     position,
+    split: null,
   })),
   ...DEFAULT_US_CATEGORIES.map((name, position) => ({
     id: `mock-us-${slug(name)}`,
@@ -52,6 +55,7 @@ const defaultCategories = (): MoneyCategory[] => [
     name,
     monthlyBudgetCents: null,
     position,
+    split: null,
   })),
 ]
 
@@ -65,6 +69,7 @@ export const createEmptyMoneySeed = (): MoneySeed => ({
   settlements: [],
   pots: [],
   contributions: [],
+  friendBills: [],
 })
 
 const mine = (name: string) => `mock-mine-${slug(name)}`
@@ -153,6 +158,7 @@ export const createMoneyMocks = (now: Date): MoneySeed => {
     categoryId: us(category),
     paidBy,
     otherOwesCents: Math.floor(toCents(dollars) / 2),
+    otherOwesPercent: null,
     servicePercent: null,
     gstPercent: null,
     items: [],
@@ -165,6 +171,9 @@ export const createMoneyMocks = (now: Date): MoneySeed => {
   const categories = seed.categories.map((category) => {
     if (category.id === mine('Food')) return { ...category, monthlyBudgetCents: 40_000 }
     if (category.id === mine('Transport')) return { ...category, monthlyBudgetCents: 15_000 }
+    if (category.id === us('Home and mortgage')) {
+      return { ...category, split: { personId: ME, percent: 65 } }
+    }
     return category
   })
 
@@ -179,6 +188,7 @@ export const createMoneyMocks = (now: Date): MoneySeed => {
         name: 'Gifts',
         monthlyBudgetCents: null,
         position: 0,
+        split: null,
       },
     ],
     transactions: [
@@ -241,6 +251,47 @@ export const createMoneyMocks = (now: Date): MoneySeed => {
         amountCents: 250_000,
         addedOn: dayIn(lastMonth, 1, now),
         note: null,
+        createdAt: created,
+      },
+    ],
+    // Made-up friends: one has paid part, one nothing, and the older bill is all collected.
+    friendBills: [
+      {
+        id: 'mock-friends-hotpot',
+        owedTo: ME,
+        spentOn: dayIn(month, 8, now),
+        description: 'Hotpot dinner',
+        note: null,
+        people: [
+          { id: 'mock-friend-1', name: 'Robin', owesCents: 3000, paidCents: 1000, position: 0 },
+          { id: 'mock-friend-2', name: 'Sam', owesCents: 3000, paidCents: 0, position: 1 },
+          { id: 'mock-friend-3', name: 'Kit', owesCents: 3000, paidCents: 3000, position: 2 },
+        ],
+        createdBy: ME,
+        createdAt: created,
+      },
+      {
+        id: 'mock-friends-tickets',
+        owedTo: PARTNER,
+        spentOn: dayIn(month, 5, now),
+        description: 'Concert tickets',
+        note: null,
+        people: [
+          { id: 'mock-friend-4', name: 'Alex', owesCents: 12_800, paidCents: 0, position: 0 },
+        ],
+        createdBy: PARTNER,
+        createdAt: created,
+      },
+      {
+        id: 'mock-friends-gift',
+        owedTo: ME,
+        spentOn: dayIn(lastMonth, 20, now),
+        description: 'Birthday present',
+        note: null,
+        people: [
+          { id: 'mock-friend-5', name: 'Robin', owesCents: 2500, paidCents: 2500, position: 0 },
+        ],
+        createdBy: ME,
         createdAt: created,
       },
     ],

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createMemoryCategoryRepository } from '../application/money-category.memory-repository'
 import { getOverview } from '../application/money-get-overview.use-case'
+import { createMemoryFriendBillRepository } from '../application/money-friend-bill.memory-repository'
 import { createMemoryMerchantRuleRepository } from '../application/money-merchant-rule.memory-repository'
 import { createMemoryPotRepository } from '../application/money-pot.memory-repository'
 import { createMemorySettlementRepository } from '../application/money-settlement.memory-repository'
@@ -25,6 +26,7 @@ const overviewOf = (seed: MoneySeed, today: Date) =>
     expenses: createMemorySharedExpenseRepository(seed.expenses),
     settlements: createMemorySettlementRepository(seed.settlements),
     pots: createMemoryPotRepository({ pots: seed.pots, contributions: seed.contributions }),
+    friends: createMemoryFriendBillRepository(seed.friendBills),
   })({ month: monthOf(today), today })
 
 describe('createMoneyMocks', () => {

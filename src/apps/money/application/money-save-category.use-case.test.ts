@@ -11,6 +11,7 @@ const food: MoneyCategory = {
   name: 'Food',
   monthlyBudgetCents: null,
   position: 0,
+  split: null,
 }
 
 const setup = () => {
@@ -23,6 +24,7 @@ const draft = (overrides: Partial<CategoryDraft>): CategoryDraft => ({
   scope: 'mine',
   name: 'Shopping',
   monthlyBudgetCents: null,
+  split: null,
   ...overrides,
 })
 
@@ -31,10 +33,38 @@ describe('saveCategory', () => {
     const { run } = setup()
     expect(await run(draft({}))).toEqual({
       ok: true,
-      value: { id: 'new', ownerId: 'me', name: 'Shopping', monthlyBudgetCents: null, position: 1 },
+      value: {
+        id: 'new',
+        ownerId: 'me',
+        name: 'Shopping',
+        monthlyBudgetCents: null,
+        position: 1,
+        split: null,
+      },
     })
     const shared = await run(draft({ scope: 'us', name: 'Groceries' }))
     expect(shared.ok && shared.value.ownerId).toBeNull()
+  })
+
+  it('sets how an Us category is usually split; half each counts as not set', async () => {
+    const { categories, run } = setup()
+    const home = draft({ scope: 'us', name: 'Home', split: { personId: 'me', percent: 65 } })
+    expect(await run(home)).toMatchObject({
+      ok: true,
+      value: { split: { personId: 'me', percent: 65 } },
+    })
+    await run({ ...home, id: 'new', split: { personId: 'partner', percent: 50 } })
+    expect((await categories.listVisible()).find(({ id }) => id === 'new')?.split).toBeNull()
+  })
+
+  it('refuses a split in Mine, for someone else, or past 100%', async () => {
+    const { run } = setup()
+    const refused = { ok: false, error: 'invalid-input' }
+    const half = { personId: 'me', percent: 40 }
+    expect(await run(draft({ split: half }))).toEqual(refused)
+    const us = { scope: 'us' as const, name: 'Home' }
+    expect(await run(draft({ ...us, split: { ...half, personId: 'stranger' } }))).toEqual(refused)
+    expect(await run(draft({ ...us, split: { ...half, percent: 100.5 } }))).toEqual(refused)
   })
 
   it('sets a budget and renames without changing sides', async () => {

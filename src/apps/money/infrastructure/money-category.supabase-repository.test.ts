@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { MoneyCategory } from '../domain/money-category.entity'
 import { createSupabaseCategoryRepository } from './money-category.supabase-repository'
 import { fakeDb, HOUSEHOLD, live, ME, transactionDbRow } from './money-test-rows.fixture'
 
@@ -9,6 +10,8 @@ const categoryDbRow = (id: string, extra: Record<string, unknown> = {}) => ({
   name: id,
   monthly_budget_cents: null,
   position: 0,
+  split_person_id: null,
+  split_percent: null,
   ...extra,
 })
 
@@ -42,12 +45,36 @@ describe('Supabase categories', () => {
   it('adds with its owner, and never changes the owner on edit', async () => {
     const { db, rows } = fakeDb()
     const repository = createSupabaseCategoryRepository(db)
-    const category = { id: 'c1', ownerId: ME, name: 'Food', monthlyBudgetCents: null, position: 0 }
+    const category = {
+      id: 'c1',
+      ownerId: ME,
+      name: 'Food',
+      monthlyBudgetCents: null,
+      position: 0,
+      split: null,
+    }
     await repository.save(category)
     await repository.save({ ...category, ownerId: null, name: 'Eating out' })
     expect(rows('money.categories')).toEqual([
       expect.objectContaining({ id: 'c1', owner_id: ME, name: 'Eating out' }),
     ])
+  })
+
+  it('saves and changes the usual split of a shared category', async () => {
+    const { db } = fakeDb()
+    const repository = createSupabaseCategoryRepository(db)
+    const home: MoneyCategory = {
+      id: 'c1',
+      ownerId: null,
+      name: 'Home',
+      monthlyBudgetCents: null,
+      position: 0,
+      split: { personId: ME, percent: 65 },
+    }
+    await repository.save(home)
+    expect(await repository.listVisible()).toEqual([home])
+    await repository.save({ ...home, split: null })
+    expect(await repository.listVisible()).toEqual([{ ...home, split: null }])
   })
 
   it('on delete, clears it from rows that used it and stops its merchant rules', async () => {

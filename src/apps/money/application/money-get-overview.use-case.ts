@@ -1,4 +1,5 @@
 import { categoriesFor, type MoneyCategory } from '../domain/money-category.entity'
+import { friendsOverview, type FriendsOverview } from '../domain/money-friend.entity'
 import { mineInsights, type MoneyInsight } from '../domain/money-insight.entity'
 import type { MerchantRule } from '../domain/money-merchant-rule.entity'
 import {
@@ -10,6 +11,7 @@ import {
 import { balanceFor, type Settlement } from '../domain/money-shared-expense.entity'
 import { mineMonth, usMonth } from '../domain/money-summary.entity'
 import type { CategoryRepository } from './money-category.repository'
+import type { FriendBillRepository } from './money-friend-bill.repository'
 import type { MerchantRuleRepository } from './money-merchant-rule.repository'
 import type { PotRepository } from './money-pot.repository'
 import type { SettlementRepository } from './money-settlement.repository'
@@ -32,6 +34,8 @@ export type MoneyOverview = {
   settlements: Settlement[]
   /** Each pot with what was put in and taken out, newest first. */
   pots: { pot: Pot; progress: PotProgress; contributions: PotContribution[] }[]
+  /** What friends owe either of you, every month. Never part of `balanceCents`. */
+  friends: FriendsOverview
   rules: MerchantRule[]
 }
 
@@ -43,22 +47,32 @@ type GetOverviewDeps = {
   expenses: SharedExpenseRepository
   settlements: SettlementRepository
   pots: PotRepository
+  friends: FriendBillRepository
 }
 
 /** Reads Mine, Us and the pots for a month, as the signed-in person sees them. */
 export const getOverview =
   (deps: GetOverviewDeps) =>
   async ({ month, today }: { month: string; today: Date }): Promise<MoneyOverview> => {
-    const [categories, transactions, rules, expenses, settlements, pots, contributions] =
-      await Promise.all([
-        deps.categories.listVisible(),
-        deps.transactions.listOwn(),
-        deps.rules.listOwn(),
-        deps.expenses.list(),
-        deps.settlements.list(),
-        deps.pots.listPots(),
-        deps.pots.listContributions(),
-      ])
+    const [
+      categories,
+      transactions,
+      rules,
+      expenses,
+      settlements,
+      pots,
+      contributions,
+      friendBills,
+    ] = await Promise.all([
+      deps.categories.listVisible(),
+      deps.transactions.listOwn(),
+      deps.rules.listOwn(),
+      deps.expenses.list(),
+      deps.settlements.list(),
+      deps.pots.listPots(),
+      deps.pots.listContributions(),
+      deps.friends.list(),
+    ])
     const me = deps.people.me.id
     const us = usMonth({ me, month, expenses, categories })
     return {
@@ -86,6 +100,7 @@ export const getOverview =
                 b.addedOn.localeCompare(a.addedOn) || b.createdAt.getTime() - a.createdAt.getTime(),
             ),
         })),
+      friends: friendsOverview(friendBills),
       rules,
     }
   }

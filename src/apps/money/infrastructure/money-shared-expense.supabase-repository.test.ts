@@ -14,6 +14,7 @@ const expense: SharedExpense = {
   categoryId: null,
   paidBy: PARTNER,
   otherOwesCents: 1500,
+  otherOwesPercent: null,
   servicePercent: null,
   gstPercent: null,
   items: [
@@ -32,6 +33,16 @@ describe('Supabase shared expenses', () => {
     await repository.save(expense)
     expect(await repository.list()).toEqual([expense])
     expect(await repository.findById('e1')).toEqual(expense)
+  })
+
+  it('keeps the percentage a bill was split by', async () => {
+    const { db } = fakeDb()
+    const repository = createSupabaseSharedExpenseRepository(db)
+    const byPercent = { ...expense, items: [], otherOwesCents: 1050, otherOwesPercent: 35 }
+    await repository.save(byPercent)
+    expect(await repository.findById('e1')).toEqual(byPercent)
+    await repository.save({ ...byPercent, otherOwesCents: 3000, otherOwesPercent: null })
+    expect((await repository.findById('e1'))?.otherOwesPercent).toBeNull()
   })
 
   it('on edit, removes dropped items, changes kept ones and adds new ones', async () => {
@@ -75,6 +86,7 @@ describe('Supabase shared expenses', () => {
           category_id: null,
           paid_by: ME,
           other_owes_cents: 0,
+          other_owes_percent: null,
           service_percent: null,
           gst_percent: null,
           note: null,

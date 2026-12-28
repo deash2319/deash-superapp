@@ -50,10 +50,14 @@ vi.mock('../../server/money-cards.actions', () => {
     'deleteMccRuleAction',
     'getCardsAction',
     'saveCardAction',
+    'sendTestCardReminderAction',
     'tickCardCheckAction',
     'untickCardCheckAction',
   ]
-  return Object.fromEntries(names.map((name) => [name, vi.fn()]))
+  return {
+    ...Object.fromEntries(names.map((name) => [name, vi.fn()])),
+    saveMoneyTimeZoneAction: vi.fn(async () => ({ ok: true, value: null })),
+  }
 })
 
 afterEach(() => {
@@ -115,6 +119,7 @@ describe('MoneyShell data source', () => {
     await screen.findByText('Screen')
     expect(actions.getMoneyOverviewAction).not.toHaveBeenCalled()
     expect(cardActions.getCardsAction).not.toHaveBeenCalled()
+    expect(cardActions.saveMoneyTimeZoneAction).not.toHaveBeenCalled()
   })
 
   it('reads Supabase through the server actions once Supabase is set up', async () => {
@@ -136,8 +141,11 @@ describe('MoneyShell data source', () => {
     )
     await screen.findByText('Screen')
     expect(actions.addStarterCategoriesAction).toHaveBeenCalledTimes(1)
-    // Cards are read only when the Cards tab opens.
+    // Cards are read only when the Cards tab opens; the time zone is saved for the reminders.
     expect(cardActions.getCardsAction).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(cardActions.saveMoneyTimeZoneAction).toHaveBeenCalledWith(expect.any(String)),
+    )
     await waitFor(() =>
       expect(actions.getMoneyOverviewAction).toHaveBeenCalledWith({
         month: expect.stringMatching(/^\d{4}-\d{2}$/),

@@ -2,6 +2,13 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-22 — Wedding on desktop, PR 1: shared sidebar
+
+- From 1024 px a sidebar beside every app and the hub: Home, Ask, the apps, Feedback, Settings; the open app's tabs sit under it, indented (`src/lib/ui/app-sidebar.tsx`, new `src/app/(apps)/layout.tsx`). Folds to icons; the choice is kept in this browser, and it starts folded below 1280 px.
+- Tabs as data: `AppManifest.tabs`; Wedding's six in `WEDDING_TABS`, read by the bottom bar and the sidebar (plus Settings). Other apps show as one line.
+- Fixed bars and sheets sit beside the sidebar (`--sidebar-room`); All apps is phone-only. The three sidebar tokens moved to `:root`. ADR-0021 proposed. No database change.
+- Not checked here: screenshots and e2e (this workspace has no browser to run). PRs 2 to 5 next.
+
 ## 2026-12-22 — Open feedback, PR 4: feedback form and Settings
 
 - Feedback: Edit note changes a sent note's words, Idea or Bug, and remark (`editNote`, action `edit`); open and parked notes show their remark on the card and in the sheet. No schema change.

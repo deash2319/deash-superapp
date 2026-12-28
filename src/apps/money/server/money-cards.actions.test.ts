@@ -8,11 +8,15 @@ import {
   deleteMccRuleAction,
   getCardsAction,
   saveCardAction,
+  saveMoneyTimeZoneAction,
+  sendTestCardReminderAction,
   tickCardCheckAction,
   untickCardCheckAction,
 } from './money-cards.actions'
 
 vi.mock('@/lib/auth/viewer', () => ({ getViewer: vi.fn() }))
+const sendMoneyTestReminder = vi.hoisted(() => vi.fn(async () => true))
+vi.mock('./money-card-reminders', () => ({ sendMoneyTestReminder }))
 
 const signIn = (client: object | null) => {
   if (!client) {
@@ -93,5 +97,34 @@ describe('Cards server actions', () => {
     signIn(null)
     expect(await saveCardAction(testDraft())).toEqual({ ok: false, error: 'signed-out' })
     await expect(getCardsAction()).rejects.toThrow('sign in again')
+  })
+})
+
+describe('Money time zone and test reminder actions', () => {
+  it('saves a real time zone on the Money row of the person signed in', async () => {
+    const fake = createFakeSupabase()
+    signIn(fake.client)
+    expect(await saveMoneyTimeZoneAction('Asia/Singapore')).toEqual({ ok: true, value: null })
+    expect(fake.rows('core.user_app_prefs')).toEqual([
+      expect.objectContaining({ app_slug: 'money', time_zone: 'Asia/Singapore' }),
+    ])
+  })
+
+  it('refuses a zone that is not one, and asks to sign in when nobody is', async () => {
+    signIn(createFakeSupabase().client)
+    expect(await saveMoneyTimeZoneAction('Mars/Olympus')).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
+    signIn(null)
+    expect(await saveMoneyTimeZoneAction('Asia/Singapore')).toEqual({
+      ok: false,
+      error: 'signed-out',
+    })
+  })
+
+  it('sends a test reminder', async () => {
+    expect(await sendTestCardReminderAction()).toBe(true)
+    expect(sendMoneyTestReminder).toHaveBeenCalled()
   })
 })

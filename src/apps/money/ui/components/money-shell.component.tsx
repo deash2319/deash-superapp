@@ -37,6 +37,7 @@ import {
   deleteMccRuleAction,
   getCardsAction,
   saveCardAction,
+  saveMoneyTimeZoneAction,
   tickCardCheckAction,
   untickCardCheckAction,
 } from '../../server/money-cards.actions'
@@ -148,7 +149,10 @@ export const MoneyShell = ({
       actions={supabaseEnv() ? MONEY_SERVER_ACTIONS : undefined}
       initial={initial}
     >
-      <MoneyCardsStore actions={supabaseEnv() ? MONEY_CARDS_SERVER_ACTIONS : undefined}>
+      <MoneyCardsStore
+        actions={supabaseEnv() ? MONEY_CARDS_SERVER_ACTIONS : undefined}
+        saveTimeZone={supabaseEnv() ? saveMoneyTimeZoneAction : undefined}
+      >
         <FeedbackScreenTracker appSlug="money" />
         <div
           data-money-view={moneyViewOf(pathname)}

@@ -11,6 +11,8 @@ import { CARD_CHECK_KINDS } from '../domain/money-card-check.entity'
 import { CARD_REWARD_TYPES } from '../domain/money-card.entity'
 import { MCC_LISTS, MCC_RANGES_MAX } from '../domain/money-mcc.entity'
 import type { MoneyError } from '../domain/money.constants'
+import { createSupabaseMoneyTimeZoneRepository } from '../infrastructure/money-time-zone.supabase-repository'
+import { sendMoneyTestReminder } from './money-card-reminders'
 import {
   createSupabaseMoneyCardsContainer,
   type MoneyCardsContainer,
@@ -101,3 +103,32 @@ export const tickCardCheckAction = async (input: CardCheckInput) =>
 
 export const untickCardCheckAction = async (checkId: string) =>
   parsed(id, checkId, (app, value) => app.untickCardCheck(value))
+
+const isTimeZone = (zone: string) => {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: zone })
+    return true
+  } catch {
+    return false
+  }
+}
+
+const timeZoneSchema = z.string().min(1).max(64).refine(isTimeZone)
+
+/**
+ * Saves this phone's time zone on the person's Money row, so card reminders come at 9 AM where
+ * they are.
+ */
+export const saveMoneyTimeZoneAction = async (
+  timeZone: string,
+): Promise<Result<null, MoneyError>> => {
+  const zone = timeZoneSchema.safeParse(timeZone)
+  if (!zone.success) return { ok: false, error: 'invalid-input' }
+  const viewer = await getViewer()
+  if (!viewer.ok) return { ok: false, error: 'signed-out' }
+  await createSupabaseMoneyTimeZoneRepository(viewer.value).save(zone.data)
+  return { ok: true, value: null }
+}
+
+/** Sends a test card reminder to the signed-in person's own Money phones, from Settings. */
+export const sendTestCardReminderAction = async () => sendMoneyTestReminder()

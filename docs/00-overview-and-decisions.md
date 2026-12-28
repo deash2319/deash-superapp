@@ -49,6 +49,7 @@ One project fixes the first; the shared standards fix the second; folding narrow
 | Database changes to production? | **A GitHub Action applies migrations after a PR is merged.** Supabase secrets live in GitHub. |
 | Repo public or private? | **Public since 2026-12-13**, so GitHub Actions on standard runners are free. Secrets stay in env vars and GitHub/Vercel secrets, never in the code. |
 | Deploys to production? | **Only on Deon's green light, all merged work in one go (ADR-0009, accepted).** Vercel's automatic git builds are off; PRs merge whenever CI passes. |
+| Hub home? | **A grid of widgets each app exports, in Classic or Glass, saved per person and per screen (ADR-0025, accepted).** |
 | Food diary? | **Folded into `pins`** as visits + dishes with a verdict (again / avoid / ok). |
 | Telegram replacement? | **One tagged inbox** for quick capture; trip topics → `travel`, "foodtotry" → `pins`. |
 | Telegram history? | **Backfill later (Phase 2).** Export now; tables carry `source` / `source_ref` from their first migration so the later import can't clash. |

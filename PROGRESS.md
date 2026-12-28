@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-27 — Money: Cards tab
+
+- New tab Cards (Mine, Us, Split, Cards, Settings): both people's cards with expiry, the day each month to check the bill, the day each year to ask for the fee waiver, terms (https link, notes, last checked) and MCC whitelist and blacklist; "Does a card earn here?" for a four-digit MCC.
+- Checks: To check and Coming up (30 days), Done and Undo by either person; bill days past the 28th and 29 February fall back to the month's last day; fee checks stay open 60 days; expiry opens the month before.
+- Migration `20261228100000_money_add_cards` (additive): `money.cards`, `card_mcc_rules`, `card_checks`. Both see everything; only the holder changes a card and its lists (RLS, 30 pgTAP tests). Never a card number: four digits at most, and text that looks like one is refused.
+- Not yet: phone reminders (next PR), ranking cards by caps or mile value, Hub Ask reading cards.
+
 ## 2026-12-27 — Money: collect from friends
 
 - Us has a second view, Friends (`/money/us/friends`): what friends owe each of you, with names typed in, part payments and bills that are all paid. Both of you see and change it (ADR-0024, proposed). It never counts in the balance between the two of you, and the assistant never sees it.
@@ -60,9 +67,3 @@
 - Tabs as data: `AppManifest.tabs`; Wedding's six in `WEDDING_TABS`, read by the bottom bar and the sidebar (plus Settings). Other apps show as one line.
 - Fixed bars and sheets sit beside the sidebar (`--sidebar-room`); All apps is phone-only. The three sidebar tokens moved to `:root`. ADR-0021 proposed. No database change.
 - Not checked here: screenshots and e2e (this workspace has no browser to run). PRs 2 to 5 next.
-
-## 2026-12-22 — Open feedback, PR 4: feedback form and Settings
-
-- Feedback: Edit note changes a sent note's words, Idea or Bug, and remark (`editNote`, action `edit`); open and parked notes show their remark on the card and in the sheet. No schema change.
-- Settings: the Appearance card ("Follow my phone") is gone from every app and the hub; the pill keeps what was last picked. `ThemeEntry` deleted; ADR-0012 amended.
-- Open feedback plan done: Aligner #118, Macros #119, Fitness #120, this PR. Not deployed.

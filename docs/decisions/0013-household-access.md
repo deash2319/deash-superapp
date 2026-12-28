@@ -30,3 +30,5 @@ How the pattern works:
 Consequences: Aligner is the first app on the pattern (this PR). Fitness and Macros need the switch and a view-only timeline; their tables already let the household read both people's rows (`person_id`). Calendar and Wedding need no app change, only Ask reads. Money keeps its current privacy rules. To undo: remove the switch from an app; nothing in the database depends on it.
 
 Update (21 Dec): Hub Ask now has reads for every app on this table, each in `server/<slug>.assistant.ts`: Aligner, Fitness and Macros return both people's data labelled `asker` and `otherPerson`; Calendar every event with a legend of whose badge is whose; Wedding everything; Money only the asker's Mine plus Us (shared bills, who owes whom, settle-ups, pots), with a test that feeds it the other person's Mine to prove it never appears. Fitness and Macros still have no person switch in the app itself. Status stays proposed until Deon accepts it.
+
+Update (27 Dec): Money's Cards tab is seen by both of you and changed only by each card's holder; either of you ticks a check off (ADR-0023). Hub Ask does not read cards yet.

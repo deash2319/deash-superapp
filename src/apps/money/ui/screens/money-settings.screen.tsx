@@ -22,6 +22,7 @@ export const MONEY_FEEDBACK_SCREENS: readonly FeedbackScreen[] = [
   { path: '/money/us', label: 'Us' },
   { path: '/money/us/friends', label: 'Us: friends' },
   { path: '/money/split', label: 'Split' },
+  { path: '/money/cards', label: 'Cards' },
 ]
 
 type CategoryGroupProps = {

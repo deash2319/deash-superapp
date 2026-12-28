@@ -2,6 +2,12 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-22 — Open feedback, PR 4: feedback form and Settings
+
+- Feedback: Edit note changes a sent note's words, Idea or Bug, and remark (`editNote`, action `edit`); open and parked notes show their remark on the card and in the sheet. No schema change.
+- Settings: the Appearance card ("Follow my phone") is gone from every app and the hub; the pill keeps what was last picked. `ThemeEntry` deleted; ADR-0012 amended.
+- Open feedback plan done: Aligner #118, Macros #119, Fitness #120, this PR. Not deployed.
+
 ## 2026-12-22 — Open feedback, PR 3: Fitness
 
 - Timed exercises (planks): `exercises.measure` (`reps` or `time`) and `lift_sets.duration_seconds`, additive migration `20261222120000_fitness_timed_exercises` with pgTAP 004. ADR-0005 amendment (proposed).

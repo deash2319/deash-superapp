@@ -1,7 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { readWidgetList } from '@/lib/hub-widgets/hub-widget.entity'
-import { hubLookSchema, type HubLookChange, type HubPrefs } from './hub-prefs.entity'
+import {
+  hubLookSchema,
+  type HubLookChange,
+  type HubPrefs,
+  type HubScreen,
+} from './hub-prefs.entity'
 import type { HubPrefsRepository } from './hub-prefs.ports'
 
 export type HubPrefsDb = {
@@ -42,6 +47,11 @@ const toPrefs = (row: z.output<typeof rowSchema>): HubPrefs => ({
 const lookColumns = ({ laptopStyle, phoneStyle, backdrop, effect }: HubLookChange) =>
   // Columns left undefined are dropped from the request, so only what changed is written.
   ({ laptop_style: laptopStyle, phone_style: phoneStyle, backdrop, effect })
+
+const WIDGET_COLUMNS: Record<HubScreen, string> = {
+  laptop: 'laptop_widgets',
+  phone: 'phone_widgets',
+}
 
 // Two saves at once can both find no row and both insert; the second hits the live unique index.
 const UNIQUE_VIOLATION = '23505'
@@ -87,5 +97,6 @@ export const createSupabaseHubPrefsRepository = ({
       return row ? toPrefs(row) : null
     },
     saveLook: (change) => save(lookColumns(change)),
+    saveWidgets: (screen, widgets) => save({ [WIDGET_COLUMNS[screen]]: widgets }),
   }
 }

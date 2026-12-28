@@ -17,6 +17,7 @@ export const nextEventSampleWidget: HubWidget = {
   description: 'A made-up event until Calendar has its own widget.',
   group: 'numbers',
   sizes: ['large'],
+  isStatic: true,
   Body: () => (
     <HubWidgetCard title="Next on our calendar" isHero action={<SampleLabel />}>
       <p className="mt-1.5 text-xl font-bold lg:text-[26px]">{nextEventSample.title}</p>
@@ -31,6 +32,7 @@ export const countdownSampleWidget: HubWidget = {
   description: 'A made-up countdown until Calendar has its own widget.',
   group: 'numbers',
   sizes: ['medium'],
+  isStatic: true,
   Body: () => (
     <HubWidgetCard title="Together" action={<SampleLabel />}>
       <p className="mt-2 text-[26px] font-bold">{countdownSample.days} days</p>

@@ -30,4 +30,13 @@ describe('memory hub prefs repository', () => {
       effect: 'rain',
     })
   })
+
+  it('keeps each screen’s widgets apart, and forgets them when reset', async () => {
+    const { prefs } = createMemoryHubPrefsRepository({ userId: 'u1' })
+    const list = [{ id: 'hub.ask', size: 'full' as const }]
+    await prefs.saveWidgets('phone', list)
+    expect((await prefs.find())?.widgets).toEqual({ laptop: null, phone: list })
+    await prefs.saveWidgets('phone', null)
+    expect((await prefs.find())?.widgets).toEqual({ laptop: null, phone: null })
+  })
 })

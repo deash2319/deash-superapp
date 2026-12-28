@@ -71,3 +71,16 @@ body:has([data-app='shell']) {
   background: light-dark(transparent, var(--app-tile));
   color: light-dark(var(--hub-ink), #18141d);
 }
+
+/*
+ * While the server reads who is asking, the starting page shows. Someone who arranged their own
+ * would see it flash, so for them (data-hub-home, set before the first paint) blank cards wait.
+ */
+.hub-wait-custom,
+:root[data-hub-home='custom'] .hub-wait-start {
+  display: none;
+}
+
+:root[data-hub-home='custom'] .hub-wait-custom {
+  display: block;
+}

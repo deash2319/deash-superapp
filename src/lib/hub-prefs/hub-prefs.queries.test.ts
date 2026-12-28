@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSupabaseFake, type FakeAnswer } from '../../../test/supabase-fake'
-import { saveHubLook } from './hub-prefs.actions'
+import { saveHubLook, saveHubWidgets } from './hub-prefs.actions'
 import { DEFAULT_HUB_PREFS } from './hub-prefs.entity'
 import { getHubPrefs } from './hub-prefs.queries'
 
@@ -52,5 +52,23 @@ describe('saveHubLook', () => {
     expect(await saveHubLook({ laptopStyle: 'glass' })).toEqual({ ok: true, value: null })
     const insert = fake.queries.at(-1)?.calls.find((call) => call.method === 'insert')
     expect(insert?.args[0]).toEqual({ household_id: 'h1', laptop_style: 'glass' })
+  })
+})
+
+describe('saveHubWidgets', () => {
+  it('checks the screen and the list, then who is asking', async () => {
+    const list = [{ id: 'hub.ask', size: 'full' }]
+    expect(await saveHubWidgets('watch', list)).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await saveHubWidgets('phone', 'hub.ask')).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await saveHubWidgets('phone', list)).toEqual({ ok: false, error: 'signed-out' })
+  })
+
+  it('goes back to the starting page with null', async () => {
+    const fake = signIn((calls) =>
+      calls.some((call) => call.method === 'select') ? { data: { id: 'p1' } } : {},
+    )
+    expect(await saveHubWidgets('phone', null)).toEqual({ ok: true, value: null })
+    const update = fake.queries.at(-1)?.calls.find((call) => call.method === 'update')
+    expect(update?.args[0]).toEqual({ phone_widgets: null })
   })
 })

@@ -1,6 +1,14 @@
 import type { ReactNode } from 'react'
 
-type HubHomeProps = { name: string | null; partner: string | null; children: ReactNode }
+type HubHomeProps = {
+  name: string | null
+  partner: string | null
+  /** Beside the greeting on a laptop. */
+  action?: ReactNode
+  /** Under the widgets on a phone, where the greeting has no room for it. */
+  foot?: ReactNode
+  children: ReactNode
+}
 
 const Avatar = ({ name, className }: { name: string; className: string }) => (
   <span
@@ -13,7 +21,7 @@ const Avatar = ({ name, className }: { name: string; className: string }) => (
 )
 
 /** The home page's frame: the greeting, then the widgets. */
-export const HubHome = ({ name, partner, children }: HubHomeProps) => (
+export const HubHome = ({ name, partner, action, foot, children }: HubHomeProps) => (
   <div className="flex flex-col gap-5 px-5 pt-[calc(2rem+var(--theme-pill-room,0px))] pb-6 lg:gap-7 lg:px-14 lg:pt-[calc(3rem+var(--theme-pill-room,0px))]">
     <header className="flex items-center justify-between gap-3">
       <div>
@@ -24,6 +32,7 @@ export const HubHome = ({ name, partner, children }: HubHomeProps) => (
           {name ? `Hi, ${name}` : 'Hi'}
         </h1>
       </div>
+      {action}
       <div className="flex lg:hidden">
         {name && (
           <Avatar name={name} className="bg-(--hub-avatar) text-(--hub-avatar-foreground)" />
@@ -35,6 +44,7 @@ export const HubHome = ({ name, partner, children }: HubHomeProps) => (
     </header>
 
     {children}
+    {foot}
 
     <p className="text-center text-[13px] text-(--hub-muted) lg:hidden">
       Open an app, then Share › Add to Home Screen to give it its own icon.

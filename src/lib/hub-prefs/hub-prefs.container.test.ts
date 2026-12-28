@@ -16,6 +16,22 @@ describe('hub prefs use cases', () => {
     expect((await app.load()).look.laptopStyle).toBe('glass')
   })
 
+  it('keeps an arrangement, an empty one too, and goes back to none', async () => {
+    const app = setup()
+    expect(await app.saveWidgets('laptop', [])).toEqual({ ok: true, value: null })
+    expect((await app.load()).widgets).toEqual({ laptop: [], phone: null })
+    await app.saveWidgets('laptop', null)
+    expect((await app.load()).widgets.laptop).toBeNull()
+  })
+
+  it('refuses a list with the same widget twice', async () => {
+    const ask = { id: 'hub.ask', size: 'full' as const }
+    expect(await setup().saveWidgets('laptop', [ask, ask])).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
+  })
+
   it('refuses an empty change and values it does not know', async () => {
     const app = setup()
     expect(await app.saveLook({})).toEqual({ ok: false, error: 'invalid-input' })

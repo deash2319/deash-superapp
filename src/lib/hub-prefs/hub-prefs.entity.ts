@@ -9,6 +9,7 @@ export const HUB_STYLE_LABELS: Record<HubStyle, string> = { classic: 'Classic', 
 /** Style and widgets are kept apart for these two. A laptop is 1024 px and up (ADR-0021). */
 export const HUB_SCREENS = ['laptop', 'phone'] as const
 export type HubScreen = (typeof HUB_SCREENS)[number]
+export const hubScreenSchema = z.enum(HUB_SCREENS)
 export const LAPTOP_QUERY = '(min-width: 64rem)'
 
 /** What can move over the backdrop. `match` picks the one that suits the scene. */

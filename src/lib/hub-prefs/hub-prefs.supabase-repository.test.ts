@@ -47,6 +47,16 @@ describe('Supabase hub prefs repository', () => {
     expect(argsOf(fake.queries[1], 'eq')).toEqual(['id', 'p1'])
   })
 
+  it('writes one screen’s widgets and leaves the other’s alone', async () => {
+    const { fake, repository } = setup((calls) =>
+      calls.some((call) => call.method === 'select') ? { data: row } : {},
+    )
+    await repository.saveWidgets('phone', [{ id: 'hub.ask', size: 'full' }])
+    expect(argsOf(fake.queries[1], 'update')).toEqual([
+      { phone_widgets: [{ id: 'hub.ask', size: 'full' }] },
+    ])
+  })
+
   it('adds the row on the first change', async () => {
     const { fake, repository } = setup((calls) =>
       calls.some((call) => call.method === 'select') ? { data: null } : {},

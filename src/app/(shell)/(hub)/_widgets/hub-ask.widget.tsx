@@ -20,5 +20,6 @@ export const hubAskWidget: HubWidget = {
   description: 'Opens the chat that answers from every app.',
   group: 'utilities',
   sizes: ['full', 'medium', 'wide'],
+  isStatic: true,
   Body: HubAskBody,
 }

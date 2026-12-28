@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { appRegistry } from '@/apps/registry'
+import { hubLookBootScript } from '@/lib/hub-prefs/hub-look-browser'
 import { themeBootScript } from '@/lib/theme/theme-browser'
 import { timeZoneBootScript } from '@/lib/time-zone/time-zone-browser'
 import { Toaster } from '@/lib/ui/toast'
@@ -29,10 +30,13 @@ export const metadata: Metadata = {
 // Applies this phone's light/dark choice for the app being opened before the first paint (ADR-0012).
 const THEME_BOOT = themeBootScript(appRegistry.map((app) => app.slug))
 
+// Applies this browser's copy of the hub's look, so Glass never shows Classic first (ADR-0025).
+const HUB_LOOK_BOOT = hubLookBootScript()
+
 // Saves the phone's time zone in a cookie, so the server can work out "today" (ADR-0015).
 const TIME_ZONE_BOOT = timeZoneBootScript()
 
-// suppressHydrationWarning: the boot script sets data-theme on <html> before React hydrates it.
+// suppressHydrationWarning: the boot scripts set data-theme and data-hub-* on <html> before React hydrates it.
 const RootLayout = ({ children }: LayoutProps<'/'>) => (
   <html
     lang="en"
@@ -41,6 +45,7 @@ const RootLayout = ({ children }: LayoutProps<'/'>) => (
   >
     <head>
       <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      <script dangerouslySetInnerHTML={{ __html: HUB_LOOK_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: TIME_ZONE_BOOT }} />
     </head>
     <body className="flex min-h-full flex-col">

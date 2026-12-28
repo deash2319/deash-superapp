@@ -23,6 +23,6 @@ export const config = {
   // without the session), cron routes, which check their own secret, and the wedding guest page,
   // which guests open with their own code instead of signing in (ADR-0018).
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|push-sw.js|manifests/|icons/|api/cron/|rsvp(?:/|$)).*)',
+    '/((?!_next/static|_next/image|favicon.ico|push-sw.js|manifests/|icons/|hub/|api/cron/|rsvp(?:/|$)).*)',
   ],
 }

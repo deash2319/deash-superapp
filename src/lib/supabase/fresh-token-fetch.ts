@@ -26,6 +26,9 @@ const isTokenTooNew = async (response: Response) => {
  * slightly ahead of the database's. Seen in production on 15 and 16 Dec 2026, each time about
  * two seconds after a renewal, and a second later the same request went through. So on that
  * one refusal, wait a second and send the request once more; every other answer is untouched.
+ *
+ * The secret key the scheduled jobs use meets the same refusal: on 28 Dec 2026 it stopped
+ * Calendar's half-hourly summary job twice in a row.
  */
 export const freshTokenFetch =
   (

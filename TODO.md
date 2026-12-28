@@ -5,11 +5,14 @@
 - [ ] Wedding: after the deploy, drop guests.rsvp, guests.check_back_on, the four-argument save_rsvp and the old keys in wedding_public.page
 - [ ] Wedding: planner screens for templates, codes and WhatsApp drafts (groups are done)
 - [ ] Our Hub assistant: record the model and token counts on each run once `src/integrations/ai` reports them (ADR-0014)
-- [ ] Calendar: live updates when the other person changes something, and the hub's next-event card from real events (#11)
-- [ ] Settings and Integrations screens (after wireframe approval)
+- [ ] Calendar: live updates when the other person changes something (#11)
+- [ ] Integrations screen (after wireframe approval; Settings now holds the hub's home style)
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
+- [ ] Before deploying the hub widgets: try Calendar, Macros, Fitness and Money on both phones, since a widget repeats whatever its app gets wrong
+- [ ] Hub widgets, after the next deploy: Settings, set Laptop to Glass; Edit home on the laptop and the phone; then check Glass scrolls smoothly on a phone if you ever turn it on there
+- [ ] A sharper copy of the Snowy valley photo (2,400 px or wider) for `public/hub/valley.webp`; today's is 1,023 px and looks soft on a large screen
 - [ ] Money, after the next deploy: Settings → Us, set the usual split of each category (all start at 50/50); then log one bill you paid and one Ash paid. Accept or change ADR-0022
 - [ ] Money, after the next deploy: Us → Friends, add one thing friends owe you and record a part payment; check it shows on both phones. Accept or change ADR-0024
 - [ ] Wedding: set the wedding date, reply-by date and dinner limit; put the waitlist in order

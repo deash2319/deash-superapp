@@ -134,6 +134,8 @@ Each mini-app installs as its own icon that opens straight into that app.
 | `feedback` | ideas and bug reports written from any app's Settings (app slug + screen), read in the hub's Feedback tab |
 | `push_subscriptions` | one row per phone signed up for notifications, private to its owner (ADR-0010) |
 | `activity_burns` | calories burnt by exercise, written by Gym per finished workout and read by Macros (ADR-0017) |
+| `hub_prefs` | each person's hub home: style and widgets per screen (laptop, phone), backdrop and what falls; private to them (ADR-0025) |
+| `moods` | one face per person per day, seen by both, written only by its owner (ADR-0025) |
 | `heartbeat` | one insert per day from cron (keeps project awake) |
 
 The soft-delete columns below apply to `core` tables too, except `heartbeat` (ADR-0003). `households`, `household_members` and `profiles` are the identity tables: they have no `household_id` of their own where it would be circular or per person, and households and memberships are written only by an admin.

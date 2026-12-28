@@ -17,6 +17,7 @@ const LINKS = [
 export const HubNavBar = ({ pathname }: { pathname: string | null }) => (
   <nav
     aria-label="Bar"
+    data-hub-bar
     className="fixed inset-x-0 bottom-0 z-10 flex border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
   >
     {LINKS.map(({ href, label, Icon }) => (

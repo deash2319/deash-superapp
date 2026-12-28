@@ -21,6 +21,8 @@ import { useAppSidebarFold, type AppSidebarFold } from './use-app-sidebar-fold.h
 export type SidebarApp = {
   slug: string
   name: string
+  /** For the hub's slim rail, where a long name does not fit. */
+  shortName?: string
   icon: ReactNode
   tabs?: readonly AppTab[]
 }
@@ -88,6 +90,7 @@ export const AppSidebar = ({ apps, pathname, fold, onToggle }: AppSidebarProps) 
   return (
     <nav
       aria-label="Sidebar"
+      data-sidebar-nav
       className={cn(
         'sticky top-0 hidden h-dvh shrink-0 flex-col gap-0.5 overflow-y-auto bg-(--hub-sidebar) py-6 font-(family-name:--font-dm-sans) text-(--hub-sidebar-foreground) lg:flex',
         isOpen ? 'w-65 px-3.5' : 'w-18 px-3',
@@ -162,7 +165,12 @@ export const AppSidebar = ({ apps, pathname, fold, onToggle }: AppSidebarProps) 
   )
 }
 
-type FrameProps = { apps: readonly SidebarApp[]; children: ReactNode }
+type FrameProps = {
+  apps: readonly SidebarApp[]
+  /** The hub's slim glass sidebar, shown in this one's place when Glass is on (ADR-0025). */
+  rail?: ReactNode
+  children: ReactNode
+}
 
 /** Reads the address, which a screen with an id in it only knows when it is opened. */
 const CurrentAppSidebar = (props: Omit<AppSidebarProps, 'pathname'>) => (
@@ -174,10 +182,11 @@ const CurrentAppSidebar = (props: Omit<AppSidebarProps, 'pathname'>) => (
  * sidebar takes (`--sidebar-room` in globals.css), so bars fixed to the window can sit beside it.
  * The address is read inside Suspense, as the hub's own links do.
  */
-export const AppSidebarFrame = ({ apps, children }: FrameProps) => {
+export const AppSidebarFrame = ({ apps, rail, children }: FrameProps) => {
   const { fold, toggle } = useAppSidebarFold()
   return (
     <div data-sidebar={fold} className="flex flex-1 flex-col lg:flex-row">
+      {rail}
       <Suspense fallback={<AppSidebar apps={apps} pathname={null} fold={fold} onToggle={toggle} />}>
         <CurrentAppSidebar apps={apps} fold={fold} onToggle={toggle} />
       </Suspense>

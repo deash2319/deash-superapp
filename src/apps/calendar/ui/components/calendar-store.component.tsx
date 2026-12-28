@@ -33,6 +33,8 @@ type CalendarStoreProps = {
   live?: CalendarBackend
   /** The calendar as the server read it for the page (ADR-0015); null or left out loads it here. */
   initial?: CalendarData | null
+  /** Told each time a change has been kept, for a page that shows the calendar elsewhere too. */
+  onSaved?: () => void
   children: ReactNode
 }
 
@@ -41,7 +43,7 @@ type CalendarStoreProps = {
  * background; if saving fails, the screen reloads the saved calendar so nothing is shown that
  * was not kept.
  */
-export const CalendarStore = ({ live, initial, children }: CalendarStoreProps) => {
+export const CalendarStore = ({ live, initial, onSaved, children }: CalendarStoreProps) => {
   const now = useCalendarNow()
   const [backend, setBackend] = useState<CalendarBackend>(
     () => live ?? createMockCalendarContainer('sample', new Date()),
@@ -86,7 +88,10 @@ export const CalendarStore = ({ live, initial, children }: CalendarStoreProps) =
       setData((current) => current && calendarReducer(current, action))
       void saveAction(backend, action).then(
         (result) => {
-          if (result.ok) return
+          if (result.ok) {
+            onSaved?.()
+            return
+          }
           toast.error(ERROR_COPY[result.error])
           void reload()
         },
@@ -96,7 +101,7 @@ export const CalendarStore = ({ live, initial, children }: CalendarStoreProps) =
         },
       )
     },
-    [backend, reload],
+    [backend, reload, onSaved],
   )
 
   const store = useMemo(() => {

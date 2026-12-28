@@ -1,0 +1,229 @@
+/*
+ * Glass, the hub's second look (ADR-0025): translucent cards over a landscape. It only gives the
+ * hub's tokens and surfaces other values, so a widget never knows which look it is in. Delete this
+ * file and the style setting, and the hub is back to one look.
+ *
+ * `data-hub-style` is on <html> before the first paint (hubLookBootScript). `:has([data-hub])`
+ * keeps it to the hub's own screens: sign-in shares the shell's theme and stays as it is.
+ * These rules sit outside Tailwind's layers on purpose, so they win over its utilities.
+ */
+
+/* Classic: nothing behind the page, and no rail. */
+.hub-scene,
+.hub-rail {
+  display: none;
+}
+
+:root[data-hub-style='glass'] [data-app='shell']:has([data-hub]) {
+  --background: light-dark(#e9eff7, #0b1320);
+  --foreground: light-dark(#152033, #eef4fb);
+  --card: light-dark(rgb(255 255 255 / 66%), rgb(9 15 25 / 58%));
+  --card-foreground: light-dark(#152033, #eef4fb);
+  --popover: light-dark(#f6f9fd, #131d2c);
+  --popover-foreground: light-dark(#152033, #eef4fb);
+  --primary: light-dark(#152033, #eef4fb);
+  --primary-foreground: light-dark(#ffffff, #0b1320);
+  --secondary: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 15%));
+  --secondary-foreground: light-dark(#152033, #eef4fb);
+  --muted: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 15%));
+  --muted-foreground: light-dark(#33425a, #dbe5f1);
+  --accent: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 15%));
+  --accent-foreground: light-dark(#152033, #eef4fb);
+  --destructive: light-dark(#a3241c, #ffb0a3);
+  --border: light-dark(rgb(21 32 51 / 20%), rgb(225 236 250 / 22%));
+  --input: light-dark(rgb(21 32 51 / 34%), rgb(225 236 250 / 36%));
+  --ring: light-dark(#8a4a08, #ffc98a);
+  --radius: 0.875rem;
+  --theme-pill-track: light-dark(rgb(21 32 51 / 22%), rgb(238 244 251 / 30%));
+  --theme-pill-knob: light-dark(#ffffff, #0b1320);
+  --hub-ink: light-dark(#152033, #eef4fb);
+  --hub-card: var(--card);
+  --hub-muted: light-dark(#33425a, #dbe5f1);
+  --hub-accent: light-dark(#8a4a08, #ffc98a);
+  /* No plum card in Glass: the hero sits on the same surface as the rest. */
+  --hub-hero: var(--card);
+  --hub-hero-foreground: light-dark(#152033, #eef4fb);
+  --hub-hero-muted: light-dark(#33425a, #dbe5f1);
+  --hub-avatar: light-dark(#152033, #eef4fb);
+  --hub-avatar-foreground: light-dark(#ffffff, #0b1320);
+  /* Light catching the top edge, and a soft shadow under the card. */
+  --hub-rim:
+    inset 0 1px 0 light-dark(#ffffff, rgb(255 255 255 / 40%)),
+    inset 1px 0 0 light-dark(rgb(255 255 255 / 70%), rgb(255 255 255 / 14%)),
+    0 14px 34px light-dark(rgb(20 34 60 / 15%), rgb(0 0 0 / 26%));
+  --hub-tile-height: 0px;
+  font-family: var(--font-albert-sans), sans-serif;
+  background: transparent;
+  /* The scene sits at -1, inside this and above the page's own colour. */
+  isolation: isolate;
+}
+
+:root[data-hub-style='glass'] body:has([data-hub]) {
+  background: light-dark(#dfe8f2, #0b1320);
+}
+
+:root[data-hub-style='glass'] {
+  /* The landscape and the veil over it: darker (or paler) where text sits on the picture. */
+  & .hub-scene {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  & .hub-scene-picture,
+  & .hub-scene-falling {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  & .hub-scene-picture {
+    background: center 42% / cover no-repeat url('/hub/valley.webp');
+  }
+
+  & .hub-scene-picture::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      light-dark(rgb(244 248 253 / 86%), rgb(4 8 15 / 68%)),
+      light-dark(rgb(244 248 253 / 66%), rgb(4 8 15 / 40%)) 50%,
+      light-dark(rgb(244 248 253 / 48%), rgb(4 8 15 / 26%))
+    );
+  }
+
+  &[data-hub-backdrop='city'] .hub-scene-picture {
+    background-image: url('/hub/city.webp');
+  }
+
+  &[data-hub-backdrop='blossom'] .hub-scene-picture {
+    background-image: url('/hub/blossom.webp');
+  }
+
+  &[data-hub-backdrop='forest'] .hub-scene-picture {
+    background-image: url('/hub/forest.webp');
+  }
+
+  /* What falls takes its colours from here: `color` to fill with, `outline-color` round it. */
+  & .hub-scene-falling {
+    color: #ffffff;
+    outline-color: light-dark(rgb(40 70 120 / 60%), transparent);
+  }
+
+  & .hub-scene-falling[data-effect='rain'] {
+    color: light-dark(#4a6288, #cfe0f7);
+  }
+
+  & .hub-scene-falling[data-effect='petals'] {
+    color: light-dark(#e07f9f, #f9c3d3);
+  }
+
+  & .hub-scene-falling[data-effect='fireflies'] {
+    color: light-dark(#d68200, #fff096);
+    outline-color: light-dark(#e6a014, #f0e16e);
+  }
+
+  /* Every card on the hub's screens. Chromium's bent edge is set on top by useHubLenses. */
+  & [data-hub] :is(.hub-surface, .bg-card:not(.hub-surface *)) {
+    box-shadow: var(--hub-rim);
+    -webkit-backdrop-filter: blur(10px) saturate(1.25);
+    backdrop-filter: blur(10px) saturate(1.25);
+  }
+
+  /*
+   * What sits straight on the picture, with no card under it: Ask's example questions, Feedback's
+   * tabs, an empty screen's words, the hint under the widgets. It gets glass of its own, because
+   * a moon or a bright cloud can be right behind it.
+   */
+  &
+    [data-hub]
+    :is(.bg-secondary, .bg-muted, .hub-on-picture, [data-empty-state]):not(
+      .hub-surface *,
+      .bg-card *,
+      .hub-rail *,
+      .hub-on-picture *,
+      [data-empty-state] *
+    ) {
+    background: var(--hub-card);
+    -webkit-backdrop-filter: blur(10px) saturate(1.25);
+    backdrop-filter: blur(10px) saturate(1.25);
+  }
+
+  & [data-hub] :is(.hub-on-picture, [data-empty-state]):not(.hub-surface *, .bg-card *) {
+    padding: 1.25rem;
+    border-radius: 1.625rem;
+    box-shadow: var(--hub-rim);
+  }
+
+  & [data-hub] .hub-surface {
+    border-radius: 1.625rem;
+  }
+
+  /* App tiles are glass too, with the app's own strong colour kept on its icon in both modes. */
+  & [data-hub] .hub-tile {
+    background: var(--hub-card);
+    color-scheme: dark;
+  }
+
+  & [data-hub] .hub-chip {
+    margin: 0;
+    background: var(--app-tile);
+    color: #18141d;
+  }
+
+  & [data-hub] .hub-chip svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  & [data-hub] .hub-serif {
+    font-family: inherit;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+  }
+
+  /* The phone's bar floats, so the landscape shows round it. */
+  & [data-hub-bar] {
+    inset: auto 0.625rem calc(0.625rem + env(safe-area-inset-bottom)) 0.625rem;
+    border: 0;
+    border-radius: 1.5rem;
+    padding-bottom: 0;
+  }
+}
+
+@media (width >= 64rem) {
+  :root[data-hub-style='glass']:has([data-hub]) {
+    --sidebar-room: 7.5rem;
+  }
+
+  :root[data-hub-style='glass'] {
+    & [data-hub] [data-sidebar-nav] {
+      display: none;
+    }
+
+    & .hub-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1875rem;
+      flex: none;
+      position: sticky;
+      top: 1.125rem;
+      width: 6rem;
+      height: calc(100dvh - 2.25rem);
+      margin: 1.125rem 0 1.125rem 1.125rem;
+      padding: 0.5625rem 0.5rem;
+      overflow-y: auto;
+      scrollbar-width: none;
+      border-radius: 1.625rem;
+      background: var(--card);
+      color: var(--hub-ink);
+      box-shadow: var(--hub-rim);
+      -webkit-backdrop-filter: blur(10px) saturate(1.25);
+      backdrop-filter: blur(10px) saturate(1.25);
+    }
+  }
+}

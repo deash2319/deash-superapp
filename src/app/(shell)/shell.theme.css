@@ -38,6 +38,29 @@ body:has([data-app='shell']) {
   font-family: var(--font-fraunces), serif;
 }
 
+/*
+ * What every widget sits on (ADR-0025): a widget names the surface, the style in use decides how
+ * it looks. `--hub-surface-muted` is the muted text that belongs on that surface.
+ */
+.hub-surface {
+  --hub-surface-muted: var(--hub-muted);
+  border-radius: 1.25rem;
+  background: var(--hub-card);
+  color: var(--hub-ink);
+}
+
+.hub-surface-hero {
+  --hub-surface-muted: var(--hub-hero-muted);
+  background: var(--hub-hero);
+  color: var(--hub-hero-foreground);
+}
+
+@media (width >= 64rem) {
+  .hub-surface {
+    border-radius: 1.5rem;
+  }
+}
+
 /* Each app supplies --app-tile: the tile's fill in light, its icon chip in dark. */
 .hub-tile {
   background: light-dark(var(--app-tile), var(--hub-card));
@@ -47,4 +70,58 @@ body:has([data-app='shell']) {
 .hub-chip {
   background: light-dark(transparent, var(--app-tile));
   color: light-dark(var(--hub-ink), #18141d);
+}
+
+/*
+ * While the server reads who is asking, the starting page shows. Someone who arranged their own
+ * would see it flash, so for them (data-hub-home, set before the first paint) blank cards wait.
+ */
+.hub-wait-custom,
+:root[data-hub-home='custom'] .hub-wait-start {
+  display: none;
+}
+
+:root[data-hub-home='custom'] .hub-wait-custom {
+  display: block;
+}
+
+/*
+ * Two people's bars in one slot (HubWeekBars): one solid in the app's colour, the other's striped
+ * and outlined over it, so they are told apart without colour. Each app sets --app-bar, strong
+ * enough to read on a card in light and in dark.
+ */
+.hub-bars {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: 2.375rem;
+  border-bottom: 1px solid var(--hub-muted);
+}
+
+.hub-bar {
+  position: absolute;
+  inset: auto 0 0;
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: var(--app-bar);
+}
+
+.hub-bar-other {
+  background: repeating-linear-gradient(135deg, var(--hub-ink) 0 1.5px, transparent 1.5px 5px);
+  outline: 1.5px solid var(--hub-ink);
+  outline-offset: -1.5px;
+}
+
+/* No line on the baseline for a day the other person has nothing. */
+.hub-bar-other[style*='height: 0%'] {
+  outline: 0;
+}
+
+.hub-bar-key {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.1875rem;
+}
+
+.hub-bar-key:not(.hub-bar-other) {
+  background: var(--app-bar);
 }

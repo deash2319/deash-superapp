@@ -11,6 +11,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - 🟨 Shell wireframe (Design artifact): directory, app frame/nav, settings, integrations page
 - 🟨 Directory page from `registry.ts`; per-app `data-app` theming working with a dummy app
 - 🟨 **App scaffold:** `templates/app/` + `pnpm new-app <slug>` (folders, slug-prefixed file names, manifest, theme, README template, first migration with RLS + soft-delete columns, one passing test)
+- 🟨 Hub home: a grid of widgets each app provides (links, numbers, graphs, utilities); each person sets the style (Classic or Glass) and arrangement separately for laptop and phone (ADR-0025)
 - 🟨 Per-app manifests + icons; test installing two separate icons on both phones (iOS + Android) and signing in on each
 - 🟨 Heartbeat cron + `CRON_SECRET`
 - 🟨 Weekly backup GitHub Action + one test restore (restore proven in CI; not yet on real data)
@@ -50,10 +51,9 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - ⬜ Decide: second-brain/wiki on top of inbox + MCP?
 
 ## Parking lot
-- Desktop dashboard: read-only cards for Aligner, Macros and Fitness on the hub (builds on the "today" feed)
 - Wedding: send invite messages automatically (WhatsApp Business API or Telegram bot), Phase 3; one-tap drafts for now
 - Wedding guest page: wish list, and wishes and advice box (closer to the day)
-- Home-screen "today" feed across apps (workout done, calories left, today's events)
+- Hub widgets: water, calorie adder, aligner hours, shared bills, spending, month calendar, next card bill (needs statement dates in Money); own photo as a backdrop
 - Shared shopping list (could be an inbox tag first)
 - Home / reno as its own app if the inbox tags outgrow it
 - `/port-app` skill built from `05-porting-playbook.md` (after the Phase 1 retro)

@@ -38,6 +38,8 @@
   --glass-bar: var(--glass-thick);
   /* What a card is on something that is glass already: glass on glass only gets muddy. */
   --glass-tint: light-dark(rgb(21 32 51 / 6%), rgb(238 244 251 / 9%));
+  /* And a track, a chip or a pressed row there. */
+  --glass-fill: light-dark(rgb(21 32 51 / 9%), rgb(238 244 251 / 15%));
   --glass-blur: blur(10px) saturate(1.25);
   --glass-blur-thick: blur(14px) saturate(1.25);
   --glass-corner: 1.5rem;
@@ -54,8 +56,6 @@
   --field: light-dark(rgb(255 255 255 / 72%), rgb(5 9 16 / 52%));
   --popover: light-dark(#f6f9fd, #131d2c);
   --popover-foreground: light-dark(#152033, #eef4fb);
-  --secondary: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 15%));
-  --secondary-foreground: light-dark(#152033, #eef4fb);
   --muted: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 15%));
   --muted-foreground: light-dark(#33425a, #dbe5f1);
   --accent: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 15%));
@@ -71,6 +71,12 @@
   --hub-muted: light-dark(#33425a, #dbe5f1);
   color: var(--foreground);
   background: transparent;
+}
+
+/* Quiet buttons: the hub and the rail have neutral ones, and an app keeps its own colour. */
+:root[data-hub-style='glass'] body :where([data-glass-ground], [data-app='shell']) {
+  --secondary: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 15%));
+  --secondary-foreground: light-dark(#152033, #eef4fb);
 }
 
 :root[data-hub-style='glass'] body:has([data-glass-ground]) {
@@ -169,6 +175,11 @@
   /* Inside a card, a panel or a sheet, a card is a flat tint. */
   & :is([data-surface], [data-glass-panel], [role='dialog']) > * {
     --card: var(--glass-tint);
+  }
+
+  & :is([data-surface], [data-glass-panel]) > * {
+    --muted: var(--glass-fill);
+    --accent: var(--glass-fill);
   }
 
   & [data-glass-panel] [data-surface] {
@@ -315,11 +326,15 @@
   /* Sheets stay solid, so a form is easy to read and type in, with Glass's corners. */
   & [role='dialog'] {
     --field: light-dark(#ffffff, #0b1320);
-    --secondary: light-dark(#e3eaf4, #243145);
     --muted: light-dark(#e3eaf4, #243145);
     --accent: light-dark(#e3eaf4, #243145);
     border-color: transparent;
     border-radius: 1.625rem 1.625rem 0 0;
+  }
+
+  /* An app's quiet buttons are solid already; the hub's are not. */
+  & [role='dialog']:not([data-app]:not([data-app='shell']) *) {
+    --secondary: light-dark(#e3eaf4, #243145);
   }
 }
 

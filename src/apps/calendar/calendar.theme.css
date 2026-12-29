@@ -43,6 +43,11 @@
   font-family: var(--font-calendar-display), var(--font-sans), sans-serif;
 }
 
+/* In Glass (ADR-0026) the "kiv" green is a little darker, because the picture shows through. */
+:root[data-hub-style='glass'] [data-app='calendar'] {
+  --calendar-kiv: light-dark(#2f6a46, #7cc496);
+}
+
 /* The hub's quick add uses the hub's own colours, but its badges are still coloured in. */
 .calendar-on-hub {
   --calendar-on-badge: #ffffff;

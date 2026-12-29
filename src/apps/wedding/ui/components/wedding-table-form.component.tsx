@@ -2,6 +2,7 @@
 
 import { XIcon } from 'lucide-react'
 import { useEffect, useId, useState, type FormEvent } from 'react'
+import { Card } from '@/lib/ui/card'
 import { Input } from '@/lib/ui/input'
 import { cn } from '@/lib/utils'
 import { MAX_TABLE_SEATS, TABLE_NAME_MAX_LENGTH } from '../../domain/wedding.constants'
@@ -134,7 +135,7 @@ export const WeddingTableForm = ({
         )}
 
         <p className={FIELD_LABEL}>For new tables</p>
-        <div className="rounded-2xl border bg-card p-3.5">
+        <Card className="rounded-2xl border p-3.5">
           <p className="mb-2 text-[13px] font-semibold">Default seats per table</p>
           <WeddingStepper
             label="Default seats per table"
@@ -146,7 +147,7 @@ export const WeddingTableForm = ({
           <p className="mt-2 text-[13px] text-muted-foreground">
             Used whenever you add a table. You can still change any table on its own.
           </p>
-        </div>
+        </Card>
 
         {table && (
           <WeddingRemove

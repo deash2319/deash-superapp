@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { checkWords, type CardCheckItem } from '../../domain/money-card-check.entity'
 import { partsOf, shortDayLabel } from '../../domain/money-card-date.entity'
@@ -53,7 +54,7 @@ export const MoneyCardCheckList = ({ items, cards, today, isOneCard }: MoneyCard
   const statusWords = useCheckStatusWords()
 
   return (
-    <ul className="flex flex-col divide-y rounded-lg bg-card">
+    <Card isDense as="ul" className="flex flex-col divide-y">
       {items.map((item) => {
         const card = cards.find((candidate) => candidate.id === item.cardId)
         if (!card) return null
@@ -108,6 +109,6 @@ export const MoneyCardCheckList = ({ items, cards, today, isOneCard }: MoneyCard
           </li>
         )
       })}
-    </ul>
+    </Card>
   )
 }

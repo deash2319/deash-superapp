@@ -4,6 +4,7 @@ import { CheckIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { ProgressBar } from '@/lib/ui/progress-bar'
 import { EmptyState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
 import { percentOf } from '../../domain/wedding-amount.entity'
@@ -164,19 +165,12 @@ export const WeddingTodoPhone = ({ todos }: { todos: WeddingTodos }) => {
             <span className="wedding-display text-[28px] font-semibold">{done.length}</span>
             {` of ${data.todos.length} done`}
           </p>
-          <div
-            role="progressbar"
-            aria-label="Done"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percentOf(done.length, data.todos.length)}
-            className="mt-2 h-1.5 rounded-full bg-white/30"
-          >
-            <div
-              className="h-1.5 rounded-full bg-(--wedding-on-hero)"
-              style={{ width: `${percentOf(done.length, data.todos.length)}%` }}
-            />
-          </div>
+          <ProgressBar
+            label="Done"
+            value={percentOf(done.length, data.todos.length)}
+            className="mt-2 h-1.5 bg-white/30"
+            barClassName="bg-(--wedding-on-hero)"
+          />
         </WeddingSummaryBand>
       )}
     </main>

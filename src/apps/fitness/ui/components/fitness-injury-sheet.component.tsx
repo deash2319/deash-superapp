@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { injuryDraftSchema, type InjuryDraft } from '../../domain/fitness-injury.entity'
@@ -15,7 +16,7 @@ import {
   type InjurySide,
 } from '../../domain/fitness.constants'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
-import { FIELD, SELECT, readText } from './fitness-form'
+import { FIELD, readText } from './fitness-form'
 
 export const SIDE_LABELS: Record<InjurySide, string> = {
   left: 'Left',
@@ -89,23 +90,23 @@ export const InjurySheet = ({ target, onClose }: InjurySheetProps) => {
           <div className="flex gap-3">
             <label className={FIELD}>
               Where
-              <select name="area" defaultValue={target.draft.area} className={SELECT}>
+              <Select name="area" defaultValue={target.draft.area} className="h-11">
                 {BODY_AREAS.map((area) => (
                   <option key={area} value={area}>
                     {BODY_AREA_LABELS[area]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className={FIELD}>
               Side
-              <select name="side" defaultValue={target.draft.side} className={SELECT}>
+              <Select name="side" defaultValue={target.draft.side} className="h-11">
                 {INJURY_SIDES.map((side) => (
                   <option key={side} value={side}>
                     {SIDE_LABELS[side]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           <fieldset className="flex flex-col gap-2">

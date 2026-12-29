@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { centsToInput } from '../../domain/money-amount.entity'
@@ -10,7 +11,7 @@ import { readFriends, type FriendForm } from '../../domain/money-friend-draft.en
 import { totalOfBill, type FriendBill } from '../../domain/money-friend.entity'
 import { toDayKey } from '../../domain/money-month.entity'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
-import { MoneyField, MoneyFormError, moneySelectClass } from './money-form.component'
+import { MoneyField, MoneyFormError } from './money-form.component'
 import { MoneyFriendFields, newFriendRow } from './money-friend-fields.component'
 
 /** The bill being edited, `'new'` for a new one, or null when the sheet is closed. */
@@ -100,10 +101,10 @@ const FriendBillForm = ({ editing, onDone }: FriendBillFormProps) => {
       </div>
       <p className="type-caption">Leave out your own share: this is only what friends pay back.</p>
       <MoneyField label="Who gets the money">
-        <select name="owedTo" defaultValue={editing?.owedTo ?? me.id} className={moneySelectClass}>
+        <Select name="owedTo" defaultValue={editing?.owedTo ?? me.id} className="h-11">
           <option value={me.id}>You</option>
           {partner && <option value={partner.id}>{partner.name}</option>}
-        </select>
+        </Select>
       </MoneyField>
       <MoneyFriendFields value={form} onChange={setForm} />
       <MoneyField label="Note (optional)">

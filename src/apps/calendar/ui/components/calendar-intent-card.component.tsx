@@ -6,6 +6,7 @@ import type { EventDraft } from '../../domain/calendar-event.entity'
 import type { CalendarIntent } from '../../domain/calendar-intent.entity'
 import { shortDate, shortDay, timeLabel } from '../../domain/calendar-label.entity'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 
 type Props = {
   intent: CalendarIntent
@@ -91,9 +92,10 @@ export const CalendarIntentCard = ({ intent, badges, now, onConfirm, onCancel }:
   })()
 
   return (
-    <section
+    <Card
+      as="section"
       aria-label="Check before anything changes"
-      className="mb-3 rounded-(--radius) border bg-card p-4 text-sm shadow-sm"
+      className="mb-3 rounded-(--radius) border p-4 text-sm shadow-sm"
     >
       <p className="font-medium">{heading}</p>
       {lines.length > 0 && (
@@ -115,6 +117,6 @@ export const CalendarIntentCard = ({ intent, badges, now, onConfirm, onCancel }:
           </Button>
         )}
       </div>
-    </section>
+    </Card>
   )
 }

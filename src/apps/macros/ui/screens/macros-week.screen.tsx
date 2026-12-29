@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { Card } from '@/lib/ui/card'
+import { StatTile } from '@/lib/ui/stat-tile'
 import {
   addDaysToKey,
   formatDayTitle,
@@ -52,10 +54,7 @@ export const MacrosWeekScreen = () => {
         canGoForward={lastKey < today}
       />
 
-      <section
-        aria-label="Calories each day"
-        className="rounded-lg bg-card p-4 text-card-foreground"
-      >
+      <Card as="section" aria-label="Calories each day" className="p-4">
         <div className="relative flex h-44 items-end gap-2">
           <div
             aria-hidden
@@ -96,22 +95,24 @@ export const MacrosWeekScreen = () => {
         <p className="mt-3 type-caption">
           Dashed line: your target of {kcal(target)} kcal. Tap a day to open it.
         </p>
-      </section>
+      </Card>
 
       {week.daysLogged === 0 ? (
         <p className="type-caption">Nothing logged this week.</p>
       ) : (
         <dl className="grid grid-cols-2 gap-3">
-          {[
-            ['Average a day', `${kcal(week.average.calories)} kcal`],
-            ['Protein a day', `${kcal(week.average.proteinG)} of ${kcal(data.targets.proteinG)} g`],
-            ['Days logged', `${week.daysLogged} of 7`],
-            ['Near target', `${week.daysNearTarget} of ${week.daysLogged} days`],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-lg bg-card p-3 text-card-foreground">
-              <dt className="type-caption">{label}</dt>
-              <dd className="font-semibold tabular-nums">{value}</dd>
-            </div>
+          {(
+            [
+              ['Average a day', `${kcal(week.average.calories)} kcal`],
+              [
+                'Protein a day',
+                `${kcal(week.average.proteinG)} of ${kcal(data.targets.proteinG)} g`,
+              ],
+              ['Days logged', `${week.daysLogged} of 7`],
+              ['Near target', `${week.daysNearTarget} of ${week.daysLogged} days`],
+            ] as const
+          ).map(([label, value]) => (
+            <StatTile key={label} label={label} value={value} valueClassName="tabular-nums" />
           ))}
         </dl>
       )}

@@ -3,6 +3,7 @@
 import { PlusIcon, UsersIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
+import { StatTile } from '@/lib/ui/stat-tile'
 import { formatMoney } from '../../domain/money-amount.entity'
 import type { FriendBill } from '../../domain/money-friend.entity'
 import { MoneyFriendBillCard } from '../components/money-friend-bill-card.component'
@@ -48,10 +49,12 @@ export const MoneyFriendsScreen = () => {
         <h1 className="type-title">To collect from friends</h1>
         <dl className="grid grid-cols-2 gap-2">
           {owed.map(({ label, cents }) => (
-            <div key={label} className="flex flex-col rounded-lg bg-card p-3">
-              <dt className="type-caption">{label}</dt>
-              <dd className="text-xl font-semibold">{formatMoney(cents)}</dd>
-            </div>
+            <StatTile
+              key={label}
+              label={label}
+              value={formatMoney(cents)}
+              valueClassName="text-xl"
+            />
           ))}
         </dl>
         <p className="type-caption">

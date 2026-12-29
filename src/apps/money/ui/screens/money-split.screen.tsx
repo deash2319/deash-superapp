@@ -3,7 +3,9 @@
 import { CameraIcon, PlusIcon, ReceiptIcon, Trash2Icon } from 'lucide-react'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
 import { EmptyState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
@@ -16,7 +18,7 @@ import {
 } from '../../domain/money-receipt.entity'
 import { RECEIPT_DEFAULTS, type SplitFor } from '../../domain/money.constants'
 import type { ReceiptDraft } from '../../server/money.container'
-import { MoneyField, moneySelectClass } from '../components/money-form.component'
+import { MoneyField } from '../components/money-form.component'
 import { MoneySplitTag } from '../components/money-split-tag.component'
 import { useMoneyReceiptPhoto } from '../hooks/use-money-receipt-photo.hook'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
@@ -194,10 +196,10 @@ export const MoneySplitScreen = () => {
           />
         </MoneyField>
         <MoneyField label="Category">
-          <select
+          <Select
             value={categoryId}
             onChange={(event) => setCategoryId(event.target.value)}
-            className={moneySelectClass}
+            className="h-11"
           >
             <option value="">No category</option>
             {data.usCategories.map((category) => (
@@ -205,7 +207,7 @@ export const MoneySplitScreen = () => {
                 {category.name}
               </option>
             ))}
-          </select>
+          </Select>
         </MoneyField>
       </div>
 
@@ -278,9 +280,10 @@ export const MoneySplitScreen = () => {
         </MoneyField>
       </div>
 
-      <section
+      <Card
+        as="section"
         aria-label="Bill total"
-        className="flex flex-col gap-1 rounded-lg bg-(--money-feature) p-4 text-(--money-feature-foreground)"
+        className="flex flex-col gap-1 bg-(--money-feature) p-4 text-(--money-feature-foreground)"
       >
         <p className="text-sm text-(--money-feature-muted)">
           {service || 0}% service and {gst || 0}% GST are shared in proportion.
@@ -296,7 +299,7 @@ export const MoneySplitScreen = () => {
             Each item needs a name and a price.
           </p>
         )}
-      </section>
+      </Card>
 
       <Button size="block" disabled={!canSave || isBusy} onClick={save}>
         Add to Us

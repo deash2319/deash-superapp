@@ -3,6 +3,8 @@
 import { useId, useState, type FormEvent } from 'react'
 import { cn } from '@/lib/utils'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
+import { Textarea } from '@/lib/ui/textarea'
 import {
   DINNER_PLANS,
   DINNER_PLAN_LABELS,
@@ -17,9 +19,6 @@ import { useWeddingStore } from '../hooks/use-wedding-store.hook'
 import { WeddingChoice, WeddingChoiceGroup } from './wedding-choice.component'
 
 const NEW_GROUP = 'new'
-
-const SELECT =
-  'h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
 
 /** "Add 1 person", "Add 12 people". */
 export const addLabel = (count: number) =>
@@ -94,13 +93,13 @@ export const WeddingQuickAdd = ({
       >
         Names
       </label>
-      <textarea
+      <Textarea
         id={`${id}-names`}
         value={text}
         rows={4}
         placeholder={'One a line, or with commas\nMeena\nDelynn, Li Yun'}
         onChange={(event) => setText(event.target.value)}
-        className="rounded-xl border border-input bg-background px-3 py-2 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="rounded-xl"
       />
 
       <WeddingChoiceGroup label="Whose list">
@@ -117,11 +116,11 @@ export const WeddingQuickAdd = ({
       >
         Group
       </label>
-      <select
+      <Select
         id={`${id}-group`}
         value={group}
         onChange={(event) => setGroup(event.target.value)}
-        className={SELECT}
+        className="h-11 rounded-xl text-sm"
       >
         <option value="">No group</option>
         {categories.map((category) => (
@@ -130,7 +129,7 @@ export const WeddingQuickAdd = ({
           </option>
         ))}
         <option value={NEW_GROUP}>New group…</option>
-      </select>
+      </Select>
       {group === NEW_GROUP && (
         <>
           <label htmlFor={`${id}-new-group`} className="sr-only">

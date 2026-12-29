@@ -11,6 +11,7 @@ import {
 import { startOfDay } from '../../domain/aligner-day.entity'
 import { trayInfo } from '../../domain/aligner-treatment.entity'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { Sheet } from '@/lib/ui/sheet'
 import { AlignerTrayCount } from './aligner-tray-count.component'
 import type { WearFocus } from './aligner-wear-card.component'
@@ -90,10 +91,7 @@ export const AlignerTrayList = ({ input, onChangeTotal, onView }: AlignerTrayLis
   )
 
   return (
-    <section
-      aria-label="Your trays"
-      className="flex flex-col gap-1 rounded-lg border bg-card p-4 text-card-foreground"
-    >
+    <Card as="section" aria-label="Your trays" className="flex flex-col gap-1 border p-4">
       <h2 className="type-heading">Your trays</h2>
       <ul className="flex flex-col divide-y">
         <li>
@@ -148,6 +146,6 @@ export const AlignerTrayList = ({ input, onChangeTotal, onView }: AlignerTrayLis
           </div>
         </Sheet>
       )}
-    </section>
+    </Card>
   )
 }

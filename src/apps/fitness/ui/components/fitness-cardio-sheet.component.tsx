@@ -3,12 +3,13 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { cardioInputSchema } from '../../domain/fitness-workout.entity'
 import { CARDIO_ACTIVITIES, CARDIO_ACTIVITY_KEYS } from '../../domain/fitness.constants'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
-import { FIELD, SELECT, readNumber, readText } from './fitness-form'
+import { FIELD, readNumber, readText } from './fitness-form'
 
 type CardioSheetProps = { open: boolean; onClose: () => void }
 
@@ -50,13 +51,13 @@ export const CardioSheet = ({ open, onClose }: CardioSheetProps) => {
       <form aria-label="Cardio" onSubmit={save} className="flex flex-col gap-3">
         <label className={FIELD}>
           Activity
-          <select name="activity" defaultValue="run" className={SELECT}>
+          <Select name="activity" defaultValue="run" className="h-11">
             {CARDIO_ACTIVITY_KEYS.map((key) => (
               <option key={key} value={key}>
                 {CARDIO_ACTIVITIES[key].label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <div className="flex gap-3">
           <label className={FIELD}>

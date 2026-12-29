@@ -17,6 +17,7 @@ import { readPhotoTakenAt } from '@/lib/photo/photo-taken-at'
 import { Button } from '@/lib/ui/button'
 import { PhotoFileInput } from '@/lib/ui/photo-file-input'
 import { Sheet } from '@/lib/ui/sheet'
+import { Textarea } from '@/lib/ui/textarea'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import type { CheckinDraft } from '../../server/aligner.container'
 import { alignerChanges } from '../../server/aligner.container'
@@ -194,12 +195,11 @@ export const AlignerCheckinSheet = ({ target, onClose }: AlignerCheckinSheetProp
           )}
           <label className="flex flex-col gap-1.5 type-caption">
             Note (optional)
-            <textarea
+            <Textarea
               name="note"
               rows={2}
               maxLength={NOTE_MAX_LENGTH}
               defaultValue={target.checkin?.note ?? ''}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             />
           </label>
           {error && (

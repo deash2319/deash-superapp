@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
 import { cn } from '@/lib/utils'
 import {
   CATEGORIES,
@@ -162,11 +163,11 @@ export const WeddingExpenseForm = ({
         <label htmlFor={`${id}-vendor`} className={FIELD_LABEL}>
           Vendor
         </label>
-        <select
+        <Select
           id={`${id}-vendor`}
           value={values.vendorId}
           onChange={(event) => pickVendor(event.target.value)}
-          className="h-12 rounded-xl border bg-card px-3 text-base"
+          className="rounded-xl border-border bg-card"
         >
           <option value="">No vendor</option>
           {data.vendors.map((vendor) => (
@@ -174,7 +175,7 @@ export const WeddingExpenseForm = ({
               {vendor.name}
             </option>
           ))}
-        </select>
+        </Select>
 
         <WeddingChoiceGroup label="Paid yet?">
           <WeddingChoice pressed={values.isPaid} onClick={() => set({ isPaid: true })}>

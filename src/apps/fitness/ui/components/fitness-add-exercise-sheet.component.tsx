@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { ListRow } from '@/lib/ui/list-row'
+import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import {
@@ -31,7 +32,7 @@ import {
 } from '../../domain/fitness.constants'
 import type { NewExercise } from '../../server/fitness.container'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
-import { FIELD, SELECT, readNumber, readText } from './fitness-form'
+import { FIELD, readNumber, readText } from './fitness-form'
 import { InjuryChip } from './fitness-injury-chip.component'
 
 type Filter<T extends string> = T | 'all'
@@ -213,42 +214,42 @@ export const AddExerciseSheet = ({ open, excludeIds, onPick, onClose }: AddExerc
         <div className="flex gap-3">
           <label className={FIELD}>
             Muscle group
-            <select
+            <Select
               name="muscleGroup"
               defaultValue={muscle === 'all' ? 'chest' : muscle}
-              className={SELECT}
+              className="h-11"
             >
               {MUSCLE_GROUPS.map((group) => (
                 <option key={group} value={group}>
                   {MUSCLE_GROUP_LABELS[group]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className={FIELD}>
             Equipment
-            <select
+            <Select
               name="equipment"
               defaultValue={equipment === 'all' ? 'barbell' : equipment}
-              className={SELECT}
+              className="h-11"
             >
               {EQUIPMENT.map((kind) => (
                 <option key={kind} value={kind}>
                   {EQUIPMENT_LABELS[kind]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         <label className={FIELD}>
           Measured in
-          <select name="measure" defaultValue="reps" className={SELECT}>
+          <Select name="measure" defaultValue="reps" className="h-11">
             {EXERCISE_MEASURES.map((measure) => (
               <option key={measure} value={measure}>
                 {EXERCISE_MEASURE_LABELS[measure]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <fieldset className="flex flex-col gap-2">
           <legend className="type-caption">Puts weight through</legend>

@@ -3,7 +3,9 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
+import { Textarea } from '@/lib/ui/textarea'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { monthName } from '../../domain/money-card-date.entity'
 import {
@@ -23,7 +25,7 @@ import {
 } from '../../domain/money-card.entity'
 import type { CardDraft } from '../../server/money-cards.container'
 import { useMoneyCards } from '../hooks/use-money-cards.hook'
-import { MoneyField, MoneyFormError, moneySelectClass } from './money-form.component'
+import { MoneyField, MoneyFormError } from './money-form.component'
 
 /** The card being edited, `'new'` for a new one, or null when the sheet is closed. */
 export type CardFormTarget = MoneyCard | 'new' | null
@@ -37,9 +39,6 @@ type MoneyCardFormSheetProps = {
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1)
 const DAYS = Array.from({ length: 31 }, (_, index) => index + 1)
-
-const textareaClass =
-  'min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 /** `28` or `2028`, as printed on a card, into a year; null when it is neither. */
 export const readExpiryYear = (text: string) => {
@@ -179,26 +178,26 @@ export const MoneyCardFormSheet = ({ target, onClose, onSaved }: MoneyCardFormSh
             </MoneyField>
           </div>
           <MoneyField label="Rewards">
-            <select
+            <Select
               name="rewardType"
               defaultValue={editing?.rewardType ?? 'cashback'}
-              className={moneySelectClass}
+              className="h-11"
             >
               {CARD_REWARD_TYPES.map((type) => (
                 <option key={type} value={type}>
                   {CARD_REWARD_LABELS[type]}
                 </option>
               ))}
-            </select>
+            </Select>
           </MoneyField>
           <fieldset className="flex flex-col gap-1.5">
             <legend className="type-caption">Expires (as printed, MM/YY)</legend>
             <div className="flex gap-3">
               <MoneyField label="Expiry month">
-                <select
+                <Select
                   name="expiryMonth"
                   defaultValue={editing?.expiry?.month ?? ''}
-                  className={moneySelectClass}
+                  className="h-11"
                 >
                   <option value="">Not set</option>
                   {MONTHS.map((month) => (
@@ -206,7 +205,7 @@ export const MoneyCardFormSheet = ({ target, onClose, onSaved }: MoneyCardFormSh
                       {String(month).padStart(2, '0')} ({monthName(month).slice(0, 3)})
                     </option>
                   ))}
-                </select>
+                </Select>
               </MoneyField>
               <MoneyField label="Expiry year">
                 <Input
@@ -221,27 +220,23 @@ export const MoneyCardFormSheet = ({ target, onClose, onSaved }: MoneyCardFormSh
             </div>
           </fieldset>
           <MoneyField label="Check the bill is paid on">
-            <select
-              name="billCheckDay"
-              defaultValue={editing?.billCheckDay ?? ''}
-              className={moneySelectClass}
-            >
+            <Select name="billCheckDay" defaultValue={editing?.billCheckDay ?? ''} className="h-11">
               <option value="">No monthly check</option>
               {DAYS.map((day) => (
                 <option key={day} value={day}>
                   Day {day} of each month{day > 28 ? ' (or the last day)' : ''}
                 </option>
               ))}
-            </select>
+            </Select>
           </MoneyField>
           <fieldset className="flex flex-col gap-1.5">
             <legend className="type-caption">Ask for the annual fee to be waived on</legend>
             <div className="flex gap-3">
               <MoneyField label="Fee check month">
-                <select
+                <Select
                   name="feeCheckMonth"
                   defaultValue={editing?.feeCheck?.month ?? ''}
-                  className={moneySelectClass}
+                  className="h-11"
                 >
                   <option value="">No yearly check</option>
                   {MONTHS.map((month) => (
@@ -249,13 +244,13 @@ export const MoneyCardFormSheet = ({ target, onClose, onSaved }: MoneyCardFormSh
                       {monthName(month)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </MoneyField>
               <MoneyField label="Fee check day">
-                <select
+                <Select
                   name="feeCheckDay"
                   defaultValue={editing?.feeCheck?.day ?? ''}
-                  className={moneySelectClass}
+                  className="h-11"
                 >
                   <option value="">Day</option>
                   {DAYS.map((day) => (
@@ -263,7 +258,7 @@ export const MoneyCardFormSheet = ({ target, onClose, onSaved }: MoneyCardFormSh
                       {day}
                     </option>
                   ))}
-                </select>
+                </Select>
               </MoneyField>
             </div>
           </fieldset>
@@ -278,9 +273,9 @@ export const MoneyCardFormSheet = ({ target, onClose, onSaved }: MoneyCardFormSh
             />
           </MoneyField>
           <MoneyField label="What the terms say (optional)">
-            <textarea
+            <Textarea
               name="termsNotes"
-              className={textareaClass}
+              className="min-h-20"
               defaultValue={editing?.terms.notes ?? ''}
             />
           </MoneyField>
@@ -292,7 +287,7 @@ export const MoneyCardFormSheet = ({ target, onClose, onSaved }: MoneyCardFormSh
             />
           </MoneyField>
           <MoneyField label="Notes (optional)">
-            <textarea name="notes" className={textareaClass} defaultValue={editing?.notes ?? ''} />
+            <Textarea name="notes" className="min-h-20" defaultValue={editing?.notes ?? ''} />
           </MoneyField>
           <MoneyFormError message={error} />
           <Button type="submit" size="block" disabled={isBusy}>

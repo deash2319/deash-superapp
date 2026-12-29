@@ -30,6 +30,8 @@
   /* The tab bar, and the selected tab. */
   --wedding-bar: light-dark(#fbf8f1, #202722);
   --wedding-link: light-dark(#4e6b58, #b5d0bb);
+  /* The selected tab in the bottom bar. */
+  --app-link: var(--wedding-link);
   /* RSVP pills and payment states. */
   --wedding-yes: light-dark(#3f6b4a, #9fd0a8);
   --wedding-yes-soft: light-dark(#e1ecdf, #263a2b);

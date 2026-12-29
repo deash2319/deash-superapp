@@ -19,6 +19,7 @@ import { trayOnDay } from '../../domain/aligner-tray-change.entity'
 import { trayInfo, weekOfTreatment } from '../../domain/aligner-treatment.entity'
 import { wearDay, type WearSegment } from '../../domain/aligner-wear-day.entity'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import {
   AlignerBreakSheet,
   type BreakSheetTarget,
@@ -32,7 +33,7 @@ import { AlignerWeekStrip } from '../components/aligner-week-strip.component'
 import { freshNow, useAlignerNow } from '../hooks/use-aligner-now.hook'
 import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 
-const card = 'rounded-lg border bg-card p-4 text-card-foreground'
+const card = 'border p-4'
 
 /** A new entry for a missed break: the last half hour today, or midday on a past day. */
 const suggestedBreak = (day: Date, now: Date, isToday: boolean): BreakSheetTarget => {
@@ -158,14 +159,14 @@ export const AlignerTodayScreen = ({ day: dayKey }: AlignerTodayScreenProps) => 
         </Link>
       )}
 
-      <section className={card} aria-label="Current tray">
+      <Card as="section" className={card} aria-label="Current tray">
         <p className="font-bold">
           Tray {treatment.currentTray} of {treatment.totalTrays}
         </p>
         <p className="type-caption">
           Day {tray.day} of {tray.plannedDays} · next change {formatDay(tray.nextChange)}
         </p>
-      </section>
+      </Card>
 
       <AlignerSessions
         segments={wear.segments}

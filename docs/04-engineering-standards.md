@@ -167,7 +167,8 @@ Write the test first for domain rules and use cases (they're pure and quick to T
 
 ## 9. UI/UX standards
 
-- **Design system first:** shared tokens (spacing, radius, type scale, motion), shared primitives (button, input, sheet, list row, empty state, toast). Apps change the theme tokens and add personality (font, accent, illustrations), not the primitives' behaviour.
+- **Design system first:** shared tokens (spacing, radius, type scale, motion), shared primitives (page, tab bar, card, stat tile, progress bar, button, input, select, textarea, sheet, list row, empty state, toast). Apps change the theme tokens and add personality (font, accent, illustrations), not the primitives' behaviour.
+- **Use them, don't copy them:** a screen sits in `AppPage`, its tabs in `AppTabBar` (the selected tab takes the app's `--app-link`), content on a surface in `Card` (`isDense` for a table or a long list). Copying their classes into an app means the next change to the look misses it.
 - **Where they live:** primitives in `src/lib/ui`, tokens in `src/app/globals.css`. Type roles are `type-title`, `type-heading`, `type-caption`; spacing is Tailwind's 4px scale; motion is `--motion-fast` / `--motion-normal` with `ease-standard`.
 - **One save at a time:** a button that saves goes through `useOneAtATime` (`src/lib/ui/use-one-at-a-time.hook.ts`): run the save inside `once`, and turn the button off while `isBusy`. A second tap then does nothing.
 - **Today:** a screen that needs the day takes it from `useToday` (`src/lib/ui/use-today.hook.ts`), not from a `new Date()` kept in state. People leave an app open for days, and it has to move on after midnight.

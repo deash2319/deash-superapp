@@ -24,7 +24,9 @@ import { useCalendarDelete } from '../hooks/use-calendar-delete.hook'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
+import { Textarea } from '@/lib/ui/textarea'
 import { toast } from '@/lib/ui/toast'
 import { cn } from '@/lib/utils'
 
@@ -117,8 +119,6 @@ const draftFromForm = (form: EventForm) => {
 }
 
 const fieldLabel = 'mb-1.5 block text-xs tracking-wide text-muted-foreground uppercase'
-const selectClass =
-  'h-12 w-full rounded-md border border-input bg-background px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
 
 const Field = ({
   label,
@@ -223,9 +223,9 @@ export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetPr
             />
           </Field>
           <Field label="Who" htmlFor="calendar-who">
-            <select
+            <Select
               id="calendar-who"
-              className={selectClass}
+
               value={form.badgeId}
               onChange={(change) => set('badgeId', change.target.value)}
             >
@@ -234,7 +234,7 @@ export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetPr
                   {item.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="When">
             <div role="radiogroup" aria-label="When" className="mb-2 flex gap-1.5">
@@ -286,9 +286,9 @@ export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetPr
                   value={form.startDate}
                   onChange={(change) => set('startDate', change.target.value)}
                 />
-                <select
+                <Select
                   aria-label="Morning or afternoon"
-                  className={selectClass}
+
                   value={form.period}
                   onChange={(change) => set('period', change.target.value as DayPeriod)}
                 >
@@ -297,7 +297,7 @@ export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetPr
                       {period}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             )}
             {form.when === 'timed' && (
@@ -340,9 +340,9 @@ export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetPr
             )}
           </Field>
           <Field label="Repeats" htmlFor="calendar-repeats">
-            <select
+            <Select
               id="calendar-repeats"
-              className={selectClass}
+
               value={form.recurrence}
               onChange={(change) => set('recurrence', change.target.value as Recurrence | '')}
             >
@@ -352,7 +352,7 @@ export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetPr
                   {recurrence}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           {form.recurrence && (
             <Field label="Ends on" htmlFor="calendar-until">
@@ -376,10 +376,10 @@ export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetPr
             />
           </Field>
           <Field label="Notes" htmlFor="calendar-notes">
-            <textarea
+            <Textarea
               id="calendar-notes"
               rows={3}
-              className="w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="resize-none"
               value={form.notes}
               onChange={(change) => set('notes', change.target.value)}
             />

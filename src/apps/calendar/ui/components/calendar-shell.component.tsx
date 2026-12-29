@@ -2,12 +2,14 @@
 
 import { SettingsIcon } from 'lucide-react'
 import Link from 'next/link'
-import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
-import { AllAppsLink } from '@/lib/ui/all-apps-link'
+import { AppPage } from '@/lib/ui/app-page'
 import { AppThemePill } from '@/lib/ui/app-theme'
+import { BottomBar } from '@/lib/ui/bottom-bar'
 import { Button } from '@/lib/ui/button'
 import { LoadingState } from '@/lib/ui/states'
+import { useIsInBrowser } from '@/lib/ui/use-is-in-browser.hook'
 import { cn } from '@/lib/utils'
 import { createLiveCalendarBackend } from '../../server/calendar-live.backend'
 import type { CalendarData } from '../../server/calendar.container'
@@ -43,7 +45,7 @@ const CalendarFrame = ({ children }: { children: ReactNode }) => {
   useCalendarTimeZone()
   return (
     <>
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(15rem+env(safe-area-inset-bottom))]">
+      <AppPage className="px-5 pb-[calc(15rem+env(safe-area-inset-bottom))]">
         <header className="mb-3 flex items-center justify-between gap-3">
           <h1 className={cn('calendar-display type-title font-bold tracking-tight')}>
             deash&apos;s cal!
@@ -63,21 +65,16 @@ const CalendarFrame = ({ children }: { children: ReactNode }) => {
         <footer className="mt-8 flex flex-col gap-2 text-center type-caption">
           <p>{HELP}</p>
           <SampleControls />
-          <AllAppsLink />
         </footer>
-      </div>
-      <div className="fixed right-0 left-(--sidebar-room,0px) bottom-0 z-10 mx-auto w-full max-w-lg border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      </AppPage>
+      <BottomBar className="bg-background/95 backdrop-blur">
         <CalendarQuickAdd />
         <CalendarNav />
-      </div>
+      </BottomBar>
       <CalendarNewEventsSheet />
     </>
   )
 }
-
-const subscribe = () => () => {}
-const inBrowser = () => true
-const onServer = () => false
 
 /**
  * Holds the calendar for every view, with the quick-add bar above the bottom bar, and the new-events sheet.
@@ -93,7 +90,7 @@ type CalendarShellProps = {
 }
 
 export const CalendarShell = ({ isLive = false, initial, children }: CalendarShellProps) => {
-  const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
+  const isInBrowser = useIsInBrowser()
   const [live] = useState(() => (isLive ? createLiveCalendarBackend() : undefined))
   return isInBrowser ? (
     <CalendarStore live={live} initial={initial}>

@@ -1,4 +1,5 @@
 import { RepeatIcon, XIcon } from 'lucide-react'
+import { Card } from '@/lib/ui/card'
 import type { Badge } from '../../domain/calendar-badge.entity'
 import { isKiv, type CalendarEvent } from '../../domain/calendar-event.entity'
 import { recurrenceLabel, timeLabel } from '../../domain/calendar-label.entity'
@@ -23,7 +24,7 @@ export const CalendarEventRow = ({ event, badge, onOpen, onDelete }: CalendarEve
     .filter(Boolean)
     .join(', ')
   return (
-    <li className="flex items-stretch overflow-hidden rounded-(--radius) border bg-card">
+    <Card as="li" className="flex items-stretch overflow-hidden rounded-(--radius) border">
       <button
         type="button"
         onClick={onOpen}
@@ -65,6 +66,6 @@ export const CalendarEventRow = ({ event, badge, onOpen, onDelete }: CalendarEve
       >
         <XIcon aria-hidden className="size-4" />
       </button>
-    </li>
+    </Card>
   )
 }

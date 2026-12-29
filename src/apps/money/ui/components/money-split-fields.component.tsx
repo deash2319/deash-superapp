@@ -2,6 +2,7 @@
 
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
 import { formatMoney, toCents } from '../../domain/money-amount.entity'
 import type { MoneyCategory } from '../../domain/money-category.entity'
 import { otherOwesFor } from '../../domain/money-shared-expense.entity'
@@ -17,7 +18,7 @@ import {
 } from '../../domain/money-split.entity'
 import { SPLIT_CHOICES, type SplitChoice, type SplitMode } from '../../domain/money.constants'
 import { useMoneyNames } from '../hooks/use-money-store.hook'
-import { MoneyField, moneySelectClass } from './money-form.component'
+import { MoneyField } from './money-form.component'
 import { MoneyPercentFields, pairFrom, type PercentPair } from './money-percent-fields.component'
 
 /** How the bill in the form is split, as chosen and typed. */
@@ -111,17 +112,17 @@ export const MoneySplitFields = ({
   return (
     <div className="flex flex-col gap-3">
       <MoneyField label="Split">
-        <select
+        <Select
           value={value.choice}
           onChange={({ target }) => onChange({ ...value, choice: target.value as SplitChoice })}
-          className={moneySelectClass}
+          className="h-11"
         >
           {SPLIT_CHOICES.map((choice) => (
             <option key={choice} value={choice}>
               {labels[choice]}
             </option>
           ))}
-        </select>
+        </Select>
       </MoneyField>
       {value.choice === 'percent' && (
         <MoneyPercentFields

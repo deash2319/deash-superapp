@@ -3,11 +3,12 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { repMaxDraftSchema, type RepMaxDraft } from '../../domain/fitness-rep-max.entity'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
-import { FIELD, SELECT, readNumber, readText } from './fitness-form'
+import { FIELD, readNumber, readText } from './fitness-form'
 
 /** The max being edited, or a new one with suggested values. */
 export type RepMaxTarget = { id: string | null; draft: Partial<RepMaxDraft> & { testedOn: string } }
@@ -64,17 +65,17 @@ export const RepMaxSheet = ({ target, onClose }: RepMaxSheetProps) => {
         >
           <label className={FIELD}>
             Exercise
-            <select
+            <Select
               name="exerciseId"
               defaultValue={target.draft.exerciseId ?? exercises[0]?.id}
-              className={SELECT}
+              className="h-11"
             >
               {exercises.map((exercise) => (
                 <option key={exercise.id} value={exercise.id}>
                   {exercise.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <div className="flex gap-3">
             <label className={FIELD}>

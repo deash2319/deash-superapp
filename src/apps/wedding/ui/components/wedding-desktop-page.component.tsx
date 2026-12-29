@@ -58,7 +58,7 @@ export const WeddingDesktopTotals = ({
 
 /** The table look shared by the desktop lists. */
 export const DESKTOP_TABLE = {
-  frame: 'overflow-x-auto rounded-[14px] border border-input bg-card',
+  frame: 'overflow-x-auto rounded-[14px] border border-input',
   table: 'w-full text-left text-sm',
   head: 'bg-secondary text-xs text-muted-foreground',
   th: 'px-2 py-2.5 font-semibold first:pl-4 last:pr-4',

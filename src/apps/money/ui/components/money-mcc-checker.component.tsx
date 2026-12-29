@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
+import { Card } from '@/lib/ui/card'
 import { Input } from '@/lib/ui/input'
 import type { MoneyCard } from '../../domain/money-card.entity'
 import {
@@ -62,7 +63,7 @@ export const MoneyMccChecker = ({ cards, rules }: MoneyMccCheckerProps) => {
             {name ? `: ${name}` : ''}
           </p>
           {cards.length === 0 && <p className="type-caption">Add a card to check it.</p>}
-          <ul className="flex flex-col divide-y rounded-lg bg-card">
+          <Card isDense as="ul" className="flex flex-col divide-y">
             {cards.map((card) => (
               <MccResult
                 key={card.id}
@@ -73,7 +74,7 @@ export const MoneyMccChecker = ({ cards, rules }: MoneyMccCheckerProps) => {
                 )}
               />
             ))}
-          </ul>
+          </Card>
         </div>
       )}
     </section>

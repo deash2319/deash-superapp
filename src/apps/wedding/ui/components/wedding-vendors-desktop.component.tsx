@@ -2,6 +2,7 @@
 
 import { BellIcon } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { Card } from '@/lib/ui/card'
 import { EmptyState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
 import { CATEGORY_LABELS } from '../../domain/wedding.constants'
@@ -63,7 +64,7 @@ export const WeddingVendorsDesktop = ({
           {data.vendors.length === 0 ? (
             <EmptyState title="No vendors yet" message="Add the venue, florist or photographer." />
           ) : (
-            <div className={DESKTOP_TABLE.frame}>
+            <Card isDense className={DESKTOP_TABLE.frame}>
               <table aria-label="Vendors" className={cn(DESKTOP_TABLE.table, 'min-w-[40rem]')}>
                 <thead className={DESKTOP_TABLE.head}>
                   <tr>
@@ -143,7 +144,7 @@ export const WeddingVendorsDesktop = ({
                   })}
                 </tbody>
               </table>
-            </div>
+            </Card>
           )}
         </div>
 

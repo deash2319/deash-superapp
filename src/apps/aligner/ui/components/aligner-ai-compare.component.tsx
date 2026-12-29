@@ -8,6 +8,7 @@ import type {
   PhotoComparison,
 } from '../../domain/aligner-photo-comparison.entity'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
 import { angleLabel } from './aligner-photo-strip.component'
 
@@ -113,10 +114,7 @@ export const AlignerAiCompare = ({ earlierId, laterId }: AlignerAiCompareProps) 
   }
 
   return (
-    <section
-      aria-label="AI comparison"
-      className="flex flex-col gap-4 rounded-lg border bg-card p-4"
-    >
+    <Card as="section" aria-label="AI comparison" className="flex flex-col gap-4 border p-4">
       <h2 className="type-heading">AI comparison</h2>
       {isSameWeek ? (
         <p className="type-caption">Pick two different weeks to compare.</p>
@@ -140,6 +138,6 @@ export const AlignerAiCompare = ({ earlierId, laterId }: AlignerAiCompareProps) 
           <p className="type-caption">{ORTHODONTIST_NOTE}</p>
         </>
       )}
-    </section>
+    </Card>
   )
 }

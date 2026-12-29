@@ -2,6 +2,7 @@
 
 import { SearchIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { Card } from '@/lib/ui/card'
 import { EmptyState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
 import {
@@ -14,6 +15,7 @@ import {
 import { dinnerPlanOf, sectionSummary } from '../../domain/wedding-dinner.entity'
 import type { WeddingDinnerPlan } from '../hooks/use-wedding-dinner-plan.hook'
 import { WeddingAddButton } from './wedding-add-button.component'
+import { DESKTOP_TABLE, WeddingDesktopPage } from './wedding-desktop-page.component'
 import { describeGuest, WeddingDinnerPerson } from './wedding-dinner-person.component'
 import { WeddingGuestViews } from './wedding-guest-views.component'
 import { WeddingOverdueSeats } from './wedding-overdue-seats.component'
@@ -126,25 +128,21 @@ export const WeddingDinnerDesktop = ({ plan: dinner }: { plan: WeddingDinnerPlan
   }
 
   return (
-    <main
-      data-desktop
-      className="flex flex-1 flex-col gap-5 px-8 pt-[calc(2.5rem+var(--theme-pill-room,0px))] pb-8"
-    >
-      <header className="flex flex-wrap items-center gap-x-7 gap-y-4">
-        <h1 className="wedding-display text-[40px] leading-none font-semibold">Dinner plan</h1>
-        <WeddingGuestViews current="/wedding/guests/dinner" className="w-96 px-0 pb-0" />
+    <WeddingDesktopPage
+      title="Dinner plan"
+      extra={<WeddingGuestViews current="/wedding/guests/dinner" className="w-96 px-0 pb-0" />}
+      action={
         <WeddingAddButton
           aria-expanded={isAdding}
           onClick={() => {
             setOpenId(null)
             setIsAdding(!isAdding)
           }}
-          className="ml-auto"
         >
           {isAdding ? 'Close' : '+ Add people'}
         </WeddingAddButton>
-      </header>
-
+      }
+    >
       <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-x-6 gap-y-4 min-[1400px]:grid-cols-[10.25rem_minmax(0,1fr)_20rem]">
         <div
           aria-label="Filters"
@@ -350,7 +348,7 @@ export const WeddingDinnerDesktop = ({ plan: dinner }: { plan: WeddingDinnerPlan
                     ))}
                   </select>
                 </div>
-                <div className="overflow-x-auto rounded-[14px] border border-input bg-card">
+                <Card isDense className={DESKTOP_TABLE.frame}>
                   <table className="w-full min-w-[34rem] text-left text-sm">
                     <tbody>
                       {section.guests.map((guest) => {
@@ -418,7 +416,7 @@ export const WeddingDinnerDesktop = ({ plan: dinner }: { plan: WeddingDinnerPlan
                       })}
                     </tbody>
                   </table>
-                </div>
+                </Card>
               </section>
             ))
           )}
@@ -442,10 +440,11 @@ export const WeddingDinnerDesktop = ({ plan: dinner }: { plan: WeddingDinnerPlan
               className="mx-0"
             />
           ) : openGuest ? (
-            <section
+            <Card
+              as="section"
               id="dinner-person-panel"
               aria-labelledby="dinner-person-heading"
-              className="flex flex-col gap-2 rounded-[18px] border border-input bg-card px-4 pt-3.5"
+              className="flex flex-col gap-2 rounded-[18px] border border-input px-4 pt-3.5"
             >
               <div className="flex items-center justify-between gap-3">
                 <h2
@@ -475,7 +474,7 @@ export const WeddingDinnerDesktop = ({ plan: dinner }: { plan: WeddingDinnerPlan
                   description: describeGuest(other, groupsOf(other)),
                 }))}
               />
-            </section>
+            </Card>
           ) : (
             <>
               <WeddingWaitlist
@@ -497,6 +496,6 @@ export const WeddingDinnerDesktop = ({ plan: dinner }: { plan: WeddingDinnerPlan
           )}
         </aside>
       </div>
-    </main>
+    </WeddingDesktopPage>
   )
 }

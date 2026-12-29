@@ -4,6 +4,8 @@ import { BugIcon, ImagePlusIcon, LightbulbIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { shrinkPhoto, type ShrunkPhoto } from '@/lib/photo/photo-shrink'
 import { Button } from '@/lib/ui/button'
+import { Select } from '@/lib/ui/select'
+import { Textarea } from '@/lib/ui/textarea'
 import { toast } from '@/lib/ui/toast'
 import { FEEDBACK_BODY_MAX, FEEDBACK_KINDS, type FeedbackKind } from './feedback-note.entity'
 import type { FeedbackScreen } from './feedback-screen'
@@ -47,9 +49,6 @@ const useScreenshot = () => {
   }
   return { shot, pick, clear: () => setShot(null) }
 }
-
-const fieldClass =
-  'w-full rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
 
 export type FeedbackNoteFormProps = {
   /** The app the note is about; with `apps`, the one picked first. */
@@ -138,47 +137,38 @@ export const FeedbackNoteForm = ({
       {apps && (
         <label className="flex flex-col gap-1.5 type-caption">
           App
-          <select
-            className={`${fieldClass} h-12`}
-            value={appSlug}
-            onChange={(change) => setAppSlug(change.target.value)}
-          >
+          <Select value={appSlug} onChange={(change) => setAppSlug(change.target.value)}>
             {apps.map((app) => (
               <option key={app.slug} value={app.slug}>
                 {app.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
 
       {screens.length > 0 && (
         <label className="flex flex-col gap-1.5 type-caption">
           About
-          <select
-            className={`${fieldClass} h-12`}
-            value={screen}
-            onChange={(change) => setScreen(change.target.value)}
-          >
+          <Select value={screen} onChange={(change) => setScreen(change.target.value)}>
             <option value="">Whole app</option>
             {screens.map((item) => (
               <option key={item.path} value={item.path}>
                 {item.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
 
       <label className="flex flex-col gap-1.5 type-caption">
         Note
-        <textarea
+        <Textarea
           rows={4}
           maxLength={FEEDBACK_BODY_MAX}
           placeholder={KINDS[kind].prompt}
           value={body}
           onChange={(change) => setBody(change.target.value)}
-          className={`${fieldClass} py-2`}
         />
       </label>
 

@@ -28,6 +28,8 @@
   --border: light-dark(#dcdfda, #2c2e2e);
   --input: light-dark(#dcdfda, #2c2e2e);
   --ring: light-dark(#1b1d1e, #f2f3f1);
+  /* The selected tab in the bottom bar. */
+  --app-link: var(--foreground);
   /* Titles with "kiv" (keep in view), shown in italics. */
   --calendar-kiv: light-dark(#3d7f57, #7cc496);
   /* Text on a badge's own colour (badge colours are chosen by us, so they stay as they are). */

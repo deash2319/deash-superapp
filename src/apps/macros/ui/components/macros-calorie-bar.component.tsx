@@ -1,3 +1,4 @@
+import { Card } from '@/lib/ui/card'
 import { calorieBar } from '../../domain/macros-burn.entity'
 
 const kcal = (value: number) => Math.round(value).toLocaleString('en-SG')
@@ -13,10 +14,7 @@ type CalorieBarProps = { eaten: number; burned: number; target: number }
 export const MacrosCalorieBar = ({ eaten, burned, target }: CalorieBarProps) => {
   const bar = calorieBar(eaten, burned, target)
   return (
-    <section
-      aria-label="Calories"
-      className="flex flex-col gap-2 rounded-lg bg-card p-4 text-card-foreground"
-    >
+    <Card as="section" aria-label="Calories" className="flex flex-col gap-2 p-4">
       <div
         role="meter"
         aria-label="Calories after exercise"
@@ -59,6 +57,6 @@ export const MacrosCalorieBar = ({ eaten, burned, target }: CalorieBarProps) => 
           ? `${kcal(eaten)} eaten · ${kcal(burned)} burnt at the gym · ${kcal(bar.net)} of ${kcal(target)}`
           : `${kcal(eaten)} of ${kcal(target)} kcal`}
       </p>
-    </section>
+    </Card>
   )
 }

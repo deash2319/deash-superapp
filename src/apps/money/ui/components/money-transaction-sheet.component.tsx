@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { centsToInput, toCents } from '../../domain/money-amount.entity'
@@ -10,7 +11,7 @@ import { toDayKey } from '../../domain/money-month.entity'
 import type { MoneyTransaction } from '../../domain/money-transaction.entity'
 import type { TransactionKind } from '../../domain/money.constants'
 import { useMoneyStore } from '../hooks/use-money-store.hook'
-import { MoneyField, MoneyFormError, moneySelectClass } from './money-form.component'
+import { MoneyField, MoneyFormError } from './money-form.component'
 
 /** The charge being edited, `'new'` for a new one, or null when the sheet is closed. */
 export type TransactionSheetTarget = MoneyTransaction | 'new' | null
@@ -101,31 +102,23 @@ export const MoneyTransactionSheet = ({ target, onClose }: MoneyTransactionSheet
           </div>
           <div className="flex gap-3">
             <MoneyField label="Type">
-              <select
-                name="kind"
-                defaultValue={editing?.kind ?? 'spend'}
-                className={moneySelectClass}
-              >
+              <Select name="kind" defaultValue={editing?.kind ?? 'spend'} className="h-11">
                 {Object.entries(KIND_LABELS).map(([kind, label]) => (
                   <option key={kind} value={kind}>
                     {label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </MoneyField>
             <MoneyField label="Category">
-              <select
-                name="categoryId"
-                defaultValue={editing?.categoryId ?? ''}
-                className={moneySelectClass}
-              >
+              <Select name="categoryId" defaultValue={editing?.categoryId ?? ''} className="h-11">
                 <option value="">Sort it for me</option>
                 {data.mineCategories.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </MoneyField>
           </div>
           <MoneyField label="Note (optional)">

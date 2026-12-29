@@ -4,6 +4,7 @@ import { Trash2Icon } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import type { MoneyCard } from '../../domain/money-card.entity'
 import {
@@ -18,7 +19,7 @@ import {
   type MccRule,
 } from '../../domain/money-mcc.entity'
 import { useMoneyCards } from '../hooks/use-money-cards.hook'
-import { MoneyField, MoneyFormError, moneySelectClass } from './money-form.component'
+import { MoneyField, MoneyFormError } from './money-form.component'
 
 type MoneyMccListsProps = {
   card: MoneyCard
@@ -109,13 +110,13 @@ export const MoneyMccLists = ({ card, rules, canEdit }: MoneyMccListsProps) => {
       {canEdit && (
         <form onSubmit={add} className="flex flex-col gap-3" aria-label="Add codes">
           <MoneyField label="List">
-            <select name="list" defaultValue="earns" className={moneySelectClass}>
+            <Select name="list" defaultValue="earns" className="h-11">
               {MCC_LISTS.map((list) => (
                 <option key={list} value={list}>
                   {MCC_LIST_LABELS[list]}
                 </option>
               ))}
-            </select>
+            </Select>
           </MoneyField>
           <MoneyField label="Codes">
             <Input

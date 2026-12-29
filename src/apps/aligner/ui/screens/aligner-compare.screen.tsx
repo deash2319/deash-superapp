@@ -12,15 +12,13 @@ import {
 } from '../../domain/aligner-photo-checkin.entity'
 import { weekOfTreatment } from '../../domain/aligner-treatment.entity'
 import { Button } from '@/lib/ui/button'
+import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { EmptyState } from '@/lib/ui/states'
 import { AlignerAiCompare } from '../components/aligner-ai-compare.component'
 import { AlignerPhoto } from '../components/aligner-photo.component'
 import { angleLabel } from '../components/aligner-photo-strip.component'
 import { useAlignerPhotoUrls, useAlignerTreatment } from '../hooks/use-aligner-store.hook'
-
-const selectClass =
-  'h-12 w-full rounded-md border border-input bg-background px-3 text-base text-foreground'
 
 /** A photo opened full width: its address and what it shows. */
 type Enlarged = { src: string; title: string }
@@ -73,18 +71,17 @@ export const AlignerCompareScreen = () => {
       <div className="flex gap-3">
         {sides.map((side) => (
           <div key={side.name} className="flex min-w-0 flex-1 flex-col gap-1">
-            <select
+            <Select
               aria-label={side.name}
               value={side.id}
               onChange={(event) => side.set(event.target.value)}
-              className={selectClass}
             >
               {checkins.map((checkin) => (
                 <option key={checkin.id} value={checkin.id}>
                   {weekLabel(checkin)}
                 </option>
               ))}
-            </select>
+            </Select>
             {side.checkin && (
               <span className="type-caption">{formatDay(fromTakenOn(side.checkin.takenOn))}</span>
             )}

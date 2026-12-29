@@ -1,6 +1,7 @@
 'use client'
 
 import { CheckIcon } from 'lucide-react'
+import { Card } from '@/lib/ui/card'
 import { formatMoney } from '../../domain/money-amount.entity'
 import {
   leftOnBill,
@@ -36,7 +37,7 @@ export const MoneyFriendBillCard = ({ bill, onEdit, onPay }: MoneyFriendBillCard
   const to = bill.owedTo === me.id ? 'you' : nameOf(bill.owedTo)
   const left = leftOnBill(bill)
   return (
-    <section aria-label={bill.description} className="flex flex-col gap-2 rounded-lg bg-card p-4">
+    <Card as="section" aria-label={bill.description} className="flex flex-col gap-2 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-semibold break-words">{bill.description}</h3>
@@ -80,6 +81,6 @@ export const MoneyFriendBillCard = ({ bill, onEdit, onPay }: MoneyFriendBillCard
       {left > 0 && bill.people.length > 1 && (
         <p className="text-sm font-medium">{exact(left)} still to come</p>
       )}
-    </section>
+    </Card>
   )
 }

@@ -106,3 +106,13 @@
   --theme-pill-track: light-dark(#bfc9ef, #3f4a7a);
   --theme-pill-ring: light-dark(#a4b3ea, transparent);
 }
+
+/* In Glass (ADR-0026) the dark cards are tints of the glass, and the bars keep each view's colour. */
+:root[data-hub-style='glass'] [data-app='money'] {
+  --money-track: light-dark(rgb(21 32 51 / 14%), rgb(238 244 251 / 18%));
+  --money-feature: var(--secondary);
+  --money-feature-foreground: var(--foreground);
+  --money-feature-muted: var(--muted-foreground);
+  --money-feature-bar: var(--money-bar);
+  --money-feature-track: var(--money-track);
+}

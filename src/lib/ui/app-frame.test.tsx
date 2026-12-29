@@ -13,19 +13,19 @@ vi.mock('./app-theme', () => ({
   AppTheme: ({
     slug,
     pill,
-    initialChoice,
+    savedChoices,
     children,
   }: {
     slug: string
     pill?: string
-    initialChoice?: string | null
+    savedChoices?: Record<string, string>
     children: ReactNode
   }) => (
     <div
       data-testid="theme"
       data-slug={slug}
       data-pill={String(pill)}
-      data-initial={String(initialChoice)}
+      data-saved={JSON.stringify(savedChoices) ?? 'none'}
     >
       {children}
     </div>
@@ -55,11 +55,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('AppFrame', () => {
-  it('passes the loaded data and the theme choice down', async () => {
+  it('passes the loaded data and the saved theme choices down', async () => {
     await frame(async () => 'today')
     expect(screen.getByText('today')).toBeInTheDocument()
     expect(screen.getByTestId('theme')).toHaveAttribute('data-slug', 'aligner')
-    expect(screen.getByTestId('theme')).toHaveAttribute('data-initial', 'dark')
+    expect(screen.getByTestId('theme')).toHaveAttribute('data-saved', '{"aligner":"dark"}')
   })
 
   it('waits for the request before loading, so a build never runs the loader', async () => {
@@ -86,16 +86,16 @@ describe('AppFrame', () => {
     expect(screen.getByTestId('theme')).toHaveAttribute('data-pill', 'inline')
   })
 
-  it('says no choice is saved when the hub context has none for this app', async () => {
+  it('says no choice is saved when the hub context has none', async () => {
     hub.getHubContext.mockResolvedValue({ ...context, themes: {} })
     await frame(async () => 'today')
-    expect(screen.getByTestId('theme')).toHaveAttribute('data-initial', 'null')
+    expect(screen.getByTestId('theme')).toHaveAttribute('data-saved', '{}')
   })
 
   it('leaves the theme to the browser when there is no hub context', async () => {
     hub.getHubContext.mockResolvedValue(null)
     await frame(async () => 'today')
-    expect(screen.getByTestId('theme')).toHaveAttribute('data-initial', 'undefined')
+    expect(screen.getByTestId('theme')).toHaveAttribute('data-saved', 'none')
   })
 
   it('passes null when the loader returns null', async () => {

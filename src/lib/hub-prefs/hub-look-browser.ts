@@ -31,7 +31,7 @@ export const storeLook = (storage: LookStorage | undefined, look: HubLook) => {
   }
 }
 
-/** Puts the look on `<html>`, where `hub-glass.css` reads it. */
+/** Puts the look on `<html>`, where `glass.css` reads it. */
 export const applyLook = (root: LookRoot, look: HubLook, isLaptop: boolean) => {
   root.setAttribute('data-hub-style', styleOn(look, isLaptop ? 'laptop' : 'phone'))
   root.setAttribute('data-hub-backdrop', look.backdrop)
@@ -40,8 +40,7 @@ export const applyLook = (root: LookRoot, look: HubLook, isLaptop: boolean) => {
 /**
  * A tiny script for the root layout's `<head>`: applies this browser's copy of the look before the
  * first paint, so Glass never shows Classic first. It mirrors `readStoredLook` and `applyLook`,
- * written out because nothing is loaded yet when it runs. Only the hub's own pages read what it
- * sets, so the mini-apps are not touched.
+ * written out because nothing is loaded yet when it runs.
  */
 export const hubLookBootScript = () =>
   `(() => { try {

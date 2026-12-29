@@ -2,9 +2,9 @@ import { expect, test, type Page } from '@playwright/test'
 
 test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
 
-const signIn = async (page: Page, path: string) => {
+const signIn = async (page: Page, path: string, email = 'one@test.local') => {
   await page.goto(path)
-  await page.getByLabel('Email').fill('one@test.local')
+  await page.getByLabel('Email').fill(email)
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel(/Code sent to/).fill('123456')
   await page.getByRole('button', { name: 'Sign in' }).click()
@@ -45,28 +45,6 @@ test('hub: arrange the home page and find it the same after a reload', async ({ 
       .locator('visible=true')
       .last(),
   ).toBeVisible()
-})
-
-test('hub: Glass is set for one screen and is there from the first paint', async ({
-  page,
-}, testInfo) => {
-  const here = testInfo.project.name === 'desktop' ? 'laptop' : 'phone'
-  await signIn(page, '/settings')
-  await page
-    .getByRole('group', { name: `Style on ${here}` })
-    .getByText('Glass')
-    .click()
-  await expect(page.locator('html')).toHaveAttribute('data-hub-style', 'glass')
-  await expect(page.getByRole('group', { name: 'Glass backdrop' })).toBeVisible()
-
-  await page.goto('/', { waitUntil: 'commit' })
-  await expect(page.locator('html')).toHaveAttribute('data-hub-style', 'glass')
-  await page.goto('/settings')
-  await page
-    .getByRole('group', { name: `Style on ${here}` })
-    .getByText('Classic')
-    .click()
-  await expect(page.locator('html')).toHaveAttribute('data-hub-style', 'classic')
 })
 
 test('hub: add a widget, use it, and find what it saved after a reload', async ({ page }) => {

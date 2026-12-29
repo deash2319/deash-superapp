@@ -6,6 +6,7 @@ import { applyLook, readStoredLook, storeLook } from './hub-look-browser'
 import {
   DEFAULT_LOOK,
   LAPTOP_QUERY,
+  styleOn,
   type HubLook,
   type HubLookChange,
   type HubPrefsError,
@@ -65,6 +66,13 @@ const isSame = (a: HubLook, b: HubLook) =>
 
 /** How the hub looks, from this browser's copy; every screen showing it follows a change. */
 export const useHubLook = () => useSyncExternalStore(subscribe, snapshot, () => DEFAULT_LOOK)
+
+/** Whether Glass is on for the screen this window counts as (ADR-0026). */
+export const useIsGlass = () => {
+  const look = useHubLook()
+  const isLaptop = useIsLaptop()
+  return styleOn(look, isLaptop ? 'laptop' : 'phone') === 'glass'
+}
 
 /**
  * Keeps the page and this browser's copy in step: with the saved look once the server has read it

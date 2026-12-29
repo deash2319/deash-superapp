@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canBendGlass, createLensFilter, lensBand, lensPush } from './hub-lens'
+import { canBendGlass, createLensFilter, lensBand, lensPush } from './glass-lens'
 
 const card = { width: 300, height: 200, radius: 24 }
 
@@ -32,6 +32,6 @@ describe('where it cannot be drawn', () => {
   it('gives no filter, so the plain blur stays', () => {
     expect(canBendGlass()).toBe(false)
     // jsdom has no canvas to draw the map on, as a browser out of memory would not.
-    expect(createLensFilter('hub-lens-1', card)).toBeNull()
+    expect(createLensFilter('glass-lens-1', card)).toBeNull()
   })
 })

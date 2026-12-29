@@ -53,11 +53,10 @@ export const WeddingFormFooter = ({
   onCancel,
 }: FormFooterProps) => (
   <div
+    data-above-bar={placement === 'page' || undefined}
     className={cn(
       'mt-auto border-t bg-card px-6 pt-3 pb-4',
-      placement === 'page'
-        ? 'sticky bottom-[calc(4rem+env(safe-area-inset-bottom))]'
-        : 'mt-6 bg-transparent px-0',
+      placement === 'page' ? 'sticky bottom-above-bar' : 'mt-6 bg-transparent px-0',
     )}
   >
     {error && (

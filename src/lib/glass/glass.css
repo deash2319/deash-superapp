@@ -1,0 +1,411 @@
+/*
+ * Glass, the second look of the hub and every app (ADR-0025, ADR-0026): translucent surfaces over a
+ * landscape. It gives the shared tokens and surfaces other values, so no screen knows which look it
+ * is in. An app keeps its own accents (`--primary`, `--app-link`, `--ring`, its `--<slug>-*`) and
+ * fonts, and sets what else it needs in its own theme file. To undo Glass, delete this folder and
+ * the style setting.
+ *
+ * - `data-hub-style` is on <html> before the first paint (hubLookBootScript).
+ * - `data-glass-ground` marks the screens that can be in Glass (AppSidebarFrame). Sign-in and the
+ *   guest page have none, so they stay as they are.
+ * - These rules sit outside Tailwind's layers on purpose, so they win over its utilities.
+ * - Never put `backdrop-filter` on something that holds a fixed bar or a sheet: they would then be
+ *   placed inside it, not in the window.
+ */
+
+/* Classic: nothing behind the page, and no slim rail. */
+.glass-scene,
+.app-rail,
+.app-rail-tabs {
+  display: none;
+}
+
+/*
+ * The tokens. They go on the ground, for the rail and a page still loading, on every app inside
+ * it, and on the hub's own theme around it (not on its app tiles, which only borrow a colour). `:where()` keeps this under each app's Glass block.
+ */
+:root[data-hub-style='glass']
+  body
+  :where(
+    [data-glass-ground],
+    [data-glass-ground] [data-app]:not([data-hub] *),
+    [data-app]:has([data-glass-ground])
+  ) {
+  --glass-card: light-dark(rgb(255 255 255 / 66%), rgb(9 15 25 / 58%));
+  /* Under small text: tables and long lists. */
+  --glass-thick: light-dark(rgb(255 255 255 / 82%), rgb(8 13 22 / 78%));
+  /* Bars, which content scrolls behind. */
+  --glass-bar: var(--glass-thick);
+  /* What a card is on something that is glass already: glass on glass only gets muddy. */
+  --glass-tint: light-dark(rgb(21 32 51 / 6%), rgb(238 244 251 / 9%));
+  --glass-blur: blur(10px) saturate(1.25);
+  --glass-blur-thick: blur(14px) saturate(1.25);
+  --glass-corner: 1.5rem;
+  /* Light catching the top edge, and a soft shadow under the card. */
+  --glass-rim:
+    inset 0 1px 0 light-dark(#ffffff, rgb(255 255 255 / 40%)),
+    inset 1px 0 0 light-dark(rgb(255 255 255 / 70%), rgb(255 255 255 / 14%)),
+    0 14px 34px light-dark(rgb(20 34 60 / 15%), rgb(0 0 0 / 26%));
+  --background: light-dark(#e9eff7, #0b1320);
+  --foreground: light-dark(#152033, #eef4fb);
+  --card: var(--glass-card);
+  --card-foreground: light-dark(#152033, #eef4fb);
+  /* What is typed in, and forms and menus: solid enough to work in. */
+  --field: light-dark(rgb(255 255 255 / 72%), rgb(5 9 16 / 52%));
+  --popover: light-dark(#f6f9fd, #131d2c);
+  --popover-foreground: light-dark(#152033, #eef4fb);
+  --secondary: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 15%));
+  --secondary-foreground: light-dark(#152033, #eef4fb);
+  --muted: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 15%));
+  --muted-foreground: light-dark(#33425a, #dbe5f1);
+  --accent: light-dark(rgb(255 255 255 / 72%), rgb(238 244 251 / 15%));
+  --accent-foreground: light-dark(#152033, #eef4fb);
+  --destructive: light-dark(#a3241c, #ffb0a3);
+  --border: light-dark(rgb(21 32 51 / 20%), rgb(225 236 250 / 22%));
+  --input: light-dark(rgb(21 32 51 / 34%), rgb(225 236 250 / 36%));
+  --overlay: light-dark(rgb(12 20 36 / 45%), rgb(2 5 10 / 60%));
+  --theme-pill-track: light-dark(rgb(21 32 51 / 22%), rgb(238 244 251 / 30%));
+  --theme-pill-knob: light-dark(#ffffff, #0b1320);
+  --theme-pill-ring: transparent;
+  --hub-ink: light-dark(#152033, #eef4fb);
+  --hub-muted: light-dark(#33425a, #dbe5f1);
+  color: var(--foreground);
+  background: transparent;
+}
+
+:root[data-hub-style='glass'] body:has([data-glass-ground]) {
+  background: light-dark(#dfe8f2, #0b1320);
+  /* The scene sits at -1, inside this and above the page's own colour. */
+  isolation: isolate;
+}
+
+/* A bottom bar floats this far up, and what is fixed above it leaves the same gap again. */
+:root[data-hub-style='glass']:has([data-glass-ground]) {
+  --bottom-bar-lift: 0.625rem;
+  --above-bar-gap: calc(var(--bottom-bar-lift) + 0.5rem);
+}
+
+:root[data-hub-style='glass']:has([data-glass-ground]) .glass-scene {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* The landscape and the veil over it: darker (or paler) where text sits on the picture. */
+:root[data-hub-style='glass'] {
+  & .glass-scene-picture,
+  & .glass-scene-falling {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  & .glass-scene-picture {
+    background: center 42% / cover no-repeat url('/hub/valley.webp');
+  }
+
+  & .glass-scene-picture::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      light-dark(rgb(244 248 253 / 86%), rgb(4 8 15 / 68%)),
+      light-dark(rgb(244 248 253 / 66%), rgb(4 8 15 / 40%)) 50%,
+      light-dark(rgb(244 248 253 / 48%), rgb(4 8 15 / 26%))
+    );
+  }
+
+  &[data-hub-backdrop='city'] .glass-scene-picture {
+    background-image: url('/hub/city.webp');
+  }
+
+  &[data-hub-backdrop='blossom'] .glass-scene-picture {
+    background-image: url('/hub/blossom.webp');
+  }
+
+  &[data-hub-backdrop='forest'] .glass-scene-picture {
+    background-image: url('/hub/forest.webp');
+  }
+
+  /* What falls takes its colours from here: `color` to fill with, `outline-color` round it. */
+  & .glass-scene-falling {
+    color: #ffffff;
+    outline-color: light-dark(rgb(40 70 120 / 60%), transparent);
+  }
+
+  & .glass-scene-falling[data-effect='rain'] {
+    color: light-dark(#4a6288, #cfe0f7);
+  }
+
+  & .glass-scene-falling[data-effect='petals'] {
+    color: light-dark(#e07f9f, #f9c3d3);
+  }
+
+  & .glass-scene-falling[data-effect='fireflies'] {
+    color: light-dark(#d68200, #fff096);
+    outline-color: light-dark(#e6a014, #f0e16e);
+  }
+}
+
+:root[data-hub-style='glass'] [data-glass-ground] {
+  /* Every card. Chromium's bent edge is set on top by useGlassLenses. */
+  & :is(.hub-surface, [data-surface]):not(.hub-surface *, [data-surface] *, [role='dialog'] *) {
+    border-radius: var(--glass-corner);
+    box-shadow: var(--glass-rim);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+
+  & [data-surface='dense']:not([data-surface] *, [role='dialog'] *) {
+    --card: var(--glass-thick);
+    -webkit-backdrop-filter: var(--glass-blur-thick);
+    backdrop-filter: var(--glass-blur-thick);
+  }
+
+  /* Inside a card, a panel or a sheet, a card is a flat tint. */
+  & :is([data-surface], [data-glass-panel], [role='dialog']) > * {
+    --card: var(--glass-tint);
+  }
+
+  & [data-glass-panel] [data-surface] {
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Something typed in keeps the look of a field, whatever an app gave it. */
+  & :is(input, select, textarea).bg-card {
+    background-color: var(--field);
+  }
+
+  /*
+   * What sits straight on the picture, with no card under it: buttons, chips, an empty screen's
+   * words. It gets glass of its own, because a moon or a bright cloud can be right behind it.
+   * `glass-fill` asks for that on something see-through in Classic, such as an outlined button.
+   */
+  &
+    :is(
+      .bg-secondary,
+      .bg-muted,
+      .glass-fill:not([aria-pressed='true']),
+      .glass-on-picture,
+      [data-empty-state]
+    ):not(
+      .hub-surface *,
+      [data-surface] *,
+      [data-glass-panel] *,
+      :is([data-bottom-bar], [data-above-bar]),
+      :is([data-bottom-bar], [data-above-bar]) *,
+      [role='dialog'] *,
+      .app-rail *,
+      .app-rail-tabs *,
+      .glass-on-picture *,
+      [data-empty-state] *
+    ) {
+    background: var(--glass-card);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+
+  &
+    :is(.glass-on-picture, [data-empty-state]):not(
+      .hub-surface *,
+      [data-surface] *,
+      [data-glass-panel] *,
+      [role='dialog'] *
+    ) {
+    border-radius: 1.625rem;
+    box-shadow: var(--glass-rim);
+  }
+
+  /*
+   * Loose rows and text (`GlassPanel`), or a whole screen of them (`<AppPage isPanel>`), get one
+   * thick sheet of glass behind them. It is drawn behind and a little outside, so nothing moves.
+   */
+  & [data-glass-panel] {
+    position: relative;
+    isolation: isolate;
+  }
+
+  & [data-glass-panel]::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--theme-pill-room, 0px) + env(safe-area-inset-top) + 0.25rem) 0 0.25rem;
+    z-index: -1;
+    border-radius: 1.625rem;
+    background: var(--glass-thick);
+    box-shadow: var(--glass-rim);
+    -webkit-backdrop-filter: var(--glass-blur-thick);
+    backdrop-filter: var(--glass-blur-thick);
+  }
+
+  /*
+   * A column of cards with a few words between them gets no sheet, only the veil a little stronger
+   * behind it, fading out at the sides so there is no edge to see. A wide screen gets it all over.
+   */
+  & [data-app-page]:not([data-glass-panel]) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  & [data-app-page]:not([data-glass-panel])::before {
+    content: '';
+    position: absolute;
+    inset: -2rem -7rem;
+    z-index: -1;
+    background: light-dark(rgb(244 248 253 / 62%), rgb(4 8 15 / 44%));
+    mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  }
+
+  & [data-app-page]:has([data-desktop])::before {
+    inset: 0;
+    background: light-dark(rgb(244 248 253 / 40%), rgb(4 8 15 / 32%));
+    mask-image: linear-gradient(90deg, transparent, #000 3rem);
+  }
+
+  & [data-glass-panel='block']::before {
+    inset: -0.625rem -0.875rem;
+    border-radius: var(--glass-corner);
+  }
+
+  & [data-glass-panel='frame'] {
+    border-radius: var(--glass-corner);
+  }
+
+  & [data-glass-panel='frame']::before {
+    inset: 0;
+    border-radius: var(--glass-corner);
+  }
+
+  /* One sheet is enough: a panel in a panel, a card or a sheet adds none. */
+  & :is([data-glass-panel], [data-surface], [role='dialog']) [data-glass-panel]::before {
+    display: none;
+  }
+
+  /* The bottom bar floats, so the landscape shows round it. */
+  & [data-bottom-bar] {
+    right: 0.625rem;
+    bottom: calc(var(--bottom-bar-lift) + env(safe-area-inset-bottom));
+    left: calc(var(--sidebar-room, 0px) + 0.625rem);
+    width: auto;
+    padding-bottom: 0;
+    border: 0;
+    border-radius: 1.5rem;
+    background: var(--glass-bar);
+    box-shadow: var(--glass-rim);
+    -webkit-backdrop-filter: var(--glass-blur-thick);
+    backdrop-filter: var(--glass-blur-thick);
+  }
+
+  /* A strip that stays above that bar, such as the rest timer or a form's Save, floats with it. */
+  & [data-above-bar] {
+    --card: var(--glass-bar);
+    --background: var(--glass-bar);
+    border: 0;
+    border-radius: 1.5rem;
+    box-shadow: var(--glass-rim);
+    -webkit-backdrop-filter: var(--glass-blur-thick);
+    backdrop-filter: var(--glass-blur-thick);
+  }
+
+  /* Sheets stay solid, so a form is easy to read and type in, with Glass's corners. */
+  & [role='dialog'] {
+    --field: light-dark(#ffffff, #0b1320);
+    --secondary: light-dark(#e3eaf4, #243145);
+    --muted: light-dark(#e3eaf4, #243145);
+    --accent: light-dark(#e3eaf4, #243145);
+    border-color: transparent;
+    border-radius: 1.625rem 1.625rem 0 0;
+  }
+}
+
+/* A phone gets thicker, plainer glass: less to blur, so scrolling stays smooth. */
+@media (width < 64rem) {
+  :root[data-hub-style='glass']
+    body
+    :where(
+      [data-glass-ground],
+      [data-glass-ground] [data-app]:not([data-hub] *),
+      [data-app]:has([data-glass-ground])
+    ) {
+    --glass-card: light-dark(rgb(255 255 255 / 76%), rgb(9 15 25 / 70%));
+    --glass-thick: light-dark(rgb(255 255 255 / 90%), rgb(8 13 22 / 87%));
+    --glass-bar: light-dark(rgb(250 252 255 / 97%), rgb(11 17 28 / 96%));
+    --glass-blur: blur(6px);
+    --glass-blur-thick: none;
+    --glass-corner: 1.25rem;
+  }
+
+  :root[data-hub-style='glass']
+    [data-glass-ground]
+    [data-app-page]:not([data-glass-panel])::before {
+    /* The column is as wide as the window: outside it there is only sideways scrolling. */
+    inset: -2rem 0;
+    mask-image: none;
+  }
+}
+
+@media (width >= 64rem) {
+  :root[data-hub-style='glass']:has([data-glass-ground]) {
+    --sidebar-room: 7.5rem;
+    --bottom-bar-lift: 0.875rem;
+  }
+
+  :root[data-hub-style='glass']:has([data-rail-tabs='open']) {
+    --sidebar-room: 18.125rem;
+  }
+
+  :root[data-hub-style='glass']:has([data-rail-tabs='folded']) {
+    --sidebar-room: 11.125rem;
+  }
+
+  :root[data-hub-style='glass'] [data-glass-ground] {
+    & [data-sidebar-nav] {
+      display: none;
+    }
+
+    & .app-rail,
+    & .app-rail-tabs {
+      display: flex;
+      flex-direction: column;
+      flex: none;
+      position: sticky;
+      top: 1.125rem;
+      max-height: calc(100dvh - 2.25rem);
+      margin: 1.125rem 0 1.125rem 1.125rem;
+      padding: 0.5625rem 0.5rem;
+      overflow-y: auto;
+      scrollbar-width: none;
+      border-radius: 1.625rem;
+      background: var(--glass-card);
+      color: var(--hub-ink);
+      box-shadow: var(--glass-rim);
+      font-family: var(--font-albert-sans), sans-serif;
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+    }
+
+    & .app-rail {
+      gap: 0.1875rem;
+      width: 6rem;
+      height: calc(100dvh - 2.25rem);
+    }
+
+    /* The open app's pages: as tall as they are, beside the rail. */
+    & .app-rail-tabs {
+      align-self: flex-start;
+      width: 9.875rem;
+      margin-left: 0.75rem;
+    }
+
+    & .app-rail-tabs[data-rail-tabs='folded'] {
+      width: auto;
+      padding: 0.25rem;
+      margin-right: -0.25rem;
+    }
+  }
+}

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import type { PushBrowser } from './push-browser'
 import { removePushSubscription, savePushSubscription } from './push.actions'
 import { usePush, type PushServer, type PushStatus } from './use-push.hook'
@@ -76,7 +77,9 @@ export const PushEntry = ({
   })
 
   return (
-    <section
+    <GlassPanel
+      as="section"
+      isFramed
       aria-labelledby="reminders-heading"
       className="flex flex-col gap-2 rounded-lg border p-4"
     >
@@ -103,6 +106,6 @@ export const PushEntry = ({
           {error}
         </p>
       )}
-    </section>
+    </GlassPanel>
   )
 }

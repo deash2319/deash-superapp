@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore, type RefObject } from 'react'
 import type { FallingEffect } from '@/lib/hub-prefs/hub-prefs.entity'
-import { bitCount, createBits, drawFrame, type FallingInk } from './hub-falling'
+import { bitCount, createBits, drawFrame, type FallingInk } from './glass-falling'
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
 /** About 30 frames a second: smooth enough for this, and half the work. */
@@ -38,7 +38,7 @@ const inkOf = (canvas: HTMLCanvasElement): FallingInk => {
  * Draws what falls on a canvas the size of the window. It stops while the page is hidden, and
  * never starts for someone whose device asks for less motion.
  */
-export const useHubFalling = (
+export const useGlassFalling = (
   canvasRef: RefObject<HTMLCanvasElement | null>,
   effect: FallingEffect,
 ) => {

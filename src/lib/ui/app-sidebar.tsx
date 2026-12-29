@@ -10,33 +10,11 @@ import {
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Suspense, type ReactNode } from 'react'
-import type { AppTab } from '@/lib/app-manifest'
+import { useGlassGround } from '@/lib/glass/use-glass-ground.hook'
 import { cn } from '@/lib/utils'
+import { AppRail } from './app-rail'
+import { isCurrentHref, isCurrentTab, type SidebarApp } from './sidebar-links'
 import { useAppSidebarFold, type AppSidebarFold } from './use-app-sidebar-fold.hook'
-
-/**
- * An app as the sidebar lists it. The icon comes already drawn (`<Icon aria-hidden />`), because
- * a server layout cannot hand a component to the browser, only an element.
- */
-export type SidebarApp = {
-  slug: string
-  name: string
-  /** For the hub's slim rail, where a long name does not fit. */
-  shortName?: string
-  icon: ReactNode
-  tabs?: readonly AppTab[]
-}
-
-/** Whether a link is the screen being shown; /ask also covers a saved chat and Past chats. */
-export const isCurrentHref = (pathname: string | null, href: string) =>
-  pathname !== null && (pathname === href || (href !== '/' && pathname.startsWith(`${href}/`)))
-
-/** An app's first tab is its home, so it is marked only on its exact address. */
-export const isCurrentTab = (pathname: string | null, tabs: readonly AppTab[], index: number) => {
-  const href = tabs[index]?.href
-  if (href === undefined) return false
-  return index === 0 ? pathname === href : isCurrentHref(pathname, href)
-}
 
 const HUB_TOP = [
   { href: '/', label: 'Home', icon: <HouseIcon aria-hidden /> },
@@ -165,12 +143,7 @@ export const AppSidebar = ({ apps, pathname, fold, onToggle }: AppSidebarProps) 
   )
 }
 
-type FrameProps = {
-  apps: readonly SidebarApp[]
-  /** The hub's slim glass sidebar, shown in this one's place when Glass is on (ADR-0025). */
-  rail?: ReactNode
-  children: ReactNode
-}
+type FrameProps = { apps: readonly SidebarApp[]; children: ReactNode }
 
 /** Reads the address, which a screen with an id in it only knows when it is opened. */
 const CurrentAppSidebar = (props: Omit<AppSidebarProps, 'pathname'>) => (
@@ -178,15 +151,19 @@ const CurrentAppSidebar = (props: Omit<AppSidebarProps, 'pathname'>) => (
 )
 
 /**
- * A page with the sidebar beside it from 1024 px. `data-sidebar` tells the page how much room the
- * sidebar takes (`--sidebar-room` in globals.css), so bars fixed to the window can sit beside it.
- * The address is read inside Suspense, as the hub's own links do.
+ * A page of the hub or of an app, with the sidebar beside it from 1024 px. `data-sidebar` tells the
+ * page how much room the sidebar takes (`--sidebar-room` in globals.css), so bars fixed to the
+ * window can sit beside it. The address is read inside Suspense, as the hub's own links do.
+ *
+ * `data-glass-ground` marks the screens that can be in Glass (ADR-0026): there, `glass.css` puts
+ * the slim rail in the sidebar's place. Sign-in and the guest page have no frame, so no Glass.
  */
-export const AppSidebarFrame = ({ apps, rail, children }: FrameProps) => {
+export const AppSidebarFrame = ({ apps, children }: FrameProps) => {
   const { fold, toggle } = useAppSidebarFold()
+  useGlassGround()
   return (
-    <div data-sidebar={fold} className="flex flex-1 flex-col lg:flex-row">
-      {rail}
+    <div data-sidebar={fold} data-glass-ground className="flex flex-1 flex-col lg:flex-row">
+      <AppRail apps={apps} />
       <Suspense fallback={<AppSidebar apps={apps} pathname={null} fold={fold} onToggle={toggle} />}>
         <CurrentAppSidebar apps={apps} fold={fold} onToggle={toggle} />
       </Suspense>

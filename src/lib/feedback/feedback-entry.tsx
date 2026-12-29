@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import { Sheet } from '@/lib/ui/sheet'
 import { FeedbackBoard, kindForNewNote, type KindFilter } from './feedback-board'
 import type { FeedbackKind } from './feedback-note.entity'
@@ -45,7 +46,9 @@ export const FeedbackEntry = ({ appSlug, screens }: FeedbackEntryProps) => {
   // The board's kind filter, so a note written while looking at bugs starts as a bug.
   const [kind, setKind] = useState<KindFilter>('all')
   return (
-    <section
+    <GlassPanel
+      as="section"
+      isFramed
       aria-labelledby="feedback-heading"
       className="flex flex-col gap-3 rounded-lg border p-4"
     >
@@ -73,6 +76,6 @@ export const FeedbackEntry = ({ appSlug, screens }: FeedbackEntryProps) => {
         limit={APP_NOTES_SHOWN}
         onFilterChange={(filter) => setKind(filter.kind)}
       />
-    </section>
+    </GlassPanel>
   )
 }

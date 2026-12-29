@@ -32,11 +32,7 @@ export const AppFrame = async <T,>({ slug, pill, load, children }: AppFrameProps
   ])
   return (
     <HubContextProvider value={hub}>
-      <AppTheme
-        slug={slug}
-        pill={pill}
-        initialChoice={hub ? (hub.themes[slug] ?? null) : undefined}
-      >
+      <AppTheme slug={slug} pill={pill} savedChoices={hub?.themes}>
         {children(initial)}
       </AppTheme>
     </HubContextProvider>

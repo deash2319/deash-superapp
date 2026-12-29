@@ -1,13 +1,13 @@
 import { render } from '@testing-library/react'
 import { useRef } from 'react'
 import { describe, expect, it } from 'vitest'
-import { useHubLenses } from './use-hub-lenses.hook'
+import { useGlassLenses } from './use-glass-lenses.hook'
 
 const Page = ({ isOn }: { isOn: boolean }) => {
   const defs = useRef<SVGDefsElement>(null)
-  useHubLenses(defs, isOn)
+  useGlassLenses(defs, isOn)
   return (
-    <div data-hub>
+    <div data-glass-ground>
       <svg>
         <defs ref={defs} />
       </svg>
@@ -16,7 +16,7 @@ const Page = ({ isOn }: { isOn: boolean }) => {
   )
 }
 
-describe('useHubLenses', () => {
+describe('useGlassLenses', () => {
   it('leaves cards to the plain blur where the browser cannot bend', () => {
     const { getByTestId, rerender } = render(<Page isOn />)
     expect(getByTestId('card').getAttribute('style')).toBeNull()

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { bitCount, createBits, drawFrame, withAlpha, wrapBit } from './hub-falling'
+import { bitCount, createBits, drawFrame, withAlpha, wrapBit } from './glass-falling'
 
 const pen = () => {
   const gradient = { addColorStop: vi.fn() }

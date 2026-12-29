@@ -156,7 +156,7 @@ export const MacrosTodayScreen = ({ day }: TodayProps) => {
 
       {/* Keeps the last meal clear of the button and the tab bar. */}
       <div aria-hidden className="h-16" />
-      <div className="fixed right-0 left-(--sidebar-room,0px) bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 mx-auto max-w-lg px-6 pb-3">
+      <div className="fixed right-0 left-(--sidebar-room,0px) bottom-above-bar z-10 mx-auto max-w-lg px-6 pb-3">
         <Button
           size="block"
           onClick={() => setIsLogging(true)}

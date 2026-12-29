@@ -14,3 +14,5 @@ Decision: B.
 - The Wedding Planner is first. Other apps keep their phone layout, centred, until they need more.
 
 Consequences: A changed screen can mean two layouts to update, but never two sets of rules. Tests cover both layouts. To undo it for a screen, delete its desktop view.
+
+Amendment (Deon, 2026-12-29): in Glass, the slim rail replaces the sidebar in the apps too. An app's tabs sit in a panel beside it, which folds (ADR-0026).

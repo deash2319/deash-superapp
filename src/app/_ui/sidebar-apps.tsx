@@ -1,5 +1,5 @@
 import { appRegistry } from '@/apps/registry'
-import type { SidebarApp } from '@/lib/ui/app-sidebar'
+import type { SidebarApp } from '@/lib/ui/sidebar-links'
 
 /**
  * Every app that isn't archived, for the desktop sidebar (ADR-0021). Each icon is drawn here,

@@ -44,7 +44,8 @@ describe('CalendarShell', () => {
     )
     expect(await screen.findByLabelText('events')).toHaveTextContent('0')
     expect(createLiveCalendarBackend).toHaveBeenCalledOnce()
-    expect(saveTimeZoneAction).toHaveBeenCalledWith('Europe/London')
+    // The save follows the first paint, so on a slow machine it can come a moment later.
+    await waitFor(() => expect(saveTimeZoneAction).toHaveBeenCalledWith('Europe/London'))
     expect(screen.queryByRole('button', { name: 'Start empty' })).not.toBeInTheDocument()
   })
 

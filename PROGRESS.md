@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-29 — Glass in every app
+
+- The style picked in the hub's Settings now covers all six apps too, on laptop and phone (ADR-0026, proposed). Classic looks as before. Apps keep their accents, charts and fonts; sheets stay solid; phones get plainer glass.
+- One backdrop in the root layout carries on from screen to screen. In Glass the slim rail replaces the sidebar, with Wedding's pages in a panel that folds, and one light or dark choice covers everything. No migration.
+- Clean-up first: `AppPage`, `AppTabBar`, `Card`, `StatTile`, `ProgressBar`, `Select`, `Textarea` and `useIsInBrowser` replace the copies each app had.
+- Checked in Chrome: every page and 50 sheets and states in both styles, light and dark, laptop and phone; Classic compared picture by picture; contrast over the backdrops; 360 to 1920 px. Not checked: real phones, Safari.
+- The end-to-end tests have a second fake person, so switching the look does not change it for the others.
+
 ## 2026-12-28 — Our Hub: a home of widgets, in Classic or Glass
 
 - The home page is a grid of widgets that apps export (ADR-0025). Edit home adds, removes, moves and resizes them, separately for laptop and phone; someone who never edits keeps the page as it was, with real events in place of the two samples.
@@ -59,9 +67,3 @@
 - Every newly started server fetched Supabase's public sign-in keys before it could answer, once in the proxy and once in the page: about 0.5 s of each open after a break (Supabase logs, 27 Dec).
 - `next.config.ts` now reads the keys once per build; `readClaims` (`src/lib/supabase/read-claims.ts`) checks tokens with them in all four places. An unknown key, or a build without them, fetches as before.
 - To do after revoking a key in Supabase: redeploy. No database change.
-
-## 2026-12-22 — Wedding on desktop, PR 5: Expenses, Vendors, Home, To-do, Settings
-
-- Hooks `use-wedding-expenses`, `use-wedding-vendors`, `use-wedding-home`, `use-wedding-todos`; each screen draws a phone view (markup unchanged) or a desktop view. `WeddingDesktopPage` frames the desktop screens.
-- Expenses and Vendors: a table each, with the form in the side panel; `WeddingExpenseForm` and `WeddingVendorForm` take `onDone` and `onDirtyChange`, and `/wedding/expenses/<id>` and `/wedding/vendors/<id>` open the panel on desktop. Home: the countdown band and a card per part, no gear (Settings is in the sidebar). To-do: the add line always there, To do and Done side by side. Settings: the planner form beside Feedback and the sample data.
-- The 22 Dec desktop handover is done (PRs #122 to this one). No database change; e2e unchanged.

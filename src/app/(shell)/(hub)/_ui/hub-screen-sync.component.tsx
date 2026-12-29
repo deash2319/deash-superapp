@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import type { HubScreen } from '@/lib/hub-prefs/hub-prefs.entity'
 import { markCustomHome, storeHubScreen } from '@/lib/hub-prefs/hub-screen-browser'
-import { useIsLaptop } from '@/lib/hub-prefs/use-hub-look.hook'
+import { useShownScreen } from '@/lib/hub-prefs/use-hub-look.hook'
 import { useToday } from '@/lib/ui/use-today.hook'
 
 /** Coming back to a page read longer ago than this reads it again. */
@@ -23,12 +23,13 @@ type HubScreenSyncProps = {
  */
 export const HubScreenSync = ({ screen, isCustom }: HubScreenSyncProps) => {
   const router = useRouter()
-  const shown: HubScreen = useIsLaptop() ? 'laptop' : 'phone'
+  const shown = useShownScreen()
   const day = useToday().toDateString()
   const readOn = useRef(day)
   const readAt = useRef(0)
 
   useEffect(() => {
+    if (!shown) return
     if (shown === screen) {
       markCustomHome(screen, isCustom)
       return

@@ -6,6 +6,7 @@ import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
 import type { FeedbackScreen } from '@/lib/feedback/feedback-screen'
 import { PushEntry } from '@/lib/push/push-entry'
 import { Button } from '@/lib/ui/button'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import { ListRow } from '@/lib/ui/list-row'
 import { latestBodyWeight } from '../../domain/fitness-body-weight.entity'
 import { toDayKey } from '../../domain/fitness-day.entity'
@@ -79,7 +80,7 @@ export const FitnessMeScreen = () => {
   )
 
   return (
-    <div className="flex flex-col gap-6">
+    <GlassPanel className="flex flex-col gap-6">
       <h1 className="type-title">Me</h1>
 
       <Section
@@ -221,6 +222,6 @@ export const FitnessMeScreen = () => {
       />
       <RepMaxSheet target={maxTarget} onClose={() => setMaxTarget(null)} />
       <InjurySheet target={injuryTarget} onClose={() => setInjuryTarget(null)} />
-    </div>
+    </GlassPanel>
   )
 }

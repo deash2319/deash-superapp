@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { Fragment, useState } from 'react'
 import { Card } from '@/lib/ui/card'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import { EmptyState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
 import {
@@ -37,7 +38,7 @@ const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
 
 const CHIP = cn(
   FOCUS,
-  'h-9 shrink-0 rounded-full border border-input px-3.5 text-[13px] font-semibold whitespace-nowrap text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground',
+  'glass-fill h-9 shrink-0 rounded-full border border-input px-3.5 text-[13px] font-semibold whitespace-nowrap text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground',
 )
 
 /** What a Church or Dinner select can say: an answer, or not invited to that event. */
@@ -176,11 +177,11 @@ export const WeddingGuestsDesktop = ({
                 </button>
               ))}
             </div>
-            <p className="flex flex-col text-[13px] text-muted-foreground">
+            <GlassPanel as="p" className="flex flex-col text-[13px] text-muted-foreground">
               {WEDDING_EVENTS.map((each) => (
                 <span key={each}>{answersLine(each, counts[each])}</span>
               ))}
-            </p>
+            </GlassPanel>
           </div>
           {event && (
             <div

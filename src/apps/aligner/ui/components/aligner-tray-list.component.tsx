@@ -91,7 +91,7 @@ export const AlignerTrayList = ({ input, onChangeTotal, onView }: AlignerTrayLis
   )
 
   return (
-    <Card as="section" aria-label="Your trays" className="flex flex-col gap-1 border p-4">
+    <Card isDense as="section" aria-label="Your trays" className="flex flex-col gap-1 border p-4">
       <h2 className="type-heading">Your trays</h2>
       <ul className="flex flex-col divide-y">
         <li>

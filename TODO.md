@@ -10,8 +10,7 @@
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
-- [ ] Before deploying the hub widgets: try Calendar, Macros, Fitness and Money on both phones, since a widget repeats whatever its app gets wrong
-- [ ] Hub widgets, after the next deploy: Settings, set Laptop to Glass; Edit home on the laptop and the phone; then check Glass scrolls smoothly on a phone if you ever turn it on there
+- [ ] Glass in the apps, after the next deploy: open each app on the laptop, try one form in each, and the sun and moon switch; then set Phone to Glass for a day and see if scrolling stays smooth. Accept or change ADR-0026
 - [ ] A sharper copy of the Snowy valley photo (2,400 px or wider) for `public/hub/valley.webp`; today's is 1,023 px and looks soft on a large screen
 - [ ] Money, after the next deploy: Settings → Us, set the usual split of each category (all start at 50/50); then log one bill you paid and one Ash paid. Accept or change ADR-0022
 - [ ] Money, after the next deploy: Us → Friends, add one thing friends owe you and record a part payment; check it shows on both phones. Accept or change ADR-0024

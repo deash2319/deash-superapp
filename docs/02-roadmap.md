@@ -12,6 +12,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - 🟨 Directory page from `registry.ts`; per-app `data-app` theming working with a dummy app
 - 🟨 **App scaffold:** `templates/app/` + `pnpm new-app <slug>` (folders, slug-prefixed file names, manifest, theme, README template, first migration with RLS + soft-delete columns, one passing test)
 - 🟨 Hub home: a grid of widgets each app provides (links, numbers, graphs, utilities); each person sets the style (Classic or Glass) and arrangement separately for laptop and phone (ADR-0025)
+- 🟨 Glass in every app: the style picked on the hub stays on in all six apps, on laptop and phone (ADR-0026)
 - 🟨 Per-app manifests + icons; test installing two separate icons on both phones (iOS + Android) and signing in on each
 - 🟨 Heartbeat cron + `CRON_SECRET`
 - 🟨 Weekly backup GitHub Action + one test restore (restore proven in CI; not yet on real data)

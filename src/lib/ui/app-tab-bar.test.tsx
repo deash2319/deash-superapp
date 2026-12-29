@@ -35,6 +35,12 @@ describe('AppTabBar', () => {
     expect(tab('Today')).not.toHaveAttribute('aria-current')
   })
 
+  it('marks no tab before the address is known', () => {
+    vi.mocked(usePathname).mockReturnValue(null as never)
+    render(<AppTabBar label="Demo" tabs={TABS} />)
+    expect(screen.queryByRole('link', { current: 'page' })).not.toBeInTheDocument()
+  })
+
   it('uses smaller words when there are many tabs', () => {
     const many = Array.from({ length: 6 }, (_, index) => ({
       href: `/demo/${index}`,

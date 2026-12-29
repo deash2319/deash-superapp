@@ -13,6 +13,8 @@
   --border: light-dark(#eadfe3, #3a3145);
   --input: light-dark(#d9cbd4, #4a4057);
   --ring: light-dark(#9a2f52, #f28ba6);
+  /* The selected link in the phone's bar. */
+  --app-link: var(--hub-accent);
   /* The sun and moon pill: darker than the page in light, lighter in dark. */
   --theme-pill-track: light-dark(#d9c6d2, #5b4e6a);
   --theme-pill-ring: light-dark(#c4a9ba, transparent);

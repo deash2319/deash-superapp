@@ -1,23 +1,26 @@
 'use client'
 
 import { useEffect, type RefObject } from 'react'
-import { canBendGlass, createLensFilter } from './hub-lens'
+import { canBendGlass, createLensFilter } from './glass-lens'
 
-/** What gets a bent rim: every widget's surface, and the slim sidebar. */
-const LENSES = '.hub-surface, .hub-rail'
+/**
+ * What gets a bent rim: cards, the slim sidebar and a floating bottom bar. Not a table or a long
+ * list (`dense`), which would cost too much to bend, nor anything inside another card or a sheet.
+ */
+const LENSES =
+  ':is(.hub-surface, [data-surface="card"], .app-rail, .app-rail-tabs, [data-bottom-bar]):not(.hub-surface *, [data-surface] *, [role="dialog"] *)'
 
 type Lens = { key: string; filter: Element }
 
 /**
- * Gives every card on the page its bent edge while Glass is on, and keeps up as cards appear, go
- * and change size. Where a browser can't bend, the plain blur of `hub-glass.css` stays: nothing
+ * Gives every card on the page its bent edge while it is on, and keeps up as cards appear, go
+ * and change size. Where a browser can't bend, the plain blur of `glass.css` stays: nothing
  * depends on this.
  */
-export const useHubLenses = (defsRef: RefObject<SVGDefsElement | null>, isOn: boolean) => {
+export const useGlassLenses = (defsRef: RefObject<SVGDefsElement | null>, isOn: boolean) => {
   useEffect(() => {
     const defs = defsRef.current
-    const root = defs?.closest('[data-hub]')
-    if (!isOn || !defs || !root || !canBendGlass()) return
+    if (!isOn || !defs || !canBendGlass()) return
     const lenses = new Map<HTMLElement, Lens>()
     let next = 0
     let handle = 0
@@ -37,7 +40,7 @@ export const useHubLenses = (defsRef: RefObject<SVGDefsElement | null>, isOn: bo
       if (width === 0 || height === 0) return
       const corner = parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0
       const radius = Math.min(corner, width / 2, height / 2)
-      const id = `hub-lens-${(next += 1)}`
+      const id = `glass-lens-${(next += 1)}`
       const filter = createLensFilter(id, { width, height, radius })
       if (!filter) return
       defs.append(filter)
@@ -48,7 +51,7 @@ export const useHubLenses = (defsRef: RefObject<SVGDefsElement | null>, isOn: bo
     const sizes = new ResizeObserver(() => queue())
     const update = () => {
       handle = 0
-      const found = new Set(root.querySelectorAll<HTMLElement>(LENSES))
+      const found = new Set(document.querySelectorAll<HTMLElement>(`[data-glass-ground] ${LENSES}`))
       for (const element of [...lenses.keys()]) if (!found.has(element)) drop(element)
       for (const element of found) {
         // Observing twice is harmless: the observer keeps one entry per element.
@@ -64,7 +67,7 @@ export const useHubLenses = (defsRef: RefObject<SVGDefsElement | null>, isOn: bo
       if (records.some((record) => !defs.contains(record.target))) queue()
     })
 
-    changes.observe(root, { childList: true, subtree: true })
+    changes.observe(document.body, { childList: true, subtree: true })
     queue()
     return () => {
       cancelAnimationFrame(handle)

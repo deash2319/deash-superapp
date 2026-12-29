@@ -1,9 +1,9 @@
 import { render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { stubDesktopWindow } from '../../../../../test/desktop-window'
+import { stubDesktopWindow } from '../../../test/desktop-window'
 import { DEFAULT_LOOK } from '@/lib/hub-prefs/hub-prefs.entity'
 import { resetHubLook } from '@/lib/hub-prefs/use-hub-look.hook'
-import { HubLookKeeper } from './hub-look-keeper.component'
+import { HubLookKeeper } from './hub-look-keeper'
 
 beforeEach(() => {
   resetHubLook()

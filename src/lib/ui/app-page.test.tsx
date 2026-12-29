@@ -14,4 +14,11 @@ describe('AppPage', () => {
     expect(screen.getByText('Hello')).toHaveClass('px-5')
     expect(screen.getByText('Hello')).not.toHaveClass('px-6')
   })
+
+  it('asks for a sheet of glass behind it only when told to', () => {
+    const { rerender } = render(<AppPage>Hello</AppPage>)
+    expect(screen.getByText('Hello')).not.toHaveAttribute('data-glass-panel')
+    rerender(<AppPage isPanel>Hello</AppPage>)
+    expect(screen.getByText('Hello')).toHaveAttribute('data-glass-panel', 'page')
+  })
 })

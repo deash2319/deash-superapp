@@ -1,7 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { storeLook } from '@/lib/hub-prefs/hub-look-browser'
+import { DEFAULT_LOOK } from '@/lib/hub-prefs/hub-prefs.entity'
+import { resetHubLook } from '@/lib/hub-prefs/use-hub-look.hook'
 import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
+import { stubDesktopWindow } from '../../../test/desktop-window'
 import { AppTheme, AppThemePill } from './app-theme'
 
 const server = (): ThemeServer => ({
@@ -10,7 +14,9 @@ const server = (): ThemeServer => ({
 })
 
 afterEach(() => {
+  vi.unstubAllGlobals()
   localStorage.clear()
+  resetHubLook()
   document.documentElement.removeAttribute('data-theme')
 })
 
@@ -42,12 +48,32 @@ describe('AppTheme', () => {
   it('uses the choice read on the server without loading it again', async () => {
     const fake = server()
     render(
-      <AppTheme slug="aligner" themeServer={fake} initialChoice="dark">
+      <AppTheme slug="aligner" themeServer={fake} savedChoices={{ aligner: 'dark' }}>
         <p>Body</p>
       </AppTheme>,
     )
     expect(await screen.findByRole('switch', { name: 'Dark mode' })).toBeChecked()
     expect(fake.load).not.toHaveBeenCalled()
+  })
+
+  it('switches the hub and every app together while Glass is on', async () => {
+    stubDesktopWindow()
+    storeLook(localStorage, { ...DEFAULT_LOOK, laptopStyle: 'glass' })
+    localStorage.setItem('theme:aligner', 'light')
+    const fake = server()
+    render(
+      <AppTheme
+        slug="aligner"
+        themeServer={fake}
+        savedChoices={{ aligner: 'light', shell: 'light' }}
+      >
+        <p>Body</p>
+      </AppTheme>,
+    )
+    await userEvent.click(screen.getByRole('switch', { name: 'Dark mode' }))
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    expect(fake.save).toHaveBeenCalledWith('shell', 'dark')
+    expect(localStorage.getItem('theme:aligner')).toBe('light')
   })
 
   it('leaves the pill to an app that puts it in its own header', () => {

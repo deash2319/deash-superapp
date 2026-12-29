@@ -25,6 +25,7 @@ const brokenStorage = {
 
 afterEach(() => {
   document.documentElement.removeAttribute('data-theme')
+  document.documentElement.removeAttribute('data-hub-style')
   localStorage.clear()
   window.history.replaceState(null, '', '/')
 })
@@ -80,6 +81,13 @@ describe('themeBootScript', () => {
   it('uses the hub’s choice outside the apps', () => {
     localStorage.setItem('theme:shell', 'dark')
     expect(run('/login')).toBe('dark')
+  })
+
+  it('uses the hub’s choice in every app while Glass is on', () => {
+    localStorage.setItem('theme:shell', 'dark')
+    localStorage.setItem('theme:aligner', 'light')
+    document.documentElement.setAttribute('data-hub-style', 'glass')
+    expect(run('/aligner')).toBe('dark')
   })
 
   it('leaves the page following the phone when nothing was picked', () => {

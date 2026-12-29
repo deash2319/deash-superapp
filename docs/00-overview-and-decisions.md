@@ -34,7 +34,7 @@ One project fixes the first; the shared standards fix the second; folding narrow
 | Code architecture | Lightweight Clean Architecture per app: `domain → application (use cases + ports) → infrastructure → server → ui`, SOLID applied pragmatically, scaffolded by `pnpm new-app`. |
 | Testing | Vitest (domain + use cases required), pgTAP for RLS (required), Testing Library for interactive UI, one Playwright smoke per app. |
 | Decision records | ADRs in `docs/decisions/` for costly-to-reverse choices; big ones indexed in this table. |
-| Own styling per app? | Yes, on top of a shared design system: shared tokens + primitives, per-app theme tokens scoped by `data-app="<slug>"`, optional per-app font. |
+| Own styling per app? | Yes, on top of a shared design system: shared tokens + primitives, per-app theme tokens scoped by `data-app="<slug>"`, optional per-app font. In Glass, apps share one surface and backdrop and keep their own accents, charts and fonts (ADR-0026). |
 | Own home-screen icon per app? | **Yes.** Each mini-app ships its own web app manifest (own name, icon, `start_url`, `scope`) so it installs as a separate icon that opens straight into that app. The shell is also installable. |
 | Home screen look? | **Design A (Soft tiles) on phones, L (Desktop) from 1024 px**; dark mode borrows B's colours. The hub is called "Our Hub". All 12 options are kept in `docs/design/our-hub/`. |
 | Ownership / privacy? | **Everything belongs to the household**, except rows made private with `owner_id` where an app needs it, like Money's Mine (ADR-0008, accepted). |

@@ -6,8 +6,8 @@ import { usePathname } from 'next/navigation'
 import { Suspense } from 'react'
 import type { AppTab } from '@/lib/app-manifest'
 import { cn } from '@/lib/utils'
-import { isCurrentTab } from './app-sidebar'
 import { BottomBar } from './bottom-bar'
+import { isCurrentTab } from './sidebar-links'
 
 /** One of an app's main screens, with the icon its bottom bar shows. */
 export type AppIconTab = AppTab & { Icon: LucideIcon }

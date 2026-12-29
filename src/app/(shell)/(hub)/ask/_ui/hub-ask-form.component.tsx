@@ -23,7 +23,8 @@ export const HubAskForm = ({ isPending, onSend }: HubAskFormProps) => {
   return (
     <form
       onSubmit={submit}
-      className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] flex gap-2 bg-background py-3 lg:bottom-0"
+      data-above-bar
+      className="sticky bottom-above-bar flex gap-2 bg-background py-3 lg:bottom-0"
     >
       <Input
         aria-label="Your question"

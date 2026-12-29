@@ -2,13 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HeartIcon, SmileIcon } from 'lucide-react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  AppSidebar,
-  AppSidebarFrame,
-  isCurrentHref,
-  isCurrentTab,
-  type SidebarApp,
-} from './app-sidebar'
+import { AppSidebar, AppSidebarFrame } from './app-sidebar'
+import type { SidebarApp } from './sidebar-links'
 import { APP_SIDEBAR_KEY } from './use-app-sidebar-fold.hook'
 
 const navigation = vi.hoisted(() => ({ pathname: '/wedding/guests' }))
@@ -197,32 +192,5 @@ describe('AppSidebarFrame', () => {
     expect(current(screen.getByRole('navigation', { name: 'Wedding Planner' }))).toEqual([
       'Seating',
     ])
-  })
-})
-
-describe('isCurrentHref', () => {
-  it('matches the same address and the screens under it', () => {
-    expect(isCurrentHref('/ask', '/ask')).toBe(true)
-    expect(isCurrentHref('/ask/0b1f', '/ask')).toBe(true)
-  })
-
-  it('does not match a look-alike address, Home on other screens, or an unknown address', () => {
-    expect(isCurrentHref('/asking', '/ask')).toBe(false)
-    expect(isCurrentHref('/ask', '/')).toBe(false)
-    expect(isCurrentHref(null, '/ask')).toBe(false)
-  })
-})
-
-describe('isCurrentTab', () => {
-  const tabs = weddingTabs
-
-  it('matches the first tab only on its exact address', () => {
-    expect(isCurrentTab('/wedding', tabs, 0)).toBe(true)
-    expect(isCurrentTab('/wedding/guests', tabs, 0)).toBe(false)
-  })
-
-  it('matches the other tabs on the screens under them', () => {
-    expect(isCurrentTab('/wedding/guests/new', tabs, 1)).toBe(true)
-    expect(isCurrentTab('/wedding/guestsx', tabs, 1)).toBe(false)
   })
 })

@@ -46,7 +46,7 @@ export const HubHome = ({ name, partner, action, foot, children }: HubHomeProps)
     {children}
     {foot}
 
-    <p className="hub-on-picture text-center text-[13px] text-(--hub-muted) lg:hidden">
+    <p className="glass-on-picture text-center text-[13px] text-(--hub-muted) lg:hidden">
       Open an app, then Share › Add to Home Screen to give it its own icon.
     </p>
   </div>

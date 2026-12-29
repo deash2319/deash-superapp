@@ -177,7 +177,7 @@ export const HubEditableHome = (props: HubEditableHomeProps) => {
       </p>
 
       {items.length === 0 && (
-        <p className="hub-on-picture py-10 text-center text-(--hub-muted)">
+        <p className="glass-on-picture py-10 text-center text-(--hub-muted)">
           Nothing here yet.{' '}
           {isEditing ? 'Add a widget to start.' : 'Tap Edit home to add a widget.'}
         </p>

@@ -12,6 +12,7 @@ import {
 } from '../../domain/aligner-photo-checkin.entity'
 import { weekOfTreatment } from '../../domain/aligner-treatment.entity'
 import { Button } from '@/lib/ui/button'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { EmptyState } from '@/lib/ui/states'
@@ -65,7 +66,7 @@ export const AlignerCompareScreen = () => {
   ].map((side) => ({ ...side, checkin: checkins.find((checkin) => checkin.id === side.id) }))
 
   return (
-    <div className="flex flex-col gap-6">
+    <GlassPanel className="flex flex-col gap-6">
       {back}
       <h1 className="type-title">Compare</h1>
       <div className="flex gap-3">
@@ -139,6 +140,6 @@ export const AlignerCompareScreen = () => {
           />
         )}
       </Sheet>
-    </div>
+    </GlassPanel>
   )
 }

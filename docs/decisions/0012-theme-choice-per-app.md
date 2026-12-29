@@ -29,3 +29,4 @@ Amendment (Deon, 2026-12-15): the toggle moves to a sun and moon pill at the top
 
 Amendment (Deon, 2026-12-22): the Appearance card ("Follow my phone") comes out of every app's Settings and the hub's, as the pill already switches light and dark. Each app follows the phone until the first tap on the pill, then keeps what was last picked; there is no way back to following the phone from the app.
 
+Amendment (Deon, 2026-12-29): in Glass, the hub and every app share the hub's light or dark choice, and the pill in any of them changes it for all. Classic keeps one choice per app (ADR-0026).

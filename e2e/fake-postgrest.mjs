@@ -2,12 +2,15 @@
 // their tables can be tested end to end. It understands only what the apps send: `eq.`, `gte.`, `in.`
 // and `is.null` filters, `order`, `limit` and `offset` on reads, upserts on `id`, and updates. Tables are named
 // by schema (the Accept-Profile or Content-Profile header) and table, and start empty, except that
-// the fake user is in one household.
+// each fake person is in one household.
 
 const rows = new Map()
 
-/** The fake signed-in person, who the database fills in as `created_by` on new rows. */
-let currentUserId = null
+/** The person a request's token names, who the database fills in as `created_by` on new rows. */
+export const personOf = ({ headers }) => {
+  const claims = (headers.authorization ?? '').split('.')[1]
+  return claims ? JSON.parse(Buffer.from(claims, 'base64url').toString()).sub : null
+}
 
 /** `<schema>.<table>` → the rows stored there. */
 const tableOf = (name) => {
@@ -16,7 +19,6 @@ const tableOf = (name) => {
 }
 
 export const seedPostgrest = ({ userId, householdId }) => {
-  currentUserId = userId
   tableOf('core.household_members').push({
     household_id: householdId,
     user_id: userId,
@@ -87,6 +89,7 @@ const answer = (request, url, body, send) => {
   }
 
   if (request.method === 'POST') {
+    const currentUserId = personOf(request)
     const incoming = JSON.parse(body || '[]')
     for (const row of Array.isArray(incoming) ? incoming : [incoming]) {
       // A row sent without an id is a new one, and gets its id here as the database would give it.

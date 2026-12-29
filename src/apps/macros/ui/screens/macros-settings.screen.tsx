@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
 import { Button } from '@/lib/ui/button'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import { Input } from '@/lib/ui/input'
 import { caloriesFromMacros } from '../../domain/macros-nutrition.entity'
 import { targetsSchema } from '../../domain/macros-target.entity'
@@ -57,7 +58,7 @@ export const MacrosSettingsScreen = () => {
   }
 
   return (
-    <main className="flex flex-1 flex-col gap-6">
+    <GlassPanel as="main" className="flex flex-1 flex-col gap-6">
       <h1 className="type-title">Settings</h1>
 
       <form onSubmit={(event) => void save(event)} noValidate className="flex flex-col gap-4">
@@ -111,6 +112,6 @@ export const MacrosSettingsScreen = () => {
           </div>
         </section>
       )}
-    </main>
+    </GlassPanel>
   )
 }

@@ -1,4 +1,5 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, render, renderHook, waitFor } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { stubDesktopWindow } from '../../../test/desktop-window'
 import { HUB_LOOK_KEY, storeLook } from './hub-look-browser'
@@ -9,6 +10,7 @@ import {
   useHubLook,
   useIsLaptop,
   useKeepHubLook,
+  useShownScreen,
   type SaveHubLook,
 } from './use-hub-look.hook'
 
@@ -35,6 +37,17 @@ describe('useIsLaptop', () => {
   })
 })
 
+describe('useShownScreen', () => {
+  it('names the screen, and nothing where there is no window yet', () => {
+    const Name = () => <p>{useShownScreen() ?? 'not known'}</p>
+    expect(renderToString(<Name />)).toContain('not known')
+    const { result } = renderHook(() => useShownScreen())
+    expect(result.current).toBe('laptop')
+    act(() => desktop.resize(false))
+    expect(result.current).toBe('phone')
+  })
+})
+
 describe('useKeepHubLook', () => {
   it('takes over the saved look when it differs from this browser’s', () => {
     const { result } = renderHook(() => {
@@ -47,6 +60,22 @@ describe('useKeepHubLook', () => {
     // The phone's own style takes over when the window gets narrow.
     act(() => desktop.resize(false))
     expect(styleShown()).toBe('classic')
+  })
+
+  it('never puts the laptop’s style on a phone while the page starts up', () => {
+    storeLook(localStorage, glass)
+    desktop.resize(false)
+    const setAttribute = vi.spyOn(document.documentElement, 'setAttribute')
+    const Keeper = () => {
+      useKeepHubLook(null)
+      return null
+    }
+    const container = document.createElement('div')
+    container.innerHTML = renderToString(<Keeper />)
+    render(<Keeper />, { container, hydrate: true })
+    expect(setAttribute).toHaveBeenCalledWith('data-hub-style', 'classic')
+    expect(setAttribute).not.toHaveBeenCalledWith('data-hub-style', 'glass')
+    setAttribute.mockRestore()
   })
 
   it('keeps this browser’s copy when the server could not say', () => {

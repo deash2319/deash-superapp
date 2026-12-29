@@ -45,7 +45,7 @@ const CalendarFrame = ({ children }: { children: ReactNode }) => {
   useCalendarTimeZone()
   return (
     <>
-      <AppPage className="px-5 pb-[calc(15rem+env(safe-area-inset-bottom))]">
+      <AppPage isPanel className="px-5 pb-[calc(15rem+env(safe-area-inset-bottom))]">
         <header className="mb-3 flex items-center justify-between gap-3">
           <h1 className={cn('calendar-display type-title font-bold tracking-tight')}>
             deash&apos;s cal!

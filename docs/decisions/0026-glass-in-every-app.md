@@ -1,5 +1,5 @@
 # ADR-0026: Glass covers every app
-Date: 2026-12-29 · Status: proposed
+Date: 2026-12-29 · Status: accepted
 
 Context: Glass (ADR-0025) stopped at the hub, so opening an app dropped back to Classic. Deon wants the look to stay on throughout, with each app's content, accent colours and fonts kept.
 

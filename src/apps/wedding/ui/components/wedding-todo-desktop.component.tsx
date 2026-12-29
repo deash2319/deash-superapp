@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import { EmptyState } from '@/lib/ui/states'
 import { percentOf } from '../../domain/wedding-amount.entity'
 import type { Todo } from '../../domain/wedding-todo.entity'
@@ -45,7 +46,7 @@ export const WeddingTodoDesktop = ({ todos }: { todos: WeddingTodos }) => {
       {data.todos.length === 0 ? (
         <EmptyState title="Nothing on the list yet" message="Add the first thing to do." />
       ) : (
-        <div className="grid grid-cols-2 items-start gap-8">
+        <GlassPanel className="grid grid-cols-2 items-start gap-8">
           <section aria-labelledby="todo-open-desktop">
             <h2 id="todo-open-desktop" className={SECTION}>{`To do · ${open.length}`}</h2>
             {open.length === 0 ? (
@@ -62,7 +63,7 @@ export const WeddingTodoDesktop = ({ todos }: { todos: WeddingTodos }) => {
               rows(done)
             )}
           </section>
-        </div>
+        </GlassPanel>
       )}
     </WeddingDesktopPage>
   )

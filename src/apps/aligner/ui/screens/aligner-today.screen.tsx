@@ -20,6 +20,7 @@ import { trayInfo, weekOfTreatment } from '../../domain/aligner-treatment.entity
 import { wearDay, type WearSegment } from '../../domain/aligner-wear-day.entity'
 import { Button } from '@/lib/ui/button'
 import { Card } from '@/lib/ui/card'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import {
   AlignerBreakSheet,
   type BreakSheetTarget,
@@ -93,7 +94,7 @@ export const AlignerTodayScreen = ({ day: dayKey }: AlignerTodayScreenProps) => 
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <GlassPanel className="flex flex-col gap-6">
       <AlignerTitle
         title={isToday ? 'Today' : formatDay(day)}
         subtitle={`Week ${weekOfTreatment(treatment, day)} · Tray ${trayOnDay(treatment, trayChanges, day, now)}`}
@@ -176,6 +177,6 @@ export const AlignerTodayScreen = ({ day: dayKey }: AlignerTodayScreenProps) => 
 
       {!isReadOnly && <AlignerBreakSheet target={sheet} onClose={() => setSheet(null)} />}
       {!isReadOnly && <AlignerPutBackSheet target={putBack} onClose={() => setPutBack(null)} />}
-    </div>
+    </GlassPanel>
   )
 }

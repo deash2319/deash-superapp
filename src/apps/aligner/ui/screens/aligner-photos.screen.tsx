@@ -70,7 +70,7 @@ export const AlignerPhotosScreen = () => {
         <div className="flex items-center justify-between gap-2">
           <h2 className="type-heading">Past weeks</h2>
           {checkins.length >= 2 && (
-            <Button asChild variant="ghost" className="text-(--aligner-link)">
+            <Button asChild variant="ghost" className="glass-fill text-(--aligner-link)">
               <Link href="/aligner/photos/compare">
                 <ArrowLeftRightIcon aria-hidden />
                 Compare

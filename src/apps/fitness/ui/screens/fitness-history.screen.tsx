@@ -3,6 +3,7 @@
 import { DumbbellIcon, HeartPulseIcon, HistoryIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Card } from '@/lib/ui/card'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import { ListRow } from '@/lib/ui/list-row'
 import { Select } from '@/lib/ui/select'
 import { EmptyState } from '@/lib/ui/states'
@@ -51,7 +52,7 @@ export const FitnessHistoryScreen = () => {
       .join(' · ')
 
   return (
-    <div className="flex flex-col gap-5">
+    <GlassPanel className="flex flex-col gap-5">
       <h1 className="type-title">History</h1>
       {chartExercise && (
         <Card as="section" aria-label="Progress" className="flex flex-col gap-3 rounded-xl p-4">
@@ -104,6 +105,6 @@ export const FitnessHistoryScreen = () => {
         </ul>
       )}
       <WorkoutSheet workout={opened} onClose={() => setOpenId(null)} />
-    </div>
+    </GlassPanel>
   )
 }

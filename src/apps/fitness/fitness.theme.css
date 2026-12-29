@@ -42,3 +42,10 @@
   --theme-pill-track: light-dark(#c9d3bb, #4a5650);
   --theme-pill-ring: light-dark(#b9c79f, transparent);
 }
+
+/* In Glass (ADR-0026) the injury warning sits on a tint, so its words are a little darker. */
+:root[data-hub-style='glass'] [data-app='fitness'] {
+  --fitness-planned: light-dark(rgb(21 32 51 / 12%), rgb(238 244 251 / 16%));
+  --fitness-chart: light-dark(#9db374, #6f8550);
+  --fitness-warn: light-dark(#6b4500, #f5c46b);
+}

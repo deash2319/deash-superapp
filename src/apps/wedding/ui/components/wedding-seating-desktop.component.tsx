@@ -4,6 +4,7 @@ import { PencilIcon } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { Card } from '@/lib/ui/card'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import { EmptyState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
 import { guestsAt, seatsLabel } from '../../domain/wedding-table.entity'
@@ -67,7 +68,11 @@ export const WeddingSeatingDesktop = ({
       action={<WeddingAddButton onClick={() => panel.pick('new')}>+ Add table</WeddingAddButton>}
     >
       <div className="flex items-start gap-6">
-        <section aria-labelledby="not-seated-desktop" className="flex w-50 shrink-0 flex-col gap-2">
+        <GlassPanel
+          as="section"
+          aria-labelledby="not-seated-desktop"
+          className="flex w-50 shrink-0 flex-col gap-2"
+        >
           <h2 id="not-seated-desktop" className="wedding-display text-[23px] font-semibold">
             {`Not seated yet · ${unseated.length}`}
           </h2>
@@ -92,7 +97,7 @@ export const WeddingSeatingDesktop = ({
                 ? 'Click a name, then a table.'
                 : 'Everyone has a seat.'}
           </p>
-        </section>
+        </GlassPanel>
 
         <div className="min-w-0 flex-1">
           {data.tables.length === 0 ? (

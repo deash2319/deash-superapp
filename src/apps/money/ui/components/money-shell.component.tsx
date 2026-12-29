@@ -126,7 +126,9 @@ export const MoneyShell = ({
         saveTimeZone={supabaseEnv() ? saveMoneyTimeZoneAction : undefined}
       >
         <FeedbackScreenTracker appSlug="money" />
-        <AppPage data-money-view={moneyViewOf(pathname)}>{children}</AppPage>
+        <AppPage isPanel data-money-view={moneyViewOf(pathname)}>
+          {children}
+        </AppPage>
         <AppTabBar label="Money" tabs={MONEY_TABS} />
       </MoneyCardsStore>
     </MoneyStore>

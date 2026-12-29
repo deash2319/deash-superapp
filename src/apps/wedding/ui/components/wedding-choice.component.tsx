@@ -21,7 +21,7 @@ export const WeddingChoice = ({
     type="button"
     aria-pressed={pressed}
     className={cn(
-      'h-11 rounded-full border border-primary font-semibold text-primary transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground',
+      'glass-fill h-11 rounded-full border border-primary font-semibold text-primary transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground',
       size === 'fill' ? 'min-w-20 flex-1' : 'px-4 font-medium',
       tone === 'earth' &&
         'aria-pressed:border-(--wedding-earth) aria-pressed:bg-(--wedding-earth) aria-pressed:text-white',

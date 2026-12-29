@@ -18,6 +18,7 @@ import { LoadingState } from '@/lib/ui/states'
 import { useIsInBrowser } from '@/lib/ui/use-is-in-browser.hook'
 import { WEDDING_TABS, type WeddingTabHref } from '../../domain/wedding.constants'
 import type { WeddingOverview } from '../../server/wedding.container'
+import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
 import { WeddingStore } from './wedding-store.component'
 
 /** Each tab's icon. The tabs themselves come from `WEDDING_TABS`, which the sidebar reads too. */
@@ -48,9 +49,11 @@ export const WeddingShell = ({
   initial?: WeddingOverview | null
 }) => {
   const isInBrowser = useIsInBrowser()
+  // Wide screens have cards and tables of their own instead of loose rows.
+  const isDesktop = useWeddingIsDesktop()
   return (
     <>
-      <AppPage className="px-0 pt-0 lg:pb-0 lg:has-data-desktop:max-w-none">
+      <AppPage isPanel={!isDesktop} className="px-0 pt-0 lg:pb-0 lg:has-data-desktop:max-w-none">
         {isInBrowser ? (
           <WeddingStore start={supabaseEnv() ? 'database' : 'sample'} initial={initial}>
             {children}

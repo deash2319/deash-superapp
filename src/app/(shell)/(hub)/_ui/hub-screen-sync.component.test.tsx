@@ -1,4 +1,5 @@
 import { act, render } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { stubDesktopWindow } from '../../../../../test/desktop-window'
 import { HubScreenSync } from './hub-screen-sync.component'
@@ -25,6 +26,17 @@ describe('HubScreenSync', () => {
     render(<HubScreenSync screen="laptop" isCustom />)
     expect(router.refresh).not.toHaveBeenCalled()
     expect(document.documentElement).toHaveAttribute('data-hub-home', 'custom')
+  })
+
+  it('leaves a page drawn for a phone alone while it starts up', () => {
+    desktop.resize(false)
+    const page = <HubScreenSync screen="phone" isCustom={false} />
+    const container = document.createElement('div')
+    container.innerHTML = renderToString(page)
+    document.cookie = 'hub-screen=phone'
+    render(page, { container, hydrate: true })
+    expect(router.refresh).not.toHaveBeenCalled()
+    expect(document.cookie).toContain('hub-screen=phone')
   })
 
   it('asks for the other screen’s widgets when the window crosses the line', () => {

@@ -3,6 +3,7 @@
 import { SearchIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Card } from '@/lib/ui/card'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import { EmptyState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
 import {
@@ -144,7 +145,7 @@ export const WeddingDinnerDesktop = ({ plan: dinner }: { plan: WeddingDinnerPlan
       }
     >
       <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-x-6 gap-y-4 min-[1400px]:grid-cols-[10.25rem_minmax(0,1fr)_20rem]">
-        <div
+        <GlassPanel
           aria-label="Filters"
           role="group"
           className="col-start-1 row-start-1 flex flex-wrap gap-x-5 gap-y-2.5 min-[1400px]:row-span-2 min-[1400px]:flex-col min-[1400px]:gap-4.5"
@@ -217,7 +218,7 @@ export const WeddingDinnerDesktop = ({ plan: dinner }: { plan: WeddingDinnerPlan
               </div>
             </div>
           )}
-        </div>
+        </GlassPanel>
 
         <div className="col-start-1 row-start-2 flex min-w-0 flex-col gap-4.5 min-[1400px]:col-start-2 min-[1400px]:row-start-1 min-[1400px]:row-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2.5">

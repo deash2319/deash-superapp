@@ -3,6 +3,7 @@
 import { CreditCardIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { ListRow } from '@/lib/ui/list-row'
 import { EmptyState, ErrorState, LoadingState } from '@/lib/ui/states'
 import {
@@ -70,11 +71,11 @@ const CardsContent = ({ data }: { data: MoneyCards }) => {
   const theirs = cards.filter((card) => card.ownerId !== me.id)
 
   const list = (owned: readonly MoneyCard[]) => (
-    <ul className="flex flex-col divide-y overflow-hidden rounded-lg bg-card">
+    <Card isDense as="ul" className="flex flex-col divide-y overflow-hidden">
       {owned.map((card) => (
         <CardRow key={card.id} card={card} today={today} onOpen={() => setOpenId(card.id)} />
       ))}
-    </ul>
+    </Card>
   )
 
   return (

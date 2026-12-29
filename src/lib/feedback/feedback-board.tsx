@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
+import { Select } from '@/lib/ui/select'
 import { EmptyState, ErrorState, LoadingState } from '@/lib/ui/states'
 import { KIND_COPY } from './feedback-badges'
 import { FeedbackChoice } from './feedback-choice'
@@ -133,10 +134,10 @@ export const FeedbackBoard = ({
         {!appSlug && (
           <label className="sm:flex-1">
             <span className="sr-only">Filter by app</span>
-            <select
+            <Select
               value={appFilter}
               onChange={(change) => changeApp(change.target.value)}
-              className="h-12 w-full rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="bg-card"
             >
               <option value="">All apps</option>
               {appsWithNotes(notes).map((slug) => (
@@ -144,7 +145,7 @@ export const FeedbackBoard = ({
                   {nameOf(slug)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
       </div>

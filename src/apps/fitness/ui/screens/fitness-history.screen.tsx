@@ -2,13 +2,15 @@
 
 import { DumbbellIcon, HeartPulseIcon, HistoryIcon } from 'lucide-react'
 import { useState } from 'react'
+import { Card } from '@/lib/ui/card'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import { ListRow } from '@/lib/ui/list-row'
+import { Select } from '@/lib/ui/select'
 import { EmptyState } from '@/lib/ui/states'
 import { dayLabel } from '../../domain/fitness-day.entity'
 import { isTimed } from '../../domain/fitness-exercise.entity'
 import { topSetHistory } from '../../domain/fitness-session.entity'
 import { isOpenWorkout, workoutMinutes, type Workout } from '../../domain/fitness-workout.entity'
-import { SELECT } from '../components/fitness-form'
 import { TopSetChart } from '../components/fitness-top-set-chart.component'
 import { WorkoutSheet } from '../components/fitness-workout-sheet.component'
 import { useNow } from '../hooks/use-fitness-now.hook'
@@ -50,29 +52,29 @@ export const FitnessHistoryScreen = () => {
       .join(' · ')
 
   return (
-    <div className="flex flex-col gap-5">
+    <GlassPanel className="flex flex-col gap-5">
       <h1 className="type-title">History</h1>
       {chartExercise && (
-        <section aria-label="Progress" className="flex flex-col gap-3 rounded-xl bg-card p-4">
+        <Card as="section" aria-label="Progress" className="flex flex-col gap-3 rounded-xl p-4">
           <label className="flex flex-col gap-1.5 type-caption">
             Top set for
-            <select
+            <Select
               value={chartExercise.id}
               onChange={(event) => setChosenId(event.target.value)}
-              className={SELECT}
+              className="h-11"
             >
               {logged.map((exercise) => (
                 <option key={exercise.id} value={exercise.id}>
                   {exercise.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <TopSetChart
             name={chartExercise.name}
             points={topSetHistory(chartExercise.id, data.liftSets, done)}
           />
-        </section>
+        </Card>
       )}
       {done.length === 0 ? (
         <EmptyState
@@ -103,6 +105,6 @@ export const FitnessHistoryScreen = () => {
         </ul>
       )}
       <WorkoutSheet workout={opened} onClose={() => setOpenId(null)} />
-    </div>
+    </GlassPanel>
   )
 }

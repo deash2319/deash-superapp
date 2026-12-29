@@ -1,6 +1,7 @@
 'use client'
 
 import { EyeIcon, SparklesIcon, type LucideIcon } from 'lucide-react'
+import { Card } from '@/lib/ui/card'
 import { useAlignerStore } from '../hooks/use-aligner-store.hook'
 
 /** "Ash's progress", or "their progress" when the other wearer has no name in the app. */
@@ -15,10 +16,11 @@ type ChoiceCardProps = {
 }
 
 const ChoiceCard = ({ Icon, title, caption, onChoose }: ChoiceCardProps) => (
-  <button
+  <Card
+    as="button"
     type="button"
     onClick={onChoose}
-    className="flex items-center gap-4 rounded-lg border bg-card p-4 text-left text-card-foreground active:bg-accent"
+    className="flex items-center gap-4 border p-4 text-left active:bg-accent"
   >
     <span
       aria-hidden
@@ -30,7 +32,7 @@ const ChoiceCard = ({ Icon, title, caption, onChoose }: ChoiceCardProps) => (
       <span className="font-bold">{title}</span>
       <span className="type-caption">{caption}</span>
     </span>
-  </button>
+  </Card>
 )
 
 /**

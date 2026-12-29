@@ -6,6 +6,7 @@ import { useState, type FormEvent } from 'react'
 import { TITLE_MAX, type AssistantSession } from '@/lib/assistant/assistant-session.entity'
 import type { Result } from '@/lib/result'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { Input } from '@/lib/ui/input'
 import { ListRow } from '@/lib/ui/list-row'
 import { Sheet } from '@/lib/ui/sheet'
@@ -127,7 +128,7 @@ export const HubAskHistory = ({ sessions, rename, remove, restore }: HubAskHisto
       {shown.length === 0 ? (
         <EmptyState title="No chats yet" message="Chats you have with Ask show up here." />
       ) : (
-        <ul className="flex flex-col divide-y rounded-xl bg-card">
+        <Card isDense as="ul" className="flex flex-col divide-y rounded-xl">
           {shown.map((session) => (
             <li key={session.id} className="flex items-center">
               <ListRow asChild title={session.title} subtitle={sessionSubtitle(session)}>
@@ -151,7 +152,7 @@ export const HubAskHistory = ({ sessions, rename, remove, restore }: HubAskHisto
               </Button>
             </li>
           ))}
-        </ul>
+        </Card>
       )}
 
       <RenameSheet

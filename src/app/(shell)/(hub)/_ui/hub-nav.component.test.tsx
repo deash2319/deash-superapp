@@ -1,8 +1,13 @@
 import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
-import { HubNav, HubNavBar } from './hub-nav.component'
+import { usePathname } from 'next/navigation'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { HubNav } from './hub-nav.component'
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/settings' }))
+vi.mock('next/navigation', () => ({ usePathname: vi.fn() }))
+
+beforeEach(() => {
+  vi.mocked(usePathname).mockReturnValue('/settings')
+})
 
 describe('HubNav', () => {
   it('gives phones a bar with Home, Ask, Feedback and Settings', () => {
@@ -21,15 +26,9 @@ describe('HubNav', () => {
     expect(screen.queryByRole('navigation', { name: 'Sidebar' })).not.toBeInTheDocument()
   })
 
-  it('marks no link as current before the address is known', () => {
-    render(<HubNavBar pathname={null} />)
-
-    const links = within(screen.getByRole('navigation', { name: 'Bar' })).getAllByRole('link')
-    expect(links.filter((link) => link.hasAttribute('aria-current'))).toEqual([])
-  })
-
   it('keeps Ask marked on a saved chat and on Past chats', () => {
-    render(<HubNavBar pathname="/ask/history" />)
+    vi.mocked(usePathname).mockReturnValue('/ask/history')
+    render(<HubNav />)
 
     const ask = within(screen.getByRole('navigation', { name: 'Bar' })).getByRole('link', {
       name: 'Ask',

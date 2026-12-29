@@ -1,6 +1,7 @@
 'use client'
 
 import { SearchIcon } from 'lucide-react'
+import { Select } from '@/lib/ui/select'
 import { EmptyState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
 import {
@@ -26,9 +27,6 @@ import { WeddingWaitlist } from './wedding-waitlist.component'
 
 const CHIP =
   'h-9 shrink-0 rounded-full border border-input px-3 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground'
-
-const SELECT =
-  'h-11 min-w-0 flex-1 rounded-full border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
 
 const SIDE_DOT: Record<Side, string> = {
   deon: 'bg-primary',
@@ -413,7 +411,8 @@ export const WeddingDinnerPhone = ({ plan: dinner }: { plan: WeddingDinnerPlan }
       {isSelecting && selected.size > 0 && (
         <section
           aria-label="Change the people selected"
-          className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] mt-auto flex flex-col gap-2 border-t bg-card px-6 pt-3 pb-3"
+          data-above-bar
+          className="sticky bottom-above-bar mt-auto flex flex-col gap-2 border-t bg-card px-6 pt-3 pb-3"
         >
           <p className="text-sm font-semibold">{`Move ${selected.size} to`}</p>
           <div className="flex gap-2">
@@ -432,13 +431,13 @@ export const WeddingDinnerPhone = ({ plan: dinner }: { plan: WeddingDinnerPlan }
             <label className="sr-only" htmlFor="dinner-bulk-side">
               Put on a list
             </label>
-            <select
+            <Select
               id="dinner-bulk-side"
               value=""
               onChange={(event) =>
                 event.target.value && void sideSelected(event.target.value as Side)
               }
-              className={SELECT}
+              className="h-11 min-w-0 flex-1 rounded-full text-sm"
             >
               <option value="">Whose list…</option>
               {SIDES.map((side) => (
@@ -446,17 +445,17 @@ export const WeddingDinnerPhone = ({ plan: dinner }: { plan: WeddingDinnerPlan }
                   {SIDE_LABELS[side]}
                 </option>
               ))}
-            </select>
+            </Select>
             {data.categories.length > 0 && (
               <>
                 <label className="sr-only" htmlFor="dinner-bulk-group">
                   Add to a group
                 </label>
-                <select
+                <Select
                   id="dinner-bulk-group"
                   value=""
                   onChange={(event) => event.target.value && void groupSelected(event.target.value)}
-                  className={SELECT}
+                  className="h-11 min-w-0 flex-1 rounded-full text-sm"
                 >
                   <option value="">Add to group…</option>
                   {data.categories.map((category) => (
@@ -464,7 +463,7 @@ export const WeddingDinnerPhone = ({ plan: dinner }: { plan: WeddingDinnerPlan }
                       {category.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </>
             )}
           </div>

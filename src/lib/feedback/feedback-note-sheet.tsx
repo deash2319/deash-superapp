@@ -5,6 +5,7 @@ import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
 import { toast } from '@/lib/ui/toast'
 import { ArchiveIcon, InboxIcon, PencilIcon, RotateCcwIcon } from 'lucide-react'
+import { Textarea } from '@/lib/ui/textarea'
 import { CLOSED_COPY, ClosedBadge, FollowUpBadge, KIND_COPY, KindBadge } from './feedback-badges'
 import { FeedbackChoice } from './feedback-choice'
 import { formatShortDate, GONE_COPY, OFFLINE_COPY } from './feedback-copy'
@@ -24,9 +25,6 @@ import {
 } from './feedback-note.entity'
 import type { FeedbackStoreError } from './feedback.store'
 import { getFeedbackStore } from './use-feedback.hook'
-
-const fieldClass =
-  'w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
 
 const failed = (error: FeedbackStoreError) =>
   toast.error(error === 'unreachable' ? OFFLINE_COPY : GONE_COPY)
@@ -81,13 +79,12 @@ const CloseForm = ({ note, storeAppSlug, onDone }: NoteActionsProps) => {
       </fieldset>
       <label className="flex flex-col gap-1.5 type-caption">
         {needsRemark ? 'Remark (needed for won’t do)' : 'Remark (optional)'}
-        <textarea
+        <Textarea
           rows={3}
           maxLength={FEEDBACK_REMARK_MAX}
           placeholder={needsRemark ? 'Why not?' : 'What was done?'}
           value={remark}
           onChange={(change) => setRemark(change.target.value)}
-          className={fieldClass}
         />
       </label>
       <Button type="submit" size="block" disabled={isSaving || (needsRemark && !remark.trim())}>
@@ -163,13 +160,12 @@ const NotFixedForm = ({ note, storeAppSlug, onDone }: NoteActionsProps) => {
     <form onSubmit={submit} className="flex flex-col gap-3 border-t pt-4">
       <label className="flex flex-col gap-1.5 type-caption">
         What&apos;s still wrong?
-        <textarea
+        <Textarea
           rows={3}
           maxLength={FEEDBACK_FOLLOW_UP_MAX}
           placeholder="What happens now, and what did you expect?"
           value={still}
           onChange={(change) => setStill(change.target.value)}
-          className={fieldClass}
         />
       </label>
       <Button type="submit" size="block" disabled={isSaving || !still.trim()}>
@@ -221,23 +217,21 @@ const EditForm = ({ note, storeAppSlug, onDone }: NoteActionsProps) => {
       />
       <label className="flex flex-col gap-1.5 type-caption">
         Note
-        <textarea
+        <Textarea
           rows={4}
           maxLength={FEEDBACK_BODY_MAX}
           value={body}
           onChange={(change) => setBody(change.target.value)}
-          className={fieldClass}
         />
       </label>
       <label className="flex flex-col gap-1.5 type-caption">
         {needsRemark ? 'Remark (needed for won’t do)' : 'Remark (optional)'}
-        <textarea
+        <Textarea
           rows={3}
           maxLength={FEEDBACK_REMARK_MAX}
           placeholder="Anything to add: more detail, or what was done"
           value={remark}
           onChange={(change) => setRemark(change.target.value)}
-          className={fieldClass}
         />
       </label>
       <div className="flex gap-2">

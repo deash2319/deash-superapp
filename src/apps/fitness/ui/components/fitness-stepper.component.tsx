@@ -71,7 +71,7 @@ export const Stepper = ({
             if (next !== null) set(next)
           }}
           onBlur={() => setTyped(null)}
-          className="h-11 w-full min-w-0 rounded-md border border-input bg-background text-center text-lg font-bold tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-11 w-full min-w-0 rounded-md border border-input bg-field text-center text-lg font-bold tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         />
         <Button
           variant="secondary"

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { usePushStatus, type PushStatus } from '@/lib/push/use-push.hook'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { toast } from '@/lib/ui/toast'
 import { DEFAULT_REST_SECONDS, LONG_WORKOUT_MINUTES } from '../../domain/fitness.constants'
 import type { SetTrouble } from '../../domain/fitness-set-queue.entity'
@@ -36,10 +37,10 @@ import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 const ALERTS_OFF: readonly PushStatus[] = ['off', 'blocked', 'needs-install']
 
 const Stat = ({ label, value }: { label: string; value: string }) => (
-  <div className="flex flex-1 flex-col rounded-xl bg-card p-3">
+  <Card className="flex flex-1 flex-col rounded-xl p-3">
     <span className="text-xl font-bold tabular-nums">{value}</span>
     <span className="type-caption">{label}</span>
-  </div>
+  </Card>
 )
 
 /** Workouts, sets and calories so far this week. */
@@ -64,7 +65,7 @@ const NextDay = ({ day }: { day: RoutineDay }) => {
   const { data, run } = useFitnessStore()
   const nameOf = (id: string) => data.exercises.find((exercise) => exercise.id === id)
   return (
-    <section aria-label="Next workout" className="flex flex-col gap-3 rounded-xl bg-card p-4">
+    <Card as="section" aria-label="Next workout" className="flex flex-col gap-3 rounded-xl p-4">
       <div>
         <p className="type-caption">Up next</p>
         <h2 className="type-heading">{day.name}</h2>
@@ -96,7 +97,7 @@ const NextDay = ({ day }: { day: RoutineDay }) => {
         <PlayIcon />
         Start {day.name.toLowerCase()}
       </Button>
-    </section>
+    </Card>
   )
 }
 

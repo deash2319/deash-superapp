@@ -39,14 +39,16 @@ export const applyTheme = (root: ThemeRoot, choice: ThemeChoice) => {
 /**
  * A tiny script for the root layout's `<head>`. It runs before the first paint, works out which
  * app the address belongs to and applies this phone's saved choice for it, so a page never shows
- * the wrong colours first. It mirrors `themeSlugForPath`, `readStoredTheme` and `applyTheme`,
+ * the wrong colours first. In Glass every app shares the hub's choice (ADR-0026), so it runs after
+ * the script that sets the look (`hubLookBootScript`). It mirrors `themeSlugForPath`, `readStoredTheme` and `applyTheme`,
  * written out because nothing is loaded yet when it runs.
  */
 export const themeBootScript = (appSlugs: readonly string[]) =>
   `(() => { try {
   const apps = ${JSON.stringify(appSlugs)};
   const segment = location.pathname.split('/')[1] || '';
-  const slug = apps.includes(segment) ? segment : 'shell';
+  const isGlass = document.documentElement.getAttribute('data-hub-style') === 'glass';
+  const slug = !isGlass && apps.includes(segment) ? segment : 'shell';
   const choice = localStorage.getItem('theme:' + slug);
   if (choice === 'light' || choice === 'dark') document.documentElement.setAttribute('data-theme', choice);
 } catch (error) {} })()`

@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState, type FormEvent } from 'react'
+import { Card } from '@/lib/ui/card'
 import { cn } from '@/lib/utils'
 import { Input } from '@/lib/ui/input'
 import { MAX_DINNER_PAX } from '../../domain/wedding.constants'
@@ -75,9 +76,10 @@ export const WeddingPaxMeter = ({
   }
 
   return (
-    <section
+    <Card
+      as="section"
       aria-label="Dinner headcount"
-      className={cn('mx-6 rounded-[18px] border border-input bg-card px-4 pt-3.5 pb-3', className)}
+      className={cn('mx-6 rounded-[18px] border border-input px-4 pt-3.5 pb-3', className)}
     >
       <div className="flex items-end justify-between gap-3">
         <p className="flex items-baseline gap-1.5">
@@ -158,6 +160,6 @@ export const WeddingPaxMeter = ({
           )}
         </form>
       )}
-    </section>
+    </Card>
   )
 }

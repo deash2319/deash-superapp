@@ -12,6 +12,7 @@ import {
 } from '../../domain/aligner-photo-checkin.entity'
 import { weekOfTreatment } from '../../domain/aligner-treatment.entity'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { EmptyState } from '@/lib/ui/states'
 import {
   AlignerCheckinSheet,
@@ -46,7 +47,7 @@ export const AlignerPhotosScreen = () => {
         canOpenSettings={!isReadOnly}
       />
 
-      <section className="rounded-lg border bg-card p-4" aria-label="This week">
+      <Card as="section" className="border p-4" aria-label="This week">
         <div className="flex items-center justify-between gap-2">
           <h2 className="type-heading">Week {thisWeek}</h2>
           {current && !isReadOnly && (
@@ -62,14 +63,14 @@ export const AlignerPhotosScreen = () => {
             Take this week&apos;s photos
           </Button>
         )}
-      </section>
+      </Card>
 
       <section aria-label="Past weeks" className="flex flex-col gap-3">
         {/* Compare sits in this heading so it stays in one place however many weeks there are. */}
         <div className="flex items-center justify-between gap-2">
           <h2 className="type-heading">Past weeks</h2>
           {checkins.length >= 2 && (
-            <Button asChild variant="ghost" className="text-(--aligner-link)">
+            <Button asChild variant="ghost" className="glass-fill text-(--aligner-link)">
               <Link href="/aligner/photos/compare">
                 <ArrowLeftRightIcon aria-hidden />
                 Compare
@@ -88,18 +89,19 @@ export const AlignerPhotosScreen = () => {
             </>
           )
           return isReadOnly ? (
-            <article key={checkin.id} className="rounded-lg border bg-card p-4">
+            <Card as="article" key={checkin.id} className="border p-4">
               {details}
-            </article>
+            </Card>
           ) : (
-            <button
+            <Card
+              as="button"
               key={checkin.id}
               type="button"
               onClick={() => open(checkin, weekOf(checkin))}
-              className="rounded-lg border bg-card p-4 text-left"
+              className="border p-4 text-left"
             >
               {details}
-            </button>
+            </Card>
           )
         })}
       </section>

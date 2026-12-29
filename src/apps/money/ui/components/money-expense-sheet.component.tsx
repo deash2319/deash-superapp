@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { centsToInput, formatMoney, toCents } from '../../domain/money-amount.entity'
@@ -11,7 +12,7 @@ import { splitModeOf, type SharedExpense } from '../../domain/money-shared-expen
 import { EVEN_PERCENT, restOf, splitChoiceFor } from '../../domain/money-split.entity'
 import { KEEP_ITEMS } from '../../domain/money.constants'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
-import { MoneyField, MoneyFormError, moneySelectClass } from './money-form.component'
+import { MoneyField, MoneyFormError } from './money-form.component'
 import { pairFrom } from './money-percent-fields.component'
 import {
   MoneySplitFields,
@@ -124,20 +125,20 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
       </div>
       <div className="flex gap-3">
         <MoneyField label="Paid by">
-          <select
+          <Select
             value={paidBy}
             onChange={({ target }) => setPaidBy(target.value)}
-            className={moneySelectClass}
+            className="h-11"
           >
             <option value={me.id}>You</option>
             {partner && <option value={partner.id}>{partner.name}</option>}
-          </select>
+          </Select>
         </MoneyField>
         <MoneyField label="Category">
-          <select
+          <Select
             value={categoryId}
             onChange={({ target }) => setCategoryId(target.value)}
-            className={moneySelectClass}
+            className="h-11"
           >
             <option value="">No category</option>
             {data.usCategories.map((category) => (
@@ -145,7 +146,7 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
                 {category.name}
               </option>
             ))}
-          </select>
+          </Select>
         </MoneyField>
       </div>
       {itemised ? (

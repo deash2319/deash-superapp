@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { CalendarInput } from '../../domain/aligner-calendar.entity'
 import { addDays, startOfDay } from '../../domain/aligner-day.entity'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { AlignerMonthCalendar } from './aligner-month-calendar.component'
 import { AlignerWeekChart } from './aligner-week-chart.component'
 
@@ -33,10 +34,7 @@ type AlignerWearCardProps = {
 export const AlignerWearCard = ({ input, focus }: AlignerWearCardProps) => {
   const [view, setView] = useState<WearView>(focus?.view ?? 'Month')
   return (
-    <section
-      aria-label="Wear time"
-      className="flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground"
-    >
+    <Card as="section" aria-label="Wear time" className="flex flex-col gap-3 border p-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="type-heading">Wear time</h2>
         <div role="group" aria-label="Show" className="flex gap-1">
@@ -62,6 +60,6 @@ export const AlignerWearCard = ({ input, focus }: AlignerWearCardProps) => {
           endDay={focus ? weekEndFrom(focus.day, input.now) : undefined}
         />
       )}
-    </section>
+    </Card>
   )
 }

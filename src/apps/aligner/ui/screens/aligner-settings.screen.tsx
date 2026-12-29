@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
 import { PushEntry } from '@/lib/push/push-entry'
 import { Button } from '@/lib/ui/button'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import { sendTestReminder } from '../../server/aligner.actions'
 import { AlignerSettingsForm } from '../components/aligner-settings-form.component'
 import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
@@ -22,7 +23,7 @@ export const AlignerSettingsScreen = () => {
   const { treatment, run } = useAlignerTreatment()
 
   return (
-    <div className="flex flex-col gap-6">
+    <GlassPanel className="flex flex-col gap-6">
       <Button asChild variant="ghost" className="self-start text-(--aligner-link)">
         <Link href="/aligner">
           <ChevronLeftIcon aria-hidden />
@@ -51,6 +52,6 @@ export const AlignerSettingsScreen = () => {
       />
 
       <FeedbackEntry appSlug="aligner" screens={FEEDBACK_SCREENS} />
-    </div>
+    </GlassPanel>
   )
 }

@@ -2,6 +2,8 @@
 
 import { useRouter } from 'next/navigation'
 import { Fragment, useState } from 'react'
+import { Card } from '@/lib/ui/card'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import { EmptyState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
 import {
@@ -23,6 +25,7 @@ import { formatMonth } from '../../domain/wedding-rsvp.entity'
 import type { PersonChanges, WeddingGuestList } from '../hooks/use-wedding-guest-list.hook'
 import { useWeddingSidePanel } from '../hooks/use-wedding-side-panel.hook'
 import { WeddingAddButton } from './wedding-add-button.component'
+import { DESKTOP_TABLE, WeddingDesktopPage } from './wedding-desktop-page.component'
 import { WeddingMissing } from './wedding-form-parts.component'
 import { WeddingGuestForm, valuesFor } from './wedding-guest-form.component'
 import { WeddingGuestViews } from './wedding-guest-views.component'
@@ -35,7 +38,7 @@ const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
 
 const CHIP = cn(
   FOCUS,
-  'h-9 shrink-0 rounded-full border border-input px-3.5 text-[13px] font-semibold whitespace-nowrap text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground',
+  'glass-fill h-9 shrink-0 rounded-full border border-input px-3.5 text-[13px] font-semibold whitespace-nowrap text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground',
 )
 
 /** What a Church or Dinner select can say: an answer, or not invited to that event. */
@@ -152,18 +155,12 @@ export const WeddingGuestsDesktop = ({
   const panelTitle = openInvite?.name ?? (panel.openKey === 'new' ? 'Add guest' : 'Guest')
 
   return (
-    <main
-      data-desktop
-      className="flex flex-1 flex-col gap-4.5 px-8 pt-[calc(2.5rem+var(--theme-pill-room,0px))] pb-8"
+    <WeddingDesktopPage
+      title="Guest list"
+      extra={<WeddingGuestViews current="/wedding/guests" className="w-96 px-0 pb-0" />}
+      action={<WeddingAddButton onClick={() => panel.pick('new')}>+ Add guest</WeddingAddButton>}
+      className="gap-4.5"
     >
-      <header className="flex flex-wrap items-center gap-x-7 gap-y-4">
-        <h1 className="wedding-display text-[40px] leading-none font-semibold">Guest list</h1>
-        <WeddingGuestViews current="/wedding/guests" className="w-96 px-0 pb-0" />
-        <WeddingAddButton onClick={() => panel.pick('new')} className="ml-auto">
-          + Add guest
-        </WeddingAddButton>
-      </header>
-
       <div className="flex items-start gap-6">
         <section aria-label="Guests" className="flex min-w-0 flex-1 flex-col gap-3.5">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5">
@@ -180,11 +177,11 @@ export const WeddingGuestsDesktop = ({
                 </button>
               ))}
             </div>
-            <p className="flex flex-col text-[13px] text-muted-foreground">
+            <GlassPanel as="p" className="flex flex-col text-[13px] text-muted-foreground">
               {WEDDING_EVENTS.map((each) => (
                 <span key={each}>{answersLine(each, counts[each])}</span>
               ))}
-            </p>
+            </GlassPanel>
           </div>
           {event && (
             <div
@@ -214,7 +211,7 @@ export const WeddingGuestsDesktop = ({
           ) : shown.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">No one here yet.</p>
           ) : (
-            <div className="overflow-x-auto rounded-[14px] border border-input bg-card">
+            <Card isDense className={DESKTOP_TABLE.frame}>
               <table className="w-full min-w-[40rem] text-left text-sm">
                 <thead className="bg-secondary text-xs text-muted-foreground">
                   <tr>
@@ -297,7 +294,7 @@ export const WeddingGuestsDesktop = ({
                   })}
                 </tbody>
               </table>
-            </div>
+            </Card>
           )}
         </section>
 
@@ -330,6 +327,6 @@ export const WeddingGuestsDesktop = ({
           </WeddingSidePanel>
         )}
       </div>
-    </main>
+    </WeddingDesktopPage>
   )
 }

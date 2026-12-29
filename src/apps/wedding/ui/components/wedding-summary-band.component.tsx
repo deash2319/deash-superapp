@@ -19,7 +19,8 @@ export const WeddingSummaryBand = ({
 }) => (
   <section
     aria-label={label}
-    className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] mt-auto bg-(--wedding-hero) px-6 py-3.5 text-(--wedding-on-hero)"
+    data-above-bar
+    className="sticky bottom-above-bar mt-auto bg-(--wedding-hero) px-6 py-3.5 text-(--wedding-on-hero)"
   >
     {items && (
       <dl className="flex justify-around text-center">

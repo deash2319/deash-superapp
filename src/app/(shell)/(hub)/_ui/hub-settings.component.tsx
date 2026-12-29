@@ -2,6 +2,7 @@
 
 import { LaptopIcon, SmartphoneIcon, type LucideIcon } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
+import { useReducedMotion } from '@/lib/glass/use-glass-falling.hook'
 import {
   HUB_BACKDROP_INFO,
   HUB_BACKDROPS,
@@ -13,7 +14,6 @@ import {
 } from '@/lib/hub-prefs/hub-prefs.entity'
 import { useChooseHubLook, useHubLook, type SaveHubLook } from '@/lib/hub-prefs/use-hub-look.hook'
 import { cn } from '@/lib/utils'
-import { useReducedMotion } from './use-hub-falling.hook'
 
 const Section = ({
   title,
@@ -116,8 +116,8 @@ export const HubSettings = ({ save }: { save: SaveHubLook }) => {
         </p>
       )}
       <Section
-        title="Home style"
-        about="Set each screen on its own. Only your own hub changes, not the other person's."
+        title="Style"
+        about="For Our Hub and every app. Set each screen on its own. Only yours changes, not the other person's."
       >
         <ScreenStyle
           Icon={LaptopIcon}

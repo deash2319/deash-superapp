@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { useIsGlass } from '@/lib/hub-prefs/use-hub-look.hook'
 import type { ThemeChoice } from '@/lib/theme/theme.entity'
 import { ThemePill } from '@/lib/theme/theme-pill'
 import { loadThemeChoice, saveThemeChoice } from '@/lib/theme/theme.actions'
@@ -40,28 +41,33 @@ type AppThemeProps = {
   /** Where the choice is loaded and saved; tests pass a stand-in. */
   themeServer?: ThemeServer
   /**
-   * The saved choice read on the server by `AppFrame` (null: nothing saved). When given, the
-   * choice is not loaded again from the browser.
+   * The person's saved choices by app, read on the server by `AppFrame`. When given, the choice is
+   * not loaded again from the browser.
    */
-  initialChoice?: ThemeChoice | null
+  savedChoices?: Readonly<Record<string, ThemeChoice | undefined>>
 }
+
+/** The hub's slug: in Glass its light or dark choice covers every app (ADR-0026). */
+const SHARED_SLUG = 'shell'
 
 /**
  * Applies `[data-app="<slug>"]` tokens to everything an app shows, and the person's light/dark
- * choice for this app, with the pill that switches it (ADR-0012).
+ * choice, with the pill that switches it: this app's own in Classic (ADR-0012), the one shared with
+ * the hub in Glass (ADR-0026).
  */
 export const AppTheme = ({
   slug,
   children,
   pill = 'corner',
   themeServer = SERVER,
-  initialChoice,
+  savedChoices,
 }: AppThemeProps) => {
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  const choiceSlug = useIsGlass() ? SHARED_SLUG : slug
   const { choice, choose, error } = useThemeChoice({
-    slug,
+    slug: choiceSlug,
     server: themeServer,
-    initial: initialChoice,
+    initial: savedChoices && (savedChoices[choiceSlug] ?? null),
   })
   const theme = useMemo(() => ({ choice, choose, error }), [choice, choose, error])
   return (

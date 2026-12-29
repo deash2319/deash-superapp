@@ -2,7 +2,9 @@
 
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { Input } from '@/lib/ui/input'
+import { ProgressBar } from '@/lib/ui/progress-bar'
 import { Sheet } from '@/lib/ui/sheet'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { formatMoney, toCents } from '../../domain/money-amount.entity'
@@ -59,9 +61,10 @@ export const MoneyPotCard = ({ pot, progress, onEdit }: MoneyPotCardProps) => {
   }
 
   return (
-    <section
+    <Card
+      as="section"
       aria-label={`${pot.name} pot`}
-      className="flex flex-col gap-3 rounded-lg bg-(--money-feature) p-4 text-(--money-feature-foreground)"
+      className="flex flex-col gap-3 bg-(--money-feature) p-4 text-(--money-feature-foreground)"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-semibold">
@@ -83,19 +86,12 @@ export const MoneyPotCard = ({ pot, progress, onEdit }: MoneyPotCardProps) => {
           of {formatMoney(pot.targetCents)}
         </span>
       </p>
-      <div
-        role="progressbar"
-        aria-label={`${pot.name} saved`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={progress.percent}
-        className="h-2 overflow-hidden rounded-full bg-(--money-feature-track)"
-      >
-        <div
-          className="h-full rounded-full bg-(--money-feature-bar)"
-          style={{ width: `${progress.percent}%` }}
-        />
-      </div>
+      <ProgressBar
+        label={`${pot.name} saved`}
+        value={progress.percent}
+        className="bg-(--money-feature-track)"
+        barClassName="bg-(--money-feature-bar)"
+      />
       <p className="text-sm text-(--money-feature-muted)">
         {shares.join(' · ')}
         {perMonth}
@@ -130,6 +126,6 @@ export const MoneyPotCard = ({ pot, progress, onEdit }: MoneyPotCardProps) => {
           </form>
         )}
       </Sheet>
-    </section>
+    </Card>
   )
 }

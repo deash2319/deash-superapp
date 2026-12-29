@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useId, useState, type FormEvent } from 'react'
+import { Card } from '@/lib/ui/card'
 import { Input } from '@/lib/ui/input'
 import { cn } from '@/lib/utils'
 import {
@@ -172,7 +173,7 @@ export const WeddingVendorForm = ({
             {payments.length === 0 ? (
               <p className="text-sm text-muted-foreground">No payments yet.</p>
             ) : (
-              <ul className="flex flex-col rounded-2xl border bg-card px-3.5">
+              <Card as="ul" className="flex flex-col rounded-2xl border px-3.5">
                 {payments.map((expense) => (
                   <li key={expense.id} className="border-b last:border-b-0">
                     <Link
@@ -188,7 +189,7 @@ export const WeddingVendorForm = ({
                     </Link>
                   </li>
                 ))}
-              </ul>
+              </Card>
             )}
             <Link
               href="/wedding/expenses/new"

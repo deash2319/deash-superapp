@@ -2,6 +2,7 @@
 
 import { BellIcon } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { Card } from '@/lib/ui/card'
 import { EmptyState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
 import { CATEGORIES, CATEGORY_LABELS } from '../../domain/wedding.constants'
@@ -101,7 +102,7 @@ export const WeddingExpensesDesktop = ({
               message="Add a payment to start tracking the budget."
             />
           ) : (
-            <div className={DESKTOP_TABLE.frame}>
+            <Card isDense className={DESKTOP_TABLE.frame}>
               <table aria-label="Payments" className={cn(DESKTOP_TABLE.table, 'min-w-[38rem]')}>
                 <thead className={DESKTOP_TABLE.head}>
                   <tr>
@@ -173,7 +174,7 @@ export const WeddingExpensesDesktop = ({
                   })}
                 </tbody>
               </table>
-            </div>
+            </Card>
           )}
         </div>
 

@@ -30,6 +30,8 @@
   /* The tab bar, and the selected tab. */
   --wedding-bar: light-dark(#fbf8f1, #202722);
   --wedding-link: light-dark(#4e6b58, #b5d0bb);
+  /* The selected tab in the bottom bar. */
+  --app-link: var(--wedding-link);
   /* RSVP pills and payment states. */
   --wedding-yes: light-dark(#3f6b4a, #9fd0a8);
   --wedding-yes-soft: light-dark(#e1ecdf, #263a2b);
@@ -48,4 +50,15 @@
 /* Headings and big numbers in the serif from the design. */
 [data-app='wedding'] .wedding-display {
   font-family: var(--font-wedding-display), serif;
+}
+
+/* In Glass (ADR-0026) the countdown keeps its sage, as coloured glass, and coloured words are a
+   little darker in light, because the picture shows through behind them. */
+:root[data-hub-style='glass'] [data-app='wedding'] {
+  --primary: light-dark(#415a4a, #9bb8a2);
+  --wedding-hero: light-dark(rgb(66 93 76 / 92%), rgb(47 69 55 / 86%));
+  --wedding-on-hero-muted: light-dark(#f0f5ee, #d5e1d3);
+  --wedding-link: light-dark(#415a4a, #b5d0bb);
+  --wedding-yes: light-dark(#33573d, #9fd0a8);
+  --wedding-earth: light-dark(#744a30, #d9a47f);
 }

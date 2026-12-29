@@ -6,9 +6,11 @@ import { applyLook, readStoredLook, storeLook } from './hub-look-browser'
 import {
   DEFAULT_LOOK,
   LAPTOP_QUERY,
+  styleOn,
   type HubLook,
   type HubLookChange,
   type HubPrefsError,
+  type HubScreen,
 } from './hub-prefs.entity'
 
 const media = () =>
@@ -22,13 +24,20 @@ const subscribeToWidth = (listener: () => void) => {
   return () => list?.removeEventListener('change', listener)
 }
 
-/** Whether the window is a laptop's, as the look counts it. True where nobody can tell. */
-export const useIsLaptop = () =>
-  useSyncExternalStore(
+/**
+ * Which screen the window counts as; null until the browser has said, since the server and the
+ * first render after it cannot know. An effect must wait for the answer: acting on a guess would
+ * treat every phone as a laptop for a moment on each load.
+ */
+export const useShownScreen = () =>
+  useSyncExternalStore<HubScreen | null>(
     subscribeToWidth,
-    () => media()?.matches ?? true,
-    () => true,
+    () => ((media()?.matches ?? true) ? 'laptop' : 'phone'),
+    () => null,
   )
+
+/** Whether the window is a laptop's, for drawing. True where nobody can tell. */
+export const useIsLaptop = () => useShownScreen() !== 'phone'
 
 // Reading `localStorage` throws when storage is switched off (private browsing).
 const browserStorage = () => {
@@ -66,18 +75,25 @@ const isSame = (a: HubLook, b: HubLook) =>
 /** How the hub looks, from this browser's copy; every screen showing it follows a change. */
 export const useHubLook = () => useSyncExternalStore(subscribe, snapshot, () => DEFAULT_LOOK)
 
+/** Whether Glass is on for the screen this window counts as (ADR-0026). */
+export const useIsGlass = () => {
+  const look = useHubLook()
+  const isLaptop = useIsLaptop()
+  return styleOn(look, isLaptop ? 'laptop' : 'phone') === 'glass'
+}
+
 /**
  * Keeps the page and this browser's copy in step: with the saved look once the server has read it
  * (it wins, unless a choice made here is still being saved), and with the window's width.
  */
 export const useKeepHubLook = (saved: HubLook | null) => {
-  const isLaptop = useIsLaptop()
+  const shown = useShownScreen()
   useEffect(() => {
     if (saved && saving === 0 && !isSame(saved, snapshot())) keep(saved)
   }, [saved])
   useEffect(() => {
-    applyLook(document.documentElement, snapshot(), isLaptop)
-  }, [isLaptop])
+    if (shown) applyLook(document.documentElement, snapshot(), shown === 'laptop')
+  }, [shown])
 }
 
 export type SaveHubLook = (change: HubLookChange) => Promise<Result<null, HubPrefsError>>

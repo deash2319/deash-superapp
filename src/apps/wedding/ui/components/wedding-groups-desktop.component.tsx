@@ -2,12 +2,14 @@
 
 import { useId } from 'react'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { Input } from '@/lib/ui/input'
 import { cn } from '@/lib/utils'
 import { CATEGORY_KINDS, CATEGORY_NAME_MAX_LENGTH } from '../../domain/wedding.constants'
 import type { WeddingGroups } from '../hooks/use-wedding-groups.hook'
 import { useWeddingSidePanel } from '../hooks/use-wedding-side-panel.hook'
 import { WeddingChoice } from './wedding-choice.component'
+import { DESKTOP_TABLE, WeddingDesktopPage } from './wedding-desktop-page.component'
 import { KIND_LABELS, peopleText, WeddingGroupEditor } from './wedding-group-editor.component'
 import { WeddingGuestViews } from './wedding-guest-views.component'
 import { WeddingSidePanel } from './wedding-side-panel.component'
@@ -23,15 +25,10 @@ export const WeddingGroupsDesktop = ({ groups: state }: { groups: WeddingGroups 
   const open = groups.find((group) => group.id === panel.openKey) ?? null
 
   return (
-    <main
-      data-desktop
-      className="flex flex-1 flex-col gap-5 px-8 pt-[calc(2.5rem+var(--theme-pill-room,0px))] pb-8"
+    <WeddingDesktopPage
+      title="Groups"
+      extra={<WeddingGuestViews current="/wedding/guests/groups" className="w-96 px-0 pb-0" />}
     >
-      <header className="flex flex-wrap items-center gap-x-7 gap-y-4">
-        <h1 className="wedding-display text-[40px] leading-none font-semibold">Groups</h1>
-        <WeddingGuestViews current="/wedding/guests/groups" className="w-96 px-0 pb-0" />
-      </header>
-
       <div className="flex items-start gap-6">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <form onSubmit={add} noValidate className="flex flex-col gap-2">
@@ -71,7 +68,7 @@ export const WeddingGroupsDesktop = ({ groups: state }: { groups: WeddingGroups 
             )}
           </form>
 
-          <div className="overflow-x-auto rounded-[14px] border border-input bg-card">
+          <Card isDense className={DESKTOP_TABLE.frame}>
             <table aria-label="Groups" className="w-full min-w-[26rem] text-left text-sm">
               <thead className="bg-secondary text-xs text-muted-foreground">
                 <tr>
@@ -115,7 +112,7 @@ export const WeddingGroupsDesktop = ({ groups: state }: { groups: WeddingGroups 
                 })}
               </tbody>
             </table>
-          </div>
+          </Card>
         </div>
 
         {open && (
@@ -139,6 +136,6 @@ export const WeddingGroupsDesktop = ({ groups: state }: { groups: WeddingGroups 
           </WeddingSidePanel>
         )}
       </div>
-    </main>
+    </WeddingDesktopPage>
   )
 }

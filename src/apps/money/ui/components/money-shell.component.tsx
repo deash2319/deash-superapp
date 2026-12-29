@@ -1,13 +1,14 @@
 'use client'
 
 import { CreditCardIcon, ReceiptIcon, SettingsIcon, UserIcon, UsersIcon } from 'lucide-react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useSyncExternalStore, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
-import { AllAppsLink } from '@/lib/ui/all-apps-link'
+import { AppPage } from '@/lib/ui/app-page'
+import { AppTabBar } from '@/lib/ui/app-tab-bar'
 import { supabaseEnv } from '@/lib/supabase/env'
 import { LoadingState } from '@/lib/ui/states'
+import { useIsInBrowser } from '@/lib/ui/use-is-in-browser.hook'
 import {
   addStarterCategoriesAction,
   addToPotAction,
@@ -96,35 +97,6 @@ export const moneyViewOf = (pathname: string) => {
   return 'mine'
 }
 
-const isCurrent = (pathname: string, href: string) =>
-  href === '/money' ? pathname === href : pathname.startsWith(href)
-
-const subscribe = () => () => {}
-const inBrowser = () => true
-const onServer = () => false
-
-export const MoneyNav = () => {
-  const pathname = usePathname()
-  return (
-    <nav
-      aria-label="Money"
-      className="fixed right-0 left-(--sidebar-room,0px) bottom-0 z-10 mx-auto flex max-w-lg border-t bg-background pb-[env(safe-area-inset-bottom)]"
-    >
-      {MONEY_TABS.map(({ href, label, Icon }) => (
-        <Link
-          key={href}
-          href={href}
-          aria-current={isCurrent(pathname, href) ? 'page' : undefined}
-          className="flex h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground aria-[current=page]:font-bold aria-[current=page]:text-primary"
-        >
-          <Icon aria-hidden className="size-5" />
-          {label}
-        </Link>
-      ))}
-    </nav>
-  )
-}
-
 /**
  * Holds Money's data for every screen and shows the tab bar. With Supabase set up (the live
  * app), every change goes through a server action to the database; without it (a laptop with
@@ -140,7 +112,7 @@ export const MoneyShell = ({
   initial?: MoneyStart | null
 }) => {
   const pathname = usePathname()
-  const isInBrowser = useSyncExternalStore(subscribe, inBrowser, onServer)
+  const isInBrowser = useIsInBrowser()
   if (!isInBrowser) return <LoadingState />
   return (
     <MoneyStore
@@ -154,14 +126,10 @@ export const MoneyShell = ({
         saveTimeZone={supabaseEnv() ? saveMoneyTimeZoneAction : undefined}
       >
         <FeedbackScreenTracker appSlug="money" />
-        <div
-          data-money-view={moneyViewOf(pathname)}
-          className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] pb-[calc(6rem+env(safe-area-inset-bottom))]"
-        >
+        <AppPage isPanel data-money-view={moneyViewOf(pathname)}>
           {children}
-          <AllAppsLink />
-        </div>
-        <MoneyNav />
+        </AppPage>
+        <AppTabBar label="Money" tabs={MONEY_TABS} />
       </MoneyCardsStore>
     </MoneyStore>
   )

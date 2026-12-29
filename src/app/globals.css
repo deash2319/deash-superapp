@@ -27,6 +27,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-field: var(--field);
   --color-overlay: var(--overlay);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --font-sans: var(--font-geist-sans);
@@ -45,6 +46,7 @@
   --motion-normal: 240ms;
   --overlay: oklch(0 0 0 / 45%);
   --background: light-dark(oklch(1 0 0), oklch(0.145 0 0));
+  --field: var(--background);
   --foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
   --card: light-dark(oklch(1 0 0), oklch(0.205 0 0));
   --card-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
@@ -97,6 +99,8 @@
  * --theme-pill-ring; these are the fallbacks. :where() keeps them below every app's own tokens.
  */
 :where([data-app]) {
+  /* What is typed in: the page's own colour, unless a style says otherwise (ADR-0026). */
+  --field: var(--background);
   --theme-pill-track: light-dark(
     color-mix(in oklab, var(--foreground) 22%, var(--background)),
     color-mix(in oklab, var(--foreground) 40%, var(--background))
@@ -147,6 +151,11 @@
   font-size: 0.875rem;
   line-height: 1.25rem;
   color: var(--muted-foreground);
+}
+
+/* For what is fixed or sticks just above a bottom bar, which a style may float (ADR-0026). */
+@utility bottom-above-bar {
+  bottom: calc(4rem + env(safe-area-inset-bottom) + var(--above-bar-gap, 0px));
 }
 
 @media (prefers-reduced-motion: reduce) {

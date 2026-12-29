@@ -15,7 +15,3 @@ export const MoneyFormError = ({ message }: { message: string }) =>
       {message}
     </p>
   ) : null
-
-/** A native select in the same style as `Input`. */
-export const moneySelectClass =
-  'h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring'

@@ -3,6 +3,7 @@
 import { XIcon } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { cn } from '@/lib/utils'
 
 type WeddingSidePanelProps = {
@@ -37,10 +38,12 @@ export const WeddingSidePanel = ({
   useEffect(() => heading.current?.focus(), [focusKey])
 
   return (
-    <section
+    <Card
+      isDense
+      as="section"
       aria-labelledby={headingId}
       className={cn(
-        'sticky top-6 flex max-h-[calc(100dvh-3rem)] flex-col gap-3 overflow-y-auto rounded-[18px] border border-input bg-card px-5 pt-4 pb-5',
+        'sticky top-6 flex max-h-[calc(100dvh-3rem)] flex-col gap-3 overflow-y-auto rounded-[18px] border border-input px-5 pt-4 pb-5',
         className,
       )}
     >
@@ -80,6 +83,6 @@ export const WeddingSidePanel = ({
         </div>
       )}
       {children}
-    </section>
+    </Card>
   )
 }

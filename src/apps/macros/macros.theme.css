@@ -27,6 +27,8 @@
   /* The big "Snap a meal" button. */
   --macros-snap: #f2a93b;
   --macros-on-snap: #1d3320;
+  /* The selected tab in the bottom bar. */
+  --app-link: var(--macros-link);
   /* Calories left, and the selected tab. */
   --macros-link: light-dark(#2f6b38, #a8d4a2);
   /* Each macro's bar: the filled part and the empty track. */

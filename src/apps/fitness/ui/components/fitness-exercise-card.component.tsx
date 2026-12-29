@@ -3,6 +3,7 @@
 import { ChevronDownIcon, GraduationCapIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { isTimed, type Exercise } from '../../domain/fitness-exercise.entity'
 import type { Injury } from '../../domain/fitness-injury.entity'
 import {
@@ -219,7 +220,7 @@ export const ExerciseCard = ({
 
   if (isCollapsed) {
     return (
-      <section aria-label={exercise.name} className="rounded-xl bg-card text-card-foreground">
+      <Card as="section" aria-label={exercise.name} className="rounded-xl">
         <button
           type="button"
           aria-expanded={false}
@@ -232,15 +233,12 @@ export const ExerciseCard = ({
           </span>
           <ChevronDownIcon aria-hidden className="size-5 text-muted-foreground" />
         </button>
-      </section>
+      </Card>
     )
   }
 
   return (
-    <section
-      aria-label={exercise.name}
-      className="flex flex-col gap-3 rounded-xl bg-card p-4 text-card-foreground"
-    >
+    <Card as="section" aria-label={exercise.name} className="flex flex-col gap-3 rounded-xl p-4">
       <header className="flex flex-col gap-1">
         <div className="flex items-start justify-between gap-2">
           <h3 className="type-heading">{exercise.name}</h3>
@@ -305,6 +303,6 @@ export const ExerciseCard = ({
         </>
       )}
       <FormTipsSheet exerciseName={exercise.name} tips={tips} onClose={() => setTips(null)} />
-    </section>
+    </Card>
   )
 }

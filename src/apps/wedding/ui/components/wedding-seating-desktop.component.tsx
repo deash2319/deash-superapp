@@ -3,12 +3,15 @@
 import { PencilIcon } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
+import { Card } from '@/lib/ui/card'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import { EmptyState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
 import { guestsAt, seatsLabel } from '../../domain/wedding-table.entity'
 import type { WeddingSeating } from '../hooks/use-wedding-seating.hook'
 import { useWeddingSidePanel } from '../hooks/use-wedding-side-panel.hook'
 import { WeddingAddButton } from './wedding-add-button.component'
+import { WeddingDesktopPage, WeddingDesktopTotals } from './wedding-desktop-page.component'
 import { WeddingMissing } from './wedding-form-parts.component'
 import { WeddingSidePanel } from './wedding-side-panel.component'
 import { WeddingTableForm } from './wedding-table-form.component'
@@ -59,27 +62,17 @@ export const WeddingSeatingDesktop = ({
   ]
 
   return (
-    <main
-      data-desktop
-      className="flex flex-1 flex-col gap-5 px-8 pt-[calc(2.5rem+var(--theme-pill-room,0px))] pb-8"
+    <WeddingDesktopPage
+      title="Seating"
+      extra={<WeddingDesktopTotals label="Seating totals" items={totals} />}
+      action={<WeddingAddButton onClick={() => panel.pick('new')}>+ Add table</WeddingAddButton>}
     >
-      <header className="flex flex-wrap items-center gap-x-7 gap-y-4">
-        <h1 className="wedding-display text-[40px] leading-none font-semibold">Seating</h1>
-        <dl aria-label="Seating totals" className="flex gap-7">
-          {totals.map(({ value, label }) => (
-            <div key={label} className="flex flex-row-reverse items-baseline gap-1.5">
-              <dt className="text-[13px] text-muted-foreground">{label}</dt>
-              <dd className="wedding-display text-[26px] leading-none font-semibold">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <WeddingAddButton onClick={() => panel.pick('new')} className="ml-auto">
-          + Add table
-        </WeddingAddButton>
-      </header>
-
       <div className="flex items-start gap-6">
-        <section aria-labelledby="not-seated-desktop" className="flex w-50 shrink-0 flex-col gap-2">
+        <GlassPanel
+          as="section"
+          aria-labelledby="not-seated-desktop"
+          className="flex w-50 shrink-0 flex-col gap-2"
+        >
           <h2 id="not-seated-desktop" className="wedding-display text-[23px] font-semibold">
             {`Not seated yet · ${unseated.length}`}
           </h2>
@@ -104,7 +97,7 @@ export const WeddingSeatingDesktop = ({
                 ? 'Click a name, then a table.'
                 : 'Everyone has a seat.'}
           </p>
-        </section>
+        </GlassPanel>
 
         <div className="min-w-0 flex-1">
           {data.tables.length === 0 ? (
@@ -118,10 +111,11 @@ export const WeddingSeatingDesktop = ({
                 const seated = guestsAt(table.id, data.guests)
                 const isFull = seated.length >= table.seats
                 return (
-                  <li
+                  <Card
+                    as="li"
                     key={table.id}
                     className={cn(
-                      'flex min-h-56 flex-col gap-3 rounded-[14px] border border-input bg-card p-4',
+                      'flex min-h-56 flex-col gap-3 rounded-[14px] border border-input p-4',
                       panel.openKey === table.id && 'border-primary',
                     )}
                   >
@@ -170,7 +164,7 @@ export const WeddingSeatingDesktop = ({
                           {`Seat ${picked.name} here`}
                         </button>
                       ))}
-                  </li>
+                  </Card>
                 )
               })}
             </ul>
@@ -205,6 +199,6 @@ export const WeddingSeatingDesktop = ({
           </WeddingSidePanel>
         )}
       </div>
-    </main>
+    </WeddingDesktopPage>
   )
 }

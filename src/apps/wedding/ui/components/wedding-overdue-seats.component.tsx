@@ -1,5 +1,6 @@
 'use client'
 
+import { Card } from '@/lib/ui/card'
 import type { Guest } from '../../domain/wedding-invite.entity'
 import { cn } from '@/lib/utils'
 
@@ -27,10 +28,11 @@ export const WeddingOverdueSeats = ({
 }: OverdueSeatsProps) => {
   if (overdue.length === 0) return null
   return (
-    <section
+    <Card
+      as="section"
       aria-label="Past their reply-by date"
       className={cn(
-        'mx-6 mt-3 rounded-[18px] border border-(--wedding-due) bg-card px-4 pt-3.5 pb-3',
+        'mx-6 mt-3 rounded-[18px] border border-(--wedding-due) px-4 pt-3.5 pb-3',
         className,
       )}
     >
@@ -66,6 +68,6 @@ export const WeddingOverdueSeats = ({
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   )
 }

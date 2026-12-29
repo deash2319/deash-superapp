@@ -28,6 +28,8 @@
   --border: light-dark(#dcdfda, #2c2e2e);
   --input: light-dark(#dcdfda, #2c2e2e);
   --ring: light-dark(#1b1d1e, #f2f3f1);
+  /* The selected tab in the bottom bar. */
+  --app-link: var(--foreground);
   /* Titles with "kiv" (keep in view), shown in italics. */
   --calendar-kiv: light-dark(#3d7f57, #7cc496);
   /* Text on a badge's own colour (badge colours are chosen by us, so they stay as they are). */
@@ -39,6 +41,11 @@
 
 [data-app='calendar'] .calendar-display {
   font-family: var(--font-calendar-display), var(--font-sans), sans-serif;
+}
+
+/* In Glass (ADR-0026) the "kiv" green is a little darker, because the picture shows through. */
+:root[data-hub-style='glass'] [data-app='calendar'] {
+  --calendar-kiv: light-dark(#2f6a46, #7cc496);
 }
 
 /* The hub's quick add uses the hub's own colours, but its badges are still coloured in. */

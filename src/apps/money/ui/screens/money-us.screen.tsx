@@ -3,6 +3,7 @@
 import { PlusIcon, UsersIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
+import { StatTile } from '@/lib/ui/stat-tile'
 import { EmptyState } from '@/lib/ui/states'
 import { formatMoney } from '../../domain/money-amount.entity'
 import { monthLabel } from '../../domain/money-month.entity'
@@ -74,10 +75,7 @@ export const MoneyUsScreen = () => {
         </h1>
         <dl className="grid grid-cols-3 gap-2">
           {paid.map(({ label, cents }) => (
-            <div key={label} className="flex flex-col rounded-lg bg-card p-3">
-              <dt className="type-caption">{label}</dt>
-              <dd className="font-semibold">{formatMoney(cents)}</dd>
-            </div>
+            <StatTile key={label} label={label} value={formatMoney(cents)} />
           ))}
         </dl>
         <p className="type-caption">{monthLabel(month, today)}. The balance counts every month.</p>

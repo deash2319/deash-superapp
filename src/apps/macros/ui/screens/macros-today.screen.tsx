@@ -4,6 +4,7 @@ import { CalendarCheckIcon, CameraIcon, SparklesIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { ListRow } from '@/lib/ui/list-row'
 import { EmptyState } from '@/lib/ui/states'
 import { EATEN_PERCENT, MEAL_LABELS } from '../../domain/macros.constants'
@@ -121,7 +122,7 @@ export const MacrosTodayScreen = ({ day }: TodayProps) => {
               <span>{MEAL_LABELS[meal]}</span>
               <span className="text-muted-foreground tabular-nums">{kcal(calories)} kcal</span>
             </h2>
-            <ul className="overflow-hidden rounded-lg bg-card text-card-foreground">
+            <Card isDense as="ul" className="overflow-hidden">
               {entries.map((entry) => (
                 <li key={entry.id} className="border-b last:border-b-0">
                   <ListRow
@@ -148,14 +149,14 @@ export const MacrosTodayScreen = ({ day }: TodayProps) => {
                   </ListRow>
                 </li>
               ))}
-            </ul>
+            </Card>
           </section>
         ))
       )}
 
       {/* Keeps the last meal clear of the button and the tab bar. */}
       <div aria-hidden className="h-16" />
-      <div className="fixed right-0 left-(--sidebar-room,0px) bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 mx-auto max-w-lg px-6 pb-3">
+      <div className="fixed right-0 left-(--sidebar-room,0px) bottom-above-bar z-10 mx-auto max-w-lg px-6 pb-3">
         <Button
           size="block"
           onClick={() => setIsLogging(true)}

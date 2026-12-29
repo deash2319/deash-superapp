@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { EXERCISE_LIBRARY, isLibraryKey } from '../../domain/fitness-exercise.entity'
@@ -10,7 +11,7 @@ import { ROUTINE_GOAL_KEYS, ROUTINE_GOALS, type RoutineGoal } from '../../domain
 import type { RoutinePreview } from '../../server/fitness.container'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 import { CoachPrivacy } from './fitness-coach-privacy.component'
-import { FIELD, readNumber, readText, SELECT } from './fitness-form'
+import { FIELD, readNumber, readText } from './fitness-form'
 import { NotMedicalAdvice } from './fitness-not-medical.component'
 import { RoutineDays } from './fitness-routine-days.component'
 
@@ -96,13 +97,13 @@ export const RoutineCoachSheet = ({ open, onOpenChange }: RoutineCoachSheetProps
         <form aria-label="Routine request" onSubmit={draft} className="flex flex-col gap-4">
           <label className={FIELD}>
             Goal
-            <select name="goal" defaultValue={current?.goal ?? 'strength'} className={SELECT}>
+            <Select name="goal" defaultValue={current?.goal ?? 'strength'} className="h-11">
               {ROUTINE_GOAL_KEYS.map((goal) => (
                 <option key={goal} value={goal}>
                   {ROUTINE_GOALS[goal]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <div className="flex gap-3">
             <label className={FIELD}>

@@ -4,6 +4,7 @@ import { ImagesIcon, PencilIcon, SparklesIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
+import { Textarea } from '@/lib/ui/textarea'
 import { toast } from '@/lib/ui/toast'
 import {
   DESCRIPTION_MAX_LENGTH,
@@ -223,14 +224,14 @@ export const MacrosLogSheet = ({
         <div className="flex flex-col gap-4">
           <label className="flex flex-col gap-1.5" htmlFor={`${id}-text`}>
             <span className="text-sm font-medium">What did you eat?</span>
-            <textarea
+            <Textarea
               id={`${id}-text`}
               value={text}
               maxLength={DESCRIPTION_MAX_LENGTH}
               rows={2}
               onChange={(event) => setText(event.target.value)}
               placeholder="Chicken rice, extra rice, no skin"
-              className="min-h-20 rounded-md border border-input bg-card px-3 py-2 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="min-h-20 bg-card"
             />
           </label>
 

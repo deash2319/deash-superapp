@@ -1,3 +1,4 @@
+import { Card } from '@/lib/ui/card'
 import type { Exercise } from '../../domain/fitness-exercise.entity'
 import type { Injury } from '../../domain/fitness-injury.entity'
 import type { RoutineDay, RoutineExercise } from '../../domain/fitness-routine.entity'
@@ -29,10 +30,11 @@ type RoutineDaysProps = {
 /** A routine day by day, with any exercise an injury touches marked. */
 export const RoutineDays = ({ days, exercises, injuries }: RoutineDaysProps) =>
   days.map((day) => (
-    <section
+    <Card
+      as="section"
       key={day.id}
       aria-label={day.name}
-      className="flex flex-col gap-3 rounded-xl bg-card p-4"
+      className="flex flex-col gap-3 rounded-xl p-4"
     >
       <h2 className="type-heading">{day.name}</h2>
       <ul className="flex flex-col gap-3">
@@ -48,5 +50,5 @@ export const RoutineDays = ({ days, exercises, injuries }: RoutineDaysProps) =>
           )
         })}
       </ul>
-    </section>
+    </Card>
   ))

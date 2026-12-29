@@ -3,6 +3,7 @@
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
+import { Card } from '@/lib/ui/card'
 import type { Guest } from '../../domain/wedding-invite.entity'
 import { WAITLIST_REPLY_DAYS } from '../../domain/wedding.constants'
 
@@ -61,12 +62,10 @@ export const WeddingWaitlist = ({
     seatsFree === 0 ? setAsking({ kind: 'invite', guest }) : onInvite(guest)
 
   return (
-    <section
+    <Card
+      as="section"
       aria-label="Waitlist"
-      className={cn(
-        'mx-6 mt-3 rounded-[18px] border border-input bg-card px-4 pt-3.5 pb-3',
-        className,
-      )}
+      className={cn('mx-6 mt-3 rounded-[18px] border border-input px-4 pt-3.5 pb-3', className)}
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="wedding-display text-[22px] leading-tight font-semibold">{`Waitlist · ${waitlist.length}`}</h2>
@@ -168,6 +167,6 @@ export const WeddingWaitlist = ({
           Close the waitlist
         </button>
       )}
-    </section>
+    </Card>
   )
 }

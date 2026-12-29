@@ -3,7 +3,9 @@
 import { ImagesIcon, RotateCcwIcon, XIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
 import { PhotoFileInput } from '@/lib/ui/photo-file-input'
+import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { EATEN_PERCENT, MEAL_LABELS, MEALS, type Meal } from '../../domain/macros.constants'
 import { addDaysToKey, formatDayTitle, type DateKey } from '../../domain/macros-day.entity'
@@ -118,7 +120,7 @@ export const MacrosBatchSheet = ({ open, onOpenChange, dateKey }: BatchSheetProp
       ) : (
         <ul aria-label="Photos to log" className="flex flex-col gap-3">
           {batch.rows.map((row) => (
-            <li key={row.key} className="flex flex-col gap-3 rounded-lg border bg-card p-3">
+            <Card as="li" key={row.key} className="flex flex-col gap-3 border p-3">
               <div className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a local blob preview */}
                 <img
@@ -164,18 +166,18 @@ export const MacrosBatchSheet = ({ open, onOpenChange, dateKey }: BatchSheetProp
               )}
               {row.values && editing !== row.key && (
                 <div className="flex gap-2">
-                  <select
+                  <Select
                     aria-label={`Meal for ${row.values.name}`}
                     value={row.values.meal}
                     onChange={(event) => changeMeal(row, event.target.value as Meal)}
-                    className="h-11 flex-1 rounded-md border border-input bg-background px-3 text-base"
+                    className="h-11 flex-1"
                   >
                     {MEALS.map((meal) => (
                       <option key={meal} value={meal}>
                         {MEAL_LABELS[meal]}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <Button
                     variant="secondary"
                     aria-label={`More about ${row.values.name}`}
@@ -204,7 +206,7 @@ export const MacrosBatchSheet = ({ open, onOpenChange, dateKey }: BatchSheetProp
                   </Button>
                 </MacrosEntryForm>
               )}
-            </li>
+            </Card>
           ))}
         </ul>
       )}

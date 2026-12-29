@@ -5,6 +5,8 @@ import { formatDay } from '../../domain/aligner-day.entity'
 import { trayInfo, treatmentProgress, weekOfTreatment } from '../../domain/aligner-treatment.entity'
 import { useRef, useState } from 'react'
 import { Button } from '@/lib/ui/button'
+import { Card } from '@/lib/ui/card'
+import { ProgressBar } from '@/lib/ui/progress-bar'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { AlignerTitle } from '../components/aligner-title.component'
 import { AlignerStartTraySheet } from '../components/aligner-start-tray-sheet.component'
@@ -13,7 +15,7 @@ import { AlignerWearCard, type WearFocus } from '../components/aligner-wear-card
 import { freshNow, useAlignerNow } from '../hooks/use-aligner-now.hook'
 import { useAlignerTreatment } from '../hooks/use-aligner-store.hook'
 
-const card = 'flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground'
+const card = 'flex flex-col gap-3 border p-4'
 
 /** The whole treatment, the tray in use, wear time by month or week, and how each tray went. */
 export const AlignerProgressScreen = () => {
@@ -56,29 +58,22 @@ export const AlignerProgressScreen = () => {
         canOpenSettings={!isReadOnly}
       />
 
-      <section className={card} aria-label="Treatment">
+      <Card as="section" className={card} aria-label="Treatment">
         <div className="flex items-baseline justify-between">
           <h2 className="type-heading">
             Tray {treatment.currentTray} of {treatment.totalTrays}
           </h2>
           <span className="type-caption">{progress.percent}% done</span>
         </div>
-        <div
-          role="progressbar"
-          aria-label="Treatment done"
-          aria-valuenow={progress.percent}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="h-3 overflow-hidden rounded-full bg-(--aligner-track)"
-        >
-          <div
-            className="h-full rounded-full bg-primary"
-            style={{ width: `${progress.percent}%` }}
-          />
-        </div>
-      </section>
+        <ProgressBar
+          label="Treatment done"
+          value={progress.percent}
+          className="h-3 bg-(--aligner-track)"
+          barClassName="bg-primary"
+        />
+      </Card>
 
-      <section className={card} aria-label="This tray">
+      <Card as="section" className={card} aria-label="This tray">
         {/* Smaller than the other headings, as Ash asked in feedback. */}
         <h2 className="text-sm font-semibold">This tray</h2>
         <p className="type-caption">
@@ -107,7 +102,7 @@ export const AlignerProgressScreen = () => {
             </Button>
           </div>
         )}
-      </section>
+      </Card>
 
       <div ref={wearRef} className="scroll-mt-4">
         <AlignerWearCard key={focus?.count ?? 0} input={input} focus={focus?.focus} />

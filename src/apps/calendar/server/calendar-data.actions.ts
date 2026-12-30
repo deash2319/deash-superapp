@@ -11,7 +11,10 @@ import type {
   AddEventInput,
   CalendarBackend,
   CalendarData,
+  MoveOccurrenceInput,
+  MoveSeriesInput,
   OccurrenceInput,
+  PutBackOccurrenceInput,
   SaveBadgeInput,
   SaveEventInput,
 } from './calendar.container'
@@ -71,6 +74,15 @@ export const skipDayAction = async (timeZone: string, input: OccurrenceInput) =>
 
 export const unskipDayAction = async (timeZone: string, input: OccurrenceInput) =>
   withCalendar(timeZone, (c) => c.unskipDay(input))
+
+export const moveOccurrenceAction = async (timeZone: string, input: MoveOccurrenceInput) =>
+  withCalendar(timeZone, (c) => c.moveOccurrence(input))
+
+export const putBackOccurrenceAction = async (timeZone: string, input: PutBackOccurrenceInput) =>
+  withCalendar(timeZone, (c) => c.putBackOccurrence(input))
+
+export const moveSeriesAction = async (timeZone: string, input: MoveSeriesInput) =>
+  withCalendar(timeZone, (c) => c.moveSeries(input))
 
 export const saveBadgeAction = async (timeZone: string, input: SaveBadgeInput) =>
   withCalendar(timeZone, (c) => c.saveBadge(input))

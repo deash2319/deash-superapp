@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
 
 /** Before the grid is measured, and where the browser can't. */
 const USUAL_LINES = 4
 
 type Fit = {
+  grid: RefObject<HTMLElement | null>
   /** How many rows share the height. */
   rows: number
   /** What a row needs besides its lines, in pixels. */
@@ -14,19 +15,19 @@ type Fit = {
 
 /**
  * How many lines of events fit in each row of the grid, so a tall window shows more names and a
- * short one says "+2 more". Follows the window when it is resized. Give `ref` to the grid.
+ * short one says "+2 more". Follows the window when it is resized.
  */
-export const useCalendarFittingLines = ({ rows, headPx, linePx, min }: Fit) => {
-  const [grid, ref] = useState<HTMLElement | null>(null)
+export const useCalendarFittingLines = ({ grid, rows, headPx, linePx, min }: Fit) => {
   const [height, setHeight] = useState(0)
 
   useEffect(() => {
-    if (!grid || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => setHeight(grid.clientHeight))
-    observer.observe(grid)
+    const { current } = grid
+    if (!current || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => setHeight(current.clientHeight))
+    observer.observe(current)
     return () => observer.disconnect()
   }, [grid])
 
   const lines = height ? Math.floor((height / rows - headPx) / linePx) : USUAL_LINES
-  return { ref, lines: Math.max(min, lines) }
+  return Math.max(min, lines)
 }

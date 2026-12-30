@@ -271,3 +271,54 @@ test('calendar: hide a badge, and see what is on at the same time as a new plan'
   await page.getByRole('button', { name: 'Show all' }).click()
   await expect(row).toBeVisible()
 })
+
+test('calendar: drag a plan to another day in Week, undo it, and move one day of a repeat', async ({
+  page,
+}) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  test.skip(!isLaptop(page), 'dragging needs a mouse')
+  await signIn(page)
+  const title = `sailing ${newTag()}`
+  const day = quietDay()
+  await page.getByLabel('Add or cancel an event').fill(`${title} ${day.typed} 11am to 12pm`)
+  await Promise.all([saved(page), page.getByRole('button', { name: 'Add', exact: true }).click()])
+  await page.goto(`/calendar/week?week=${day.key}`, { waitUntil: 'networkidle' })
+
+  const days = page.locator('[data-day]')
+  /** Carries the plan one column to the right and an hour down. */
+  const drag = async (from: number) => {
+    const plan = days.nth(from).getByRole('button', { name: new RegExp(title) })
+    const [box, column] = [await plan.boundingBox(), await days.nth(from + 1).boundingBox()]
+    if (!box || !column) throw new Error('The week is not laid out')
+    await page.mouse.move(box.x + 20, box.y + 10)
+    await page.mouse.down()
+    await page.mouse.move(column.x + 20, box.y + 54, { steps: 5 })
+    await expect(page.getByRole('status', { name: 'Moving' })).toContainText('12pm–1pm')
+    await page.mouse.up()
+  }
+  const first = await days.evaluateAll(
+    (columns, name) => columns.findIndex((column) => column.textContent.includes(name)),
+    title,
+  )
+  const planOn = (column: number, time: string) =>
+    days.nth(column).getByRole('button', { name: new RegExp(`^${title}, ${time}`) })
+
+  await Promise.all([saved(page), drag(first)])
+  await expect(planOn(first + 1, '12pm–1pm')).toBeVisible()
+  await Promise.all([saved(page), page.getByRole('button', { name: 'Undo' }).click()])
+  await expect(planOn(first, '11am–12pm')).toBeVisible()
+
+  // Every week from now on: moving it asks which ones.
+  await planOn(first, '11am–12pm').click()
+  await opened(page, title).getByRole('button', { name: 'Edit' }).click()
+  await page.getByLabel('Repeats').selectOption('weekly')
+  await Promise.all([saved(page), page.getByRole('button', { name: 'Save' }).click()])
+  await drag(first)
+  await Promise.all([saved(page), page.getByRole('button', { name: 'Just this one' }).click()])
+
+  // Kept, not just shown; the week after is where it was.
+  await page.reload()
+  await expect(planOn(first + 1, '12pm–1pm')).toBeVisible()
+  await page.getByRole('button', { name: 'Next week' }).click()
+  await expect(planOn(first, '11am–12pm')).toBeVisible()
+})

@@ -11,7 +11,7 @@ import { draftFromForm } from '../../domain/calendar-event-form.entity'
 import type { CalendarEvent } from '../../domain/calendar-event.entity'
 import { weekOf } from '../../domain/calendar-week-layout.entity'
 import { useCalendarPanel } from './use-calendar-panel.hook'
-import { useShownCalendar } from './use-calendar-filter.hook'
+import { useCalendarMove } from './use-calendar-move.hook'
 import { useCalendarStore } from './use-calendar-store.hook'
 
 const DAYS = 7
@@ -28,17 +28,26 @@ const showWeekOf = (day: Date, today: Date) =>
 
 /** Week's state and actions, for the phone and the laptop to draw. */
 export const useCalendarWeek = () => {
-  const { now } = useCalendarStore()
-  const data = useShownCalendar()
+  const { data: calendar, now } = useCalendarStore()
   const panel = useCalendarPanel()
   const [openedDay, setOpenedDay] = useState<Date | null>(null)
   const today = startOfDay(now)
   const from = dayFromAddress(useSearchParams().get('week') ?? undefined) ?? today
 
+  const week = weekOf(from)
+
   const goTo = (day: Date) => {
     setOpenedDay(null)
     showWeekOf(day, today)
   }
+
+  const moving = useCalendarMove({
+    // The keyboard can take an event out of the week on the screen, which then goes along.
+    onMoved: (day) => {
+      if (!week.some((shown) => isSameDay(shown, day))) goTo(day)
+    },
+  })
+  const data = { ...calendar, events: moving.events }
 
   const { event, form, isAdding } = panel.editor
   const typed = isAdding && form ? draftFromForm(form) : null
@@ -50,7 +59,8 @@ export const useCalendarWeek = () => {
     /** The phone's seven days: from today, or from the day in the address. */
     days: Array.from({ length: DAYS }, (_, index) => addDays(from, index)),
     /** The laptop's week, Monday first, that holds the same day. */
-    week: weekOf(from),
+    week,
+    moving,
     isFromToday: isSameDay(from, today),
     move: (by: -1 | 1) => goTo(addDays(from, by * DAYS)),
     goToToday: () => goTo(today),

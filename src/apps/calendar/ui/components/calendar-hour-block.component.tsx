@@ -1,9 +1,11 @@
+import type { KeyboardEvent, PointerEvent } from 'react'
 import type { Badge } from '../../domain/calendar-badge.entity'
-import { dateKey } from '../../domain/calendar-day.entity'
+import { addDays, dateKey } from '../../domain/calendar-day.entity'
 import { isKiv } from '../../domain/calendar-event.entity'
 import { listedTimeLabel } from '../../domain/calendar-label.entity'
 import type { HourBlock } from '../../domain/calendar-week-layout.entity'
 import type { SheetActions } from '../hooks/use-calendar-panel.hook'
+import { MOVE_HELP_ID } from './calendar-move-status.component'
 import { cn } from '@/lib/utils'
 
 /** The height of an hour. */
@@ -29,7 +31,16 @@ type CalendarHourBlockProps = Pick<SheetActions, 'onOpen'> & {
   day: Date
   badge: Badge | undefined
   isPast: boolean
+  /** True for the one being moved. */
+  isMoving?: boolean
+  /** Takes hold of the event, or of its bottom edge. */
+  onGrab: (event: PointerEvent<HTMLElement>, isEnd?: boolean) => void
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
 }
+
+/** False for the part of a night before midnight: that one ends in the next column. */
+const endsHere = ({ to, hasEnd, listed: { event } }: HourBlock, day: Date) =>
+  !hasEnd || to < 24 * 60 || (event.endsAt !== null && event.endsAt <= addDays(day, 1))
 
 /** One event in the hour grid, as tall as it is long. With no end time it fades out at the bottom. */
 export const CalendarHourBlock = ({
@@ -37,7 +48,10 @@ export const CalendarHourBlock = ({
   day,
   badge,
   isPast,
+  isMoving = false,
   onOpen,
+  onGrab,
+  onKeyDown,
 }: CalendarHourBlockProps) => {
   const { listed, from, to, lane, hasEnd } = block
   const { event } = listed
@@ -48,6 +62,9 @@ export const CalendarHourBlock = ({
     <button
       type="button"
       data-event={`${event.id} ${dateKey(listed.day)}`}
+      aria-describedby={MOVE_HELP_ID}
+      onPointerDown={(press) => onGrab(press)}
+      onKeyDown={onKeyDown}
       onClick={(press) => onOpen({ event, day: listed.day }, press.currentTarget)}
       aria-label={[
         event.title,
@@ -58,11 +75,12 @@ export const CalendarHourBlock = ({
         .filter(Boolean)
         .join(', ')}
       className={cn(
-        'absolute right-0.5 flex overflow-hidden rounded-md border px-1.5 text-left text-xs outline-none hover:z-20 focus-visible:z-20 focus-visible:ring-3 focus-visible:ring-ring/50',
+        'absolute right-0.5 flex cursor-grab overflow-hidden rounded-md border px-1.5 text-left text-xs outline-none hover:z-20 focus-visible:z-20 focus-visible:ring-3 focus-visible:ring-ring/50',
         height < TWO_LINES_PX ? 'items-center gap-1.5' : 'flex-col py-1',
         lane === 0 ? 'left-0.5 z-1' : 'left-[30%] z-2',
         !hasEnd && 'rounded-b-none border-b-0',
         isPast && 'text-muted-foreground',
+        isMoving && 'z-20 shadow-lg inset-ring-2 inset-ring-foreground',
       )}
       style={{
         top: topOf(from) + 1,
@@ -91,6 +109,14 @@ export const CalendarHourBlock = ({
         {time}
         {event.recurrence ? ' ↻' : ''}
       </span>
+      {endsHere(block, day) && (
+        <span
+          aria-hidden
+          data-end-handle
+          onPointerDown={(press) => onGrab(press, true)}
+          className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize"
+        />
+      )}
     </button>
   )
 }

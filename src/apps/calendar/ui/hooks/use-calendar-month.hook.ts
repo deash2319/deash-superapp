@@ -1,16 +1,16 @@
 import { useState } from 'react'
-import { dayFromAddress, shiftMonth, startOfDay } from '../../domain/calendar-day.entity'
+import { dayFromAddress, isSameDay, shiftMonth, startOfDay } from '../../domain/calendar-day.entity'
 import { eventsOnDay } from '../../domain/calendar-day-events.entity'
+import { monthWeeks } from '../../domain/calendar-month-layout.entity'
 import { useCalendarPanel } from './use-calendar-panel.hook'
-import { useShownCalendar } from './use-calendar-filter.hook'
+import { useCalendarMove } from './use-calendar-move.hook'
 import { useCalendarStore } from './use-calendar-store.hook'
 
 const monthOf = (day: Date) => ({ year: day.getFullYear(), month: day.getMonth() })
 
 /** Month's state and actions, for the phone and the laptop to draw. */
 export const useCalendarMonth = (address: string | undefined) => {
-  const { now } = useCalendarStore()
-  const data = useShownCalendar()
+  const { data: calendar, now } = useCalendarStore()
   const panel = useCalendarPanel()
   const asked = dayFromAddress(address)
   const [selected, setSelected] = useState(() => asked ?? startOfDay(now))
@@ -18,10 +18,24 @@ export const useCalendarMonth = (address: string | undefined) => {
   // Where a laptop has no room for the day beside the month, it lies over it once it is asked for.
   const [isDayOpen, setIsDayOpen] = useState(asked !== null)
 
+  const moving = useCalendarMove({
+    // The keyboard can take an event out of the month on the screen, which then goes along.
+    onMoved: (day) => {
+      if (
+        !monthWeeks(cursor.year, cursor.month)
+          .flat()
+          .some((shown) => isSameDay(shown, day))
+      )
+        setCursor(monthOf(day))
+    },
+  })
+  const data = { ...calendar, events: moving.events }
+
   return {
     data,
     now,
     panel,
+    moving,
     cursor,
     move: (by: -1 | 1) => setCursor((current) => shiftMonth(current, by)),
     selected,

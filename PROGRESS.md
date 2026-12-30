@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-30 — Calendar on a laptop, PR 4: dragging
+
+- Drag an event to another day or time in Week, by its bottom edge to another end, or to another day in Month; 15-minute steps, and Escape or letting go outside puts it back. Every move has Undo, and none writes over the other person's edit.
+- A repeat asks: just this one (its day is taken out and a copy added, ADR-0027) or every one, past ones too. Monthly and yearly repeats land on the date they were dropped on.
+- With the keyboard: hold Alt and press the arrows on an event, let go of Alt to drop it. Each step is read out. No library, no migration, nothing on the phone.
+- Not checked: Safari, a real laptop with a trackpad.
+
 ## 2026-12-30 — Calendar on a laptop, PR 3: clash hint and badge filter
 
 - A plan at the same time as another says so, "You have dinner at 7pm", in the quick add, the AI's card, the am/pm question and the form, on both the phone and the laptop. It never stops anyone. Yours is compared with yours and the shared ones, a shared plan with everyone's; kiv counts; am, pm and all day don't.
@@ -63,9 +70,3 @@
 - Migrations (additive): `20261228120000_core_add_hub_prefs` (17 pgTAP tests) and `20261228130000_core_add_moods` (14).
 - Fixed on the way: Ask found nothing about the other person's training, as their rows were read with the asker's id.
 - Checked in Chrome at 360 to 1920 px, both styles, light and dark, text contrast over every backdrop. Not checked: real phones, Safari.
-
-## 2026-12-28 — Tests can no longer commit to the real repo
-
-- A push from a second git worktree gives the pre-push hook `GIT_DIR`, and `scripts/ci-changes.test.ts` passed it to git: "first" and "second" landed on the branch being pushed, the second deleting every file (PR #56, and Money's Cards branch on 28 Dec).
-- The hook now clears git's repo variables before the checks, and `withoutGitEnv` does the same for the test and for `changedFiles`. No other test or script calls git.
-- Tests: `scripts/pre-push.test.ts`, and a check in `scripts/ci-changes.test.ts` that a repo named by `GIT_DIR` stays as it was. The junk commits already in `main` stay.

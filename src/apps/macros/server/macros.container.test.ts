@@ -76,7 +76,7 @@ describe('createSupabaseMacrosContainer', () => {
     const tables: string[] = []
     const filters: unknown[][] = []
     const query: Record<string, unknown> = {}
-    for (const method of ['select', 'eq', 'gte', 'order', 'maybeSingle']) {
+    for (const method of ['select', 'eq', 'gte', 'order', 'range', 'maybeSingle']) {
       query[method] = (...args: unknown[]) => {
         if (method === 'eq') filters.push(args)
         return query

@@ -62,6 +62,12 @@ Bottom tab bar like Aligner's: Today, History, Plan, Me.
 
 The design's "Fuel today, from Macros" card is left out: apps never import each other, and a combined today view is a shell feature (catalog, Parking lot). The other way round, each finished workout's calories go to Macros through `core.activity_burns` (ADR-0017).
 
+### On a laptop, inside Health
+
+`FitnessFrame` holds the store for Fitness's laptop screens, which Health shows (ADR-0028). They use the phone's use cases and sheets, opened on the right.
+
+- `FitnessHillsScreen`, Health's Fitness history: a row a week, a hill for each exercise in the order done, a peak for each set, its height against the best ever. Bodyweight lifts are measured in reps and holds in seconds until weight is added. Threads follow a lift to the next time (thick heavier, thin same, dashed lighter); cardio has none. One lift can be picked and shown alone.
+
 ## Domain
 
 Rules in `domain/`: library exercises and the body areas they load, estimated maxes (Epley; for three reps, from sets of up to ten), records and bests, active injuries and the limit they put on a lift, double-progression weight suggestions, active calories from MET values, routine week and next day, and checks on an AI routine (unknown lifts and `avoid` areas removed, `careful` lifts capped at 70%).

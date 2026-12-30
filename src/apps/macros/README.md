@@ -54,6 +54,10 @@ Four tabs in a bottom bar, like Aligner Tracker: Today (day by day, with "Snap a
 
 The screens read and write the `macros` tables (see "How data flows" below). Without Supabase settings (local work), they fall back to sample data in the browser (`infrastructure/macros.mocks.ts`): two weeks of Singapore meals, with today matching the design, and Settings offers Reset sample and Start empty. Every screen, component and hook has a test beside it.
 
+### On a laptop, inside Health
+
+`MacrosTrailScreen` is Health's Macros history (ADR-0028): a row a day with the week's running total going through it, each meal as a plate at the time it was eaten (sized by calories, coloured by kind), and the day picked on the right, to fix a meal or add one with the same sheets as the phone. It loads 60 days and more when asked. Which days count is told to it (`judge`); Macros has no rule for that. `MacrosAddFood` is the log sheet on its own, for Health's other pages. `loadFoodHistories` gives Health both people's food as totals.
+
 ## Opening Macros
 
 The layout (`src/app/(apps)/macros/layout.tsx`) reads your targets and the last 60 days of foods on the server with `loadMacrosStart` (`server/macros.queries.ts`) inside `AppFrame`, in the same request as the hub context (ADR-0015). The 60 days count back from the phone's day, taken from its time zone cookie (`getPhoneTimeZone`). The store opens on it with no call from the browser. With no time zone cookie yet (a first visit), nobody signed in, or a failed read, it is null and the store loads from the browser as before, with its own error state. Reads were already your own rows only (`person_id`); a Macros screen for your partner's foods does not exist yet.

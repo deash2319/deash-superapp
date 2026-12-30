@@ -76,6 +76,13 @@
   --food-dish: light-dark(#ffffff, #eef2f7);
   --food-dish-edge: light-dark(#8e98a3, #7d8b9d);
   --food-ink: #59636f;
+  /* Kinds of lift, on Fitness's laptop screens. Core is pink, so grey is only ever cardio. */
+  --lift-push: light-dark(#b8641a, #ffc98a);
+  --lift-pull: light-dark(#2f6fd0, #7fb4ff);
+  --lift-legs: light-dark(#1b8563, #63c79b);
+  --lift-core: light-dark(#8f2d6d, #d86fae);
+  --lift-cardio: light-dark(#8b929c, #a9b3c1);
+
   /* The body map (src/lib/body), the same in every app. */
   --body-base: light-dark(#c3cad3, #5a6677);
   --body-joint: light-dark(#9aa4b0, #8492a5);

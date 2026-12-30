@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { FoodEntry } from '../domain/macros-food-entry.entity'
 import {
   createSupabaseFoodEntryRepository,
+  ENTRIES_PAGE_SIZE,
   throwIfFailed,
 } from './macros-food-entry.supabase-repository'
 import { fromFoodEntry } from './macros.mappers'
@@ -11,7 +12,19 @@ type Step = [method: string, args: unknown[]]
 type Call = { table: string; steps: Step[] }
 type Reply = { data: unknown; error: { message: string; code?: string } | null }
 
-const METHODS = ['select', 'eq', 'gte', 'in', 'update', 'upsert', 'insert', 'limit', 'maybeSingle']
+const METHODS = [
+  'select',
+  'eq',
+  'gte',
+  'in',
+  'update',
+  'upsert',
+  'insert',
+  'limit',
+  'maybeSingle',
+  'order',
+  'range',
+]
 
 /**
  * A stand-in for the Supabase client: records each query's steps and answers them in order
@@ -82,6 +95,16 @@ describe('createSupabaseFoodEntryRepository', () => {
         ['gte', ['eaten_on', '2026-12-01']],
       ]),
     )
+  })
+
+  it('reads on when a page comes back full', async () => {
+    const row = fromFoodEntry(ENTRY)
+    const { repository, calls } = build(
+      { data: Array(ENTRIES_PAGE_SIZE).fill(row), error: null },
+      { data: [row], error: null },
+    )
+    expect(await repository.listForPerson('p1', '2026-01-01')).toHaveLength(ENTRIES_PAGE_SIZE + 1)
+    expect(calls).toHaveLength(2)
   })
 
   it('finds one food by id, or nothing', async () => {

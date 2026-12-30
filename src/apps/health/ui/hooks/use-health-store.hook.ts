@@ -15,6 +15,8 @@ export type HealthStore = {
   /** Remembers what was said about a day that looked half logged; null takes it back. */
   answer: (day: DayKey, answer: DayAnswer | null) => void
   addFood: (day: DayKey) => void
+  /** Reads everything again, after a meal or a workout was changed on another app's screen. */
+  refresh: () => void
 }
 
 export const HealthStoreContext = createContext<HealthStore | null>(null)

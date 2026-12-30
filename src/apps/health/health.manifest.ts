@@ -11,6 +11,7 @@ export const healthManifest = {
   tabs: [
     { href: '/health', label: 'This week' },
     { href: '/health/trends', label: 'Trends' },
+    { href: '/health/history', label: 'History' },
   ],
   integrations: [],
   status: 'beta',

@@ -1,5 +1,18 @@
 # Progress
 
+## 2026-12-30 — Calendar on a laptop, PR 5: public holidays and free evenings
+
+- Singapore's 2027 public holidays, checked against MOM, are named on their day in List, Week and Month, on both the phone and the laptop. They are labels, not events: no clash, count or summary. Settings says how far the list goes; someone adds 2028 when it is announced.
+- Settings → Show free evenings marks evenings from 7pm with nothing planned for either of you: "both free" in Week and on a day, a small moon in Month. Off until each person turns it on. A hidden badge's plans still count.
+- No migration (the setting's column came with PR 1). That was the last of the five; ADR-0027 is still proposed. Not checked: Safari, a real laptop, phones.
+
+## 2026-12-30 — Calendar on a laptop, PR 4: dragging
+
+- Drag an event to another day or time in Week, by its bottom edge to another end, or to another day in Month; 15-minute steps, and Escape or letting go outside puts it back. Every move has Undo, and none writes over the other person's edit.
+- A repeat asks: just this one (its day is taken out and a copy added, ADR-0027) or every one, past ones too. Monthly and yearly repeats land on the date they were dropped on.
+- With the keyboard: hold Alt and press the arrows on an event, let go of Alt to drop it. Each step is read out. No library, no migration, nothing on the phone.
+- Not checked: Safari, a real laptop with a trackpad.
+
 ## 2026-12-30 — Calendar on a laptop, PR 3: clash hint and badge filter
 
 - A plan at the same time as another says so, "You have dinner at 7pm", in the quick add, the AI's card, the am/pm question and the form, on both the phone and the laptop. It never stops anyone. Yours is compared with yours and the shared ones, a shared plan with everyone's; kiv counts; am, pm and all day don't.
@@ -55,17 +68,3 @@
 - Clean-up first: `AppPage`, `AppTabBar`, `Card`, `StatTile`, `ProgressBar`, `Select`, `Textarea` and `useIsInBrowser` replace the copies each app had.
 - Checked in Chrome: every page and 50 sheets and states in both styles, light and dark, laptop and phone; Classic compared picture by picture; contrast over the backdrops; 360 to 1920 px. Not checked: real phones, Safari.
 - The end-to-end tests have a second fake person, so switching the look does not change it for the others.
-
-## 2026-12-28 — Our Hub: a home of widgets, in Classic or Glass
-
-- The home page is a grid of widgets that apps export (ADR-0025). Edit home adds, removes, moves and resizes them, separately for laptop and phone; someone who never edits keeps the page as it was, with real events in place of the two samples.
-- Settings: Classic or Glass per screen, four backdrops, what falls. Widgets: add to Calendar, next event, next 14 days, countdown, calories left, two 7-day graphs with the other person on a switch, card check, mood, focus timer, Ask, a link per app.
-- Migrations (additive): `20261228120000_core_add_hub_prefs` (17 pgTAP tests) and `20261228130000_core_add_moods` (14).
-- Fixed on the way: Ask found nothing about the other person's training, as their rows were read with the asker's id.
-- Checked in Chrome at 360 to 1920 px, both styles, light and dark, text contrast over every backdrop. Not checked: real phones, Safari.
-
-## 2026-12-28 — Tests can no longer commit to the real repo
-
-- A push from a second git worktree gives the pre-push hook `GIT_DIR`, and `scripts/ci-changes.test.ts` passed it to git: "first" and "second" landed on the branch being pushed, the second deleting every file (PR #56, and Money's Cards branch on 28 Dec).
-- The hook now clears git's repo variables before the checks, and `withoutGitEnv` does the same for the test and for `changedFiles`. No other test or script calls git.
-- Tests: `scripts/pre-push.test.ts`, and a check in `scripts/ci-changes.test.ts` that a repo named by `GIT_DIR` stays as it was. The junk commits already in `main` stay.

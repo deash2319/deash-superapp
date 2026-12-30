@@ -8,6 +8,8 @@ import { getCalendar, type CalendarData } from '../application/calendar-get-cale
 import { markSeen } from '../application/calendar-mark-seen.use-case'
 import { createMemoryMemberRepository } from '../application/calendar-member.memory-repository'
 import type { MemberRepository } from '../application/calendar-member.repository'
+import { moveOccurrence, putBackOccurrence } from '../application/calendar-move-occurrence.use-case'
+import { moveSeries } from '../application/calendar-move-series.use-case'
 import { restoreEvents } from '../application/calendar-restore-events.use-case'
 import { saveBadge } from '../application/calendar-save-badge.use-case'
 import { saveEvent } from '../application/calendar-save-event.use-case'
@@ -30,6 +32,11 @@ import type { CalendarError } from '../domain/calendar.constants'
 
 export type { AddEventInput } from '../application/calendar-add-event.use-case'
 export type { CalendarData } from '../application/calendar-get-calendar.use-case'
+export type {
+  MoveOccurrenceInput,
+  PutBackOccurrenceInput,
+} from '../application/calendar-move-occurrence.use-case'
+export type { MoveSeriesInput } from '../application/calendar-move-series.use-case'
 export type { SaveBadgeInput } from '../application/calendar-save-badge.use-case'
 export type { SaveEventInput } from '../application/calendar-save-event.use-case'
 export type { OccurrenceInput } from '../application/calendar-skip-day.use-case'
@@ -77,6 +84,9 @@ export const createCalendarContainer = (
     restoreEvents: restoreEvents({ events }),
     skipDay: skipDay({ events }),
     unskipDay: unskipDay({ events }),
+    moveOccurrence: moveOccurrence({ events, badges, userId, now }),
+    putBackOccurrence: putBackOccurrence({ events }),
+    moveSeries: moveSeries({ events }),
     saveBadge: saveBadge({ badges }),
     markSeen: markSeen({ seen }),
     saveViewSettings: saveViewSettings({ settings }),

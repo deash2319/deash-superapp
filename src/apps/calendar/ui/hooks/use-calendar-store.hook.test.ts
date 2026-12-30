@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { dateKey } from '../../domain/calendar-day.entity'
-import type { EventDraft } from '../../domain/calendar-event.entity'
+import { draftOf, type EventDraft } from '../../domain/calendar-event.entity'
 import {
   createCalendarMocks,
   createMockCalendarContainer,
   MOCK_USER_ID,
+  type CalendarData,
 } from '../../server/calendar.container'
 import { calendarReducer, saveAction, withEventId } from './use-calendar-store.hook'
 
@@ -78,6 +79,40 @@ describe('calendarReducer', () => {
     )
   })
 
+  it('moves one day of a repeat into an event of its own, and puts it back', () => {
+    const day = new Date(2026, 7, 24)
+    const gym = start().events.find((event) => event.id === 'mock-gym')
+    if (!gym) throw new Error('The sample calendar has no gym')
+    const was = draftOf(gym)
+    const copy = { ...was, recurrence: null, startsAt: new Date(2026, 7, 25, 7), endsAt: null }
+    const move = { id: 'mock-gym', day, copyId: 'copy', now }
+    const moved = calendarReducer(start(), { type: 'moveOccurrence', ...move, draft: copy, was })
+    const find = (data: CalendarData, id: string) => data.events.find((event) => event.id === id)
+    expect(find(moved, 'mock-gym')?.skippedDates).toContain('2026-08-24')
+    expect(find(moved, 'copy')).toMatchObject({ ...copy, skippedDates: [] })
+    const back = calendarReducer(moved, { type: 'putBackOccurrence', ...move, was: copy })
+    expect(find(back, 'copy')).toBeUndefined()
+    expect(find(back, 'mock-gym')).toEqual(gym)
+  })
+
+  it('moves a series with the days taken out of it', () => {
+    const gym = start().events.find((event) => event.id === 'mock-gym')
+    if (!gym) throw new Error('The sample calendar has no gym')
+    const draft = { ...draftOf(gym), startsAt: new Date(2026, 7, 4, 7) }
+    const data = calendarReducer(start(), {
+      type: 'moveSeries',
+      id: 'mock-gym',
+      draft,
+      skippedDates: ['2026-08-18'],
+      was: draftOf(gym),
+      wasSkipped: gym.skippedDates,
+    })
+    expect(data.events.find((event) => event.id === 'mock-gym')).toMatchObject({
+      ...draft,
+      skippedDates: ['2026-08-18'],
+    })
+  })
+
   it('renames and recolours a badge', () => {
     const data = calendarReducer(start(), {
       type: 'saveBadge',
@@ -132,6 +167,9 @@ describe('saveAction', () => {
       restoreEvents: vi.spyOn(app, 'restoreEvents'),
       skipDay: vi.spyOn(app, 'skipDay'),
       unskipDay: vi.spyOn(app, 'unskipDay'),
+      moveOccurrence: vi.spyOn(app, 'moveOccurrence'),
+      putBackOccurrence: vi.spyOn(app, 'putBackOccurrence'),
+      moveSeries: vi.spyOn(app, 'moveSeries'),
       saveBadge: vi.spyOn(app, 'saveBadge'),
       markSeen: vi.spyOn(app, 'markSeen'),
       saveViewSettings: vi.spyOn(app, 'saveViewSettings'),
@@ -151,6 +189,11 @@ describe('saveAction', () => {
     await saveAction(app, { type: 'restoreEvents', events: gym ? [gym] : [] })
     await saveAction(app, { type: 'skipDay', id: 'mock-gym', day })
     await saveAction(app, { type: 'unskipDay', id: 'mock-gym', day })
+    const moved = { id: 'mock-gym', copyId: 'copy', was }
+    const series = { id: 'mock-gym', draft, skippedDates: ['2026-08-25'], was, wasSkipped: [] }
+    await saveAction(app, { type: 'moveOccurrence', ...moved, day, draft, now })
+    await saveAction(app, { type: 'putBackOccurrence', ...moved, day })
+    await saveAction(app, { type: 'moveSeries', ...series })
     await saveAction(app, { type: 'saveBadge', id: 'badge-us', change: { name: 'both' } })
     await saveAction(app, { type: 'markSeen', ids: ['mock-gym'] })
     await saveAction(app, { type: 'saveViewSettings', change: { laptopLayout: 'phone' } })
@@ -162,6 +205,9 @@ describe('saveAction', () => {
     // Days go as the phone's local date, which is what the series skips.
     expect(calls.skipDay).toHaveBeenCalledWith({ id: 'mock-gym', day: dateKey(day) })
     expect(calls.unskipDay).toHaveBeenCalledWith({ id: 'mock-gym', day: dateKey(day) })
+    expect(calls.moveOccurrence).toHaveBeenCalledWith({ ...moved, day: dateKey(day), draft })
+    expect(calls.putBackOccurrence).toHaveBeenCalledWith({ ...moved, day: dateKey(day) })
+    expect(calls.moveSeries).toHaveBeenCalledWith(series)
     expect(calls.saveBadge).toHaveBeenCalledWith({ id: 'badge-us', change: { name: 'both' } })
     expect(calls.markSeen).toHaveBeenCalledWith(['mock-gym'])
     expect(calls.saveViewSettings).toHaveBeenCalledWith({ laptopLayout: 'phone' })

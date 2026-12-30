@@ -18,6 +18,7 @@ it('lists a day and opens an event from it', async () => {
       now={now}
       events={eventsOnDay(events, day)}
       badges={badges}
+      isFree={false}
       onOpen={onOpen}
     />,
   )
@@ -32,7 +33,16 @@ it('lists a day and opens an event from it', async () => {
 
 it('says so when a day has nothing on', () => {
   const day = new Date(2026, 7, 13)
-  render(<CalendarDayCard day={day} now={now} events={[]} badges={badges} onOpen={vi.fn()} />)
+  render(
+    <CalendarDayCard
+      day={day}
+      now={now}
+      events={[]}
+      badges={badges}
+      isFree={false}
+      onOpen={vi.fn()}
+    />,
+  )
   expect(screen.getByText('Nothing yet')).toBeInTheDocument()
 })
 
@@ -45,6 +55,7 @@ it('closes on Escape, unless an event lies over it', async () => {
       now={now}
       events={[]}
       badges={badges}
+      isFree={false}
       onOpen={vi.fn()}
       onClose={onClose}
       isCovered={isCovered}

@@ -48,7 +48,7 @@ export const CalendarDesktopView = ({
       <div className="relative flex min-h-0 flex-1 gap-4 [--calendar-corner:1.125rem] [--calendar-side:21rem] min-[1240px]:[--calendar-side:clamp(17rem,22vw,21rem)]">
         <Card
           isDense
-          className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-(--calendar-corner) border"
+          className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-(--calendar-corner) border"
         >
           {children}
         </Card>

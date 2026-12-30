@@ -2,7 +2,7 @@
 
 import { WeddingVendorsDesktop } from '../components/wedding-vendors-desktop.component'
 import { WeddingVendorsPhone } from '../components/wedding-vendors-phone.component'
-import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
+import { useIsDesktop } from '@/lib/ui/use-is-desktop.hook'
 import { useWeddingVendors } from '../hooks/use-wedding-vendors.hook'
 
 export { vendorMoneyLine } from '../components/wedding-vendors-phone.component'
@@ -14,7 +14,7 @@ export { vendorMoneyLine } from '../components/wedding-vendors-phone.component'
  */
 export const WeddingVendorsScreen = ({ initialOpen = null }: { initialOpen?: string | null }) => {
   const vendors = useWeddingVendors()
-  return useWeddingIsDesktop() ? (
+  return useIsDesktop() ? (
     <WeddingVendorsDesktop vendors={vendors} initialOpen={initialOpen} />
   ) : (
     <WeddingVendorsPhone vendors={vendors} />

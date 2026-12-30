@@ -1,5 +1,5 @@
 # ADR-0021: Desktop layouts inside the same app
-Date: 2026-12-22 · Status: proposed
+Date: 2026-12-22 · Status: accepted
 
 Context: On a laptop every mini-app shows its phone screens in a narrow column. The Wedding Planner is mostly desk work (about 180 people, seating, a budget), while Aligner, Macros and Fitness are recorded on the phone. Deon doesn't want to maintain two apps.
 
@@ -16,3 +16,5 @@ Decision: B.
 Consequences: A changed screen can mean two layouts to update, but never two sets of rules. Tests cover both layouts. To undo it for a screen, delete its desktop view.
 
 Amendment (Deon, 2026-12-29): in Glass, the slim rail replaces the sidebar in the apps too. An app's tabs sit in a panel beside it, which folds (ADR-0026).
+
+Amendment (Deon, 2026-12-30): Calendar gets desktop layouts next. A person can keep the phone layout on a laptop. Layout never depends on Classic or Glass. A quicker way to do something with a mouse (dragging, clicking a slot) is allowed when the phone can do the same job another way.

@@ -4,6 +4,7 @@ import { createMemoryBadgeRepository } from './calendar-badge.memory-repository'
 import { createMemoryEventRepository } from './calendar-event.memory-repository'
 import { getCalendar } from './calendar-get-calendar.use-case'
 import { createMemorySeenRepository } from './calendar-seen.memory-repository'
+import { createMemoryViewSettingsRepository } from './calendar-view-settings.memory-repository'
 
 const dinner: CalendarEvent = {
   id: 'e1',
@@ -24,14 +25,16 @@ const dinner: CalendarEvent = {
 }
 
 describe('getCalendar', () => {
-  it('reads badges, live events and what this person has seen', async () => {
+  it('reads badges, live events, what this person has seen and how they like to see it', async () => {
     const events = createMemoryEventRepository([dinner, { ...dinner, id: 'gone' }])
     await events.softDelete(['gone'])
     const badge = { id: 'b1', memberId: null, name: 'us', colour: '#c9a036', position: 0 }
+    const viewSettings = { laptopLayout: 'phone', showsFreeEvenings: true } as const
     const read = getCalendar({
       events,
       badges: createMemoryBadgeRepository([badge]),
       seen: createMemorySeenRepository(['e1']),
+      settings: createMemoryViewSettingsRepository(viewSettings),
       userId: 'u1',
     })
     expect(await read()).toEqual({
@@ -39,6 +42,7 @@ describe('getCalendar', () => {
       badges: [badge],
       events: [dinner],
       seenEventIds: ['e1'],
+      viewSettings,
     })
   })
 })

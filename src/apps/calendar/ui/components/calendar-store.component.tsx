@@ -137,6 +137,8 @@ export const CalendarStore = ({
         onSaved?.()
         return result
       }
+      // The answer may have been lost on the way back. Trying again then finds the event there.
+      if (result.error === 'not-reached' && action.type === 'addEvent') await readAgain()
       if (result.error !== 'changed-meanwhile' && result.error !== 'not-found') return result
       // The form compares with what is on the screen, so that has to be the latest first.
       return (await readAgain()) ? result : notReached

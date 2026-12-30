@@ -7,7 +7,7 @@ import { Input } from '@/lib/ui/input'
 import { cn } from '@/lib/utils'
 import { CATEGORY_KINDS, CATEGORY_NAME_MAX_LENGTH } from '../../domain/wedding.constants'
 import type { WeddingGroups } from '../hooks/use-wedding-groups.hook'
-import { useWeddingSidePanel } from '../hooks/use-wedding-side-panel.hook'
+import { useSidePanel } from '@/lib/ui/use-side-panel.hook'
 import { WeddingChoice } from './wedding-choice.component'
 import { DESKTOP_TABLE, WeddingDesktopPage } from './wedding-desktop-page.component'
 import { KIND_LABELS, peopleText, WeddingGroupEditor } from './wedding-group-editor.component'
@@ -21,7 +21,7 @@ import { WeddingSidePanel } from './wedding-side-panel.component'
 export const WeddingGroupsDesktop = ({ groups: state }: { groups: WeddingGroups }) => {
   const id = useId()
   const { data, newName, setNewName, newKind, setNewKind, addError, counts, groups, add } = state
-  const panel = useWeddingSidePanel()
+  const panel = useSidePanel()
   const open = groups.find((group) => group.id === panel.openKey) ?? null
 
   return (

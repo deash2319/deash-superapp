@@ -28,6 +28,11 @@ export const seedPostgrest = ({ userId, householdId }) => {
 
 const unquote = (value) => value.replace(/^"(.*)"$/, '$1')
 
+/** Columns that the database fills in and an app reads back, by table. */
+const COLUMN_DEFAULTS = {
+  'core.user_app_prefs': { theme: 'system', laptop_layout: 'wide', shows_free_evenings: false },
+}
+
 /** Query parameters that are not filters. */
 const OPTIONS = ['select', 'order', 'limit', 'offset', 'on_conflict', 'columns']
 
@@ -73,7 +78,8 @@ const answer = (request, url, body, send) => {
   const params = url.searchParams
   const { headers } = request
   const schema = headers['accept-profile'] ?? headers['content-profile'] ?? 'public'
-  const table = tableOf(`${schema}.${url.pathname.slice('/rest/v1/'.length)}`)
+  const name = `${schema}.${url.pathname.slice('/rest/v1/'.length)}`
+  const table = tableOf(name)
 
   if (request.method === 'GET') {
     let found = matching(table, params)
@@ -96,7 +102,12 @@ const answer = (request, url, body, send) => {
       const index = row.id ? table.findIndex((existing) => existing.id === row.id) : -1
       // Like the real tables' column defaults.
       const now = new Date().toISOString()
-      const defaults = { is_deleted: false, created_at: now, updated_at: now }
+      const defaults = {
+        is_deleted: false,
+        created_at: now,
+        updated_at: now,
+        ...COLUMN_DEFAULTS[name],
+      }
       if (index === -1) {
         table.push({
           id: crypto.randomUUID(),

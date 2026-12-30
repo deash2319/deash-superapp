@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, dateKey } from './calendar-day.entity'
 import {
-  agendaDays,
+  listDays,
   coversDay,
   eventsOnDay,
   nextEvent,
@@ -218,18 +218,18 @@ describe('eventsOnDay', () => {
   })
 })
 
-describe('agendaDays', () => {
+describe('listDays', () => {
   it('shows at least a week, longer to reach the furthest event', () => {
-    expect(agendaDays([], aug(10, 12), 7)).toHaveLength(7)
+    expect(listDays([], aug(10, 12), 7)).toHaveLength(7)
     const trip = event({ isAllDay: true, startsAt: aug(20), endsAt: aug(22) })
-    const days = agendaDays([trip], aug(10, 12), 7)
+    const days = listDays([trip], aug(10, 12), 7)
     expect(days).toHaveLength(13)
     expect(days.at(-1)).toEqual(aug(22))
   })
 
   it('reaches the last morning of a night that runs on, and no further', () => {
     const last = (endsAt: Date) =>
-      agendaDays([event({ startsAt: aug(20, 22), endsAt })], aug(10), 7).at(-1)
+      listDays([event({ startsAt: aug(20, 22), endsAt })], aug(10), 7).at(-1)
     expect(last(aug(21, 10))).toEqual(aug(21))
     expect(last(aug(21, 2))).toEqual(aug(20))
   })

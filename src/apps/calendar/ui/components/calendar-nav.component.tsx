@@ -2,7 +2,7 @@ import { CalendarDaysIcon, CalendarRangeIcon, ListIcon } from 'lucide-react'
 import { AppTabLinks } from '@/lib/ui/app-tab-bar'
 
 const VIEWS = [
-  { href: '/calendar', label: 'Agenda', Icon: ListIcon },
+  { href: '/calendar', label: 'List', Icon: ListIcon },
   { href: '/calendar/week', label: 'Week', Icon: CalendarRangeIcon },
   { href: '/calendar/month', label: 'Month', Icon: CalendarDaysIcon },
 ] as const

@@ -18,7 +18,7 @@ A bottom tab bar like Aligner's: Home, Guests, Seating, Expenses, Vendors, To-do
 
 ### Desktop layouts (ADR-0021)
 
-From 1024 px a screen with a desktop layout fills the width and the bottom bar hides. Each has one hook of state and actions (`ui/hooks/use-wedding-<screen>.hook.ts`) that a phone view and a desktop view both draw, picked by `useWeddingIsDesktop`; the phone markup is unchanged.
+From 1024 px a screen with a desktop layout fills the width and the bottom bar hides. Each has one hook of state and actions (`ui/hooks/use-wedding-<screen>.hook.ts`) that a phone view and a desktop view both draw, picked by `useIsDesktop`; the phone markup is unchanged.
 
 - **Dinner plan:** three columns. Filters (whose list, "Same name", groups with counts) are a column from 1400 px and a wrapping row above the list below that. The people are a table per group with "Move all to…", a tick box on every row (no Select button; ticking opens the bulk bar), name, whose list, extra groups, dinner answer, the same-name flag and the plan switch. A sticky right column shows the headcount, then the waitlist and overdue seats, the person picked, or quick add.
 - **Forms in a side panel:** `wedding-side-panel.component.tsx` holds a form beside its list, with Close, focus moved to its heading and back to the row, and "You have unsaved changes to …" (Keep editing, Discard) when another row is picked. Picking rows doesn't change the address; `/wedding/guests/<id>` and `/new` open the list with that panel open, and closing it goes back to `/wedding/guests`. The forms take `onDone` and `onDirtyChange`; `WeddingFormFooter` has `placement: 'panel'`.
@@ -136,5 +136,5 @@ Phone numbers, guest-page codes, contact names, notes and ids are never sent, an
 - The dinner plan is in, maybe or church only per person, with the venue's limit in settings (ADR-0019).
 - Church and dinner are answered apart; the dinner maybe is an ordered, held Waitlist; people invited later have their own reply-by date (ADR-0020, proposed).
 - Real guest lists are loaded into production with a script kept outside this repository (it is public), never in a migration or a fixture.
-- Desktop layouts in the same app, beside a shared sidebar, with no features the phone lacks (ADR-0021, proposed).
+- Desktop layouts in the same app, beside a shared sidebar, with no features the phone lacks (ADR-0021).
 - No AI. Money and Calendar stay separate apps; nothing is shared with them.

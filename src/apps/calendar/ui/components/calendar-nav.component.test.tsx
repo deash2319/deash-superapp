@@ -11,7 +11,7 @@ describe('CalendarNav', () => {
     const links = within(screen.getByRole('navigation', { name: 'Calendar views' })).getAllByRole(
       'link',
     )
-    expect(links.map((link) => link.textContent)).toEqual(['Agenda', 'Week', 'Month'])
+    expect(links.map((link) => link.textContent)).toEqual(['List', 'Week', 'Month'])
     expect(links[1]).toHaveAttribute('aria-current', 'page')
     expect(links[0]).not.toHaveAttribute('aria-current')
   })

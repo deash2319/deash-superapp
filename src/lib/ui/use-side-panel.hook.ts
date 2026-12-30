@@ -3,27 +3,27 @@
 import { useRef, useState } from 'react'
 
 /** What the panel holds: a row's id, or `new` for an empty form. */
-export type WeddingPanelKey = string
+export type PanelKey = string
 
 type Options = {
-  /** Opened from an address like `/wedding/guests/<id>` (R6). */
-  initialOpen?: WeddingPanelKey | null
+  /** Opened from an address like `/wedding/guests/<id>`. */
+  initialOpen?: PanelKey | null
   /** After the panel closes, as when an address opened it and the list's own address comes back. */
   onClosed?: () => void
 }
 
 /**
- * Which row the desktop side panel holds (ADR-0021, R5 to R7). Picking another row while the form
- * has unsaved changes asks first; closing puts focus back on the row that opened it (R9). Picking
+ * Which row the desktop side panel holds (ADR-0021). Picking another row while the form
+ * has unsaved changes asks first; closing puts focus back on the row that opened it. Picking
  * rows doesn't change the address.
  */
-export const useWeddingSidePanel = ({ initialOpen = null, onClosed }: Options = {}) => {
-  const [openKey, setOpenKey] = useState<WeddingPanelKey | null>(initialOpen)
+export const useSidePanel = ({ initialOpen = null, onClosed }: Options = {}) => {
+  const [openKey, setOpenKey] = useState<PanelKey | null>(initialOpen)
   const [isDirty, setIsDirty] = useState(false)
-  const [asking, setAsking] = useState<{ key: WeddingPanelKey; rowId?: string } | null>(null)
+  const [asking, setAsking] = useState<{ key: PanelKey; rowId?: string } | null>(null)
   const rowId = useRef<string | undefined>(undefined)
 
-  const show = (key: WeddingPanelKey, fromRowId?: string) => {
+  const show = (key: PanelKey, fromRowId?: string) => {
     rowId.current = fromRowId
     setIsDirty(false)
     setAsking(null)
@@ -31,7 +31,7 @@ export const useWeddingSidePanel = ({ initialOpen = null, onClosed }: Options = 
   }
 
   /** Opens a row (or `new`); `fromRowId` is the element focus goes back to on close. */
-  const pick = (key: WeddingPanelKey, fromRowId?: string) => {
+  const pick = (key: PanelKey, fromRowId?: string) => {
     if (key === openKey) return
     if (openKey !== null && isDirty) return setAsking({ key, rowId: fromRowId })
     show(key, fromRowId)
@@ -59,4 +59,4 @@ export const useWeddingSidePanel = ({ initialOpen = null, onClosed }: Options = 
   }
 }
 
-export type WeddingSidePanelState = ReturnType<typeof useWeddingSidePanel>
+export type SidePanelState = ReturnType<typeof useSidePanel>

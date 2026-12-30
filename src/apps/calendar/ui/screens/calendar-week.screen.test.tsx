@@ -1,9 +1,13 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCalendarMocks, createEmptyCalendar } from '../../server/calendar.container'
 import { CalendarTestStore } from '../calendar-test-store.component'
 import { CalendarWeekScreen } from './calendar-week.screen'
+
+vi.mock('next/navigation', () => import('../../../../../test/next-navigation'))
+
+beforeEach(() => window.history.replaceState(null, '', '/calendar/week'))
 
 // Monday 10 August 2026, noon.
 const now = new Date(2026, 7, 10, 12)
@@ -82,5 +86,20 @@ describe('CalendarWeekScreen', () => {
   it('shows seven free days on an empty calendar', () => {
     renderWeek(createEmptyCalendar())
     expect(screen.getAllByText('Nothing on')).toHaveLength(7)
+  })
+
+  it('moves a week at a time, and back to today', async () => {
+    const user = userEvent.setup()
+    renderWeek()
+    expect(screen.getByRole('heading', { name: 'Aug 10 – 16' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Today' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next week' }))
+    expect(screen.getByRole('heading', { name: 'Aug 17 – 23' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next week' }))
+    await user.click(screen.getByRole('button', { name: 'Next week' }))
+    // Two months are both named.
+    expect(screen.getByRole('heading', { name: 'Aug 31 – Sep 6' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Today' }))
+    expect(screen.getByRole('heading', { name: 'Aug 10 – 16' })).toBeInTheDocument()
   })
 })

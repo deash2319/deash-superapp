@@ -1,11 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { badgeChangeSchema, sortBadges, tint, type Badge } from '../../domain/calendar-badge.entity'
+import { badgeChangeSchema, sortBadges, type Badge } from '../../domain/calendar-badge.entity'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { Button } from '@/lib/ui/button'
+import { GlassPanel } from '@/lib/ui/glass-panel'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { CalendarBadgeDot } from './calendar-badge-dot.component'
 
 type BadgeSheetProps = { badge: Badge; onClose: () => void }
 
@@ -76,30 +78,40 @@ const BadgeSheet = ({ badge, onClose }: BadgeSheetProps) => {
   )
 }
 
-/** Who events are for. Tap one to rename it or change its colour; both people see the change. */
+/** In Settings: who events are for. Pick one to rename it or change its colour, for you both. */
 export const CalendarBadges = () => {
   const { data } = useCalendarStore()
   const [editing, setEditing] = useState<Badge | null>(null)
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1.5">
-      {sortBadges(data.badges).map((badge) => (
-        <button
-          key={badge.id}
-          type="button"
-          onClick={() => setEditing(badge)}
-          aria-label={`Edit badge ${badge.name}`}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full py-1 pr-2.5 pl-1.5 text-xs font-medium"
-          style={{ background: tint(badge.colour, 0.14), color: badge.colour }}
-        >
-          <span
-            aria-hidden
-            className="size-3.5 rounded-full"
-            style={{ background: badge.colour }}
-          />
-          {badge.name}
-        </button>
-      ))}
+    <GlassPanel
+      as="section"
+      isFramed
+      aria-labelledby="calendar-badges-heading"
+      className="flex flex-col gap-3 rounded-lg border p-4"
+    >
+      <h2 id="calendar-badges-heading" className="type-heading">
+        Badges
+      </h2>
+      <p className="type-caption">
+        Who an event is for. A new name or colour shows for both of you.
+      </p>
+      <ul className="flex flex-col">
+        {sortBadges(data.badges).map((badge) => (
+          <li key={badge.id} className="flex min-h-12 items-center gap-3 border-b last:border-0">
+            <CalendarBadgeDot badge={badge} className="size-4" />
+            <span className="min-w-0 truncate font-medium">{badge.name}</span>
+            <Button
+              variant="ghost"
+              className="ml-auto text-sm"
+              onClick={() => setEditing(badge)}
+              aria-label={`Edit badge ${badge.name}`}
+            >
+              Edit
+            </Button>
+          </li>
+        ))}
+      </ul>
       {editing && <BadgeSheet key={editing.id} badge={editing} onClose={() => setEditing(null)} />}
-    </div>
+    </GlassPanel>
   )
 }

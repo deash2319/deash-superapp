@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
 import { draftOf, type CalendarEvent } from '../../domain/calendar-event.entity'
+import { DEFAULT_VIEW_SETTINGS } from '../../domain/calendar-view-settings.entity'
 import {
   createCalendarMocks,
   createMockCalendarContainer,
@@ -137,6 +138,7 @@ describe('CalendarStore', () => {
       badges: [{ id: 'b1', memberId: 'u1', name: 'deon', colour: '#5B5FEF', position: 0 }],
       events: [],
       seenEventIds: [],
+      viewSettings: DEFAULT_VIEW_SETTINGS,
     }
 
     it('starts ready with initial data and makes no load call', () => {

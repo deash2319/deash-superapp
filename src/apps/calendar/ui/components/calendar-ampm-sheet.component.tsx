@@ -2,8 +2,11 @@
 
 import { useState } from 'react'
 import { typedHour } from '../../domain/calendar-label.entity'
-import type { QuickAdd } from '../../domain/calendar-quick-add.entity'
+import { confirmTimeGuess, quickAddDraft } from '../../domain/calendar-quick-add.entity'
 import { DAY_PERIODS, type DayPeriod } from '../../domain/calendar.constants'
+import type { PendingQuickAdd } from '../hooks/use-calendar-quick-add.hook'
+import { onBadge } from './calendar-badge-dot.component'
+import { CalendarClashHint } from './calendar-clash-hint.component'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
 import { cn } from '@/lib/utils'
@@ -32,11 +35,7 @@ const PeriodChoice = ({ label, value, colour, onChange }: PeriodChoiceProps) => 
               ? 'border-transparent bg-primary text-primary-foreground'
               : 'bg-card text-muted-foreground',
           )}
-          style={
-            value === period && colour
-              ? { background: colour, color: 'var(--calendar-on-badge)' }
-              : undefined
-          }
+          style={value === period && colour ? onBadge(colour) : undefined}
         >
           {period}
         </button>
@@ -45,33 +44,29 @@ const PeriodChoice = ({ label, value, colour, onChange }: PeriodChoiceProps) => 
   </div>
 )
 
-type CalendarAmPmSheetProps = {
+type CalendarAmPmQuestionProps = {
   /** A parsed line whose hour was typed without am or pm. */
-  pending: QuickAdd & { timeGuess: NonNullable<QuickAdd['timeGuess']> }
+  pending: PendingQuickAdd
   colour: string | undefined
   onConfirm: (first: DayPeriod, second: DayPeriod | null) => void
   onCancel: () => void
 }
 
-/** "Just to confirm": asks am or pm before adding, starting from the parser's guess. */
-export const CalendarAmPmSheet = ({
+/** Asks am or pm before adding, starting from the parser's guess. */
+export const CalendarAmPmQuestion = ({
   pending,
   colour,
   onConfirm,
   onCancel,
-}: CalendarAmPmSheetProps) => {
+}: CalendarAmPmQuestionProps) => {
   const guess = pending.timeGuess
   const [first, setFirst] = useState<DayPeriod>(guess.guessedPeriod1)
   const [second, setSecond] = useState<DayPeriod>(
     guess.kind === 'range' ? guess.guessedPeriod2 : 'am',
   )
+  const chosenSecond = guess.kind === 'range' ? second : null
   return (
-    <Sheet
-      open
-      onOpenChange={(open) => !open && onCancel()}
-      title="Just to confirm"
-      description={pending.title}
-    >
+    <>
       <PeriodChoice
         label={`${guess.kind === 'range' ? 'Start time' : 'Time'}: ${typedHour(guess.rawHour1, guess.min1)}`}
         value={first}
@@ -86,17 +81,30 @@ export const CalendarAmPmSheet = ({
           onChange={setSecond}
         />
       )}
+      <CalendarClashHint
+        draft={quickAddDraft(confirmTimeGuess(pending, first, chosenSecond))}
+        className="text-sm"
+      />
       <div className="flex gap-2">
         <Button variant="secondary" className="flex-1" onClick={onCancel}>
           Cancel
         </Button>
-        <Button
-          className="flex-1"
-          onClick={() => onConfirm(first, guess.kind === 'range' ? second : null)}
-        >
+        <Button className="flex-1" onClick={() => onConfirm(first, chosenSecond)}>
           Add
         </Button>
       </div>
-    </Sheet>
+    </>
   )
 }
+
+/** "Just to confirm", in a sheet over the phone's screen. */
+export const CalendarAmPmSheet = (props: CalendarAmPmQuestionProps) => (
+  <Sheet
+    open
+    onOpenChange={(open) => !open && props.onCancel()}
+    title="Just to confirm"
+    description={props.pending.title}
+  >
+    <CalendarAmPmQuestion {...props} />
+  </Sheet>
+)

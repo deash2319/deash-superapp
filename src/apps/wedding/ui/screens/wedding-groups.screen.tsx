@@ -3,7 +3,7 @@
 import { WeddingGroupsDesktop } from '../components/wedding-groups-desktop.component'
 import { WeddingGroupsPhone } from '../components/wedding-groups-phone.component'
 import { useWeddingGroups } from '../hooks/use-wedding-groups.hook'
-import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
+import { useIsDesktop } from '@/lib/ui/use-is-desktop.hook'
 
 /**
  * Guests → Groups: every group with how many people are in it. Add one, rename it, mark it a
@@ -12,7 +12,7 @@ import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
  */
 export const WeddingGroupsScreen = () => {
   const groups = useWeddingGroups()
-  return useWeddingIsDesktop() ? (
+  return useIsDesktop() ? (
     <WeddingGroupsDesktop groups={groups} />
   ) : (
     <WeddingGroupsPhone groups={groups} />

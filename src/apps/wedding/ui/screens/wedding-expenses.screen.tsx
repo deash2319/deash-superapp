@@ -3,7 +3,7 @@
 import { WeddingExpensesDesktop } from '../components/wedding-expenses-desktop.component'
 import { WeddingExpensesPhone } from '../components/wedding-expenses-phone.component'
 import { useWeddingExpenses } from '../hooks/use-wedding-expenses.hook'
-import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
+import { useIsDesktop } from '@/lib/ui/use-is-desktop.hook'
 
 export { budgetLine } from '../components/wedding-expenses-phone.component'
 
@@ -14,7 +14,7 @@ export { budgetLine } from '../components/wedding-expenses-phone.component'
  */
 export const WeddingExpensesScreen = ({ initialOpen = null }: { initialOpen?: string | null }) => {
   const expenses = useWeddingExpenses()
-  return useWeddingIsDesktop() ? (
+  return useIsDesktop() ? (
     <WeddingExpensesDesktop expenses={expenses} initialOpen={initialOpen} />
   ) : (
     <WeddingExpensesPhone expenses={expenses} />

@@ -28,6 +28,10 @@ export type RepMaxDraft = z.infer<typeof repMaxDraftSchema>
 export const estimateOneRepMax = ({ reps, weightKg }: Pick<RepMax, 'reps' | 'weightKg'>) =>
   reps === 1 ? weightKg : weightKg * (1 + reps / 30)
 
+/** About the weight for three reps a set shows; a set of three is itself. */
+export const estimateThreeRepMax = (set: Pick<RepMax, 'reps' | 'weightKg'>) =>
+  estimateOneRepMax(set) / estimateOneRepMax({ reps: 3, weightKg: 1 })
+
 /** The newest max for each exercise; a later test replaces an earlier one. */
 export const latestMaxes = (maxes: readonly RepMax[]) => {
   const byExercise = new Map<string, RepMax>()

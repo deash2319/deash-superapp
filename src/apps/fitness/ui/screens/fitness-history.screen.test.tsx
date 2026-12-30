@@ -19,19 +19,21 @@ describe('FitnessHistoryScreen', () => {
     expect(within(list).queryByRole('button', { name: /^Push day.*Today/ })).not.toBeInTheDocument()
   })
 
-  it('charts the bench press top sets rising', async () => {
+  it('charts the estimated 3-rep max of the bench press rising', async () => {
     renderHistory()
     const progress = await screen.findByRole('region', { name: 'Progress' })
-    expect(within(progress).getByText(/Bench press: 52.5 kg to 60 kg/)).toBeInTheDocument()
+    expect(
+      within(progress).getByText(/Bench press for 3 reps: about .* over 5 workouts, up/),
+    ).toBeInTheDocument()
   })
 
   it('switches the chart to another lift', async () => {
     renderHistory()
     const progress = await screen.findByRole('region', { name: 'Progress' })
-    fireEvent.change(within(progress).getByLabelText('Top set for'), {
+    fireEvent.change(within(progress).getByLabelText('Estimated 3-rep max for'), {
       target: { value: 'ex-squat' },
     })
-    expect(within(progress).getByText(/^Back squat:/)).toBeInTheDocument()
+    expect(within(progress).getByText(/^Back squat for 3 reps:/)).toBeInTheDocument()
   })
 
   it('opens a workout', async () => {

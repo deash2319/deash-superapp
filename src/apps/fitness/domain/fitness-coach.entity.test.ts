@@ -80,8 +80,8 @@ describe('applyRoutineDraft', () => {
     })
     expect(days.map((day) => day.name)).toEqual(['Lower'])
     expect(removed).toEqual([
-      { exerciseKey: 'bench_press', reason: 'loads your shoulder' },
-      { exerciseKey: 'overhead_press', reason: 'loads your shoulder' },
+      { exerciseKey: 'bench_press', name: 'Bench press', reason: 'loads your shoulder' },
+      { exerciseKey: 'overhead_press', name: 'Overhead press', reason: 'loads your shoulder' },
     ])
   })
 
@@ -105,7 +105,11 @@ describe('applyRoutineDraft', () => {
       { exercises, maxes, injuries: [], newId },
     )
     expect(removed).toEqual([
-      { exerciseKey: 'kettlebell_juggle', reason: 'not in your exercise list' },
+      {
+        exerciseKey: 'kettlebell_juggle',
+        name: 'kettlebell_juggle',
+        reason: 'not in your exercise list',
+      },
     ])
   })
 })
@@ -155,9 +159,13 @@ describe('routineAsk', () => {
     const ask = routineAsk(
       { goal: 'muscle', daysPerWeek: 3, minutesPerSession: 45, note: '' },
       [...exercises, { ...exerciseFromLibrary('dip', 'dip'), libraryKey: null }],
-      [...maxes.values()],
+      maxes,
       [knee],
+      new Set(['bench']),
     )
+    expect(ask.lifts.filter((lift) => lift.known).map((lift) => lift.exerciseKey)).toEqual([
+      'bench_press',
+    ])
     expect(ask.lifts.map((lift) => [lift.exerciseKey, lift.max?.weightKg ?? null])).toEqual([
       ['bench_press', 70],
       ['squat', 100],
@@ -172,8 +180,9 @@ describe('routineAsk', () => {
     const ask = routineAsk(
       { goal: 'muscle', daysPerWeek: 3, minutesPerSession: 45, note: '' },
       exercises,
+      new Map(),
       [],
-      [],
+      new Set(),
     )
     const sneaky = { ...ask, injuries: [{ ...knee }] }
     const parsed = routineAskSchema.parse(sneaky)

@@ -6,16 +6,14 @@ import { Input } from '@/lib/ui/input'
 import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
-import { EXERCISE_LIBRARY, isLibraryKey } from '../../domain/fitness-exercise.entity'
 import { ROUTINE_GOAL_KEYS, ROUTINE_GOALS, type RoutineGoal } from '../../domain/fitness.constants'
 import type { RoutinePreview } from '../../server/fitness.container'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 import { CoachPrivacy } from './fitness-coach-privacy.component'
 import { FIELD, readNumber, readText } from './fitness-form'
+import { newLiftKeys, NewLiftsNote } from './fitness-new-lifts-note.component'
 import { NotMedicalAdvice } from './fitness-not-medical.component'
 import { RoutineDays } from './fitness-routine-days.component'
-
-const nameForKey = (key: string) => (isLibraryKey(key) ? EXERCISE_LIBRARY[key].name : key)
 
 type RoutineCoachSheetProps = { open: boolean; onOpenChange: (open: boolean) => void }
 
@@ -76,10 +74,11 @@ export const RoutineCoachSheet = ({ open, onOpenChange }: RoutineCoachSheetProps
 
   const use = async () => {
     if (!preview) return
-    const routine = preview.routine
+    const { routine } = preview
+    const newLifts = newLiftKeys(preview.newLifts)
     if (
       await saving.once(() =>
-        run((app) => app.saveRoutine(routine), `${routine.name} is your plan now`),
+        run((app) => app.saveRoutine(routine, newLifts), `${routine.name} is your plan now`),
       )
     ) {
       close(false)
@@ -142,7 +141,7 @@ export const RoutineCoachSheet = ({ open, onOpenChange }: RoutineCoachSheetProps
           </section>
           <RoutineDays
             days={preview.routine.days}
-            exercises={data.exercises}
+            exercises={[...data.exercises, ...preview.newLifts]}
             injuries={data.injuries}
           />
           {preview.removed.length > 0 && (
@@ -151,12 +150,13 @@ export const RoutineCoachSheet = ({ open, onOpenChange }: RoutineCoachSheetProps
               <ul className="flex flex-col gap-1 type-caption">
                 {preview.removed.map((removed) => (
                   <li key={removed.exerciseKey}>
-                    {nameForKey(removed.exerciseKey)}: {removed.reason}
+                    {removed.name}: {removed.reason}
                   </li>
                 ))}
               </ul>
             </section>
           )}
+          <NewLiftsNote lifts={preview.newLifts} />
           <NotMedicalAdvice />
           <Button size="block" disabled={saving.isBusy} onClick={use}>
             Use this routine

@@ -59,8 +59,8 @@ type LibraryEntry = Omit<Exercise, 'id' | 'libraryKey' | 'stepKg' | 'category'> 
 }
 
 /**
- * Common gym lifts with the areas each loads. A household gets these as its first exercises; the
- * AI coach only picks from exercises with a key, so its routines never name a lift we cannot log.
+ * Common gym lifts with the areas each loads: what Add exercise offers next to the household's own
+ * list, and what the AI coach may plan besides it, so a routine never names a lift we cannot log.
  */
 export const EXERCISE_LIBRARY = {
   bench_press: {
@@ -230,6 +230,282 @@ export const EXERCISE_LIBRARY = {
     measure: 'time',
   },
   dead_bug: { name: 'Dead bug', muscleGroup: 'core', equipment: 'bodyweight', loadedAreas: [] },
+  // Added 30 Dec, so the coach has machines, cables and gentler lifts to choose from.
+  incline_bench_press: {
+    name: 'Incline bench press',
+    muscleGroup: 'chest',
+    equipment: 'barbell',
+    loadedAreas: ['shoulder', 'elbow', 'wrist'],
+  },
+  db_bench_press: {
+    name: 'Dumbbell bench press',
+    muscleGroup: 'chest',
+    equipment: 'dumbbell',
+    loadedAreas: ['shoulder', 'elbow', 'wrist'],
+    stepKg: 2,
+  },
+  chest_press_machine: {
+    name: 'Machine chest press',
+    muscleGroup: 'chest',
+    equipment: 'machine',
+    loadedAreas: ['shoulder', 'elbow'],
+    stepKg: 5,
+  },
+  pec_deck: {
+    name: 'Pec deck',
+    muscleGroup: 'chest',
+    equipment: 'machine',
+    loadedAreas: ['shoulder'],
+    stepKg: 5,
+  },
+  cable_fly: {
+    name: 'Cable fly',
+    muscleGroup: 'chest',
+    equipment: 'cable',
+    loadedAreas: ['shoulder'],
+  },
+  chin_up: {
+    name: 'Chin-up',
+    muscleGroup: 'back',
+    equipment: 'bodyweight',
+    loadedAreas: ['shoulder', 'elbow'],
+  },
+  t_bar_row: {
+    name: 'T-bar row',
+    muscleGroup: 'back',
+    equipment: 'barbell',
+    loadedAreas: ['lower_back', 'shoulder', 'elbow'],
+  },
+  db_row: {
+    name: 'One-arm dumbbell row',
+    muscleGroup: 'back',
+    equipment: 'dumbbell',
+    loadedAreas: ['lower_back', 'shoulder', 'elbow'],
+    stepKg: 2,
+  },
+  chest_supported_row: {
+    name: 'Chest-supported row',
+    muscleGroup: 'back',
+    equipment: 'machine',
+    loadedAreas: ['shoulder', 'elbow'],
+    stepKg: 5,
+  },
+  straight_arm_pulldown: {
+    name: 'Straight-arm pulldown',
+    muscleGroup: 'back',
+    equipment: 'cable',
+    loadedAreas: ['shoulder'],
+  },
+  back_extension: {
+    name: 'Back extension',
+    muscleGroup: 'back',
+    equipment: 'bodyweight',
+    loadedAreas: ['lower_back', 'hip'],
+  },
+  shrug: {
+    name: 'Dumbbell shrug',
+    muscleGroup: 'back',
+    equipment: 'dumbbell',
+    loadedAreas: ['neck', 'upper_back'],
+    stepKg: 2,
+  },
+  db_shoulder_press: {
+    name: 'Dumbbell shoulder press',
+    muscleGroup: 'shoulders',
+    equipment: 'dumbbell',
+    loadedAreas: ['shoulder', 'elbow', 'wrist', 'lower_back'],
+    stepKg: 2,
+  },
+  shoulder_press_machine: {
+    name: 'Machine shoulder press',
+    muscleGroup: 'shoulders',
+    equipment: 'machine',
+    loadedAreas: ['shoulder', 'elbow'],
+    stepKg: 5,
+  },
+  cable_lateral_raise: {
+    name: 'Cable lateral raise',
+    muscleGroup: 'shoulders',
+    equipment: 'cable',
+    loadedAreas: ['shoulder'],
+    stepKg: 1,
+  },
+  rear_delt_fly: {
+    name: 'Rear delt fly',
+    muscleGroup: 'shoulders',
+    equipment: 'machine',
+    loadedAreas: ['shoulder'],
+    stepKg: 5,
+  },
+  upright_row: {
+    name: 'Upright row',
+    muscleGroup: 'shoulders',
+    equipment: 'barbell',
+    loadedAreas: ['shoulder', 'elbow', 'wrist'],
+  },
+  barbell_curl: {
+    name: 'Barbell curl',
+    muscleGroup: 'biceps',
+    equipment: 'barbell',
+    loadedAreas: ['elbow', 'wrist'],
+  },
+  hammer_curl: {
+    name: 'Hammer curl',
+    muscleGroup: 'biceps',
+    equipment: 'dumbbell',
+    loadedAreas: ['elbow', 'wrist'],
+    stepKg: 1,
+  },
+  preacher_curl: {
+    name: 'Preacher curl',
+    muscleGroup: 'biceps',
+    equipment: 'machine',
+    loadedAreas: ['elbow', 'wrist'],
+  },
+  cable_curl: {
+    name: 'Cable curl',
+    muscleGroup: 'biceps',
+    equipment: 'cable',
+    loadedAreas: ['elbow', 'wrist'],
+  },
+  skull_crusher: {
+    name: 'Skull crusher',
+    muscleGroup: 'triceps',
+    equipment: 'barbell',
+    loadedAreas: ['elbow', 'wrist'],
+  },
+  overhead_triceps_extension: {
+    name: 'Overhead triceps extension',
+    muscleGroup: 'triceps',
+    equipment: 'cable',
+    loadedAreas: ['shoulder', 'elbow'],
+  },
+  close_grip_bench_press: {
+    name: 'Close-grip bench press',
+    muscleGroup: 'triceps',
+    equipment: 'barbell',
+    loadedAreas: ['shoulder', 'elbow', 'wrist'],
+  },
+  front_squat: {
+    name: 'Front squat',
+    muscleGroup: 'legs',
+    equipment: 'barbell',
+    loadedAreas: ['knee', 'hip', 'lower_back', 'upper_back', 'wrist'],
+  },
+  hack_squat: {
+    name: 'Hack squat',
+    muscleGroup: 'legs',
+    equipment: 'machine',
+    loadedAreas: ['knee', 'hip', 'lower_back'],
+    stepKg: 5,
+  },
+  leg_extension: {
+    name: 'Leg extension',
+    muscleGroup: 'legs',
+    equipment: 'machine',
+    loadedAreas: ['knee'],
+    stepKg: 5,
+  },
+  bulgarian_split_squat: {
+    name: 'Bulgarian split squat',
+    muscleGroup: 'legs',
+    equipment: 'dumbbell',
+    loadedAreas: ['knee', 'hip', 'ankle'],
+    stepKg: 2,
+  },
+  step_up: {
+    name: 'Step-up',
+    muscleGroup: 'legs',
+    equipment: 'dumbbell',
+    loadedAreas: ['knee', 'hip', 'ankle'],
+    stepKg: 2,
+  },
+  db_romanian_deadlift: {
+    name: 'Dumbbell Romanian deadlift',
+    muscleGroup: 'legs',
+    equipment: 'dumbbell',
+    loadedAreas: ['lower_back', 'hip'],
+    stepKg: 2,
+  },
+  seated_calf_raise: {
+    name: 'Seated calf raise',
+    muscleGroup: 'legs',
+    equipment: 'machine',
+    loadedAreas: ['ankle'],
+    stepKg: 5,
+  },
+  hip_adduction: {
+    name: 'Hip adduction',
+    muscleGroup: 'legs',
+    equipment: 'machine',
+    loadedAreas: ['hip'],
+    stepKg: 5,
+  },
+  hip_abduction: {
+    name: 'Hip abduction',
+    muscleGroup: 'glutes',
+    equipment: 'machine',
+    loadedAreas: ['hip'],
+    stepKg: 5,
+  },
+  glute_bridge: {
+    name: 'Glute bridge',
+    muscleGroup: 'glutes',
+    equipment: 'bodyweight',
+    loadedAreas: ['hip'],
+  },
+  cable_kickback: {
+    name: 'Cable kickback',
+    muscleGroup: 'glutes',
+    equipment: 'cable',
+    loadedAreas: ['hip'],
+  },
+  kettlebell_swing: {
+    name: 'Kettlebell swing',
+    muscleGroup: 'glutes',
+    equipment: 'kettlebell',
+    loadedAreas: ['lower_back', 'hip'],
+    stepKg: 4,
+  },
+  sumo_deadlift: {
+    name: 'Sumo deadlift',
+    muscleGroup: 'full_body',
+    equipment: 'barbell',
+    loadedAreas: ['lower_back', 'hip', 'knee'],
+    stepKg: 5,
+  },
+  hanging_leg_raise: {
+    name: 'Hanging leg raise',
+    muscleGroup: 'core',
+    equipment: 'bodyweight',
+    loadedAreas: ['shoulder', 'hip', 'lower_back'],
+  },
+  crunch: {
+    name: 'Crunch',
+    muscleGroup: 'core',
+    equipment: 'bodyweight',
+    loadedAreas: ['neck', 'lower_back'],
+  },
+  cable_crunch: {
+    name: 'Cable crunch',
+    muscleGroup: 'core',
+    equipment: 'cable',
+    loadedAreas: ['lower_back'],
+  },
+  russian_twist: {
+    name: 'Russian twist',
+    muscleGroup: 'core',
+    equipment: 'bodyweight',
+    loadedAreas: ['lower_back'],
+  },
+  ab_wheel: {
+    name: 'Ab wheel rollout',
+    muscleGroup: 'core',
+    equipment: 'other',
+    loadedAreas: ['lower_back', 'shoulder'],
+  },
+  bird_dog: { name: 'Bird dog', muscleGroup: 'core', equipment: 'bodyweight', loadedAreas: [] },
+  pallof_press: { name: 'Pallof press', muscleGroup: 'core', equipment: 'cable', loadedAreas: [] },
 } as const satisfies Record<string, LibraryEntry>
 
 export type LibraryKey = keyof typeof EXERCISE_LIBRARY

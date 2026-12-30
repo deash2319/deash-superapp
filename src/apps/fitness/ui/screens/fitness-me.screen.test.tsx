@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
 import { AppTheme } from '@/lib/ui/app-theme'
 import { FitnessStore } from '../components/fitness-store.component'
+import { createMockFitnessContainer } from '../../server/fitness.container'
 import { FitnessMeScreen, injuryName } from './fitness-me.screen'
 
 describe('injuryName', () => {
@@ -25,8 +26,9 @@ describe('FitnessMeScreen', () => {
     const weight = await screen.findByRole('region', { name: 'Body weight' })
     expect(within(weight).getByText('72.4 kg')).toBeInTheDocument()
     const maxes = screen.getByRole('region', { name: '3-rep maxes' })
-    expect(within(maxes).getByText('90 kg × 3')).toBeInTheDocument()
-    expect(within(maxes).getByText(/about 99 kg for one/)).toBeInTheDocument()
+    const squat = within(maxes).getByRole('button', { name: /^Back squat/ })
+    expect(squat).toHaveTextContent('90 kg')
+    expect(squat).toHaveTextContent(/about 9\d(\.5)? kg now/)
     const injuries = screen.getByRole('region', { name: 'Injuries' })
     expect(within(injuries).getByText('Left shoulder')).toBeInTheDocument()
     expect(
@@ -39,6 +41,20 @@ describe('FitnessMeScreen', () => {
     const maxes = await screen.findByRole('region', { name: '3-rep maxes' })
     fireEvent.click(within(maxes).getByRole('button', { name: /^Back squat/ }))
     expect(await screen.findByRole('dialog', { name: 'Edit max' })).toBeInTheDocument()
+  })
+
+  it('lists a lift that was only ever logged, and opens it to type a max', async () => {
+    const app = createMockFitnessContainer('sample', new Date())
+    await app.deleteRepMax('max-barbell_row')
+    render(
+      <FitnessStore app={app}>
+        <FitnessMeScreen />
+      </FitnessStore>,
+    )
+    const maxes = await screen.findByRole('region', { name: '3-rep maxes' })
+    fireEvent.click(within(maxes).getByRole('button', { name: /^Barbell row/ }))
+    expect(await screen.findByRole('dialog', { name: 'Add a max' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Exercise')).toHaveDisplayValue('Barbell row')
   })
 
   it('opens the injury sheet', async () => {

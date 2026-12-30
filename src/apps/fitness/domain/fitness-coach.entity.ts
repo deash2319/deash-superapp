@@ -9,6 +9,7 @@ import {
   INJURY_LEVELS,
   INJURY_SIDES,
   MAX_REPS_FOR_MAX,
+  MUSCLE_GROUPS,
   NOTE_MAX_LENGTH,
   SET_EFFORTS,
   WORKOUT_KINDS,
@@ -17,9 +18,9 @@ import {
   type DanceStyle,
 } from './fitness.constants'
 import { effortFromBefore } from './fitness-effort.entity'
-import { isBodyweight, roundToStep, type Exercise } from './fitness-exercise.entity'
+import { isBodyweight, isTimed, roundToStep, type Exercise } from './fitness-exercise.entity'
 import { injuryLimitFor, isActiveInjury, type Injury } from './fitness-injury.entity'
-import { estimateOneRepMax, latestMaxes, type RepMax } from './fitness-rep-max.entity'
+import { estimateOneRepMax, type RepMax } from './fitness-rep-max.entity'
 import {
   routineRequestSchema,
   type RoutineDay,
@@ -87,12 +88,15 @@ export const calorieEstimateSchema = z.object({
 })
 export type CalorieEstimate = z.infer<typeof calorieEstimateSchema>
 
-export type RemovedExercise = { exerciseKey: string; reason: string }
+export type RemovedExercise = { exerciseKey: string; name: string; reason: string }
+
+/** What each lift's weights are worked out from (`threeRepMaxes`), by exercise id. */
+export type WorkingMaxes = ReadonlyMap<string, Pick<RepMax, 'reps' | 'weightKg'>>
 
 type DraftContext = {
-  /** The person's exercises that have a library key; the coach may only use these. */
+  /** The lifts the coach was offered, each with the key it goes by (`coachLifts`). */
   exercises: readonly Exercise[]
-  maxes: ReadonlyMap<string, RepMax>
+  maxes: WorkingMaxes
   injuries: readonly Injury[]
   newId: () => string
 }
@@ -117,13 +121,21 @@ export const applyRoutineDraft = (draft: RoutineDraft, context: DraftContext) =>
   ): RoutineExercise | null => {
     const exercise = byKey.get(planned.exerciseKey)
     if (!exercise) {
-      removed.push({ exerciseKey: planned.exerciseKey, reason: 'not in your exercise list' })
+      removed.push({
+        exerciseKey: planned.exerciseKey,
+        name: planned.exerciseKey,
+        reason: 'not in your exercise list',
+      })
       return null
     }
     const limit = injuryLimitFor(exercise, context.injuries)
     const areas = limit?.areas.map((area) => BODY_AREA_LABELS[area].toLowerCase()).join(', ')
     if (limit?.level === 'avoid') {
-      removed.push({ exerciseKey: planned.exerciseKey, reason: `loads your ${areas}` })
+      removed.push({
+        exerciseKey: planned.exerciseKey,
+        name: exercise.name,
+        reason: `loads your ${areas}`,
+      })
       return null
     }
     const max = context.maxes.get(exercise.id)
@@ -181,8 +193,13 @@ export const routineAskSchema = z.object({
       z.object({
         exerciseKey: text(40),
         name: text(60),
+        muscleGroup: z.enum(MUSCLE_GROUPS),
         loadedAreas: loadedAreasSchema,
-        /** The newest tested max, usually for three reps; null when none is recorded. */
+        /** On the household's list; the rest of the library is new to them. */
+        known: z.boolean(),
+        /** Held for time, so planned in sets with the reps ignored. */
+        isHold: z.boolean(),
+        /** About three reps, from recent sets or a tested max; null when there is nothing. */
         max: z
           .object({
             reps: z.number().int().min(1).max(MAX_REPS_FOR_MAX),
@@ -192,7 +209,7 @@ export const routineAskSchema = z.object({
       }),
     )
     .min(1)
-    .max(60),
+    .max(300),
   injuries: z.array(coachInjurySchema).max(20),
 })
 export type RoutineAsk = z.infer<typeof routineAskSchema>
@@ -257,31 +274,41 @@ export const coachInjuries = (
     .filter((injury) => isActiveInjury(injury) && (!areas || areas.includes(injury.area)))
     .map(({ area, side, level }) => ({ area, side, level }))
 
-/** The routine ask: the lifts the coach may use, each with its newest max, and the injuries. */
+/** The routine ask: the lifts the coach may use, each with its max, and the injuries. */
 export const routineAsk = (
   request: RoutineRequest,
-  exercises: readonly Exercise[],
-  maxes: readonly RepMax[],
+  lifts: readonly Exercise[],
+  maxes: WorkingMaxes,
   injuries: readonly Injury[],
-): RoutineAsk => {
-  const newest = latestMaxes(maxes)
-  return {
-    request,
-    lifts: exercises.flatMap((exercise) => {
-      if (!exercise.libraryKey) return []
-      const max = newest.get(exercise.id)
-      return [
-        {
-          exerciseKey: exercise.libraryKey,
-          name: exercise.name,
-          loadedAreas: exercise.loadedAreas,
-          max: max ? { reps: max.reps, weightKg: max.weightKg } : null,
-        },
-      ]
-    }),
-    injuries: coachInjuries(injuries),
-  }
-}
+  /** Ids of the lifts already on the household's list. */
+  knownIds: ReadonlySet<string>,
+): RoutineAsk => ({
+  request,
+  lifts: liftsFor(lifts, maxes, knownIds),
+  injuries: coachInjuries(injuries),
+})
+
+/** The lifts as the coach is told about them. */
+export const liftsFor = (
+  lifts: readonly Exercise[],
+  maxes: WorkingMaxes,
+  knownIds: ReadonlySet<string>,
+): RoutineAsk['lifts'] =>
+  lifts.flatMap((lift) =>
+    lift.libraryKey
+      ? [
+          {
+            exerciseKey: lift.libraryKey,
+            name: lift.name,
+            muscleGroup: lift.muscleGroup,
+            loadedAreas: lift.loadedAreas,
+            known: knownIds.has(lift.id),
+            isHold: isTimed(lift),
+            max: maxes.get(lift.id) ?? null,
+          },
+        ]
+      : [],
+  )
 
 /** The form-tips ask: the lift and only the injuries in the areas it loads. */
 export const formTipsAsk = (exercise: Exercise, injuries: readonly Injury[]): FormTipsAsk => ({

@@ -9,9 +9,10 @@ import { Button } from '@/lib/ui/button'
 import { GlassPanel } from '@/lib/ui/glass-panel'
 import { ListRow } from '@/lib/ui/list-row'
 import { latestBodyWeight } from '../../domain/fitness-body-weight.entity'
+import { bestLines, threeRepBest } from '../../domain/fitness-bests.entity'
 import { toDayKey } from '../../domain/fitness-day.entity'
+import { isBodyweight, isTimed } from '../../domain/fitness-exercise.entity'
 import { isActiveInjury, type Injury } from '../../domain/fitness-injury.entity'
-import { estimateOneRepMax } from '../../domain/fitness-rep-max.entity'
 import { BODY_AREA_LABELS } from '../../domain/fitness.constants'
 import { sendRestTestAction } from '../../server/fitness.actions'
 import { BodyWeightSheet } from '../components/fitness-body-weight-sheet.component'
@@ -71,10 +72,17 @@ export const FitnessMeScreen = () => {
   const [injuryTarget, setInjuryTarget] = useState<InjuryTarget | null>(null)
 
   const weight = latestBodyWeight(data.bodyWeights)
-  const nameOf = (id: string) => data.exercises.find((e) => e.id === id)?.name ?? 'Exercise'
-  const maxes = [...data.repMaxes].sort((a, b) =>
-    nameOf(a.exerciseId).localeCompare(nameOf(b.exerciseId)),
-  )
+  // Every lift with something to show, typed in or logged; the overview is already by name.
+  const lifts = data.exercises.filter((exercise) => !isTimed(exercise) && !isBodyweight(exercise))
+  const maxes = lifts.flatMap((exercise) => {
+    const standing = threeRepBest(exercise.id, data.liftSets, data.repMaxes)
+    return standing ? [{ exercise, ...standing }] : []
+  })
+  const others = data.exercises.flatMap((exercise) => {
+    if (lifts.includes(exercise)) return []
+    const lines = bestLines(exercise, data.liftSets)
+    return lines.length > 0 ? [{ exercise, lines }] : []
+  })
   const injuries = [...data.injuries].sort(
     (a, b) => Number(isActiveInjury(b)) - Number(isActiveInjury(a)),
   )
@@ -108,19 +116,24 @@ export const FitnessMeScreen = () => {
           />
         }
       >
-        {maxes.length === 0 ? (
-          <p className="type-caption">Add a few so routines can set your weights.</p>
+        {maxes.length + others.length === 0 ? (
+          <p className="type-caption">
+            These fill in from the sets you log. Add one to start sooner.
+          </p>
         ) : (
           <ul className="-mx-5 flex flex-col divide-y">
-            {maxes.map((max) => (
-              <li key={max.id}>
+            {maxes.map(({ exercise, best, estimateKg, typed }) => (
+              <li key={exercise.id}>
                 <ListRow
                   asChild
-                  title={nameOf(max.exerciseId)}
-                  subtitle={`Tested ${max.testedOn} · about ${Math.round(estimateOneRepMax(max))} kg for one`}
+                  title={exercise.name}
+                  subtitle={[
+                    best ? `Best on ${best.on}` : 'No set of 3 yet',
+                    `about ${estimateKg} kg now`,
+                  ].join(' · ')}
                   trailing={
                     <span className="font-bold tabular-nums">
-                      {max.weightKg} kg × {max.reps}
+                      {best ? `${best.weightKg} kg` : `~${estimateKg} kg`}
                     </span>
                   }
                 >
@@ -128,17 +141,24 @@ export const FitnessMeScreen = () => {
                     type="button"
                     onClick={() =>
                       setMaxTarget({
-                        id: max.id,
-                        draft: {
-                          exerciseId: max.exerciseId,
-                          reps: max.reps,
-                          weightKg: max.weightKg,
-                          testedOn: max.testedOn,
-                        },
+                        id: typed?.id ?? null,
+                        draft: typed
+                          ? {
+                              exerciseId: typed.exerciseId,
+                              reps: typed.reps,
+                              weightKg: typed.weightKg,
+                              testedOn: typed.testedOn,
+                            }
+                          : { exerciseId: exercise.id, testedOn: today },
                       })
                     }
                   />
                 </ListRow>
+              </li>
+            ))}
+            {others.map(({ exercise, lines }) => (
+              <li key={exercise.id}>
+                <ListRow title={exercise.name} subtitle={lines.join(' · ')} />
               </li>
             ))}
           </ul>

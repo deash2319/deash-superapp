@@ -1,9 +1,9 @@
 type Point = { workoutId: string; startedAt: Date; weightKg: number }
 
-type TopSetChartProps = { name: string; points: readonly Point[] }
+type ThreeRepChartProps = { name: string; points: readonly Point[] }
 
-/** The top set's weight across recent workouts, as bars, so progress shows at a glance. */
-export const TopSetChart = ({ name, points }: TopSetChartProps) => {
+/** The estimated 3-rep max across recent workouts, as bars, so progress shows at a glance. */
+export const ThreeRepChart = ({ name, points }: ThreeRepChartProps) => {
   if (points.length === 0) {
     return <p className="type-caption">No sets of {name.toLowerCase()} yet.</p>
   }
@@ -16,8 +16,8 @@ export const TopSetChart = ({ name, points }: TopSetChartProps) => {
   const change = Math.round((last - first) * 100) / 100
   const summary =
     points.length === 1
-      ? `${name}: ${last} kg so far.`
-      : `${name}: ${first} kg to ${last} kg over ${points.length} workouts${change > 0 ? `, up ${change} kg` : ''}.`
+      ? `${name} for 3 reps: about ${last} kg so far.`
+      : `${name} for 3 reps: about ${first} kg to ${last} kg over ${points.length} workouts${change > 0 ? `, up ${change} kg` : ''}.`
   return (
     <figure className="flex flex-col gap-2">
       <div aria-hidden className="flex h-28 items-end gap-2">

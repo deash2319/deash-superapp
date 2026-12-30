@@ -58,6 +58,16 @@ describe('saveRoutine', () => {
     )
   })
 
+  it('adds library lifts that were not on the list yet', async () => {
+    const { run, repos } = setup()
+    const plan = routine('new', 'p1', false)
+    const day = plan.days[0]!
+    const days = [{ ...day, exercises: [{ ...day.exercises[0]!, exerciseId: 'n1' }] }]
+    const result = await run({ ...plan, days }, [{ id: 'n1', libraryKey: 'squat' }])
+    expect(result.ok).toBe(true)
+    expect((await repos.exercises.findById('n1'))?.name).toBe('Back squat')
+  })
+
   it("refuses someone else's routine", async () => {
     expect(await setup().run(routine('x', 'p2', false))).toEqual({ ok: false, error: 'not-found' })
   })

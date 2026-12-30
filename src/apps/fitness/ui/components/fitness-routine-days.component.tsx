@@ -1,11 +1,11 @@
 import { Card } from '@/lib/ui/card'
-import type { Exercise } from '../../domain/fitness-exercise.entity'
+import { isTimed, type Exercise } from '../../domain/fitness-exercise.entity'
 import type { Injury } from '../../domain/fitness-injury.entity'
 import type { RoutineDay, RoutineExercise } from '../../domain/fitness-routine.entity'
 import { InjuryChip } from './fitness-injury-chip.component'
 
 /** "3 × 6–8 · 57.5 kg · 2 min rest" for one planned exercise. */
-export const planLine = (planned: RoutineExercise) => {
+export const planLine = (planned: RoutineExercise, isHold = false) => {
   const reps =
     planned.repsLow === planned.repsHigh
       ? `${planned.repsHigh}`
@@ -13,7 +13,9 @@ export const planLine = (planned: RoutineExercise) => {
   const rest =
     planned.restSeconds % 60 === 0 ? `${planned.restSeconds / 60} min` : `${planned.restSeconds} s`
   return [
-    `${planned.sets} × ${reps}`,
+    isHold
+      ? `${planned.sets} ${planned.sets === 1 ? 'hold' : 'holds'}`
+      : `${planned.sets} × ${reps}`,
     planned.targetKg === null ? null : `${planned.targetKg} kg`,
     `${rest} rest`,
   ]
@@ -43,7 +45,9 @@ export const RoutineDays = ({ days, exercises, injuries }: RoutineDaysProps) =>
           return (
             <li key={planned.id} className="flex flex-col gap-1">
               <span className="font-medium">{exercise?.name ?? 'Exercise'}</span>
-              <span className="type-caption">{planLine(planned)}</span>
+              <span className="type-caption">
+                {planLine(planned, exercise ? isTimed(exercise) : false)}
+              </span>
               {exercise && <InjuryChip exercise={exercise} injuries={injuries} />}
               {planned.note && <span className="type-caption">{planned.note}</span>}
             </li>

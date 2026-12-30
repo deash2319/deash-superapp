@@ -30,7 +30,6 @@ const ERROR_COPY: Record<FitnessError, string> = {
   'workout-open': 'Finish the workout you have open first.',
   'no-body-weight': 'Add your body weight on Me first.',
   'no-routine': 'Set up a routine first.',
-  'no-exercises': 'Add a few exercises first: start a workout and use Add exercise.',
   'coach-unavailable': 'The coach is not available right now. Try again later.',
   'coach-busy': 'The coach is busy. Try again in a minute.',
   'coach-failed': 'The coach could not answer that. Try again.',

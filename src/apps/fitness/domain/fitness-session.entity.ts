@@ -1,6 +1,6 @@
 import { describeSets, suggestWeight, type WeightSuggestion } from './fitness-progression.entity'
 import { findRoutineDay, type Routine, type RoutineExercise } from './fitness-routine.entity'
-import { topSet, type CardioEntry, type LiftSet, type Workout } from './fitness-workout.entity'
+import type { CardioEntry, LiftSet, Workout } from './fitness-workout.entity'
 
 /** One exercise in a workout: what the routine plans, what is done, and last time's sets. */
 export type SessionExercise = {
@@ -72,25 +72,6 @@ export const suggestionFor = (
 /** "Last time 60 kg × 8, 8, 8." with nothing when the exercise is new. */
 export const lastTimeText = (last: readonly LiftSet[], isBodyweight = false) =>
   last.length > 0 ? `Last time ${describeSets(last, isBodyweight)}.` : ''
-
-/** The top set's weight in each of the last `count` workouts with the exercise, oldest first. */
-export const topSetHistory = (
-  exerciseId: string,
-  sets: readonly LiftSet[],
-  workouts: readonly Workout[],
-  count = 6,
-) =>
-  [...workouts]
-    .sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime())
-    .flatMap((workout) => {
-      const best = topSet(
-        sets.filter((set) => set.workoutId === workout.id && set.exerciseId === exerciseId),
-      )
-      return best
-        ? [{ workoutId: workout.id, startedAt: workout.startedAt, weightKg: best.weightKg }]
-        : []
-    })
-    .slice(-count)
 
 /** The activity logged last, which the cardio form opens on; null when there is none yet. */
 export const lastCardioActivity = (

@@ -4,6 +4,8 @@ import { ChevronDownIcon, GraduationCapIcon, Trash2Icon, Undo2Icon } from 'lucid
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Card } from '@/lib/ui/card'
+import { toast } from '@/lib/ui/toast'
+import { recordText } from '../../domain/fitness-bests.entity'
 import { effortFromBefore } from '../../domain/fitness-effort.entity'
 import { isBodyweight, isTimed, type Exercise } from '../../domain/fitness-exercise.entity'
 import { injuryLimitFor, type Injury } from '../../domain/fitness-injury.entity'
@@ -198,18 +200,18 @@ export const ExerciseCard = ({
   const editing = entry.done.find((set) => set.id === editingId) ?? null
 
   const log = () => {
-    sets.change({
-      kind: 'log',
-      set: {
-        id: crypto.randomUUID(),
-        workoutId,
-        exerciseId: exercise.id,
-        setNo: nextSetNo(data.liftSets, workoutId, exercise.id),
-        ...measuresOf(value, timed),
-        ...(effort && { effort }),
-        doneAt: new Date(),
-      },
-    })
+    const set: LiftSet = {
+      id: crypto.randomUUID(),
+      workoutId,
+      exerciseId: exercise.id,
+      setNo: nextSetNo(data.liftSets, workoutId, exercise.id),
+      ...measuresOf(value, timed),
+      ...(effort && { effort }),
+      doneAt: new Date(),
+    }
+    sets.change({ kind: 'log', set })
+    const record = recordText(exercise, set, data.liftSets, data.repMaxes)
+    if (record) toast.message(`${exercise.name} · ${record}`)
     setEditingId(null)
     setEffort(null)
     onLogged(restSeconds)

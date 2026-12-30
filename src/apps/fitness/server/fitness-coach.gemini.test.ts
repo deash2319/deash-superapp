@@ -18,7 +18,10 @@ const ROUTINE_ASK = {
     {
       exerciseKey: 'bench_press',
       name: 'Bench press',
+      muscleGroup: 'chest' as const,
       loadedAreas: ['shoulder' as const],
+      known: true,
+      isHold: false,
       max: { reps: 3, weightKg: 70 },
     },
   ],

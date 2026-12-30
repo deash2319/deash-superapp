@@ -28,6 +28,10 @@ describe('planLine', () => {
   })
 })
 
+it('describes holds by their number, since time has no plan', () => {
+  expect(planLine(planned({ targetKg: null }), true)).toBe('3 holds · 2 min rest')
+})
+
 describe('RoutineDays', () => {
   it('lists each day with its lifts, notes and injury marks', () => {
     render(

@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-30 — Fitness: 3-rep progress, and more lifts for the coach
+
+- Me's 3-rep maxes fill in from logged sets, with about what three reps would be now; History charts that estimate, and bodyweight lifts and holds show their bests in words.
+- A set that beats your best says so. The first time and warm-ups stay quiet.
+- The coach could only plan library lifts already on the list. Now it has your own lifts and the whole library, which grew by 44; new ones join the list when a plan is used.
+- No migration. ADR-0005 amendment (proposed).
+
 ## 2026-12-30 — Fitness: added weight, holds, and how hard a set was
 
 - Bodyweight exercises and holds take added weight, starting at 0; sets read "8 reps", "+10 kg × 8" or "+10 kg · 45 s".

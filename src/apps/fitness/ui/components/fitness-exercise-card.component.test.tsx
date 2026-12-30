@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from '@/lib/ui/toast'
 import { exerciseFromLibrary } from '../../domain/fitness-exercise.entity'
 import type { SessionExercise } from '../../domain/fitness-session.entity'
 import type { FitnessCoach } from '../../server/fitness.container'
@@ -150,6 +151,18 @@ describe('ExerciseCard', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Log set 1/ }))
     expect(screen.getByRole('list', { name: 'Stored sets' })).toHaveTextContent('60 × 8 · hard')
     expect(screen.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('says when a set beats a best', async () => {
+    const message = vi.spyOn(toast, 'message').mockReturnValue('id')
+    renderCard()
+    const card = await screen.findByRole('region', { name: 'Bench press' })
+    fireEvent.change(within(card).getByLabelText('Weight'), { target: { value: '20' } })
+    fireEvent.click(within(card).getByRole('button', { name: /^Log set 1/ }))
+    expect(message).not.toHaveBeenCalled()
+    fireEvent.change(within(card).getByLabelText('Weight'), { target: { value: '200' } })
+    fireEvent.click(within(card).getByRole('button', { name: /^Log set 1/ }))
+    expect(message).toHaveBeenCalledWith('Bench press · New 3-rep best: 200 kg')
   })
 
   it('starts the next set from the last one done', async () => {

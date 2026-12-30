@@ -9,7 +9,7 @@ import { Card } from '@/lib/ui/card'
 import { toast } from '@/lib/ui/toast'
 import { DEFAULT_REST_SECONDS, LONG_WORKOUT_MINUTES } from '../../domain/fitness.constants'
 import type { SetTrouble } from '../../domain/fitness-set-queue.entity'
-import type { Exercise } from '../../domain/fitness-exercise.entity'
+import { isTimed, type Exercise } from '../../domain/fitness-exercise.entity'
 import { nextRoutineDay, routineWeek, type RoutineDay } from '../../domain/fitness-routine.entity'
 import { lastSetsFor, sessionExercises } from '../../domain/fitness-session.entity'
 import {
@@ -25,6 +25,7 @@ import { ExerciseCard } from '../components/fitness-exercise-card.component'
 import { FinishSheet, type FinishTarget } from '../components/fitness-finish-sheet.component'
 import { InjuryChip } from '../components/fitness-injury-chip.component'
 import { RestBanner } from '../components/fitness-rest-banner.component'
+import { planLine } from '../components/fitness-routine-days.component'
 import { readNow, useNow } from '../hooks/use-fitness-now.hook'
 import { useRestLengths } from '../hooks/use-fitness-rest-lengths.hook'
 import { useRestTimer } from '../hooks/use-fitness-rest-timer.hook'
@@ -77,8 +78,7 @@ const NextDay = ({ day }: { day: RoutineDay }) => {
             <li key={planned.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-medium">{exercise?.name ?? 'Exercise'}</span>
               <span className="type-caption">
-                {planned.sets} × {planned.repsLow}–{planned.repsHigh}
-                {planned.targetKg !== null && ` · ${planned.targetKg} kg`}
+                {planLine(planned, exercise ? isTimed(exercise) : false)}
               </span>
               {exercise && <InjuryChip exercise={exercise} injuries={data.injuries} />}
             </li>

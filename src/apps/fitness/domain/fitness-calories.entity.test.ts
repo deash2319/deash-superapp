@@ -14,6 +14,15 @@ describe('active calories by formula', () => {
     expect(liftingCalories(70, 60)).toBe(175)
   })
 
+  it('burns more for sets that were harder, and the plain figure with none rated', () => {
+    // MET 3.5, 5 and 6 less resting, 60 kg, an hour.
+    expect(liftingCalories(60, 60, ['easy', 'easy'])).toBe(150)
+    expect(liftingCalories(60, 60, ['moderate'])).toBe(240)
+    expect(liftingCalories(60, 60, ['hard'])).toBe(300)
+    expect(liftingCalories(60, 60, ['easy', 'hard'])).toBe(225)
+    expect(liftingCalories(60, 60, [])).toBe(150)
+  })
+
   it('uses running speed', () => {
     // 3 km in 20:10 is 8.9 km/h, about MET 9.2.
     expect(

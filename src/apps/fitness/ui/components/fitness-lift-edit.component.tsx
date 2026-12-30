@@ -5,7 +5,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { toDayKey } from '../../domain/fitness-day.entity'
-import { isTimed, type Exercise } from '../../domain/fitness-exercise.entity'
+import { effortFromBefore } from '../../domain/fitness-effort.entity'
+import { isBodyweight, isTimed, type Exercise } from '../../domain/fitness-exercise.entity'
 import { isFinishedSpan, type LiftRevision } from '../../domain/fitness-revision.entity'
 import { lastSetsFor } from '../../domain/fitness-session.entity'
 import type { LiftSet, Workout } from '../../domain/fitness-workout.entity'
@@ -13,6 +14,7 @@ import { useLiftDraft } from '../hooks/use-fitness-lift-draft.hook'
 import { readNow, useNow } from '../hooks/use-fitness-now.hook'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 import { AddExerciseSheet } from './fitness-add-exercise-sheet.component'
+import { EffortChips } from './fitness-effort-chips.component'
 import { FIELD } from './fitness-form'
 import { SetChips } from './fitness-set-chips.component'
 import { SetSteppers } from './fitness-set-steppers.component'
@@ -60,11 +62,13 @@ export const LiftEdit = ({ workout, isBusy, onSave, onCancel, onChanged }: LiftE
 
   const setCard = (set: LiftSet, number: number, exercise: Exercise | undefined) => {
     const timed = exercise ? isTimed(exercise) : Boolean(set.durationSeconds)
+    const isAdded = exercise ? isBodyweight(exercise) : false
     return (
       <div role="group" aria-label={`Change set ${number}`} className="flex flex-col gap-3">
         <SetSteppers
           key={set.id}
           timed={timed}
+          isAdded={isAdded}
           stepKg={exercise?.stepKg ?? 2.5}
           value={{ ...set, durationSeconds: set.durationSeconds ?? 0 }}
           onChange={({ weightKg, reps, durationSeconds }) =>
@@ -74,6 +78,11 @@ export const LiftEdit = ({ workout, isBusy, onSave, onCancel, onChanged }: LiftE
               durationSeconds: timed ? durationSeconds : null,
             })
           }
+        />
+        <EffortChips
+          value={set.effort ?? null}
+          before={effortFromBefore(set, data.liftSets)}
+          onChange={(effort) => draft.changeSet(set.id, { effort })}
         />
         <div className="flex gap-2">
           <Button
@@ -163,6 +172,7 @@ export const LiftEdit = ({ workout, isBusy, onSave, onCancel, onChanged }: LiftE
                 done={sets}
                 planned={0}
                 editingId={draft.openSetId}
+                isBodyweight={exercise ? isBodyweight(exercise) : false}
                 onEdit={(set) => draft.openSet(draft.openSetId === set.id ? null : set.id)}
               />
               {open && setCard(open, sets.indexOf(open) + 1, exercise)}

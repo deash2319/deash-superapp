@@ -40,6 +40,14 @@ describe('suggestWeight', () => {
   })
 })
 
+describe('suggestWeight around an injury', () => {
+  const earned = [set(1, 60, 8), set(2, 60, 8), set(3, 60, 8)]
+  it('never says to go up on a lift that loads an injured area', () => {
+    expect(suggestWeight(earned, plan, 2.5, true)).toEqual({ weightKg: 60, reason: 'injury' })
+    expect(suggestWeight([], plan, 2.5, true)).toEqual({ weightKg: 55, reason: 'first' })
+  })
+})
+
 describe('describeSets', () => {
   it('writes one weight once', () => {
     expect(describeSets([set(2, 60, 8), set(1, 60, 8), set(3, 60, 7)])).toBe('60 kg × 8, 8, 7')
@@ -47,6 +55,17 @@ describe('describeSets', () => {
 
   it('writes each weight when they differ', () => {
     expect(describeSets([set(1, 60, 8), set(2, 62.5, 6)])).toBe('60 kg × 8, 62.5 kg × 6')
+  })
+
+  it('writes bodyweight sets as reps, with any added weight', () => {
+    expect(describeSets([set(1, 0, 10), set(2, 0, 8)], true)).toBe('10, 8 reps')
+    expect(describeSets([set(1, 10, 6), set(2, 10, 5)], true)).toBe('+10 kg × 6, 5')
+    expect(describeSets([set(1, 0, 10), set(2, 5, 6)], true)).toBe('10 reps, +5 kg × 6')
+  })
+
+  it('writes holds with any added weight', () => {
+    const hold = (n: number, kg: number) => ({ ...set(n, kg, 0), durationSeconds: 45 })
+    expect(describeSets([hold(1, 0), hold(2, 10)], true)).toBe('45 s, +10 kg · 45 s')
   })
 
   it('is empty with no sets', () => {

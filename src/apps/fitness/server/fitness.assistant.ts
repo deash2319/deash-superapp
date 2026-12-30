@@ -10,6 +10,7 @@ import {
   ROUTINE_GOALS,
 } from '../domain/fitness.constants'
 import { latestBodyWeight } from '../domain/fitness-body-weight.entity'
+import { isBodyweight } from '../domain/fitness-exercise.entity'
 import { isActiveInjury } from '../domain/fitness-injury.entity'
 import { describeSets } from '../domain/fitness-progression.entity'
 import { estimateOneRepMax, latestMaxes } from '../domain/fitness-rep-max.entity'
@@ -83,9 +84,14 @@ const byExercise = (sets: readonly LiftSet[]) => {
   return groups
 }
 
+/** Exercises whose kilograms are what was added to the body. */
+const bodyweightIds = (overview: FitnessOverview) =>
+  new Set(overview.exercises.filter(isBodyweight).map((exercise) => exercise.id))
+
 /** Workouts in the last 14 days, newest first, each with its lifts or cardio. No ids or notes. */
 export const summariseRecent = (overview: FitnessOverview, { now, timeZone }: AssistantContext) => {
   const names = exerciseNames(overview)
+  const bodyweight = bodyweightIds(overview)
   const since = now.getTime() - RECENT_DAYS * DAY_MS
   const recent = overview.workouts.filter((workout) => workout.startedAt.getTime() >= since)
   const weekAgo = now.getTime() - 7 * DAY_MS
@@ -105,7 +111,7 @@ export const summariseRecent = (overview: FitnessOverview, { now, timeZone }: As
         calories: workout.calories?.kcal ?? null,
         lifts: [...byExercise(sets)].map(([exerciseId, done]) => ({
           exercise: names.get(exerciseId) ?? 'Unknown exercise',
-          sets: describeSets(done),
+          sets: describeSets(done, bodyweight.has(exerciseId)),
         })),
         cardio: cardio.map((entry) => ({
           activity: CARDIO_ACTIVITIES[entry.activity].label,
@@ -121,6 +127,7 @@ export const summariseRecent = (overview: FitnessOverview, { now, timeZone }: As
 /** The plan, the best lift per exercise, tested maxes, body weight and current injuries. */
 export const summariseProgress = (overview: FitnessOverview, { timeZone }: AssistantContext) => {
   const names = exerciseNames(overview)
+  const bodyweight = bodyweightIds(overview)
   const groups = byExercise(overview.liftSets)
   const bestLifts = [...groups]
     .map(([exerciseId, sets]) => ({ exerciseId, best: topSet(sets), last: sets.at(-1) }))
@@ -133,6 +140,8 @@ export const summariseProgress = (overview: FitnessOverview, { timeZone }: Assis
               exercise: names.get(exerciseId) ?? 'Unknown exercise',
               heaviestKg: best.weightKg,
               reps: best.reps,
+              // The kilograms are on top of the body's own weight.
+              ...(bodyweight.has(exerciseId) ? { isAddedWeight: true } : {}),
               // A hold such as a plank: its longest time, in seconds.
               ...(best.durationSeconds ? { heldSeconds: best.durationSeconds } : {}),
               on: dayIn(best.doneAt, timeZone),

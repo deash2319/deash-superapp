@@ -33,7 +33,11 @@ const setup = (reply: Awaited<ReturnType<FitnessCoach['estimateCalories']>>) => 
   const repos = createMemoryFitnessRepositories({
     exercises: [exerciseFromLibrary('bench_press', 'bench')],
     workouts: [workout('w1', 'p1'), workout('w2', 'p2')],
-    liftSets: [set('s1', 'w1', 8, 60), set('s2', 'w1', 6, 62.5), set('s3', 'w2', 5, 100)],
+    liftSets: [
+      set('s1', 'w1', 8, 60),
+      set('s2', 'w1', 6, 62.5),
+      { ...set('s3', 'w2', 6, 62.5), effort: 'hard' as const, doneAt: new Date(2026, 11, 1) },
+    ],
     bodyWeights: [
       { id: 'b1', personId: 'p1', weightKg: 72.4, measuredOn: '2026-12-12' },
       { id: 'b3', personId: 'p1', weightKg: 65, measuredOn: '2027-02-01' },
@@ -64,7 +68,31 @@ describe('estimateCalories', () => {
       kind: 'lift',
       minutes: 60,
       bodyWeightKg: 72.4,
-      lifts: [{ name: 'Bench press', sets: 2, totalReps: 14, topKg: 62.5 }],
+      lifts: [
+        {
+          name: 'Bench press',
+          isBodyweight: false,
+          sets: [
+            {
+              kg: 60,
+              reps: 8,
+              heldSeconds: null,
+              effort: null,
+              effortFrom: null,
+              minutesSinceLastSet: null,
+            },
+            // The other person's set at this weight was hard; theirs says nothing about yours.
+            {
+              kg: 62.5,
+              reps: 6,
+              heldSeconds: null,
+              effort: null,
+              effortFrom: null,
+              minutesSinceLastSet: 0,
+            },
+          ],
+        },
+      ],
       cardio: [],
     })
     expect((await repos.workouts.findById('w1'))?.calories).toEqual({ kcal: 410, source: 'ai' })

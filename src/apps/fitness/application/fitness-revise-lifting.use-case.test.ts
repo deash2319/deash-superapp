@@ -97,6 +97,21 @@ describe('reviseLifting', () => {
     expect(sets.map((set) => set.doneAt)).toEqual([day(10, 5), day(10, 10)])
   })
 
+  it('works a formula figure out again when the sets turn out harder', async () => {
+    const hard = { exerciseId: 'bench', reps: 8, weightKg: 60, effort: 'hard' as const }
+    const { workout: saved, sets } = await revise(
+      {
+        sets: [
+          { ...hard, id: 'a' },
+          { ...hard, id: 'b' },
+        ],
+      },
+      { calories: { kcal: 150, source: 'formula' } },
+    )
+    expect(sets.map((set) => set.effort)).toEqual(['hard', 'hard'])
+    expect(saved?.calories).toEqual({ kcal: 300, source: 'formula' })
+  })
+
   it('never writes over a figure typed in or from the coach', async () => {
     const shorter = { endedAt: new Date(2026, 11, 12, 18, 30) }
     for (const source of ['manual', 'ai'] as const) {

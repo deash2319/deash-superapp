@@ -63,7 +63,8 @@ export const movedSetTime = (doneAt: Date, from: Pick<Workout, 'startedAt'>, to:
 const isSameSet = (a: LiftSet, b: LiftSet) =>
   a.weightKg === b.weightKg &&
   a.reps === b.reps &&
-  (a.durationSeconds ?? null) === (b.durationSeconds ?? null)
+  (a.durationSeconds ?? null) === (b.durationSeconds ?? null) &&
+  (a.effort ?? null) === (b.effort ?? null)
 
 /** What to send for a draft of the workout, or null when nothing in it differs. */
 export const liftRevision = (
@@ -91,21 +92,21 @@ export const liftRevision = (
     name,
     startedAt: draft.startedAt,
     endedAt: draft.endedAt,
-    sets: changed.map(({ id, exerciseId, reps, weightKg, durationSeconds }) => ({
+    sets: changed.map(({ id, exerciseId, reps, weightKg, durationSeconds, effort }) => ({
       id,
       exerciseId,
       reps,
       weightKg,
       durationSeconds: durationSeconds ?? null,
+      effort: effort ?? null,
     })),
     removedSetIds,
   }
 }
 
 /** An exercise as far as a first set of it goes. */
-export type SetExercise = Pick<Exercise, 'id' | 'name' | 'equipment' | 'measure'>
+export type SetExercise = Pick<Exercise, 'id' | 'name' | 'measure'>
 
-const FIRST_WEIGHT_KG = 20
 const FIRST_REPS = 8
 const FIRST_HOLD_SECONDS = 30
 
@@ -124,10 +125,6 @@ export const newLiftSet = (
       durationSeconds: previous?.durationSeconds ?? FIRST_HOLD_SECONDS,
     }
   }
-  const firstWeight = exercise.equipment === 'bodyweight' ? 0 : FIRST_WEIGHT_KG
-  return {
-    ...set,
-    weightKg: previous?.weightKg ?? firstWeight,
-    reps: previous?.reps ?? FIRST_REPS,
-  }
+  // No weight with nothing to go on: a number would look like advice.
+  return { ...set, weightKg: previous?.weightKg ?? 0, reps: previous?.reps ?? FIRST_REPS }
 }

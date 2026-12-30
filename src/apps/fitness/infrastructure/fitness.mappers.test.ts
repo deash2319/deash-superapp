@@ -75,6 +75,13 @@ describe('fitness mappers', () => {
     expect(toCardioEntry(viaJson(older))).not.toHaveProperty('intensity')
   })
 
+  it('keep how hard a set was, and read older rows without it', () => {
+    const base = mocks.liftSets![0]!
+    const hard = { ...base, effort: 'hard' as const }
+    expect(toLiftSet(viaJson(fromLiftSet(hard, HOUSEHOLD)))).toEqual(hard)
+    expect(toLiftSet(viaJson(fromLiftSet(base, HOUSEHOLD)))).not.toHaveProperty('effort')
+  })
+
   it('stamp every row with the household', () => {
     const [exercise] = mocks.exercises ?? []
     expect(exercise && fromExercise(exercise, HOUSEHOLD)).toMatchObject({

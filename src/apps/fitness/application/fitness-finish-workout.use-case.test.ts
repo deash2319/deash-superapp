@@ -64,4 +64,19 @@ describe('finishWorkout', () => {
   it('leaves calories empty with no body weight', async () => {
     expect(await run([])).toEqual({ ok: true, value: { ...open, endedAt: NOW, calories: null } })
   })
+
+  it('counts harder sets for more, also when only an earlier workout says how hard', async () => {
+    const row = { exerciseId: 'bench', setNo: 1, reps: 8, weightKg: 60 }
+    const repos = createMemoryFitnessRepositories({
+      workouts: [open, { ...open, id: 'w0', endedAt: open.startedAt }],
+      bodyWeights: [weight],
+      liftSets: [
+        { ...row, id: 'old', workoutId: 'w0', effort: 'hard', doneAt: new Date(2026, 11, 5) },
+        { ...row, id: 'now', workoutId: 'w1', doneAt: new Date(2026, 11, 12, 18, 5) },
+      ],
+    })
+    const finish = finishWorkout({ ...repos, personId: 'p1', newId: () => 'x', now: () => NOW })
+    // MET 6 less resting, 70 kg, an hour.
+    expect(await finish('w1')).toMatchObject({ ok: true, value: { calories: { kcal: 350 } } })
+  })
 })

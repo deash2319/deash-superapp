@@ -43,8 +43,27 @@ describe('topSet', () => {
     expect(topSet([set(1, 60, 8), set(2, 62.5, 6), set(3, 62.5, 7)])?.id).toBe('s3')
   })
 
+  it('goes by added weight, then time, for a hold', () => {
+    const hold = (n: number, kg: number, durationSeconds: number) => ({
+      ...set(n, kg, 0),
+      durationSeconds,
+    })
+    expect(topSet([hold(1, 0, 90), hold(2, 10, 40), hold(3, 10, 50)])?.id).toBe('s3')
+  })
+
   it('is null with no sets', () => {
     expect(topSet([])).toBeNull()
+  })
+})
+
+describe('setText', () => {
+  it('says added weight for bodyweight exercises and holds', () => {
+    expect(setText(set(1, 60, 8))).toBe('60 × 8')
+    expect(setText(set(1, 0, 8), true)).toBe('8 reps')
+    expect(setText(set(1, 0, 1), true)).toBe('1 rep')
+    expect(setText(set(1, 10, 8), true)).toBe('+10 kg × 8')
+    expect(setText({ ...set(1, 0, 0), durationSeconds: 45 }, true)).toBe('45 s')
+    expect(setText({ ...set(1, 10, 0), durationSeconds: 90 }, true)).toBe('+10 kg · 1:30')
   })
 })
 

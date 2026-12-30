@@ -67,6 +67,14 @@ describe('LiftEdit', () => {
     expect(within(card).getAllByRole('button', { name: /^Set \d/ })).toHaveLength(count)
   })
 
+  it('changes how hard a set was', async () => {
+    const card = await firstExercise()
+    fireEvent.click(within(card).getByRole('button', { name: /^Set 1:/ }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Hard' }))
+    save()
+    expect(onSave.mock.calls[0]?.[0].sets).toEqual([expect.objectContaining({ effort: 'hard' })])
+  })
+
   it('adds an exercise from the list with a first set to fill in', async () => {
     await firstExercise()
     fireEvent.click(screen.getByRole('button', { name: 'Add exercise' }))

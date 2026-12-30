@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { SetEffort } from './fitness.constants'
 import { liftSetInputSchema, type LiftSet } from './fitness-workout.entity'
 
 /**
@@ -7,7 +8,14 @@ import { liftSetInputSchema, type LiftSet } from './fitness-workout.entity'
  */
 export type SetChange =
   | { kind: 'log'; set: LiftSet }
-  | { kind: 'update'; id: string; weightKg: number; reps: number; durationSeconds?: number | null }
+  | {
+      kind: 'update'
+      id: string
+      weightKg: number
+      reps: number
+      durationSeconds?: number | null
+      effort?: SetEffort | null
+    }
   | { kind: 'delete'; id: string }
 
 /**
@@ -20,7 +28,12 @@ export type SetTrouble = 'offline' | 'signed-out' | 'refused'
 export const changedSetId = (change: SetChange) =>
   change.kind === 'log' ? change.set.id : change.id
 
-const weightAndReps = liftSetInputSchema.pick({ weightKg: true, reps: true, durationSeconds: true })
+const weightAndReps = liftSetInputSchema.pick({
+  weightKg: true,
+  reps: true,
+  durationSeconds: true,
+  effort: true,
+})
 
 /** How queued changes are kept in the phone's storage; dates come back from text. */
 export const setChangesSchema = z.array(
@@ -41,11 +54,12 @@ export const setChangesSchema = z.array(
   ]),
 )
 
-/** The numbers an update changes; the hold only when the change carries one. */
+/** What an update changes; the hold and the effort only when the change carries them. */
 const measuresOf = (change: Extract<SetChange, { kind: 'update' }>) => ({
   weightKg: change.weightKg,
   reps: change.reps,
   ...(change.durationSeconds !== undefined ? { durationSeconds: change.durationSeconds } : {}),
+  ...(change.effort !== undefined ? { effort: change.effort } : {}),
 })
 
 const isLogOf = (id: string) => (change: SetChange) => change.kind === 'log' && change.set.id === id

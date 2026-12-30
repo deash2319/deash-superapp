@@ -21,7 +21,20 @@ describe('suggestionText', () => {
     )
     expect(suggestionText({ weightKg: 60, reason: 'same' }, null)).toBe('Stay at 60 kg.')
     expect(suggestionText({ weightKg: 40, reason: 'first' }, 8)).toBe('Start at 40 kg.')
-    expect(suggestionText({ weightKg: null, reason: 'first' }, 8)).toBe('')
+    expect(suggestionText({ weightKg: null, reason: 'first' }, 8)).toBe('First time: start light.')
+    expect(suggestionText({ weightKg: 60, reason: 'injury' }, 8)).toBe(
+      'Stay at 60 kg or less: it loads an area you marked as injured.',
+    )
+  })
+
+  it('talks about added weight for a bodyweight exercise', () => {
+    expect(suggestionText({ weightKg: 2.5, reason: 'up' }, 8, true)).toBe(
+      'Try +2.5 kg: every set hit the top.',
+    )
+    expect(suggestionText({ weightKg: 0, reason: 'same' }, 8, true)).toBe(
+      'No added weight until every set hits 8.',
+    )
+    expect(suggestionText({ weightKg: null, reason: 'first' }, 8, true)).toBe('')
   })
 })
 
@@ -54,6 +67,7 @@ const Sets = () => {
           <li key={set.id}>
             {`${set.setNo}: ${set.weightKg} × ${set.reps}`}
             {set.durationSeconds ? ` · ${set.durationSeconds} s` : ''}
+            {set.effort ? ` · ${set.effort}` : ''}
           </li>
         ))}
     </ul>
@@ -130,6 +144,14 @@ describe('ExerciseCard', () => {
     expect(screen.getByRole('list', { name: 'Stored sets' })).toHaveTextContent('3: 60 × 8')
   })
 
+  it('takes how hard a set was when it is said, and starts the next one blank', async () => {
+    renderCard()
+    fireEvent.click(await screen.findByRole('button', { name: 'Hard' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Log set 1/ }))
+    expect(screen.getByRole('list', { name: 'Stored sets' })).toHaveTextContent('60 × 8 · hard')
+    expect(screen.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('starts the next set from the last one done', async () => {
     renderCard({ done: [set('a', 1, 62.5, 6)] })
     const card = await screen.findByRole('region', { name: 'Bench press' })
@@ -190,6 +212,28 @@ describe('ExerciseCard', () => {
   })
 })
 
+describe('a bodyweight exercise', () => {
+  it('starts with no added weight and reads as reps', async () => {
+    const pullUp = exerciseFromLibrary('pull_up', 'ex-pull_up')
+    const done = [{ ...set('p', 1, 0, 9), exerciseId: pullUp.id }]
+    render(
+      <FitnessStore start="sample">
+        <ExerciseCard
+          workoutId="today"
+          entry={{ exerciseId: pullUp.id, plan: null, done, last: [] }}
+          exercise={pullUp}
+          injuries={[]}
+          restSeconds={60}
+          onLogged={vi.fn()}
+        />
+      </FitnessStore>,
+    )
+    const card = await screen.findByRole('region', { name: 'Pull-up' })
+    expect(within(card).getByLabelText('Added weight')).toHaveValue('0')
+    expect(within(card).getByRole('button', { name: 'Set 1: 9 reps. Change' })).toBeInTheDocument()
+  })
+})
+
 describe('a timed exercise', () => {
   const plank = exerciseFromLibrary('plank', 'ex-plank')
   const hold = (id: string, setNo: number, durationSeconds: number): LiftSet => ({
@@ -212,14 +256,15 @@ describe('a timed exercise', () => {
       </FitnessStore>,
     )
 
-  it('logs seconds held, with no weight or reps', async () => {
+  it('logs seconds held, with any added weight and no reps', async () => {
     renderPlank()
     const card = await screen.findByRole('region', { name: 'Plank' })
     expect(within(card).queryByLabelText('Weight')).not.toBeInTheDocument()
     expect(within(card).queryByLabelText('Reps')).not.toBeInTheDocument()
     expect(within(card).getByLabelText('Time')).toHaveValue('30')
+    fireEvent.change(within(card).getByLabelText('Added weight'), { target: { value: '5' } })
     fireEvent.click(within(card).getByRole('button', { name: /^Log set 1/ }))
-    expect(screen.getByRole('list', { name: 'Stored sets' })).toHaveTextContent('0 × 0 · 30 s')
+    expect(screen.getByRole('list', { name: 'Stored sets' })).toHaveTextContent('5 × 0 · 30 s')
   })
 
   it('shows holds as seconds, and changes a hold when tapped', async () => {

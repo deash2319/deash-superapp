@@ -52,7 +52,12 @@ export const sessionExercises = (
 }
 
 /** What to try today: the routine's plan if there is one, or last time's sets repeated. */
-export const suggestionFor = ({ plan, last }: SessionExercise, stepKg: number): WeightSuggestion =>
+export const suggestionFor = (
+  { plan, last }: SessionExercise,
+  stepKg: number,
+  /** The lift loads an area marked as injured, so it never goes up. */
+  loadsInjury = false,
+): WeightSuggestion =>
   suggestWeight(
     last,
     plan ?? {
@@ -61,11 +66,12 @@ export const suggestionFor = ({ plan, last }: SessionExercise, stepKg: number): 
       targetKg: null,
     },
     stepKg,
+    loadsInjury,
   )
 
 /** "Last time 60 kg × 8, 8, 8." with nothing when the exercise is new. */
-export const lastTimeText = (last: readonly LiftSet[]) =>
-  last.length > 0 ? `Last time ${describeSets(last)}.` : ''
+export const lastTimeText = (last: readonly LiftSet[], isBodyweight = false) =>
+  last.length > 0 ? `Last time ${describeSets(last, isBodyweight)}.` : ''
 
 /** The top set's weight in each of the last `count` workouts with the exercise, oldest first. */
 export const topSetHistory = (

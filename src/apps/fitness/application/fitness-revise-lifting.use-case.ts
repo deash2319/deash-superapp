@@ -1,7 +1,8 @@
 import type { Result } from '@/lib/result'
 import type { FitnessError } from '../domain/fitness.constants'
 import { bodyWeightNear } from '../domain/fitness-body-weight.entity'
-import { liftingCalories } from '../domain/fitness-calories.entity'
+import { liftingCalories, liftingMet } from '../domain/fitness-calories.entity'
+import { knownEfforts } from '../domain/fitness-effort.entity'
 import {
   isFinishedSpan,
   liftRevisionSchema,
@@ -9,13 +10,18 @@ import {
   type LiftRevision,
 } from '../domain/fitness-revision.entity'
 import { nextSetNo } from '../domain/fitness-set-queue.entity'
-import { workoutMinutes, type LiftSet, type Workout } from '../domain/fitness-workout.entity'
+import {
+  setsOf,
+  workoutMinutes,
+  type LiftSet,
+  type Workout,
+} from '../domain/fitness-workout.entity'
 import type { FitnessDeps } from './fitness.ports'
 
 /**
  * Corrects a finished lifting workout: its name, its times, and its sets, changed, added or taken
- * out. A figure from the formula is worked out again when the times change; one typed in or from
- * the coach stays. Separate from `logSet`, which refuses finished workouts because the phone's set
+ * out. A figure from the formula is worked out again when the times or how hard the sets were
+ * change; one typed in or from the coach stays. Separate from `logSet`, which refuses finished workouts because the phone's set
  * queue counts on that (ADR-0016).
  */
 export const reviseLifting =
@@ -77,8 +83,16 @@ export const reviseLifting =
     ])
 
     const moved = { ...workout, name, startedAt, endedAt }
+    const others = setsOf(
+      allSets,
+      (await workouts.list()).filter((w) => w.personId === personId && w.id !== workoutId),
+    )
+    const after = [...kept, ...added]
+    const efforts = knownEfforts(after, [...others, ...after])
+    const isHarderOrEasier =
+      liftingMet(efforts) !== liftingMet(knownEfforts(mine, [...others, ...mine]))
     const weight =
-      hasMoved && workout.calories?.source === 'formula'
+      (hasMoved || isHarderOrEasier) && workout.calories?.source === 'formula'
         ? bodyWeightNear(
             (await bodyWeights.list()).filter((w) => w.personId === personId),
             endedAt,
@@ -88,7 +102,7 @@ export const reviseLifting =
       ? {
           ...moved,
           calories: {
-            kcal: liftingCalories(weight.weightKg, workoutMinutes(moved, endedAt)),
+            kcal: liftingCalories(weight.weightKg, workoutMinutes(moved, endedAt), efforts),
             source: 'formula',
           },
         }

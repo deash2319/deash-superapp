@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-30 — Fitness: added weight, holds, and how hard a set was
+
+- Bodyweight exercises and holds take added weight, starting at 0; sets read "8 reps", "+10 kg × 8" or "+10 kg · 45 s".
+- How hard a set was is optional; a blank is read from an earlier set like it, and the card says so. Lifting calories go by it (MET 3.5, 5 or 6).
+- The coach gets every set in order in place of totals, so it can tell warm-ups; holds no longer reach it as 0 reps.
+- A lift that loads an injured area is never told to go up, and a first-time lift starts at 0 kg, not 20.
+- Migration (additive): `20261230180000_fitness_set_effort` (3 pgTAP tests).
+
 ## 2026-12-30 — Fitness: finished workouts can be changed
 
 - History → a workout → Edit: name, date and times, and any set or exercise; for cardio, every field. Saved in one go; leaving with changes asks first.

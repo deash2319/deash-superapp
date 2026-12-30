@@ -54,7 +54,7 @@ export const useLiftDraft = (workout: Workout, saved: readonly LiftSet[]) => {
 
   const changeSet = (
     id: string,
-    value: { weightKg: number; reps: number; durationSeconds: number | null },
+    value: Partial<Pick<LiftSet, 'weightKg' | 'reps' | 'durationSeconds' | 'effort'>>,
   ) => setSets(sets.map((set) => (set.id === id ? { ...set, ...value } : set)))
 
   const removeSets = (ids: readonly string[]) => {

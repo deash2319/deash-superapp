@@ -2,7 +2,7 @@ import type { Result } from '@/lib/result'
 import type { FitnessError } from '../domain/fitness.constants'
 import { bodyWeightNear } from '../domain/fitness-body-weight.entity'
 import { calorieAsk, calorieEstimateSchema } from '../domain/fitness-coach.entity'
-import type { Workout } from '../domain/fitness-workout.entity'
+import { setsOf, type Workout } from '../domain/fitness-workout.entity'
 import type { CoachDeps } from './fitness.ports'
 
 /** The workout with its new figure, and the coach's one-line reason for it. */
@@ -27,12 +27,17 @@ export const estimateCalories =
     const workout = await workouts.findById(workoutId)
     if (!workout || workout.personId !== personId) return { ok: false, error: 'not-found' }
 
-    const [sets, cardio, allExercises, weights] = await Promise.all([
+    const [allSets, myWorkouts, cardio, allExercises, weights] = await Promise.all([
       liftSets.list(),
+      workouts.list(),
       cardioEntries.list(),
       exercises.list(),
       bodyWeights.list(),
     ])
+    const sets = setsOf(
+      allSets,
+      myWorkouts.filter((w) => w.personId === personId),
+    )
     const weight = bodyWeightNear(
       weights.filter((w) => w.personId === personId),
       workout.endedAt ?? now(),
@@ -40,6 +45,7 @@ export const estimateCalories =
     const ask = calorieAsk({
       workout,
       sets: sets.filter((set) => set.workoutId === workoutId),
+      history: sets,
       cardio: cardio.filter((entry) => entry.workoutId === workoutId),
       exercises: allExercises,
       bodyWeightKg: weight?.weightKg ?? null,

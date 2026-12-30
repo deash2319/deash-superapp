@@ -18,7 +18,7 @@ type RefreshOptions<T> = {
  * It never replaces a newer change made here, and a failed read says nothing and changes nothing.
  *
  * @returns `track`, to run every save through, so a read cannot undo it on the screen; and
- * `readAgain`, to show what was kept after a save that failed.
+ * `readAgain`, to show what was kept after a save that failed. It answers whether it could.
  * @example
  * const { track, readAgain } = useRefreshOnReturn({ read, show })
  * void track(() => save(change)).catch(readAgain)
@@ -30,7 +30,8 @@ export const useRefreshOnReturn = <T>({ read, show, everyMs }: RefreshOptions<T>
   const saving = useRef(0)
   const mustRead = useRef(false)
 
-  const readNow = useCallback(async () => {
+  /** True once an answer is on the screen; false when there was none, or it was not used. */
+  const readNow = useCallback(async (): Promise<boolean> => {
     // Goes round again only after a failed save: what is on the screen then has to be replaced, so
     // an answer overtaken by a newer change is read afresh. `track` picks it up if a save runs.
     while (saving.current === 0) {
@@ -40,14 +41,16 @@ export const useRefreshOnReturn = <T>({ read, show, everyMs }: RefreshOptions<T>
       const changesBefore = changes.current
       const latest = await read().catch(() => null)
       // A later read brings newer data, so this answer is not needed.
-      if (thisRead !== latestRead.current) return
+      if (thisRead !== latestRead.current) return false
       if (changesBefore === changes.current) {
         mustRead.current = false
-        if (latest !== null) show(latest)
-        return
+        if (latest === null) return false
+        show(latest)
+        return true
       }
-      if (!mustRead.current) return
+      if (!mustRead.current) return false
     }
+    return false
   }, [read, show])
 
   const track = useCallback(
@@ -66,7 +69,7 @@ export const useRefreshOnReturn = <T>({ read, show, everyMs }: RefreshOptions<T>
 
   const readAgain = useCallback(() => {
     mustRead.current = true
-    void readNow()
+    return readNow()
   }, [readNow])
 
   useEffect(() => {

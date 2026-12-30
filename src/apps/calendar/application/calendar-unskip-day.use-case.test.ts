@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, EventDraft } from '../domain/calendar-event.entity'
 import { createMemoryEventRepository } from './calendar-event.memory-repository'
+import type { EventRepository } from './calendar-event.repository'
 import { unskipDay } from './calendar-unskip-day.use-case'
 
 const draft: EventDraft = {
@@ -47,6 +48,27 @@ describe('unskipDay', () => {
     expect(await unskip({ id: 'gone', day: '2026-12-21' })).toEqual({
       ok: false,
       error: 'not-found',
+    })
+  })
+
+  it('does not undo an edit the other person saves at the same moment', async () => {
+    const events = createMemoryEventRepository([weekly])
+    let hasSaved = false
+    const meanwhile: EventRepository = {
+      ...events,
+      findById: async (id) => {
+        const found = await events.findById(id)
+        if (found && !hasSaved) {
+          hasSaved = true
+          await events.update({ ...found, title: 'late dinner' })
+        }
+        return found
+      },
+    }
+    expect((await unskipDay({ events: meanwhile })({ id: 'e1', day: '2026-12-21' })).ok).toBe(true)
+    expect(await events.findById('e1')).toMatchObject({
+      title: 'late dinner',
+      skippedDates: ['2026-12-28'],
     })
   })
 })

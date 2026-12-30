@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { Result } from '@/lib/result'
 import { ErrorState, LoadingState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
 import { useRefreshOnReturn } from '@/lib/ui/use-refresh-on-return.hook'
@@ -18,11 +19,13 @@ import {
   saveAction,
   withEventId,
   type CalendarAction,
+  type SaveProblem,
 } from '../hooks/use-calendar-store.hook'
 
 export const ERROR_COPY: Record<CalendarError, string> = {
   'invalid-input': 'Something in that event does not look right.',
   'not-found': 'That was changed or removed on another phone. Showing the latest.',
+  'changed-meanwhile': 'That was changed on another phone. Showing the latest.',
   'signed-out': 'You were signed out. Sign in again to see the calendar.',
   'no-household': 'Your account is not in a household yet.',
 }
@@ -113,13 +116,30 @@ export const CalendarStore = ({
             return
           }
           toast.error(ERROR_COPY[result.error])
-          readAgain()
+          void readAgain()
         },
         () => {
           toast.error(COULD_NOT_SAVE)
-          readAgain()
+          void readAgain()
         },
       )
+    },
+    [backend, track, readAgain, onSaved],
+  )
+
+  const save = useCallback(
+    async (raw: CalendarAction): Promise<Result<void, SaveProblem>> => {
+      const action = withEventId(raw)
+      const notReached = { ok: false, error: 'not-reached' } as const
+      const result = await track(() => saveAction(backend, action)).catch(() => notReached)
+      if (result.ok) {
+        setData((current) => current && calendarReducer(current, action))
+        onSaved?.()
+        return result
+      }
+      if (result.error !== 'changed-meanwhile' && result.error !== 'not-found') return result
+      // The form compares with what is on the screen, so that has to be the latest first.
+      return (await readAgain()) ? result : notReached
     },
     [backend, track, readAgain, onSaved],
   )
@@ -130,8 +150,8 @@ export const CalendarStore = ({
       setData(null)
       setBackend(createMockCalendarContainer(start, new Date()))
     }
-    return { data, dispatch, now, sample: live ? undefined : { restart } }
-  }, [data, dispatch, now, live])
+    return { data, dispatch, save, now, sample: live ? undefined : { restart } }
+  }, [data, dispatch, save, now, live])
 
   if (loadError && !data) return <ErrorState message={loadError} onRetry={() => void reload()} />
   if (!store) return <LoadingState />

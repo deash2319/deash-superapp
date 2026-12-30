@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { Badge } from './calendar-badge.entity'
 import { addDays, dateKey, fromDateKey, startOfDay } from './calendar-day.entity'
 import {
+  draftOf,
   coversDay,
   eventDraftSchema,
   type CalendarEvent,
@@ -240,20 +241,6 @@ const timingFrom = (proposal: IntentProposal, keep: CalendarEvent | null): Timin
     endsAt: null,
   }
 }
-
-const draftOf = (event: CalendarEvent): EventDraft => ({
-  title: event.title,
-  badgeId: event.badgeId,
-  isAllDay: event.isAllDay,
-  dayPeriod: event.dayPeriod,
-  startsAt: event.startsAt,
-  endsAt: event.endsAt,
-  recurrence: event.recurrence,
-  recursUntil: event.recursUntil,
-  location: event.location,
-  notes: event.notes,
-  link: event.link,
-})
 
 const checked = (draft: EventDraft) => {
   const result = eventDraftSchema.safeParse(draft)

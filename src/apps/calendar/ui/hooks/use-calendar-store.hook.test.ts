@@ -39,6 +39,7 @@ describe('calendarReducer', () => {
       type: 'saveEvent',
       id: 'mock-gym',
       draft: { ...draft, title: 'gym (legs)', recurrence: 'weekly' },
+      was: draft,
     })
     const gym = data.events.find((event) => event.id === 'mock-gym')
     expect(gym?.title).toBe('gym (legs)')
@@ -133,9 +134,10 @@ describe('saveAction', () => {
     const { app, calls } = backend()
     const gym = start().events.find((event) => event.id === 'mock-gym')
     const day = new Date(2026, 7, 24)
+    const was = { ...draft, title: 'dinner date' }
 
     await saveAction(app, { type: 'addEvent', draft, now, id: 'new-id' })
-    await saveAction(app, { type: 'saveEvent', id: 'mock-dinner', draft })
+    await saveAction(app, { type: 'saveEvent', id: 'mock-dinner', draft, was })
     await saveAction(app, { type: 'deleteEvents', ids: ['mock-dinner'] })
     await saveAction(app, { type: 'restoreEvents', events: gym ? [gym] : [] })
     await saveAction(app, { type: 'skipDay', id: 'mock-gym', day })
@@ -144,7 +146,7 @@ describe('saveAction', () => {
     await saveAction(app, { type: 'markSeen', ids: ['mock-gym'] })
 
     expect(calls.addEvent).toHaveBeenCalledWith({ id: 'new-id', draft })
-    expect(calls.saveEvent).toHaveBeenCalledWith({ id: 'mock-dinner', draft })
+    expect(calls.saveEvent).toHaveBeenCalledWith({ id: 'mock-dinner', draft, was })
     expect(calls.deleteEvents).toHaveBeenCalledWith(['mock-dinner'])
     expect(calls.restoreEvents).toHaveBeenCalledWith(['mock-gym'])
     // Days go as the phone's local date, which is what the series skips.

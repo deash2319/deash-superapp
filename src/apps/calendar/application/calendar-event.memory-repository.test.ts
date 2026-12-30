@@ -28,15 +28,17 @@ describe('memory event repository', () => {
 
   it('finds an event by id, or null when it is not there', async () => {
     const events = createMemoryEventRepository([event('e1', 2)])
-    expect(await events.findById('e1')).toEqual(event('e1', 2))
+    expect(await events.findById('e1')).toMatchObject(event('e1', 2))
     expect(await events.findById('missing')).toBeNull()
   })
 
   it('adds and updates events', async () => {
     const events = createMemoryEventRepository()
     await events.add(event('e1', 2))
-    await events.update(event('e1', 2, 'renamed'))
-    await events.update(event('missing', 3))
+    const found = await events.findById('e1')
+    if (!found) throw new Error('It was just added')
+    expect(await events.update({ ...found, title: 'renamed' })).toBe(true)
+    expect(await events.update({ ...found, id: 'missing' })).toBe(false)
     expect(await events.listLive()).toEqual([event('e1', 2, 'renamed')])
   })
 
@@ -47,6 +49,19 @@ describe('memory event repository', () => {
     expect((await events.listLive()).map((item) => item.id)).toEqual(['e2'])
 
     await events.restore(['e1'])
-    expect(await events.findById('e1')).toEqual(event('e1', 2))
+    expect(await events.findById('e1')).toMatchObject(event('e1', 2))
+  })
+
+  it('updates nothing when the event was saved or deleted since it was read', async () => {
+    const events = createMemoryEventRepository([event('e1', 2)])
+    const found = await events.findById('e1')
+    if (!found) throw new Error('It is in the seed')
+    await events.update({ ...found, title: 'theirs' })
+    expect(await events.update({ ...found, title: 'mine' })).toBe(false)
+    const latest = await events.findById('e1')
+    expect(latest?.title).toBe('theirs')
+
+    await events.softDelete(['e1'])
+    expect(await events.update({ ...found, ...latest, title: 'mine' })).toBe(false)
   })
 })

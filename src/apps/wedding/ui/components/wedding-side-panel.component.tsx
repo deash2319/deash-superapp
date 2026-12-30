@@ -2,8 +2,8 @@
 
 import { XIcon } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { Button } from '@/lib/ui/button'
 import { Card } from '@/lib/ui/card'
+import { UnsavedChanges } from '@/lib/ui/unsaved-changes'
 import { cn } from '@/lib/utils'
 
 type WeddingSidePanelProps = {
@@ -66,21 +66,12 @@ export const WeddingSidePanel = ({
         </button>
       </div>
       {askingAbout !== null && (
-        <div
-          role="alertdialog"
-          aria-label="Unsaved changes"
-          className="flex flex-col gap-3 rounded-xl border border-(--wedding-due) bg-background p-3"
-        >
-          <p className="text-sm">{`You have unsaved changes to ${askingAbout}.`}</p>
-          <div className="flex gap-2">
-            <Button type="button" className="h-10" onClick={onKeepEditing}>
-              Keep editing
-            </Button>
-            <Button type="button" variant="ghost" className="h-10" onClick={onDiscard}>
-              Discard
-            </Button>
-          </div>
-        </div>
+        <UnsavedChanges
+          about={askingAbout}
+          onKeepEditing={onKeepEditing}
+          onDiscard={onDiscard}
+          className="border-(--wedding-due)"
+        />
       )}
       {children}
     </Card>

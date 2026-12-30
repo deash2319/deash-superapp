@@ -1,15 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
-import type { CalendarEvent } from '../../domain/calendar-event.entity'
+import { draftOf, type CalendarEvent } from '../../domain/calendar-event.entity'
 import {
   createCalendarMocks,
   createMockCalendarContainer,
   type CalendarBackend,
   type CalendarData,
 } from '../../server/calendar.container'
-import { useCalendarStore } from '../hooks/use-calendar-store.hook'
+import { useCalendarStore, type CalendarAction } from '../hooks/use-calendar-store.hook'
 import { CalendarStore } from './calendar-store.component'
 
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
@@ -255,6 +256,80 @@ describe('CalendarStore', () => {
       await act(async () => fireEvent.click(add))
       await act(async () => answer({ ok: true, value: latest }))
       expect(shown()).toBe('dinner,concert,board games')
+    })
+  })
+
+  describe('a change the other person got to first', () => {
+    /** Two phones on one calendar: this one shows `dinner`, which the other has since renamed. */
+    const setUp = async (overrides: Partial<CalendarBackend> = {}) => {
+      const shared = createMockCalendarContainer('sample', now)
+      const loaded = await shared.load()
+      if (!loaded.ok) throw new Error('The sample calendar did not load')
+      const was = draftOf(sampleEvent)
+      const live = { ...shared, ...overrides }
+      const { result } = renderHook(() => useCalendarStore(), {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <CalendarStore live={live} initial={loaded.value}>
+            <Probe />
+            {children}
+          </CalendarStore>
+        ),
+      })
+      const theirs = { ...was, title: 'theirs' }
+      await shared.saveEvent({ id: sampleEvent.id, draft: theirs, was })
+      const mine: CalendarAction = {
+        type: 'saveEvent',
+        id: sampleEvent.id,
+        draft: { ...was, title: 'mine' },
+        was,
+      }
+      const current = () => result.current
+      return { current, mine, theirs }
+    }
+    const shown = () => screen.getByLabelText('events')
+
+    it('says so and shows theirs, after a change shown at once', async () => {
+      const { current, mine } = await setUp()
+      await act(async () => current().dispatch(mine))
+      expect(toast.error).toHaveBeenCalledWith(
+        'That was changed on another phone. Showing the latest.',
+      )
+      expect(shown()).toHaveTextContent('theirs')
+    })
+
+    it('gives the answer to a save that waits, with theirs ready to look at', async () => {
+      const { current, mine } = await setUp()
+      await act(async () => {
+        expect(await current().save(mine)).toEqual({ ok: false, error: 'changed-meanwhile' })
+      })
+      expect(shown()).toHaveTextContent('theirs')
+      expect(toast.error).not.toHaveBeenCalled()
+    })
+
+    it('shows a save that waits only once it is kept', async () => {
+      const { current, mine, theirs } = await setUp()
+      await act(async () => {
+        const saving = current().save({ ...mine, was: theirs } as CalendarAction)
+        expect(shown()).not.toHaveTextContent('mine')
+        expect((await saving).ok).toBe(true)
+      })
+      expect(shown()).toHaveTextContent('mine')
+    })
+
+    it('never calls old data the latest: a clash that cannot be read asks to try again', async () => {
+      const { current, mine } = await setUp({ load: () => Promise.reject(new Error('offline')) })
+      await act(async () => {
+        expect(await current().save(mine)).toEqual({ ok: false, error: 'not-reached' })
+      })
+    })
+
+    it('answers when the server cannot be reached', async () => {
+      const { current, mine } = await setUp({
+        saveEvent: () => Promise.reject(new Error('offline')),
+      })
+      await act(async () => {
+        expect(await current().save(mine)).toEqual({ ok: false, error: 'not-reached' })
+      })
     })
   })
 })

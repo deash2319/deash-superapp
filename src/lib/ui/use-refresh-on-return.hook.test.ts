@@ -193,15 +193,22 @@ describe('what it does with the answer', () => {
 describe('readAgain, after a save that was not kept', () => {
   it('reads at once, whatever the time since the last read', async () => {
     const { show, hook } = setUp()
-    await act(async () => hook.result.current.readAgain())
+    await act(async () => expect(await hook.result.current.readAgain()).toBe(true))
     expect(show).toHaveBeenCalledExactlyOnceWith('latest')
+  })
+
+  it('says so when the latest could not be read', async () => {
+    const { read, show, hook } = setUp()
+    read.mockRejectedValueOnce(new Error('offline'))
+    await act(async () => expect(await hook.result.current.readAgain()).toBe(false))
+    expect(show).not.toHaveBeenCalled()
   })
 
   it('waits for a save that is still running', async () => {
     const { read, show, hook } = setUp()
     const save = later<string>()
     act(() => void hook.result.current.track(() => save.promise))
-    await act(async () => hook.result.current.readAgain())
+    await act(async () => void hook.result.current.readAgain())
     expect(read).not.toHaveBeenCalled()
     await act(async () => save.resolve('kept'))
     expect(show).toHaveBeenCalledExactlyOnceWith('latest')
@@ -211,7 +218,7 @@ describe('readAgain, after a save that was not kept', () => {
     const { read, show, hook } = setUp()
     const answer = later<string>()
     read.mockReturnValueOnce(answer.promise)
-    await act(async () => hook.result.current.readAgain())
+    await act(async () => void hook.result.current.readAgain())
     await act(() => hook.result.current.track(async () => 'saved'))
     await act(async () => answer.resolve('from before'))
     expect(show).toHaveBeenCalledExactlyOnceWith('latest')

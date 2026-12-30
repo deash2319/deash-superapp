@@ -30,7 +30,7 @@ describe('restoreEvents', () => {
     const events = createMemoryEventRepository([stored])
     await events.softDelete(['e1'])
     expect(await restoreEvents({ events })(['e1'])).toEqual({ ok: true, value: undefined })
-    expect(await events.findById('e1')).toEqual(stored)
+    expect(await events.findById('e1')).toMatchObject(stored)
   })
 
   it('refuses ids that are not text', async () => {

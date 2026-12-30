@@ -340,7 +340,7 @@ test('calendar: drag a plan to another day in Week, undo it, and move one day of
   // Every week from now on: moving it asks which ones.
   await planOn(first, '11am–12pm').click()
   await opened(page, title).getByRole('button', { name: 'Edit' }).click()
-  await page.getByLabel('Repeats').selectOption('weekly')
+  await page.getByLabel('Repeats', { exact: true }).selectOption('weekly')
   await Promise.all([saved(page), page.getByRole('button', { name: 'Save' }).click()])
   await drag(first)
   await Promise.all([saved(page), page.getByRole('button', { name: 'Just this one' }).click()])

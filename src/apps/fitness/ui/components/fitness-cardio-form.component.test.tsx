@@ -70,6 +70,14 @@ describe('CardioForm', () => {
     })
   })
 
+  it('does not save when the share of dancing is stepped', () => {
+    pick('dance')
+    type('Minutes', '60')
+    fireEvent.click(screen.getByRole('button', { name: 'More time spent dancing (%)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Less time spent dancing (%)' }))
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
   it('saves a past day at the time it finished', () => {
     type('Minutes', '25')
     type('Distance (km)', '5')

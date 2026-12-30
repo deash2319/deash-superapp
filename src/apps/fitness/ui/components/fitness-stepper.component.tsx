@@ -54,6 +54,7 @@ export const Stepper = ({
       </label>
       <div className="flex items-center gap-1">
         <Button
+          type="button"
           variant="secondary"
           size="icon"
           aria-label={`Less ${label.toLowerCase()}`}
@@ -74,6 +75,7 @@ export const Stepper = ({
           className="h-11 w-full min-w-0 rounded-md border border-input bg-field text-center text-lg font-bold tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         />
         <Button
+          type="button"
           variant="secondary"
           size="icon"
           aria-label={`More ${label.toLowerCase()}`}

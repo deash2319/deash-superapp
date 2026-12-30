@@ -9,53 +9,13 @@ import {
   WEEK_SUMMARY_DAYS,
   type SummaryKind,
 } from './calendar.constants'
-
-// The phone summaries are built on the server, which runs in UTC, so days and times here are
-// read in an explicit time zone instead of the phone's local clock that the screens use.
-
-const FORMATS = new Map<string, Intl.DateTimeFormat>()
-
-const clockFormat = (timeZone: string) => {
-  const known = FORMATS.get(timeZone)
-  if (known) return known
-  const format = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  })
-  FORMATS.set(timeZone, format)
-  return format
-}
-
-/** The `YYYY-MM-DD` day and the hour and minute an instant shows in a time zone. */
-export const zonedClock = (instant: Date, timeZone: string) => {
-  const parts = Object.fromEntries(
-    clockFormat(timeZone)
-      .formatToParts(instant)
-      .map((part) => [part.type, part.value]),
-  )
-  return {
-    day: `${parts.year}-${parts.month}-${parts.day}`,
-    hour: Number(parts.hour),
-    minute: Number(parts.minute),
-  }
-}
-
-const keyToUtc = (key: string) => {
-  const [year = 0, month = 1, day = 1] = key.split('-').map(Number)
-  return new Date(Date.UTC(year, month - 1, day))
-}
-
-/** The `YYYY-MM-DD` day `days` after another. */
-export const shiftDayKey = (key: string, days: number) => {
-  const date = keyToUtc(key)
-  date.setUTCDate(date.getUTCDate() + days)
-  return date.toISOString().slice(0, 10)
-}
+import {
+  keyToUtc,
+  nightsOf,
+  shiftDayKey,
+  startsListedOn,
+  zonedClock,
+} from './calendar-zoned-day.entity'
 
 /** The summaries it is time for on a clock in `timeZone`: usually none. */
 export const dueSummaryKinds = (now: Date, timeZone: string): SummaryKind[] => {
@@ -72,43 +32,6 @@ export const summaryDayKeys = (kind: SummaryKind, now: Date, timeZone: string): 
   const today = zonedClock(now, timeZone).day
   if (kind === 'today') return [today]
   return Array.from({ length: WEEK_SUMMARY_DAYS }, (_, index) => shiftDayKey(today, index + 1))
-}
-
-type CoverageFields = Pick<
-  CalendarEvent,
-  'isAllDay' | 'startsAt' | 'endsAt' | 'recurrence' | 'recursUntil' | 'skippedDates'
->
-
-const repeatsOn = (event: CoverageFields, key: string, timeZone: string) => {
-  const first = zonedClock(event.startsAt, timeZone).day
-  if (key < first) return false
-  if (event.recursUntil && key > zonedClock(event.recursUntil, timeZone).day) return false
-  if (event.skippedDates.includes(key)) return false
-  const anchor = keyToUtc(first)
-  const day = keyToUtc(key)
-  switch (event.recurrence) {
-    case 'daily':
-      return true
-    case 'weekly':
-      return day.getUTCDay() === anchor.getUTCDay()
-    case 'monthly':
-      return day.getUTCDate() === anchor.getUTCDate()
-    case 'yearly':
-      return day.getUTCDate() === anchor.getUTCDate() && day.getUTCMonth() === anchor.getUTCMonth()
-    default:
-      return false
-  }
-}
-
-/** True if the event, or one of its repeats, falls on the `YYYY-MM-DD` day in a time zone. */
-export const occursOnDayKey = (event: CoverageFields, key: string, timeZone: string) => {
-  if (event.recurrence) return repeatsOn(event, key, timeZone)
-  const first = zonedClock(event.startsAt, timeZone).day
-  if (event.isAllDay) {
-    const last = zonedClock(event.endsAt ?? event.startsAt, timeZone).day
-    return key >= first && key <= last
-  }
-  return key === first
 }
 
 /** "9am" or "7:30pm", as the calendar writes times. */
@@ -138,6 +61,23 @@ const isSpan = (event: CalendarEvent) =>
   event.endsAt !== null &&
   event.endsAt.getTime() !== event.startsAt.getTime()
 
+/** "Sun": the weekday of a `YYYY-MM-DD` day. */
+const weekdayOf = (key: string) =>
+  keyToUtc(key).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short' })
+
+/** "until 10am" on the last morning of a night; "until Sun 10am" on a day it runs right through. */
+const untilTime = (
+  event: CalendarEvent & { endsAt: Date },
+  { start, day }: { start: string; day: string },
+  timeZone: string,
+) => {
+  const end = zonedClock(event.endsAt, timeZone)
+  const endDay = shiftDayKey(start, nightsOf(event, timeZone))
+  const isMidnight = end.hour === 0 && end.minute === 0
+  const isLastDay = day === (isMidnight ? shiftDayKey(endDay, -1) : endDay)
+  return `until ${isLastDay ? '' : `${weekdayOf(endDay)} `}${compactClock(end)}`
+}
+
 /** "all day", "am", "7pm–9pm" or "7pm"; a trip over several days says when it ends. */
 const summaryTime = (event: CalendarEvent, timeZone: string) => {
   if (event.isAllDay) {
@@ -150,36 +90,55 @@ const summaryTime = (event: CalendarEvent, timeZone: string) => {
   return event.endsAt ? `${start}–${compactClock(zonedClock(event.endsAt, timeZone))}` : start
 }
 
-// All-day first, then half-day, then by the time of day. A repeat keeps its first start time.
-const sortKey = (event: CalendarEvent, timeZone: string) => {
-  if (event.isAllDay) return -2
+// All-day first, then what is still running from an earlier day, then half-day, then by the time of
+// day. A repeat keeps its first start time.
+const sortKey = (event: CalendarEvent, isCarriedOver: boolean, timeZone: string) => {
+  if (event.isAllDay) return -3
+  if (isCarriedOver) return -2
   if (event.dayPeriod) return event.dayPeriod === 'am' ? -1 : 12 * 60
   const { hour, minute } = zonedClock(event.startsAt, timeZone)
   return hour * 60 + minute
 }
 
+/** The plans one day lists, each with the day it starts, in the order the summaries show them. */
+const listingsOn = (events: readonly CalendarEvent[], day: string, timeZone: string) =>
+  events
+    .flatMap((event) =>
+      startsListedOn(event, day, timeZone).map((start) => ({
+        event,
+        start,
+        order: sortKey(event, start < day, timeZone),
+      })),
+    )
+    .sort((a, b) => a.order - b.order || a.start.localeCompare(b.start))
+
 /**
  * The plans on the given days, in order, each with its badge's name. A trip over several
  * days is listed once, on the first of the days, so a week's summary doesn't repeat it.
+ * `isStartingOnly` leaves out what is still running from an earlier day.
  */
 export const summaryItems = (
   events: readonly CalendarEvent[],
   badges: readonly Badge[],
   days: readonly string[],
   timeZone: string,
+  { isStartingOnly = false } = {},
 ): SummaryItem[] => {
   const badgeName = new Map(badges.map((badge) => [badge.id, badge.name]))
   const listed = new Set<string>()
   return days.flatMap((day) =>
-    events
-      .filter((event) => occursOnDayKey(event, day, timeZone))
-      .filter((event) => !(isSpan(event) && listed.has(event.id)))
-      .sort((a, b) => sortKey(a, timeZone) - sortKey(b, timeZone))
-      .map((event) => {
+    listingsOn(events, day, timeZone)
+      .filter(({ start }) => !isStartingOnly || start === day)
+      .filter(({ event }) => !(isSpan(event) && listed.has(event.id)))
+      .map(({ event, start }) => {
         listed.add(event.id)
+        const { endsAt } = event
         return {
           day,
-          time: summaryTime(event, timeZone),
+          time:
+            start < day && endsAt
+              ? untilTime({ ...event, endsAt }, { start, day }, timeZone)
+              : summaryTime(event, timeZone),
           title: event.title,
           badge: badgeName.get(event.badgeId) ?? '',
         }

@@ -217,6 +217,16 @@ describe('cancel', () => {
     expect(parseCancel('cancel dinner', { now, events }).matches).toHaveLength(2)
   })
 
+  it('finds a night by the morning the lists still show it on', () => {
+    const stay = {
+      ...event('3', 'stayover', new Date(2026, 7, 14, 22)),
+      endsAt: new Date(2026, 7, 15, 10),
+    }
+    const late = { ...stay, id: '4', endsAt: new Date(2026, 7, 15, 2) }
+    const { matches } = parseCancel('cancel stayover saturday', { now, events: [stay, late] })
+    expect(matches.map((e) => e.id)).toEqual(['3'])
+  })
+
   it('switches to cancel when the text starts with a cancel word', () => {
     expect(
       parseQuickText('remove dinner date', { now, events, badges, selectedBadgeId: 'us' }).kind,

@@ -182,6 +182,34 @@ describe('CalendarEventSheet on an all-day repeat', () => {
   })
 })
 
+describe('CalendarEventSheet on a night that runs into the morning', () => {
+  const data = createCalendarMocks(now)
+  const gym = data.events.find((event) => event.id === 'mock-gym')
+  if (!gym) throw new Error('The sample calendar has no gym')
+  // Sundays 10pm to Mondays 10am, moved there from Mondays.
+  const night = {
+    ...gym,
+    startsAt: new Date(2026, 7, 9, 22),
+    endsAt: new Date(2026, 7, 10, 10),
+  }
+
+  it.each([
+    ['the evening it starts', new Date(2026, 7, 16), 1],
+    ['the morning after, where no repeat starts', new Date(2026, 7, 17), 0],
+  ] as const)('offers "Delete this one" by %s', (_, day, count) => {
+    render(
+      <CalendarTestStore data={{ ...data, events: [night] }} now={now}>
+        <CalendarEventSheet
+          opened={{ event: night, day }}
+          onClose={() => undefined}
+          onReopen={() => undefined}
+        />
+      </CalendarTestStore>,
+    )
+    expect(screen.queryAllByRole('button', { name: 'Delete this one' })).toHaveLength(count)
+  })
+})
+
 describe('CalendarEventSheet with something typed', () => {
   const openForm = async () => {
     const user = userEvent.setup()

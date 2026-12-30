@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { eventsOnDay } from '../../domain/calendar-event.entity'
+import { eventsOnDay } from '../../domain/calendar-day-events.entity'
 import { createCalendarMocks } from '../../server/calendar.container'
 import { CalendarTestStore } from '../calendar-test-store.component'
 import { useCalendarStore, type CalendarData } from '../hooks/use-calendar-store.hook'
@@ -53,6 +53,42 @@ describe('CalendarSheets', () => {
     await user.click(sheet.getByRole('button', { name: 'Just this one (Mon, Aug 24)' }))
     expect(toast).toHaveBeenCalledWith('Removed gym on Aug 24', expect.anything())
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('a night still running the next morning', () => {
+  const gym = data.events.find((event) => event.id === 'mock-gym')
+  if (!gym) throw new Error('The sample calendar has no gym')
+  // Mondays 10pm to Tuesdays 10am.
+  const night = {
+    ...gym,
+    startsAt: new Date(2026, 7, 3, 22),
+    endsAt: new Date(2026, 7, 4, 10),
+  }
+  const renderMorning = () =>
+    render(
+      <CalendarTestStore data={{ ...data, events: [night] }} now={now}>
+        <CalendarAgendaScreen />
+      </CalendarTestStore>,
+    )
+  const tomorrow = () => within(screen.getByRole('region', { name: 'Tomorrow' }))
+
+  it('is taken out by the night it started, on both days', async () => {
+    const user = userEvent.setup()
+    renderMorning()
+    await user.click(tomorrow().getByRole('button', { name: 'Delete gym' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Delete gym?' }))
+    await user.click(sheet.getByRole('button', { name: 'Just this one (Mon, Aug 10)' }))
+    expect(toast).toHaveBeenCalledWith('Removed gym on Aug 10', expect.anything())
+    expect(screen.queryByRole('region', { name: 'Tomorrow' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Today' })).not.toBeInTheDocument()
+  })
+
+  it('opens with the night it started', async () => {
+    const user = userEvent.setup()
+    renderMorning()
+    await user.click(tomorrow().getByRole('button', { name: /^gym, until 10am/ }))
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Today, 10pm–10am')
   })
 })
 

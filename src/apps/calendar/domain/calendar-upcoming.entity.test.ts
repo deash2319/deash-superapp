@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Badge } from './calendar-badge.entity'
 import type { CalendarEvent } from './calendar-event.entity'
-import {
-  countdownChoices,
-  daysUntil,
-  nextDayOf,
-  nextPlan,
-  planCounts,
-} from './calendar-upcoming.entity'
+import { countdownChoices, nextDayOf, nextPlan, planCounts } from './calendar-upcoming.entity'
 
 const SG = 'Asia/Singapore'
 const badges: Badge[] = [{ id: 'us', memberId: null, name: 'us', colour: '#ffdda2', position: 0 }]
@@ -64,6 +58,13 @@ describe('nextPlan', () => {
     expect(next([holiday])).toMatchObject({ title: 'holiday', day: '2026-12-29' })
   })
 
+  it('passes over what is still running from the day before', () => {
+    // Started at 10pm yesterday, so its start time is later than the clock now.
+    const stay = event('stay', '2026-12-27T22:00', { endsAt: sg('2026-12-29T10:00') })
+    expect(next([stay])).toBeNull()
+    expect(next([stay, event('brunch', '2026-12-29T11:00')])).toMatchObject({ title: 'brunch' })
+  })
+
   it('is nothing on an empty calendar', () => {
     expect(next([])).toBeNull()
   })
@@ -85,7 +86,24 @@ describe('planCounts', () => {
   })
 })
 
+it('counts a night on the morning it still runs, as the month does', () => {
+  const nights = { recurrence: 'daily' as const, endsAt: sg('2026-12-30T10:00') }
+  const late = { endsAt: sg('2026-12-30T02:00') }
+  const events = [
+    event('shift', '2026-12-29T22:00', nights),
+    event('party', '2026-12-29T21:00', late),
+  ]
+  expect(planCounts(events, TODAY, 3, SG).map(({ count }) => count)).toEqual([0, 2, 2])
+})
+
 describe('nextDayOf', () => {
+  it('counts a night from the day it starts, not the morning it runs into', () => {
+    const night = { endsAt: sg('2026-12-28T10:00') }
+    expect(nextDayOf(event('party', '2026-12-27T22:00', night), TODAY, SG)).toBeNull()
+    const weekly = { ...night, recurrence: 'weekly' as const }
+    expect(nextDayOf(event('shift', '2026-12-27T22:00', weekly), TODAY, SG)).toBe('2027-01-03')
+  })
+
   it('is the day itself, today during a trip, and null once it is over', () => {
     expect(nextDayOf(event('trip', '2027-03-01T09:00'), TODAY, SG)).toBe('2027-03-01')
     const trip = { isAllDay: true, endsAt: sg('2026-12-29T00:00') }
@@ -120,10 +138,5 @@ describe('countdownChoices', () => {
       { id: 'trip', title: 'trip', day: '2027-01-06', days: 9 },
       { id: 'wedding', title: 'wedding', day: '2027-11-27', days: 334 },
     ])
-  })
-
-  it('counts whole days across a year', () => {
-    expect(daysUntil('2026-12-31', '2027-01-01')).toBe(1)
-    expect(daysUntil(TODAY, TODAY)).toBe(0)
   })
 })

@@ -9,7 +9,7 @@ import {
   shiftMonth,
   startOfDay,
 } from '../../domain/calendar-day.entity'
-import { coversDay, eventsOnDay } from '../../domain/calendar-event.entity'
+import { eventsOnDay } from '../../domain/calendar-day-events.entity'
 import { dayHeading, monthHeading } from '../../domain/calendar-label.entity'
 import { CalendarEventList } from '../components/calendar-event-list.component'
 import { CalendarSheets } from '../components/calendar-sheets.component'
@@ -69,7 +69,7 @@ export const CalendarMonthScreen = ({ day }: MonthProps) => {
         {monthMatrix(cursor.year, cursor.month)
           .flat()
           .map((day) => {
-            const onDay = data.events.filter((event) => coversDay(event, day))
+            const onDay = eventsOnDay(data.events, day).map(({ event }) => event)
             const allDay = onDay.filter((event) => event.isAllDay).slice(0, 2)
             const timedBadges = [
               ...new Set(onDay.filter((event) => !event.isAllDay).map((event) => event.badgeId)),

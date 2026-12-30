@@ -24,10 +24,12 @@ const base: CalendarEvent = {
 }
 const us = MOCK_BADGES[2]
 
-const renderRow = (event: CalendarEvent, onOpen = vi.fn(), onDelete = vi.fn()) => {
+const renderRow = (event: CalendarEvent, time = '7pm–9pm') => {
+  const onOpen = vi.fn()
+  const onDelete = vi.fn()
   render(
     <ul>
-      <CalendarEventRow event={event} badge={us} onOpen={onOpen} onDelete={onDelete} />
+      <CalendarEventRow event={event} time={time} badge={us} onOpen={onOpen} onDelete={onDelete} />
     </ul>,
   )
   return { onOpen, onDelete }
@@ -37,6 +39,12 @@ describe('CalendarEventRow', () => {
   it('reads out the title, time and who it is for', () => {
     renderRow(base)
     expect(screen.getByRole('button', { name: 'dinner, 7pm–9pm, for us' })).toBeInTheDocument()
+  })
+
+  it('shows the time as the day lists it', () => {
+    renderRow(base, 'until 10am')
+    expect(screen.getByRole('button', { name: 'dinner, until 10am, for us' })).toBeInTheDocument()
+    expect(screen.getByText('until 10am')).toBeInTheDocument()
   })
 
   it('mentions the repeat when there is one', () => {

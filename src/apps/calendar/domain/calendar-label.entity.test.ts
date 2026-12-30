@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   compactTime,
   dayHeading,
+  listedTimeLabel,
   recurrenceLabel,
   shortDay,
   timeLabel,
@@ -37,6 +38,21 @@ describe('timeLabel', () => {
     expect(timeLabel({ ...base, dayPeriod: 'pm' })).toBe('pm')
     expect(timeLabel({ ...base, endsAt: at(10, 11) })).toBe('9am–11am')
     expect(timeLabel(base)).toBe('9am')
+  })
+})
+
+describe('listedTimeLabel', () => {
+  const base = { isAllDay: false, dayPeriod: null, startsAt: at(10, 22) }
+
+  it('is the usual time on the day it starts', () => {
+    const event = { ...base, endsAt: at(11, 10) }
+    expect(listedTimeLabel({ event, isCarriedOver: false }, at(10))).toBe('10pm–10am')
+  })
+
+  it('says until when on a later day, naming the day while it is not over yet', () => {
+    const event = { ...base, endsAt: at(12, 10) }
+    expect(listedTimeLabel({ event, isCarriedOver: true }, at(12))).toBe('until 10am')
+    expect(listedTimeLabel({ event, isCarriedOver: true }, at(11))).toBe('until Wed 10am')
   })
 })
 

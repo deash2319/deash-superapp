@@ -5,7 +5,7 @@ import type {
   SummaryRepository,
 } from '../application/calendar-summary.repository'
 import { timeZoneSchema } from '../domain/calendar-day.entity'
-import { shiftDayKey } from '../domain/calendar-summary.entity'
+import { shiftDayKey } from '../domain/calendar-zoned-day.entity'
 import {
   calendarDbError,
   readAllRows,

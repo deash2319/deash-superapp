@@ -59,6 +59,26 @@ describe('CalendarWeekScreen', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('Wednesday, Aug 12, all day')
   })
 
+  it('shows a night still running the next morning, and one that ends at 2am only on its own day', () => {
+    const data = createCalendarMocks(now)
+    const dinner = data.events.find((event) => event.id === 'mock-dinner')
+    if (!dinner) throw new Error('The sample calendar has no dinner')
+    const night = (id: string, hour: number) => ({
+      ...dinner,
+      id,
+      title: id,
+      startsAt: new Date(2026, 7, 12, 22),
+      endsAt: new Date(2026, 7, 13, hour),
+    })
+    renderWeek({ ...data, events: [night('stayover', 10), night('party', 2)] })
+    const days = within(screen.getByRole('list')).getAllByRole('listitem')
+    expect(days[2]).toHaveTextContent('10pm–10am · stayover')
+    expect(days[2]).toHaveTextContent('10pm–2am · party')
+    expect(within(days[3] as HTMLElement).getByRole('button')).toHaveTextContent(
+      'until 10am · stayover',
+    )
+  })
+
   it('shows seven free days on an empty calendar', () => {
     renderWeek(createEmptyCalendar())
     expect(screen.getAllByText('Nothing on')).toHaveLength(7)

@@ -311,6 +311,18 @@ describe('resolveProposal: delete', () => {
     ).toEqual({ ok: false, error: 'unsure' })
   })
 
+  it('does not take the morning a night runs into for the day it starts', () => {
+    const night = { ...gym, startsAt: new Date(2026, 7, 10, 22), endsAt: new Date(2026, 7, 11, 10) }
+    const ask = { kind: 'delete', eventId: 'gym', deleteScope: 'one' } as const
+    const options = { events: [night], badges, selectedBadgeId: 'deon' }
+    expect(resolveProposal(proposal({ ...ask, occurrenceDate: '2026-08-18' }), options).ok).toBe(
+      false,
+    )
+    expect(resolveProposal(proposal({ ...ask, occurrenceDate: '2026-08-17' }), options).ok).toBe(
+      true,
+    )
+  })
+
   it('removes the whole event when "one day" is asked of a one-off', () => {
     expect(
       resolve({

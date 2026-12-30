@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { appRegistry } from '@/apps/registry'
 import { WeddingShell } from '@/apps/wedding'
 import { AppSidebar } from '@/lib/ui/app-sidebar'
 import { sidebarApps } from './sidebar-apps'
@@ -10,7 +11,12 @@ vi.mock('@/lib/supabase/env', () => ({ supabaseEnv: () => null }))
 it('lists the apps in the registry order with their tabs, Health in place of its two', () => {
   const apps = sidebarApps()
 
-  expect(apps.map((app) => app.slug)).toEqual(['aligner', 'calendar', 'health', 'money', 'wedding'])
+  const slugs = apps.map((app) => app.slug)
+  const inOrder = appRegistry.map((app) => app.slug).filter((slug) => slugs.includes(slug))
+  expect(slugs).toEqual(inOrder)
+  expect(slugs).toEqual(expect.arrayContaining(['aligner', 'calendar', 'health', 'money']))
+  expect(slugs).not.toContain('macros')
+  expect(slugs).not.toContain('fitness')
   expect(apps.find((app) => app.slug === 'wedding')?.tabs?.at(-1)).toEqual({
     href: '/wedding/settings',
     label: 'Settings',

@@ -20,6 +20,7 @@ import { CalendarAddOnDay } from './calendar-add-on-day.component'
 import { CalendarAnyTime } from './calendar-any-time.component'
 import { CalendarArrows } from './calendar-arrows.component'
 import { CalendarComingUp } from './calendar-coming-up.component'
+import { CalendarDayNotes, dayNotes } from './calendar-day-notes.component'
 import { CalendarDayPanel } from './calendar-day-card.component'
 import { CalendarDesktopView } from './calendar-desktop-view.component'
 import { CalendarMoveRepeatSheet } from './calendar-move-repeat-sheet.component'
@@ -58,32 +59,40 @@ const DayHead = ({ day, week }: { day: Date; week: CalendarWeekState }) => {
   const { data, now } = week
   const isToday = isSameDay(day, now)
   const count = eventsOnDay(data.events, day).length
+  const isFree = week.isFree(day)
   return (
     <button
       type="button"
       onClick={() => week.openDay(day)}
-      aria-label={`${dayHeading(day, now)}${count ? `, ${count} on` : ''}`}
+      aria-label={[
+        dayHeading(day, now),
+        count ? `, ${count} on` : '',
+        ...dayNotes(day, isFree),
+      ].join('')}
       className={cn(
-        'flex h-12 min-w-0 flex-1 items-center gap-1.5 border-l px-2 text-sm outline-none hover:bg-accent focus-visible:inset-ring-3 focus-visible:inset-ring-ring/50',
+        'flex min-w-0 flex-1 flex-col border-l px-2 pb-1 text-left text-sm outline-none hover:bg-accent focus-visible:inset-ring-3 focus-visible:inset-ring-ring/50',
         day < startOfDay(now) && 'text-muted-foreground',
         isToday && 'bg-primary/12',
       )}
     >
-      {day.toLocaleDateString('en-US', { weekday: 'short' })}
-      <span
-        className={cn(
-          'calendar-display text-lg font-bold tabular-nums',
-          isToday &&
-            'grid size-8 place-items-center rounded-full bg-primary text-primary-foreground',
-        )}
-      >
-        {day.getDate()}
-      </span>
-      {day.getDate() === 1 && (
-        <span className="truncate text-xs">
-          {day.toLocaleDateString('en-US', { month: 'short' })}
+      <span className="flex h-11 items-center gap-1.5">
+        {day.toLocaleDateString('en-US', { weekday: 'short' })}
+        <span
+          className={cn(
+            'calendar-display text-lg font-bold tabular-nums',
+            isToday &&
+              'grid size-8 place-items-center rounded-full bg-primary text-primary-foreground',
+          )}
+        >
+          {day.getDate()}
         </span>
-      )}
+        {day.getDate() === 1 && (
+          <span className="truncate text-xs">
+            {day.toLocaleDateString('en-US', { month: 'short' })}
+          </span>
+        )}
+      </span>
+      <CalendarDayNotes day={day} isFree={isFree} className="-mt-1 text-[0.6875rem]" />
     </button>
   )
 }
@@ -122,6 +131,7 @@ export const CalendarWeekDesktop = ({ week }: { week: CalendarWeekState }) => {
       now={now}
       events={eventsOnDay(data.events, openedDay)}
       badges={data.badges}
+      isFree={week.isFree(openedDay)}
       onOpen={panel.onOpen}
       onClose={week.closeDay}
       isCovered={panel.editor.event !== null}

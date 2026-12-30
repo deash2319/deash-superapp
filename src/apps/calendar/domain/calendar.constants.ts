@@ -80,3 +80,6 @@ export const COMING_UP_DAYS = 30
 
 /** A repeating plan is checked against this many days ahead. */
 export const CLASH_DAYS_AHEAD = 60
+
+/** An evening runs from this hour (7 pm) to midnight. */
+export const EVENING_FROM_HOUR = 19

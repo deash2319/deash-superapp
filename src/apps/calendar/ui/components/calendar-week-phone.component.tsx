@@ -7,6 +7,7 @@ import { Button } from '@/lib/ui/button'
 import { cn } from '@/lib/utils'
 import { CalendarArrows } from './calendar-arrows.component'
 import { onBadge } from './calendar-badge-dot.component'
+import { CalendarDayNotes } from './calendar-day-notes.component'
 import { CalendarSheets } from './calendar-sheets.component'
 
 /** Seven days from today or from the arrows, one row each, with every event as a coloured chip. */
@@ -37,31 +38,38 @@ export const CalendarWeekPhone = ({ week }: { week: CalendarWeekState }) => {
                 </div>
                 <div className="font-medium">{day.getDate()}</div>
               </div>
-              {events.length === 0 ? (
-                <span className="pt-1 text-xs text-muted-foreground">Nothing on</span>
-              ) : (
-                <div className="flex flex-1 flex-wrap gap-1.5">
-                  {events.map((listed) => {
-                    const { event, day: start } = listed
-                    const badge = data.badges.find((item) => item.id === event.badgeId)
-                    return (
-                      <button
-                        key={`${event.id} ${dateKey(start)}`}
-                        type="button"
-                        onClick={() => panel.onOpen({ event, day: start })}
-                        className={cn(
-                          'inline-flex min-h-11 items-center rounded-full bg-muted-foreground px-3 py-1 text-xs text-(--calendar-on-badge)',
-                          isKiv(event.title) && 'italic',
-                        )}
-                        style={badge && onBadge(badge.colour)}
-                      >
-                        {listedTimeLabel(listed, day)} · {event.title}
-                        {event.recurrence ? ' ↻' : ''}
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <CalendarDayNotes
+                  day={day}
+                  isFree={week.isFree(day)}
+                  className="flex flex-wrap gap-x-3 pt-0.5"
+                />
+                {events.length === 0 ? (
+                  <span className="pt-0.5 text-xs text-muted-foreground">Nothing on</span>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {events.map((listed) => {
+                      const { event, day: start } = listed
+                      const badge = data.badges.find((item) => item.id === event.badgeId)
+                      return (
+                        <button
+                          key={`${event.id} ${dateKey(start)}`}
+                          type="button"
+                          onClick={() => panel.onOpen({ event, day: start })}
+                          className={cn(
+                            'inline-flex min-h-11 items-center rounded-full bg-muted-foreground px-3 py-1 text-xs text-(--calendar-on-badge)',
+                            isKiv(event.title) && 'italic',
+                          )}
+                          style={badge && onBadge(badge.colour)}
+                        >
+                          {listedTimeLabel(listed, day)} · {event.title}
+                          {event.recurrence ? ' ↻' : ''}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
             </li>
           )
         })}

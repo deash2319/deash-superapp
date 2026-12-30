@@ -77,7 +77,7 @@ describe('the calendar’s server actions', () => {
   it('pass each change to its use case', async () => {
     const occurrence = { id: 'e1', day: '2026-08-14' }
     await addEventAction(SG, { id: 'e1', draft: {} as never })
-    await saveEventAction(SG, { id: 'e1', draft: {} as never })
+    await saveEventAction(SG, { id: 'e1', draft: {} as never, was: {} as never })
     await deleteEventsAction(SG, ['e1'])
     await restoreEventsAction(SG, ['e1'])
     await skipDayAction(SG, occurrence)
@@ -85,7 +85,7 @@ describe('the calendar’s server actions', () => {
     await saveBadgeAction(SG, { id: 'b1', change: { name: 'd' } })
     await markSeenAction(SG, ['e1'])
     expect(calendar.addEvent).toHaveBeenCalledWith({ id: 'e1', draft: {} })
-    expect(calendar.saveEvent).toHaveBeenCalledWith({ id: 'e1', draft: {} })
+    expect(calendar.saveEvent).toHaveBeenCalledWith({ id: 'e1', draft: {}, was: {} })
     expect(calendar.deleteEvents).toHaveBeenCalledWith(['e1'])
     expect(calendar.restoreEvents).toHaveBeenCalledWith(['e1'])
     expect(calendar.skipDay).toHaveBeenCalledWith(occurrence)

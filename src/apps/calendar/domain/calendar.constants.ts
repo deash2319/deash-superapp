@@ -22,7 +22,14 @@ export const DEFAULT_START_HOUR = 9
 export const MAX_TITLE_LENGTH = 200
 
 /** Expected ways a change can fail; anything else throws. */
-export const CALENDAR_ERRORS = ['invalid-input', 'not-found', 'signed-out', 'no-household'] as const
+export const CALENDAR_ERRORS = [
+  'invalid-input',
+  'not-found',
+  // The other person saved it after this screen showed it; nothing was written.
+  'changed-meanwhile',
+  'signed-out',
+  'no-household',
+] as const
 export type CalendarError = (typeof CALENDAR_ERRORS)[number]
 
 /** Colours for members' badges, in order; people can change them afterwards. */

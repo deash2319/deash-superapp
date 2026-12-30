@@ -14,7 +14,13 @@ beforeEach(() => {
 })
 
 const open = async (zone: string, sample?: { restart: () => void }) => {
-  const store = { data: createEmptyCalendar(), dispatch: vi.fn(), now: new Date(), sample }
+  const store = {
+    data: createEmptyCalendar(),
+    dispatch: vi.fn(),
+    save: vi.fn(),
+    now: new Date(),
+    sample,
+  }
   const wrapper = ({ children }: { children: ReactNode }) => (
     <CalendarStoreContext.Provider value={store}>{children}</CalendarStoreContext.Provider>
   )

@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-30 — Calendar guardrails, PR 3: no edit written over, nothing typed lost
+
+- A save sends the event as it was opened; if the other person changed it since, nothing is written (G2). The sheet stays open, lists theirs and yours, and offers Use the latest or Keep mine. Deleted meanwhile: Add it again or Close. Taking out one day can no longer undo the other person's edit. No migration.
+- Closing the event form over something typed asks first (G5), with Wedding's question, now shared as `UnsavedChanges`. Wedding's markup and classes are unchanged.
+- The event sheet was one file of 480 lines: the form, its rules and the editing are now files of their own.
+
 ## 2026-12-30 — Calendar guardrails, PR 2: an open calendar stays fresh
 
 - Calendar reads again when you come back to it, when the connection returns, and every 3 minutes while it is on screen (G1); the hub's quick add on return. A change made here is never undone by a read, and a failed read says nothing. No migration.
@@ -60,10 +66,3 @@
 - A repeated save adds nothing twice, and a payment the other of you just recorded is not written over.
 - Migration `20261228091000_money_add_friends` (additive): `friend_bills` and `friend_shares`.
 - Money has its first e2e test (split by percentage, then collect from a friend). Not checked: phones.
-
-## 2026-12-27 — Money: split by percentage
-
-- Us bills can be split by percentage, starting from the category's usual split (Settings, tap a category). The percentage belongs to a person whoever pays (ADR-0022, proposed). The form shows who will owe whom before saving.
-- "All for whoever paid" is now "All for you" and "All for Ash", which keep their meaning when the payer changes; "All for Ash" used to read wrong when Ash had paid.
-- Migration `20261228090000_money_add_percent_splits` (additive): the new columns, and Food and Transport in the shared categories.
-- Not checked here: phones (no browser in this workspace).

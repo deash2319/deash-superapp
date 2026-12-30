@@ -19,7 +19,7 @@ export type { CalendarData } from '../../server/calendar.container'
 export type CalendarAction =
   | { type: 'replaceAll'; data: CalendarData }
   | { type: 'addEvent'; draft: EventDraft; now: Date; id?: string }
-  | { type: 'saveEvent'; id: string; draft: EventDraft }
+  | { type: 'saveEvent'; id: string; draft: EventDraft; was: EventDraft }
   | { type: 'deleteEvents'; ids: readonly string[] }
   | { type: 'restoreEvents'; events: readonly CalendarEvent[] }
   | { type: 'skipDay'; id: string; day: Date }
@@ -118,7 +118,7 @@ export const saveAction = (
     case 'addEvent':
       return backend.addEvent({ id: action.id ?? newId(), draft: action.draft })
     case 'saveEvent':
-      return backend.saveEvent({ id: action.id, draft: action.draft })
+      return backend.saveEvent({ id: action.id, draft: action.draft, was: action.was })
     case 'deleteEvents':
       return backend.deleteEvents(action.ids)
     case 'restoreEvents':
@@ -134,9 +134,28 @@ export const saveAction = (
   }
 }
 
+/** Why a change was not kept; `not-reached` when the server or the connection failed. */
+export type SaveProblem = CalendarError | 'not-reached'
+
+/** What a form says when its save was not kept. */
+export const SAVE_COPY: Record<SaveProblem, string> = {
+  'invalid-input': 'Something in that event does not look right.',
+  'not-found': 'That was changed or removed on another phone.',
+  'changed-meanwhile': 'That was changed on another phone, so yours was not saved.',
+  'signed-out': 'You were signed out. Sign in again to save this.',
+  'no-household': 'Your account is not in a household yet.',
+  'not-reached': 'Could not save that. Check your connection and try again.',
+}
+
 type CalendarStore = {
   data: CalendarData
+  /** Shows a change at once and saves it behind the screen; says so and reads again if it fails. */
   dispatch: Dispatch<CalendarAction>
+  /**
+   * Saves a change and shows it once it is kept, for a form that stays open until then. When the
+   * other person got there first, the latest is on the screen by the time it answers.
+   */
+  save: (action: CalendarAction) => Promise<Result<void, SaveProblem>>
   /** The current minute; the views move on to a new day by themselves. */
   now: Date
   /** Only on sample data: start again from the sample calendar or from no events. */

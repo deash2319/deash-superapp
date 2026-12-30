@@ -75,7 +75,8 @@ describe('createCalendarContainer', () => {
 
     await app.addEvent({ id: 'e1', draft: { ...draft, badgeId } })
     await app.addEvent({ id: 'e2', draft: { ...draft, badgeId, title: 'lunch' } })
-    await app.saveEvent({ id: 'e1', draft: { ...draft, badgeId, title: 'late dinner' } })
+    const was = { ...draft, badgeId }
+    await app.saveEvent({ id: 'e1', draft: { ...was, title: 'late dinner' }, was })
     await app.skipDay({ id: 'e1', day: '2026-12-21' })
     await app.skipDay({ id: 'e1', day: '2026-12-28' })
     await app.unskipDay({ id: 'e1', day: '2026-12-28' })

@@ -2,6 +2,7 @@ import { useMemo, useReducer, type ReactNode } from 'react'
 import {
   calendarReducer,
   CalendarStoreContext,
+  type CalendarAction,
   type CalendarData,
 } from './hooks/use-calendar-store.hook'
 
@@ -10,6 +11,12 @@ type CalendarTestStoreProps = { data: CalendarData; now: Date; children: ReactNo
 
 export const CalendarTestStore = ({ data, now, children }: CalendarTestStoreProps) => {
   const [state, dispatch] = useReducer(calendarReducer, data)
-  const store = useMemo(() => ({ data: state, dispatch, now }), [state, now])
+  const store = useMemo(() => {
+    const save = async (action: CalendarAction) => {
+      dispatch(action)
+      return { ok: true, value: undefined } as const
+    }
+    return { data: state, dispatch, save, now }
+  }, [state, now])
   return <CalendarStoreContext.Provider value={store}>{children}</CalendarStoreContext.Provider>
 }

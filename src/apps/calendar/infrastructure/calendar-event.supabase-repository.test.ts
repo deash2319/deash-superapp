@@ -3,6 +3,9 @@ import type { CalendarEvent } from '../domain/calendar-event.entity'
 import { createSupabaseEventRepository } from './calendar-event.supabase-repository'
 import { argsOf, createCalendarSupabaseFake, didCall, eqFilters } from './calendar-supabase.fake'
 
+/** As Postgres sends it: to the microsecond, which a JavaScript Date would cut off. */
+const UPDATED_AT = '2026-08-02T03:04:05.123456+00:00'
+
 const row = {
   id: 'e1',
   badge_id: 'b1',
@@ -19,6 +22,7 @@ const row = {
   link: null,
   created_by: 'u1',
   created_at: '2026-08-01T00:00:00+00:00',
+  updated_at: UPDATED_AT,
 }
 
 const event: CalendarEvent = {
@@ -75,7 +79,7 @@ describe('events in Supabase', () => {
 
   it('finds one live event, or null', async () => {
     const found = setUp({ 'calendar.events': { data: [row] } })
-    await expect(found.events.findById('e1')).resolves.toEqual(event)
+    await expect(found.events.findById('e1')).resolves.toEqual({ ...event, version: UPDATED_AT })
     expect(eqFilters(found.queries[0])).toEqual({
       id: 'e1',
       household_id: 'h1',
@@ -95,11 +99,23 @@ describe('events in Supabase', () => {
     })
   })
 
-  it('saves changes to a live event only', async () => {
-    const { events, queries } = setUp()
-    await events.update({ ...event, title: 'late dinner' })
+  it('saves changes to a live event only, and only as it was read', async () => {
+    const { events, queries } = setUp({ 'calendar.events': { data: [{ id: 'e1' }] } })
+    const renamed = { ...event, title: 'late dinner', version: UPDATED_AT }
+    await expect(events.update(renamed)).resolves.toBe(true)
     expect(argsOf(queries[0], 'update')?.[0]).toMatchObject({ title: 'late dinner' })
-    expect(eqFilters(queries[0])).toEqual({ id: 'e1', household_id: 'h1', is_deleted: false })
+    expect(argsOf(queries[0], 'update')?.[0]).not.toHaveProperty('version')
+    expect(eqFilters(queries[0])).toEqual({
+      id: 'e1',
+      household_id: 'h1',
+      is_deleted: false,
+      updated_at: UPDATED_AT,
+    })
+  })
+
+  it('says so when no row matched, because someone saved in between', async () => {
+    const { events } = setUp({ 'calendar.events': { data: [] } })
+    await expect(events.update({ ...event, version: UPDATED_AT })).resolves.toBe(false)
   })
 
   it('soft deletes: marks rows deleted, never removes them', async () => {
@@ -127,7 +143,7 @@ describe('events in Supabase', () => {
     await expect(events.listLive()).rejects.toThrow('calendar: list events failed: denied')
     await expect(events.findById('e1')).rejects.toThrow('find event')
     await expect(events.add(event)).rejects.toThrow('add event')
-    await expect(events.update(event)).rejects.toThrow('save event')
+    await expect(events.update({ ...event, version: UPDATED_AT })).rejects.toThrow('save event')
     await expect(events.softDelete(['e1'])).rejects.toThrow('delete events')
     await expect(events.restore(['e1'])).rejects.toThrow('restore events')
   })

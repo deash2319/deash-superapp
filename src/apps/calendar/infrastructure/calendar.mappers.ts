@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { Badge } from '../domain/calendar-badge.entity'
+import type { StoredEvent } from '../application/calendar-event.repository'
 import type { CalendarEvent } from '../domain/calendar-event.entity'
 import { DAY_PERIODS, RECURRENCES } from '../domain/calendar.constants'
 
@@ -144,6 +145,9 @@ export const toBadgeChange = (badge: Badge) => ({
 export const EVENT_COLUMNS =
   'id, badge_id, title, is_all_day, day_period, starts_at, ends_at, recurrence, recurs_until, skipped_dates, location, notes, link, created_by, created_at'
 
+/** With the row's last save, for reading an event in order to change it. */
+export const STORED_EVENT_COLUMNS = `${EVENT_COLUMNS}, updated_at` as const
+
 const eventRowSchema = z.object({
   id: z.string(),
   badge_id: z.string(),
@@ -186,6 +190,17 @@ export const toEvent = (row: unknown, timeZone: string): CalendarEvent => {
     createdAt: parsed.created_at,
   }
 }
+
+const versionSchema = z.object({ updated_at: z.string() })
+
+/**
+ * An event read in order to change it. Its version is `updated_at` as the text Postgres sent: a
+ * Date keeps milliseconds only, and would never match the row again.
+ */
+export const toStoredEvent = (row: unknown, timeZone: string): StoredEvent => ({
+  ...toEvent(row, timeZone),
+  version: versionSchema.parse(row).updated_at,
+})
 
 /** Everything about an event that a save can change. */
 export const toEventChange = (event: CalendarEvent, timeZone: string) => ({

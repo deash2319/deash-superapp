@@ -14,7 +14,7 @@ vi.mock('@/lib/ui/toast', () => ({ toast }))
 const now = new Date(2026, 7, 10, 12)
 
 const renderEdit = () =>
-  renderHook(() => ({ edit: useCalendarEdit(), store: useCalendarStore() }), {
+  renderHook(() => ({ ...useCalendarEdit(), store: useCalendarStore() }), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <CalendarTestStore data={createCalendarMocks(now)} now={now}>
         {children}
@@ -49,6 +49,23 @@ describe('useCalendarEdit', () => {
     expect(gym().title).toBe('pilates')
     expect(toast).toHaveBeenCalledWith('Saved pilates', expect.anything())
 
+    undo()
+    expect(gym()).toEqual(before)
+  })
+
+  it('can wait until the change is kept, and only then shows it', async () => {
+    const { result, gym } = setUp()
+    const before = gym()
+    await act(async () => {
+      const answer = await result.current.saveEdit(
+        before,
+        { ...draftOf(before), title: 'pilates' },
+        'Saved pilates',
+      )
+      expect(answer.ok).toBe(true)
+    })
+    expect(gym().title).toBe('pilates')
+    expect(toast).toHaveBeenCalledWith('Saved pilates', expect.anything())
     undo()
     expect(gym()).toEqual(before)
   })

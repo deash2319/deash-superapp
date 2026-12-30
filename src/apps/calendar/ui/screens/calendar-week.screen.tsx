@@ -55,7 +55,7 @@ export const CalendarWeekScreen = () => {
           )
         })}
       </ol>
-      <CalendarEventSheet opened={opened} onClose={() => setOpened(null)} />
+      <CalendarEventSheet opened={opened} onClose={() => setOpened(null)} onReopen={setOpened} />
     </>
   )
 }

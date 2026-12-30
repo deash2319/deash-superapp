@@ -113,7 +113,9 @@ const answer = (request, url, body, send) => {
   if (request.method === 'PATCH') {
     const change = JSON.parse(body || '{}')
     const changed = matching(table, params)
-    for (const row of changed) Object.assign(row, change)
+    // Like the real tables' trigger; Calendar uses it to tell that a row was saved in between.
+    const now = new Date().toISOString()
+    for (const row of changed) Object.assign(row, change, { updated_at: now })
     // `.select()` after an update asks for the changed rows; Money uses it to tell edits from adds.
     if (headers.prefer?.includes('return=representation')) return send(200, changed)
     return send(204, null)

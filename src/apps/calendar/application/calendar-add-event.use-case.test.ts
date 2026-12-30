@@ -45,7 +45,11 @@ describe('addEvent', () => {
   it('saves the event under the id the browser chose, as added by this person now', async () => {
     const { events, add } = setUp()
     expect(await add({ id: 'e1', draft })).toEqual({ ok: true, value: undefined })
-    expect(await events.findById('e1')).toEqual({ ...stored, createdBy: 'u1', createdAt: now })
+    expect(await events.findById('e1')).toMatchObject({
+      ...stored,
+      createdBy: 'u1',
+      createdAt: now,
+    })
   })
 
   it('refuses a draft that breaks the rules', async () => {

@@ -77,7 +77,7 @@ export const CalendarQuickAdd = ({ className }: { className?: string }) => {
   const { data, dispatch, now } = useCalendarStore()
   const deleteEvents = useCalendarDelete()
   const deleteOne = useCalendarDeleteOne()
-  const edit = useCalendarEdit()
+  const { edit } = useCalendarEdit()
   const badges = sortBadges(data.badges)
   const [selectedBadgeId, setSelectedBadgeId] = useState(
     () => badges.find((badge) => badge.memberId === data.userId)?.id ?? badges[0]?.id ?? '',

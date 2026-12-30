@@ -28,7 +28,7 @@ export const CalendarSheets = ({ children }: CalendarSheetsProps) => {
   return (
     <>
       {children({ onOpen: setOpened, onDelete: remove })}
-      <CalendarEventSheet opened={opened} onClose={() => setOpened(null)} />
+      <CalendarEventSheet opened={opened} onClose={() => setOpened(null)} onReopen={setOpened} />
       <CalendarDeleteRepeatSheet opened={asked} onClose={() => setAsked(null)} />
     </>
   )

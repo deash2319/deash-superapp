@@ -117,3 +117,56 @@ test('calendar: an open calendar shows what was changed on the other phone, and 
   await expect(changed).toBeVisible()
   await expect(page.getByLabel('Add or cancel an event')).toHaveValue('half a line')
 })
+
+test('calendar: two phones on one event: nothing typed is dropped, and no edit is written over unseen', async ({
+  page,
+  browser,
+}) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  await signIn(page)
+  const title = `quiz ${newTag()}`
+  await page.getByLabel('Add or cancel an event').fill(`${title} tomorrow 5pm`)
+  await Promise.all([saved(page), page.getByRole('button', { name: 'Add', exact: true }).click()])
+
+  const otherPhone = await browser.newContext()
+  const other = await otherPhone.newPage()
+  await signIn(other)
+  const openForm = async (phone: Page) => {
+    await phone.getByRole('button', { name: new RegExp(`^${title}, 5pm`) }).click()
+    await phone.getByRole('button', { name: 'Edit', exact: true }).click()
+  }
+  await openForm(other)
+  await openForm(page)
+  await other.getByLabel('Location').fill('the pub')
+  await Promise.all([saved(other), other.getByRole('button', { name: 'Save' }).click()])
+
+  // Closing over something typed asks first.
+  await page.getByLabel('Title').fill(`${title} night`)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(page.getByLabel('Title')).toHaveValue(`${title} night`)
+
+  // The save is refused, and shows theirs beside this one.
+  await page.getByRole('button', { name: 'Save' }).click()
+  const clash = page.getByRole('group', { name: 'This changed since you opened it' })
+  await expect(clash).toContainText('Theirs: the pub')
+  await expect(clash).toContainText(`Yours: ${title} night`)
+  await page.getByLabel('Location').fill('the pub')
+  await Promise.all([saved(page), clash.getByRole('button', { name: 'Keep mine' }).click()])
+  const sheet = page.getByRole('dialog', { name: `${title} night` })
+  await expect(sheet).toContainText('the pub')
+
+  // Deleted on the other phone while it is being edited here.
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.getByLabel('Notes').fill('bring pens')
+  await Promise.all([
+    saved(other),
+    other.getByRole('button', { name: 'Delete', exact: true }).click(),
+  ])
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Add it again' }).click()
+  await expect(sheet).toContainText('bring pens')
+  await page.reload()
+  await expect(page.getByRole('button', { name: new RegExp(`^${title} night, 5pm`) })).toBeVisible()
+  await otherPhone.close()
+})

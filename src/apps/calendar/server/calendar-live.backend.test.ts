@@ -22,9 +22,10 @@ describe('the live backend', () => {
     const backend = createLiveCalendarBackend(() => 'Asia/Singapore')
     const occurrence = { id: 'e1', day: '2026-08-14' }
     const draft = { id: 'e1', draft: {} as never }
+    const edit = { ...draft, was: {} as never }
     await backend.load()
     await backend.addEvent(draft)
-    await backend.saveEvent(draft)
+    await backend.saveEvent(edit)
     await backend.deleteEvents(['e1'])
     await backend.restoreEvents(['e1'])
     await backend.skipDay(occurrence)
@@ -34,7 +35,7 @@ describe('the live backend', () => {
     const zone = 'Asia/Singapore'
     expect(actions.loadCalendarAction).toHaveBeenCalledWith(zone)
     expect(actions.addEventAction).toHaveBeenCalledWith(zone, draft)
-    expect(actions.saveEventAction).toHaveBeenCalledWith(zone, draft)
+    expect(actions.saveEventAction).toHaveBeenCalledWith(zone, edit)
     expect(actions.deleteEventsAction).toHaveBeenCalledWith(zone, ['e1'])
     expect(actions.restoreEventsAction).toHaveBeenCalledWith(zone, ['e1'])
     expect(actions.skipDayAction).toHaveBeenCalledWith(zone, occurrence)

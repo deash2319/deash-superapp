@@ -204,12 +204,15 @@ test('calendar: a laptop shows List and Month across the width, or the phone vie
   await page.keyboard.press('Escape')
   await expect(opened(page, title)).toBeHidden()
 
+  // The page is there before its buttons answer, and a radio ticked too early is not saved.
+  const openSettings = () => page.goto('/calendar/settings', { waitUntil: 'networkidle' })
+
   // A choice of this person's own, there again on the next visit.
-  await page.goto('/calendar/settings')
+  await openSettings()
   await Promise.all([saved(page), page.getByRole('radio', { name: /^Phone view/ }).check()])
   await page.goto('/calendar')
   await expect(page.getByRole('button', { name: `Delete ${title}` })).toBeVisible()
-  await page.goto('/calendar/settings')
+  await openSettings()
   await Promise.all([saved(page), page.getByRole('radio', { name: /^Wide/ }).check()])
   await page.goto('/calendar')
   await expect(page.getByRole('region', { name: 'Jump to a day' })).toBeVisible()

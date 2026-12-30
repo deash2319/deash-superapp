@@ -6,6 +6,7 @@ import {
   type CalendarEvent,
   type EventDraft,
 } from '../../domain/calendar-event.entity'
+import type { ViewSettingsChange } from '../../domain/calendar-view-settings.entity'
 import type { Result } from '@/lib/result'
 import type { CalendarError } from '../../domain/calendar.constants'
 import type {
@@ -24,8 +25,27 @@ export type CalendarAction =
   | { type: 'restoreEvents'; events: readonly CalendarEvent[] }
   | { type: 'skipDay'; id: string; day: Date }
   | { type: 'unskipDay'; id: string; day: Date }
+  | {
+      type: 'moveOccurrence'
+      id: string
+      day: Date
+      copyId: string
+      draft: EventDraft
+      was: EventDraft
+      now: Date
+    }
+  | { type: 'putBackOccurrence'; id: string; day: Date; copyId: string; was: EventDraft }
+  | {
+      type: 'moveSeries'
+      id: string
+      draft: EventDraft
+      skippedDates: readonly string[]
+      was: EventDraft
+      wasSkipped: readonly string[]
+    }
   | { type: 'saveBadge'; id: string; change: BadgeChange }
   | { type: 'markSeen'; ids: readonly string[] }
+  | { type: 'saveViewSettings'; change: ViewSettingsChange }
 
 const newId = () => crypto.randomUUID()
 
@@ -86,6 +106,25 @@ export const calendarReducer = (data: CalendarData, action: CalendarAction): Cal
             : item,
         ),
       }
+    case 'moveOccurrence': {
+      const { id, day, copyId, draft, now } = action
+      const without = calendarReducer(data, { type: 'skipDay', id, day })
+      return calendarReducer(without, { type: 'addEvent', id: copyId, draft, now })
+    }
+    case 'putBackOccurrence': {
+      const { id, day, copyId } = action
+      const without = calendarReducer(data, { type: 'deleteEvents', ids: [copyId] })
+      return calendarReducer(without, { type: 'unskipDay', id, day })
+    }
+    case 'moveSeries': {
+      const { id, draft, skippedDates } = action
+      return {
+        ...data,
+        events: data.events
+          .map((item) => (item.id === id ? { ...item, ...draft, skippedDates } : item))
+          .sort(byStart),
+      }
+    }
     case 'saveBadge':
       return {
         ...data,
@@ -98,6 +137,8 @@ export const calendarReducer = (data: CalendarData, action: CalendarAction): Cal
         ...data,
         seenEventIds: Array.from(new Set([...data.seenEventIds, ...action.ids])),
       }
+    case 'saveViewSettings':
+      return { ...data, viewSettings: { ...data.viewSettings, ...action.change } }
   }
 }
 
@@ -127,10 +168,35 @@ export const saveAction = (
       return backend.skipDay({ id: action.id, day: dateKey(action.day) })
     case 'unskipDay':
       return backend.unskipDay({ id: action.id, day: dateKey(action.day) })
+    case 'moveOccurrence':
+      return backend.moveOccurrence({
+        id: action.id,
+        day: dateKey(action.day),
+        copyId: action.copyId,
+        draft: action.draft,
+        was: action.was,
+      })
+    case 'putBackOccurrence':
+      return backend.putBackOccurrence({
+        id: action.id,
+        day: dateKey(action.day),
+        copyId: action.copyId,
+        was: action.was,
+      })
+    case 'moveSeries':
+      return backend.moveSeries({
+        id: action.id,
+        draft: action.draft,
+        skippedDates: action.skippedDates,
+        was: action.was,
+        wasSkipped: action.wasSkipped,
+      })
     case 'saveBadge':
       return backend.saveBadge({ id: action.id, change: action.change })
     case 'markSeen':
       return backend.markSeen(action.ids)
+    case 'saveViewSettings':
+      return backend.saveViewSettings(action.change)
   }
 }
 

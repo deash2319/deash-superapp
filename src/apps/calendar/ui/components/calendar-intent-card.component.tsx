@@ -7,6 +7,8 @@ import type { CalendarIntent } from '../../domain/calendar-intent.entity'
 import { shortDate, shortDay, timeLabel } from '../../domain/calendar-label.entity'
 import { Button } from '@/lib/ui/button'
 import { Card } from '@/lib/ui/card'
+import { cn } from '@/lib/utils'
+import { CalendarClashHint } from './calendar-clash-hint.component'
 
 type Props = {
   intent: CalendarIntent
@@ -14,6 +16,7 @@ type Props = {
   now: Date
   onConfirm: () => void
   onCancel: () => void
+  className?: string
 }
 
 type Shown = Pick<
@@ -67,7 +70,14 @@ const copyFor = (intent: CalendarIntent) => {
  * What the AI made of a line, shown above the quick-add box. Nothing changes until the person
  * presses the button that names the change; answers and questions only need closing.
  */
-export const CalendarIntentCard = ({ intent, badges, now, onConfirm, onCancel }: Props) => {
+export const CalendarIntentCard = ({
+  intent,
+  badges,
+  now,
+  onConfirm,
+  onCancel,
+  className,
+}: Props) => {
   const { heading, confirm } = copyFor(intent)
   const isRemove = intent.kind === 'delete' || intent.kind === 'delete-one'
 
@@ -95,7 +105,7 @@ export const CalendarIntentCard = ({ intent, badges, now, onConfirm, onCancel }:
     <Card
       as="section"
       aria-label="Check before anything changes"
-      className="mb-3 rounded-(--radius) border p-4 text-sm shadow-sm"
+      className={cn('rounded-(--radius) border p-4 text-sm shadow-sm', className)}
     >
       <p className="font-medium">{heading}</p>
       {lines.length > 0 && (
@@ -106,6 +116,13 @@ export const CalendarIntentCard = ({ intent, badges, now, onConfirm, onCancel }:
             </li>
           ))}
         </ul>
+      )}
+      {(intent.kind === 'add' || intent.kind === 'edit') && (
+        <CalendarClashHint
+          draft={intent.draft}
+          editing={intent.kind === 'edit' ? intent.event : undefined}
+          className="mt-2"
+        />
       )}
       <div className="mt-3 flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>

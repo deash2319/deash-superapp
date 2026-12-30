@@ -50,6 +50,12 @@ export const listedTimeLabel = (
 export const shortDate = (date: Date) =>
   date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
+/** "Aug 10 – 16", or "Dec 28 – Jan 3" across two months. */
+export const rangeLabel = (first: Date, last: Date) =>
+  first.getMonth() === last.getMonth()
+    ? `${shortDate(first)} – ${last.getDate()}`
+    : `${shortDate(first)} – ${shortDate(last)}`
+
 /** "Mon, Aug 24", to name one day of a repeating event. */
 export const weekdayDate = (date: Date) =>
   date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })

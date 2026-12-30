@@ -2,7 +2,7 @@
 
 import { WeddingSettingsDesktop } from '../components/wedding-settings-desktop.component'
 import { WeddingSettingsPhone } from '../components/wedding-settings-phone.component'
-import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
+import { useIsDesktop } from '@/lib/ui/use-is-desktop.hook'
 
 export { toSettings } from '../components/wedding-settings-phone.component'
 
@@ -11,4 +11,4 @@ export { toSettings } from '../components/wedding-settings-phone.component'
  * out for a phone or a laptop (ADR-0021).
  */
 export const WeddingSettingsScreen = () =>
-  useWeddingIsDesktop() ? <WeddingSettingsDesktop /> : <WeddingSettingsPhone />
+  useIsDesktop() ? <WeddingSettingsDesktop /> : <WeddingSettingsPhone />

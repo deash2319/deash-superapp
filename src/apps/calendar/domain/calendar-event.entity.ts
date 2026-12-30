@@ -133,6 +133,13 @@ export const fallsOnDay = (event: CoverageFields, date: Date) => {
   return startOfDay(event.startsAt).getTime() === day.getTime()
 }
 
+/** An all-day event that covers more than one day. Repeats never do: each is a day of its own. */
+export const isSeveralDays = (event: CoverageFields) =>
+  event.isAllDay &&
+  !event.recurrence &&
+  event.endsAt !== null &&
+  startOfDay(event.endsAt) > startOfDay(event.startsAt)
+
 /**
  * A repeating timed event moved to the given day, keeping its time, so it sorts and shows
  * right on every repeat rather than only the first.

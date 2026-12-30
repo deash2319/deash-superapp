@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { guestsOf } from '../../domain/wedding-invite.entity'
 import { WeddingGuestForm } from '../components/wedding-guest-form.component'
 import { WeddingBackHeader, WeddingMissing } from '../components/wedding-form-parts.component'
-import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
+import { useIsDesktop } from '@/lib/ui/use-is-desktop.hook'
 import { useWeddingStore } from '../hooks/use-wedding-store.hook'
 import { WeddingGuestsScreen } from './wedding-guests.screen'
 
@@ -19,7 +19,7 @@ const BACK = '/wedding/guests'
 export const WeddingGuestFormScreen = ({ inviteId }: { inviteId: string | null }) => {
   const router = useRouter()
   const { data } = useWeddingStore()
-  const isDesktop = useWeddingIsDesktop()
+  const isDesktop = useIsDesktop()
   if (isDesktop) return <WeddingGuestsScreen initialOpen={inviteId ?? 'new'} />
 
   const invite = inviteId ? (data.invites.find((each) => each.id === inviteId) ?? null) : null

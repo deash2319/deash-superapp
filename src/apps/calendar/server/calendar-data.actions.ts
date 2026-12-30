@@ -3,6 +3,7 @@
 import { getViewer } from '@/lib/auth/viewer'
 import type { Result } from '@/lib/result'
 import { timeZoneSchema } from '../domain/calendar-day.entity'
+import type { ViewSettingsChange } from '../domain/calendar-view-settings.entity'
 import type { CalendarError } from '../domain/calendar.constants'
 import { createSupabaseTimeZoneRepository } from '../infrastructure/calendar-time-zone.supabase-repository'
 import { createLiveCalendarContainer } from './calendar-live.container'
@@ -10,7 +11,10 @@ import type {
   AddEventInput,
   CalendarBackend,
   CalendarData,
+  MoveOccurrenceInput,
+  MoveSeriesInput,
   OccurrenceInput,
+  PutBackOccurrenceInput,
   SaveBadgeInput,
   SaveEventInput,
 } from './calendar.container'
@@ -71,8 +75,20 @@ export const skipDayAction = async (timeZone: string, input: OccurrenceInput) =>
 export const unskipDayAction = async (timeZone: string, input: OccurrenceInput) =>
   withCalendar(timeZone, (c) => c.unskipDay(input))
 
+export const moveOccurrenceAction = async (timeZone: string, input: MoveOccurrenceInput) =>
+  withCalendar(timeZone, (c) => c.moveOccurrence(input))
+
+export const putBackOccurrenceAction = async (timeZone: string, input: PutBackOccurrenceInput) =>
+  withCalendar(timeZone, (c) => c.putBackOccurrence(input))
+
+export const moveSeriesAction = async (timeZone: string, input: MoveSeriesInput) =>
+  withCalendar(timeZone, (c) => c.moveSeries(input))
+
 export const saveBadgeAction = async (timeZone: string, input: SaveBadgeInput) =>
   withCalendar(timeZone, (c) => c.saveBadge(input))
 
 export const markSeenAction = async (timeZone: string, ids: readonly string[]) =>
   withCalendar(timeZone, (c) => c.markSeen(ids))
+
+export const saveViewSettingsAction = async (timeZone: string, change: ViewSettingsChange) =>
+  withCalendar(timeZone, (c) => c.saveViewSettings(change))

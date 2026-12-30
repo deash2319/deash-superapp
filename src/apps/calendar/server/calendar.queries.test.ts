@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCalendarSupabaseFake, didCall } from '../infrastructure/calendar-supabase.fake'
+import { DEFAULT_VIEW_SETTINGS } from '../domain/calendar-view-settings.entity'
 import { loadCalendarStart } from './calendar.queries'
 
 const viewer = vi.hoisted(() => ({ getViewer: vi.fn() }))
@@ -37,8 +38,8 @@ const signedInWith = (badges: unknown[]) => {
   return fake
 }
 
-const touchedCore = (queries: { schema?: string }[]) =>
-  queries.some((query) => query.schema === 'core')
+const readMembers = (queries: { table: string }[]) =>
+  queries.some((query) => ['household_members', 'profiles'].includes(query.table))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -57,9 +58,10 @@ describe('loadCalendarStart', () => {
       ],
       events: [],
       seenEventIds: [],
+      viewSettings: DEFAULT_VIEW_SETTINGS,
     })
     expect(queries.some((query) => didCall(query, 'insert'))).toBe(false)
-    expect(touchedCore(queries)).toBe(false)
+    expect(readMembers(queries)).toBe(false)
   })
 
   it('sets up a new household’s badges from the hub’s members, without reading the member tables', async () => {
@@ -67,7 +69,7 @@ describe('loadCalendarStart', () => {
     await loadCalendarStart()
     const inserts = queries.filter((query) => didCall(query, 'insert'))
     expect(inserts).toHaveLength(3)
-    expect(touchedCore(queries)).toBe(false)
+    expect(readMembers(queries)).toBe(false)
   })
 
   it('returns null without a phone time zone', async () => {

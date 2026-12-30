@@ -6,12 +6,12 @@ export type Recurrence = (typeof RECURRENCES)[number]
 export const DAY_PERIODS = ['am', 'pm'] as const
 export type DayPeriod = (typeof DAY_PERIODS)[number]
 
-/** The three ways the old app showed the calendar. */
-export const CALENDAR_VIEWS = ['agenda', 'week', 'month'] as const
-export type CalendarView = (typeof CALENDAR_VIEWS)[number]
+/** From 1024 px: the laptop views, or the phone's own in the middle of the window. */
+export const LAPTOP_LAYOUTS = ['wide', 'phone'] as const
+export type LaptopLayout = (typeof LAPTOP_LAYOUTS)[number]
 
-/** The agenda always shows at least this many days, starting today. */
-export const AGENDA_MIN_DAYS = 7
+/** The list always shows at least this many days, starting today. */
+export const LIST_MIN_DAYS = 7
 
 /** An open Calendar reads what the other person changed this often. */
 export const REFRESH_EVERY_MS = 3 * 60_000
@@ -65,3 +65,21 @@ export const SUMMARY_MAX_LINES = 15
 
 /** The longest text a phone notification takes; `pushMessageSchema` refuses anything longer. */
 export const SUMMARY_MAX_LENGTH = 300
+
+/** The laptop's list has room to reach further: at least this many days, starting today. */
+export const WIDE_LIST_MIN_DAYS = 60
+
+/** From this many pixels a laptop's views have a column on their right (in Wide). */
+export const SIDE_COLUMN_MIN_WIDTH = 1240
+
+/** A press that moves less than this is still a click. */
+export const DRAG_STARTS_AFTER_PX = 5
+
+/** The laptop's Week lists this many days after it, under Coming up. */
+export const COMING_UP_DAYS = 30
+
+/** A repeating plan is checked against this many days ahead. */
+export const CLASH_DAYS_AHEAD = 60
+
+/** An evening runs from this hour (7 pm) to midnight. */
+export const EVENING_FROM_HOUR = 19

@@ -23,7 +23,7 @@ import {
 } from '../../domain/wedding-invite.entity'
 import { formatMonth } from '../../domain/wedding-rsvp.entity'
 import type { PersonChanges, WeddingGuestList } from '../hooks/use-wedding-guest-list.hook'
-import { useWeddingSidePanel } from '../hooks/use-wedding-side-panel.hook'
+import { useSidePanel } from '@/lib/ui/use-side-panel.hook'
 import { WeddingAddButton } from './wedding-add-button.component'
 import { DESKTOP_TABLE, WeddingDesktopPage } from './wedding-desktop-page.component'
 import { WeddingMissing } from './wedding-form-parts.component'
@@ -136,7 +136,7 @@ export const WeddingGuestsDesktop = ({
     isSaving,
     shownPerson,
   } = list
-  const panel = useWeddingSidePanel({
+  const panel = useSidePanel({
     initialOpen,
     onClosed: initialOpen ? () => router.replace(BACK) : undefined,
   })

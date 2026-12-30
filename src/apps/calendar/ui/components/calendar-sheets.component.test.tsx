@@ -1,11 +1,13 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useEffect } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { eventsOnDay } from '../../domain/calendar-day-events.entity'
 import { createCalendarMocks } from '../../server/calendar.container'
 import { CalendarTestStore } from '../calendar-test-store.component'
+import { useCalendarPanel } from '../hooks/use-calendar-panel.hook'
 import { useCalendarStore, type CalendarData } from '../hooks/use-calendar-store.hook'
-import { CalendarAgendaScreen } from '../screens/calendar-agenda.screen'
+import { CalendarListScreen } from '../screens/calendar-list.screen'
 import { CalendarEventList } from './calendar-event-list.component'
 import { CalendarSheets } from './calendar-sheets.component'
 import { toast } from '@/lib/ui/toast'
@@ -17,14 +19,26 @@ beforeEach(() => vi.mocked(toast).mockClear())
 const now = new Date(2026, 7, 10, 12)
 const data = createCalendarMocks(now)
 
+/** A day's list with the sheets round it, as a screen holds them. */
+const Day = ({ day }: { day: Date }) => {
+  const panel = useCalendarPanel()
+  return (
+    <>
+      <CalendarEventList
+        day={day}
+        events={eventsOnDay(data.events, day)}
+        onOpen={panel.onOpen}
+        onDelete={panel.onDelete}
+      />
+      <CalendarSheets panel={panel} />
+    </>
+  )
+}
+
 const renderDay = (day: Date) =>
   render(
     <CalendarTestStore data={data} now={now}>
-      <CalendarSheets>
-        {(sheets) => (
-          <CalendarEventList day={day} events={eventsOnDay(data.events, day)} {...sheets} />
-        )}
-      </CalendarSheets>
+      <Day day={day} />
     </CalendarTestStore>,
   )
 
@@ -68,7 +82,7 @@ describe('a night still running the next morning', () => {
   const renderMorning = () =>
     render(
       <CalendarTestStore data={{ ...data, events: [night] }} now={now}>
-        <CalendarAgendaScreen />
+        <CalendarListScreen />
       </CalendarTestStore>,
     )
   const tomorrow = () => within(screen.getByRole('region', { name: 'Tomorrow' }))
@@ -97,7 +111,9 @@ describe('a form open while the calendar is read again', () => {
 
   const Latest = () => {
     const { dispatch } = useCalendarStore()
-    showLatest = (latest) => dispatch({ type: 'replaceAll', data: latest })
+    useEffect(() => {
+      showLatest = (latest) => dispatch({ type: 'replaceAll', data: latest })
+    }, [dispatch])
     return null
   }
 
@@ -106,7 +122,7 @@ describe('a form open while the calendar is read again', () => {
     render(
       <CalendarTestStore data={data} now={now}>
         <Latest />
-        <CalendarAgendaScreen />
+        <CalendarListScreen />
       </CalendarTestStore>,
     )
     await user.click(screen.getByRole('button', { name: /^dinner date,/ }))

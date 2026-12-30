@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { draftOf, type CalendarEvent, type EventDraft } from '../../domain/calendar-event.entity'
-import { toast } from '@/lib/ui/toast'
+import { toastWithUndo } from '@/lib/ui/undo-toast'
 import { useCalendarStore } from './use-calendar-store.hook'
 
 /**
@@ -14,13 +14,9 @@ export const useCalendarEdit = () => {
 
   const sayChanged = useCallback(
     (before: CalendarEvent, draft: EventDraft, message: string) =>
-      toast(message, {
-        action: {
-          label: 'Undo',
-          onClick: () =>
-            dispatch({ type: 'saveEvent', id: before.id, draft: draftOf(before), was: draft }),
-        },
-      }),
+      toastWithUndo(message, () =>
+        dispatch({ type: 'saveEvent', id: before.id, draft: draftOf(before), was: draft }),
+      ),
     [dispatch],
   )
 

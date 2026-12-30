@@ -127,7 +127,7 @@ Each mini-app installs as its own icon that opens straight into that app.
 |---|---|
 | `profiles` | one row per auth user (display name, avatar, colour) |
 | `households` / `household_members` | the two of us; every app row hangs off `household_id` |
-| `user_app_prefs` | pinned/hidden/order per user per app |
+| `user_app_prefs` | pinned/hidden/order, light or dark, time zone and Calendar's laptop settings, per user per app |
 | `integrations` | which integrations are enabled + non-secret config (never keys) |
 | `jobs` | queue for long/offline work (ComfyUI, agent tasks, imports) |
 | `activity_log` | lightweight audit + "recent" feed on the home screen |

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { WeddingBackHeader, WeddingMissing } from '../components/wedding-form-parts.component'
 import { WeddingTableForm } from '../components/wedding-table-form.component'
-import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
+import { useIsDesktop } from '@/lib/ui/use-is-desktop.hook'
 import { useWeddingStore } from '../hooks/use-wedding-store.hook'
 import { WeddingSeatingScreen } from './wedding-seating.screen'
 
@@ -16,7 +16,7 @@ const BACK = '/wedding/seating'
 export const WeddingTableFormScreen = ({ tableId }: { tableId: string | null }) => {
   const router = useRouter()
   const { data } = useWeddingStore()
-  const isDesktop = useWeddingIsDesktop()
+  const isDesktop = useIsDesktop()
   if (isDesktop) return <WeddingSeatingScreen initialOpen={tableId ?? 'new'} />
 
   const table = tableId ? (data.tables.find((each) => each.id === tableId) ?? null) : null

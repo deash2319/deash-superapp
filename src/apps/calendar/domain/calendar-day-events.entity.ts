@@ -51,23 +51,39 @@ const isListed = ({ endsAt, isCarriedOver }: TimedPart, day: Date) => {
 /** An event as one day lists it. `day` is the day it starts when it is carried over from there. */
 export type ListedEvent = EventOnDay & { isCarriedOver: boolean }
 
-/** How the day lists one event: usually once or not at all; twice when two nights of a repeat meet. */
-const listingsOn = (event: CalendarEvent, day: Date): ListedEvent[] => {
-  if (event.isAllDay || event.dayPeriod) {
-    return fallsOnDay(event, day)
-      ? [{ event: occurrenceOn(event, day), day, isCarriedOver: false }]
-      : []
-  }
+/** The parts of a timed event on a day: usually one or none; two when two nights of a repeat meet. */
+const placedPartsOn = (event: CalendarEvent, day: Date) => {
+  if (event.isAllDay || event.dayPeriod) return []
   const nights = event.endsAt ? daysBetween(event.startsAt, event.endsAt) : 0
   return Array.from({ length: nights + 1 }, (_, back) => addDays(day, -back))
     .filter((start) => fallsOnDay(event, start))
     .flatMap((start) => {
       const placed = occurrenceOn(event, start)
       const part = timedPartsOn(placed, day)
-      return part && isListed(part, day)
-        ? [{ event: placed, day: start, isCarriedOver: part.isCarriedOver }]
-        : []
+      if (!part) return []
+      return [{ listed: { event: placed, day: start, isCarriedOver: part.isCarriedOver }, part }]
     })
+}
+
+/** Every timed event with a part on the day, short endings after midnight too: for an hour grid. */
+export const timedListingsOn = (
+  events: readonly CalendarEvent[],
+  date: Date,
+): { listed: ListedEvent; part: TimedPart }[] => {
+  const day = startOfDay(date)
+  return events.flatMap((event) => placedPartsOn(event, day))
+}
+
+/** How the day lists one event. */
+const listingsOn = (event: CalendarEvent, day: Date): ListedEvent[] => {
+  if (event.isAllDay || event.dayPeriod) {
+    return fallsOnDay(event, day)
+      ? [{ event: occurrenceOn(event, day), day, isCarriedOver: false }]
+      : []
+  }
+  return placedPartsOn(event, day)
+    .filter(({ part }) => isListed(part, day))
+    .map(({ listed }) => listed)
 }
 
 /**
@@ -97,10 +113,10 @@ const lastDayOf = (event: CalendarEvent) => {
 }
 
 /**
- * Days the agenda lists, starting today: at least `minDays`, and long enough to reach the
+ * Days the list shows, starting today: at least `minDays`, and long enough to reach the
  * furthest one-off event. Repeats are not counted, or a daily event would stretch it forever.
  */
-export const agendaDays = (events: readonly CalendarEvent[], today: Date, minDays: number) => {
+export const listDays = (events: readonly CalendarEvent[], today: Date, minDays: number) => {
   const first = startOfDay(today)
   const furthest = events.reduce(
     (count, event) =>

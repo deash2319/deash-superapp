@@ -4,22 +4,22 @@ import { describe, expect, it } from 'vitest'
 import { createCalendarMocks, createEmptyCalendar } from '../../server/calendar.container'
 import { CalendarTestStore } from '../calendar-test-store.component'
 import { CalendarQuickAdd } from '../components/calendar-quick-add.component'
-import { CalendarAgendaScreen } from './calendar-agenda.screen'
+import { CalendarListScreen } from './calendar-list.screen'
 
 // Monday 10 August 2026, noon.
 const now = new Date(2026, 7, 10, 12)
 
-const renderAgenda = (data = createCalendarMocks(now)) =>
+const renderList = (data = createCalendarMocks(now)) =>
   render(
     <CalendarTestStore data={data} now={now}>
-      <CalendarAgendaScreen />
+      <CalendarListScreen />
       <CalendarQuickAdd />
     </CalendarTestStore>,
   )
 
-describe('CalendarAgendaScreen', () => {
+describe('CalendarListScreen', () => {
   it('lists only days that have something on', () => {
-    renderAgenda()
+    renderList()
     const tomorrow = screen.getByRole('region', { name: 'Tomorrow' })
     expect(within(tomorrow).getByText('dentist')).toBeInTheDocument()
     expect(within(tomorrow).getByText('pm')).toBeInTheDocument()
@@ -31,13 +31,13 @@ describe('CalendarAgendaScreen', () => {
   })
 
   it('says so when the calendar is empty', () => {
-    renderAgenda(createEmptyCalendar())
+    renderList(createEmptyCalendar())
     expect(screen.getByText(/Nothing on the calendar yet/)).toBeInTheDocument()
   })
 
   it('adds an event from the quick-add line', async () => {
     const user = userEvent.setup()
-    renderAgenda()
+    renderList()
     await user.type(screen.getByLabelText('Add or cancel an event'), 'picnic wednesday 11am for us')
     expect(screen.getByText(/picnic · Wed 11am · us/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Add' }))
@@ -48,7 +48,7 @@ describe('CalendarAgendaScreen', () => {
 
   it('asks am or pm when the hour was a guess', async () => {
     const user = userEvent.setup()
-    renderAgenda()
+    renderList()
     await user.type(screen.getByLabelText('Add or cancel an event'), 'call mum thursday 9{Enter}')
     const sheet = await screen.findByRole('dialog', { name: 'Just to confirm' })
     await user.click(within(sheet).getByRole('radio', { name: 'am' }))
@@ -59,7 +59,7 @@ describe('CalendarAgendaScreen', () => {
 
   it('removes events with "cancel"', async () => {
     const user = userEvent.setup()
-    renderAgenda()
+    renderList()
     await user.type(screen.getByLabelText('Add or cancel an event'), 'cancel dinner')
     expect(screen.getByText(/Will remove: dinner date/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Remove' }))

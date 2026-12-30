@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import type { CalendarEvent } from '../../domain/calendar-event.entity'
-import { toast } from '@/lib/ui/toast'
+import { toastWithUndo } from '@/lib/ui/undo-toast'
 import { useCalendarStore } from './use-calendar-store.hook'
 
 /** Deletes whole events (every repeat included) and offers to undo, since nothing is lost yet. */
@@ -16,12 +16,7 @@ export const useCalendarDelete = () => {
         removed.length === 1 && first
           ? `Deleted ${first.title}`
           : `Deleted ${removed.length} events`
-      toast(message, {
-        action: {
-          label: 'Undo',
-          onClick: () => dispatch({ type: 'restoreEvents', events: removed }),
-        },
-      })
+      toastWithUndo(message, () => dispatch({ type: 'restoreEvents', events: removed }))
     },
     [data.events, dispatch],
   )

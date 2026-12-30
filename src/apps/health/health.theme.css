@@ -1,0 +1,51 @@
+/* Quiet and mostly grey, so the charts carry the colour. Each pair is light-dark(light, dark)
+   (ADR-0012). `--health-*` tokens are this app's own. */
+[data-app='health'] {
+  --radius: 0.875rem;
+  /* The hub tile: its fill in light mode, its icon chip in dark mode. */
+  --app-tile: light-dark(#f7e3ce, #ffc98a);
+  --app-bar: light-dark(#b8641a, #ffc98a);
+  --overlay: light-dark(rgb(27 29 30 / 40%), rgb(0 0 0 / 60%));
+  --background: light-dark(#f5f6f4, #17181a);
+  --foreground: light-dark(#1b1d1e, #f2f3f1);
+  --card: light-dark(#ffffff, #1f2123);
+  --card-foreground: light-dark(#1b1d1e, #f2f3f1);
+  --popover: light-dark(#ffffff, #1f2123);
+  --popover-foreground: light-dark(#1b1d1e, #f2f3f1);
+  --primary: light-dark(#1b1d1e, #f2f3f1);
+  --primary-foreground: light-dark(#ffffff, #17181a);
+  --secondary: light-dark(#e9ebe6, #2c2f31);
+  --secondary-foreground: light-dark(#1b1d1e, #f2f3f1);
+  --muted: light-dark(#eeefeb, #2c2f31);
+  --muted-foreground: light-dark(#5d625a, #b4b9b1);
+  --accent: light-dark(#eeefeb, #2c2f31);
+  --accent-foreground: light-dark(#1b1d1e, #f2f3f1);
+  --destructive: light-dark(#b3261e, #ff9a8c);
+  --border: light-dark(#dcdfda, #34373a);
+  --input: light-dark(#c9cdc6, #45494d);
+  --ring: light-dark(#5d625a, #b4b9b1);
+  --app-link: var(--foreground);
+  /* You, the other person, and what came before. */
+  --health-me: light-dark(#b8641a, #ffc98a);
+  --health-other: light-dark(#8b43b5, #d9b0ff);
+  --health-before: light-dark(#7d8ea3, #93a3b5);
+  /* What stands under the lines. */
+  --health-hill: light-dark(#fbf0e2, #2b2621);
+  --health-hill-before: light-dark(#dfe7ef, #2a3138);
+  /* The blanket: wool, its stitches, the ink on it, and days under and over. */
+  --health-wool: light-dark(#f3f0e8, #e9e6df);
+  --health-stitch: light-dark(rgb(20 25 40 / 13%), rgb(10 18 32 / 20%));
+  --health-ink: #141a26;
+  --health-under: light-dark(#2f6fd0, #5aa2ff);
+  --health-over: light-dark(#e0632f, #ff8f66);
+  /* The sun and moon pill: darker than the page in light, lighter in dark. */
+  --theme-pill-track: light-dark(#d3d7cf, #44484c);
+  --theme-pill-ring: light-dark(#a9b0a4, transparent);
+}
+
+/* In Glass (ADR-0026) the hills stand in front of the landscape. */
+:root[data-hub-style='glass'] [data-app='health'] {
+  --health-hill: light-dark(rgb(255 246 234 / 93%), rgb(12 21 36 / 91%));
+  --health-hill-before: light-dark(rgb(196 214 235 / 80%), rgb(52 82 122 / 62%));
+  --health-before: light-dark(#4d6688, #a9c0dc);
+}

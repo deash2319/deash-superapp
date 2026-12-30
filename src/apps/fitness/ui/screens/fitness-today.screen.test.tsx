@@ -182,6 +182,12 @@ describe('FitnessTodayScreen', () => {
     expect(await screen.findByRole('region', { name: 'Workout' })).toBeInTheDocument()
   })
 
+  it('offers a workout for today from the coach when none is in progress', async () => {
+    renderToday('empty')
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask the coach for today' }))
+    expect(await screen.findByRole('dialog', { name: "Today's workout" })).toBeInTheDocument()
+  })
+
   it('opens the cardio sheet', async () => {
     renderToday()
     fireEvent.click(await screen.findByRole('button', { name: 'Log cardio' }))

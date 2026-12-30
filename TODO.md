@@ -34,6 +34,7 @@
 - [ ] Fitness, after the next deploy: open an old workout in History, change a set and the date, check the day in Macros; then delete one and press Undo
 - [ ] Fitness, after the next deploy: check the old bodyweight sets that have a weight on them; if it was not added weight, change it in History
 - [ ] Fitness, after the next deploy: check the 3-rep maxes in Me look right, and rebuild the routine to see the coach use lifts that are new to your list
+- [ ] Fitness, after the next deploy: Today, Ask the coach for today; say if the plans fit the minutes and what you trained
 - [ ] Fitness: after the next deploy, try a Plank or Side plank from the library (timed, in seconds) and the Add exercise headings. The old custom "Side planks" stays as reps
 - [ ] Macros: after the next deploy, try the new estimate on a few meals against ChatGPT, and Add several photos; send any meal that is still far off (photo + both answers)
 - [ ] Accept or change ADR-0021 (desktop layouts and the shared sidebar)

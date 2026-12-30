@@ -94,6 +94,12 @@ describe('applyRoutineDraft', () => {
     // Capped at 70% of 77 = 53.9, rounded down to 52.5 so it stays under the cap.
     expect(bench?.targetKg).toBe(52.5)
     expect(bench?.note).toBe('Go lighter: your shoulder is marked careful.')
+    // Nothing to lighten without a weight.
+    const [press] = applyRoutineDraft(
+      { ...draft, days: [{ name: 'Upper', exercises: [planned('overhead_press', null)] }] },
+      { exercises, maxes, injuries: [injury({ level: 'careful' })], newId: () => 'x' },
+    ).days
+    expect(press?.exercises[0]?.note).toBe('Go easy: your shoulder is marked careful.')
   })
 
   it('drops exercises the coach made up', () => {

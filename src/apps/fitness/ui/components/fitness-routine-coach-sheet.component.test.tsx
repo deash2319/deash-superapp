@@ -38,6 +38,7 @@ const DRAFT: RoutineDraft = {
 
 const coachWith = (draftRoutine: FitnessCoach['draftRoutine']): FitnessCoach => ({
   draftRoutine,
+  planToday: vi.fn(),
   formTips: vi.fn(),
   estimateCalories: vi.fn(),
 })

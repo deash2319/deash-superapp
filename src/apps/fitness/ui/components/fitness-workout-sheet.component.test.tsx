@@ -78,6 +78,7 @@ describe('WorkoutSheet', () => {
   it('edits a session, then says the coach’s figure is from before', async () => {
     const coach: FitnessCoach = {
       draftRoutine: vi.fn(),
+      planToday: vi.fn(),
       formTips: vi.fn(),
       estimateCalories: vi.fn(async () => ({
         ok: true as const,
@@ -119,6 +120,7 @@ describe('WorkoutSheet', () => {
   it('asks the coach for calories and marks the figure as the coach’s', async () => {
     const coach: FitnessCoach = {
       draftRoutine: vi.fn(),
+      planToday: vi.fn(),
       formTips: vi.fn(),
       estimateCalories: vi.fn(async () => ({
         ok: true as const,

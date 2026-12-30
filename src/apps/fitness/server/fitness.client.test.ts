@@ -23,6 +23,8 @@ vi.mock('./fitness.actions', () => {
     deleteInjuryAction: answer,
     logBodyWeightAction: answer,
     draftRoutineAction: answer,
+    draftTodayAction: answer,
+    startTodayAction: answer,
     saveRoutineAction: answer,
     getFormTipsAction: answer,
     estimateCaloriesAction: answer,
@@ -69,10 +71,12 @@ describe('liveFitness', () => {
       liveFitness.saveInjury({} as never),
       liveFitness.deleteInjury('i'),
       liveFitness.draftRoutine({} as never),
+      liveFitness.draftToday({} as never),
+      liveFitness.startToday({} as never, []),
       liveFitness.saveRoutine({} as never),
       liveFitness.estimateCalories('w'),
     ]
-    expect(await Promise.all(calls)).toHaveLength(17)
+    expect(await Promise.all(calls)).toHaveLength(19)
     expect(actions.estimateCaloriesAction).toHaveBeenCalledWith('w')
   })
 })

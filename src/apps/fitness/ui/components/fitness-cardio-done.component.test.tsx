@@ -6,6 +6,7 @@ import { FitnessStore } from './fitness-store.component'
 
 const coach: FitnessCoach = {
   draftRoutine: vi.fn(),
+  planToday: vi.fn(),
   formTips: vi.fn(),
   estimateCalories: vi.fn(async () => ({
     ok: true as const,

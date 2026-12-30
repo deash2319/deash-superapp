@@ -2,8 +2,13 @@ import type { BodyWeight } from '../domain/fitness-body-weight.entity'
 import type { Exercise } from '../domain/fitness-exercise.entity'
 import type { Injury } from '../domain/fitness-injury.entity'
 import type { RepMax } from '../domain/fitness-rep-max.entity'
-import type { Routine } from '../domain/fitness-routine.entity'
-import type { CardioEntry, LiftSet, Workout } from '../domain/fitness-workout.entity'
+import { findRoutineDay, type Routine } from '../domain/fitness-routine.entity'
+import {
+  isOpenWorkout,
+  type CardioEntry,
+  type LiftSet,
+  type Workout,
+} from '../domain/fitness-workout.entity'
 import type { FitnessDeps } from './fitness.ports'
 
 /** Everything the screens show for one person; views are worked out from it with domain rules. */
@@ -14,6 +19,8 @@ export type FitnessOverview = {
   liftSets: LiftSet[]
   cardioEntries: CardioEntry[]
   routine: Routine | null
+  /** The plan the workout in progress follows, which may be a one-off from the coach. */
+  openPlan: Routine | null
   repMaxes: RepMax[]
   injuries: Injury[]
   /** Newest first. */
@@ -26,6 +33,7 @@ export const EMPTY_OVERVIEW: FitnessOverview = {
   liftSets: [],
   cardioEntries: [],
   routine: null,
+  openPlan: null,
   repMaxes: [],
   injuries: [],
   bodyWeights: [],
@@ -49,6 +57,7 @@ export const getOverview =
         repos.bodyWeights.list(),
       ])
     const myWorkouts = mine(workouts).sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())
+    const open = myWorkouts.find(isOpenWorkout)
     const workoutIds = new Set(myWorkouts.map((workout) => workout.id))
     return {
       exercises: exercises.sort((a, b) => a.name.localeCompare(b.name)),
@@ -56,6 +65,9 @@ export const getOverview =
       liftSets: liftSets.filter((set) => workoutIds.has(set.workoutId)),
       cardioEntries: cardioEntries.filter((entry) => workoutIds.has(entry.workoutId)),
       routine: mine(routines).find((routine) => routine.isActive) ?? null,
+      openPlan:
+        mine(routines).find((routine) => findRoutineDay(routine, open?.routineDayId ?? null)) ??
+        null,
       repMaxes: mine(repMaxes),
       injuries: mine(injuries).sort((a, b) => b.startedOn.localeCompare(a.startedOn)),
       bodyWeights: mine(weights).sort((a, b) => b.measuredOn.localeCompare(a.measuredOn)),

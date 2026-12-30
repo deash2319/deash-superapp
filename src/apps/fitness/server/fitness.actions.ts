@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { Result } from '@/lib/result'
 import type { FitnessError } from '../domain/fitness.constants'
 import { bodyWeightDraftSchema } from '../domain/fitness-body-weight.entity'
+import { todayRequestSchema } from '../domain/fitness-coach-today.entity'
 import { exerciseDraftSchema } from '../domain/fitness-exercise.entity'
 import { injuryDraftSchema } from '../domain/fitness-injury.entity'
 import { repMaxDraftSchema } from '../domain/fitness-rep-max.entity'
@@ -174,6 +175,14 @@ const routineSaveSchema = z.object({ routine: routineSchema, newLifts: newLiftsS
 export const saveRoutineAction = async (routine: unknown, newLifts: unknown = []) =>
   run(routineSaveSchema, { routine, newLifts }, (app, valid) =>
     app.saveRoutine(valid.routine, valid.newLifts),
+  )
+
+export const draftTodayAction = async (input: unknown) =>
+  run(todayRequestSchema, input, (app, request) => app.draftToday(request))
+
+export const startTodayAction = async (routine: unknown, newLifts: unknown = []) =>
+  run(routineSaveSchema, { routine, newLifts }, (app, valid) =>
+    app.startToday(valid.routine, valid.newLifts),
   )
 
 export const getFormTipsAction = async (exerciseId: unknown) =>

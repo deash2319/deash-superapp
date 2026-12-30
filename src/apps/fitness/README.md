@@ -30,13 +30,14 @@ Tests build the same container on memory repositories (`createMockFitnessContain
 
 1. Log the next set, with last time's sets and a suggested weight in view, then rest.
 2. Log a run or other cardio.
-3. Follow this week's routine, or have the coach build one from 3-rep maxes around injuries.
+3. Follow this week's routine, or have the coach build one from 3-rep maxes around injuries; or ask it for a workout for today.
 
 ## Screens
 
 Bottom tab bar like Aligner's: Today, History, Plan, Me.
 - Today: routine week, this week's workouts, sets and kcal, then either the workout in progress or the next routine day to start. Log cardio is always there.
   - Log cardio opens on the activity logged last and asks only what it needs: km and minutes for a run, walk, ride or row, metres for a swim, minutes for the rest. Every session has an intensity (Easy, Moderate, Hard, by how easily you could talk). Dance also asks what kind (cypher, class, choreography, other), which sets a starting share of time spent dancing (30, 60, 80 or 60%) to change. Date and Finished at start at now; an earlier day uses the body weight nearest it. After saving, the sheet shows the active calories and offers the coach.
+  - Ask the coach for today (when no workout is in progress): what to train (or let the coach pick), minutes, and an optional note. The coach sees the last two weeks of training, cardio included, and the preview says what it chose and why; Start this workout begins it with its plan on the cards. It is one-off: the weekly plan stays active and does not move on a day.
   - In a workout, one exercise is open at a time (the one last logged, or tapped); the others fold to one line ("2 sets · best 62.5 × 8", or what is planned) and open when tapped. Moving on never "ends" an exercise.
   - The open card shows last time's sets, a suggested weight, an injury warning, set chips, weight and reps steppers that start from the set just done, Log set (starts the rest timer) and Undo. Tapping a done set opens it to change its weight or reps, or delete it.
   - Sets are saved on the phone first and sent in the background (ADR-0016): nothing waits for the network. A line under the workout says when changes are still saving, or kept on the phone with no signal; Finish waits until they are saved. Signed out, sets wait on the phone for the next sign-in. A set the server keeps failing on (three times) lets the others go first and stays, to be changed, deleted or tried again; nothing is dropped unless it can never be saved, such as a set for a workout already finished.
@@ -47,6 +48,7 @@ Bottom tab bar like Aligner's: Today, History, Plan, Me.
   - Timed exercises (planks, side planks, wall sits, dead hangs; feedback of 17 Dec, ADR-0005 amendment): the card has Added weight and a Time stepper in seconds (steps of 5, starting at 30 or the last hold) in place of Reps, set chips read "45 s", "1:30" or "+10 kg · 45 s", the best set is the longest hold at the most added weight, and there is no weight suggestion. Ask gets their longest hold as `heldSeconds`.
   - Bodyweight exercises (equipment Bodyweight): the weight is what was **added** to the body. It starts at 0, sets read "8 reps" or "+10 kg × 8", and suggestions talk about added weight.
   - How hard (optional, on every set): Easy (4 or more reps left), Moderate (2 or 3) or Hard (0 or 1). Left blank, it counts as the newest earlier set of that exercise at the same weight with about the same reps, and the card says so; with none it stays unknown. The answer taken from before is never saved.
+  - When the plan wants at least three more reps than last time's heaviest sets had, the suggestion drops to about what those reps allow (Epley, rounded down), so a set of ten after a 3-rep-max day does not start at the max.
   - A lift that loads an injured area is never told to go up. A lift with nothing to go on starts at 0 kg with "start light", so no number looks like advice.
   - A set that beats your best says so once, in a toast: a new 3-rep best, the most reps at a weight, or the longest hold. The first time and warm-ups (under 80% of the best) say nothing.
 - History: the estimated 3-rep max of the last six workouts for any lift (bodyweight exercises and holds show their bests in words instead), and past workouts; a workout opens to its sets or cardio, Edit, editable calories and Delete.
@@ -70,7 +72,7 @@ Schema `fitness` (ADR-0005). All tables have the household columns and soft dele
 | Table | Holds |
 |---|---|
 | `exercises` | the household's lifts: category, muscle group, equipment, loaded body areas, weight step, library key, and `measure` (`reps`, or `time` for a hold). A name is unique per kind of equipment. |
-| `routines` | one person's plan: goal, days a week, start date, who made it, summary; one active per person |
+| `routines` | one person's plan, or the coach's one-off for a day (one day, never active): goal, days a week, start date, who made it, summary; one active per person |
 | `routine_days` | the days of a routine, in order |
 | `routine_exercises` | sets, rep range, starting weight and rest for each lift on a day |
 | `workouts` | one person's session: lift or cardio, start and end (one open at a time), calories and where they came from |
@@ -85,10 +87,11 @@ Schema `fitness` (ADR-0005). All tables have the household columns and soft dele
 
 Calls go through the shared Gemini helper (`src/integrations/ai`) from `server/` only: the coach use cases run inside the server actions (`server/fitness.actions.ts`), which check the caller is signed in, so the key never leaves the server.
 
-- What is sent is built in `domain/fitness-coach.entity.ts` (`routineAsk`, `formTipsAsk`, `calorieAsk`) and checked again by zod on the server, which drops any field it does not list: lift names and the body areas they load, maxes, injury area, side and level (never the note), body weight, session length and every set in order (kilograms, reps or seconds held, effort and whether it was said or taken from before, minutes since the set before it), so warm-ups can be told apart, or cardio (with speed, intensity and, for a dance, its type and share of dancing). The calorie prompt asks for active calories and adds one line of guidance for each cardio activity done.
+- What is sent is built in `domain/fitness-coach.entity.ts` (`routineAsk`, `formTipsAsk`, `calorieAsk`) and `domain/fitness-coach-today.entity.ts` (`todayAsk`) and checked again by zod on the server, which drops any field it does not list: lift names and the body areas they load, maxes, injury area, side and level (never the note), body weight, session length and every set in order (kilograms, reps or seconds held, effort and whether it was said or taken from before, minutes since the set before it), so warm-ups can be told apart, or cardio (with speed, intensity and, for a dance, its type and share of dancing). The calorie prompt asks for active calories and adds one line of guidance for each cardio activity done.
 - Gemini's replies are tidied into range (`server/fitness-coach.gemini.ts`), then the domain decides: lifts it was not offered and lifts that load an `avoid` area are removed, `careful` lifts are capped at 70%, and starting weights come from the person's own 3-rep maxes (`threeRepMaxes`: the last 12 weeks of sets and any tested max).
 - It may plan any lift on the household's list, your own ones included, and any other in the library (`coachLifts`). With an injury recorded, a lift of your own with no body areas set is left out, since it can't be checked, and the preview says so.
-- Tasks for the per-task rate guard: `fitness-routine`, `fitness-form`, `fitness-calories`.
+- For today it also gets the finished workouts of the last 14 days: how many days ago, minutes, sets and top set per lift, cardio with its intensity; never workout names or notes. What is typed for the coach is sent. A lift done before gets the weight its card would suggest, not one from the coach.
+- Tasks for the per-task rate guard: `fitness-routine`, `fitness-today`, `fitness-form`, `fitness-calories`.
 - The app says the coach is not medical advice, and that on the free Gemini plan Google may keep what is sent.
 - On a deployment without `GEMINI_API_KEY` every coach button says it is unavailable; when signed out, the app asks the person to sign in again.
 

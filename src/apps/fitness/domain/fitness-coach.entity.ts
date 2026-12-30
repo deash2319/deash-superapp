@@ -18,8 +18,15 @@ import {
   type DanceStyle,
 } from './fitness.constants'
 import { effortFromBefore } from './fitness-effort.entity'
-import { isBodyweight, isTimed, roundToStep, type Exercise } from './fitness-exercise.entity'
+import {
+  floorToStep,
+  isBodyweight,
+  isTimed,
+  roundToStep,
+  type Exercise,
+} from './fitness-exercise.entity'
 import { injuryLimitFor, isActiveInjury, type Injury } from './fitness-injury.entity'
+import { suggestWeight } from './fitness-progression.entity'
 import { estimateOneRepMax, type RepMax } from './fitness-rep-max.entity'
 import {
   routineRequestSchema,
@@ -99,10 +106,9 @@ type DraftContext = {
   maxes: WorkingMaxes
   injuries: readonly Injury[]
   newId: () => string
+  /** The last sets of a lift, to carry on from them in a one-off; left out for a new routine. */
+  lastSets?: (exerciseId: string) => readonly LiftSet[]
 }
-
-const floorToStep = (weightKg: number, stepKg: number) =>
-  Math.round(Math.floor(weightKg / stepKg) * stepKg * 100) / 100
 
 const percentFor = (asked: number | null, isCareful: boolean) =>
   asked !== null && isCareful ? Math.min(asked, CAREFUL_MAX_PERCENT) : asked
@@ -110,7 +116,8 @@ const percentFor = (asked: number | null, isCareful: boolean) =>
 /**
  * Turns the coach's draft into routine days. Exercises it made up, and any that load an area the
  * person marked "avoid", are dropped; "careful" areas get a lighter cap and a note. Starting
- * weights come from the person's own maxes, never from the coach.
+ * weights come from the person's own maxes, or from last time's sets when given, never from the
+ * coach.
  */
 export const applyRoutineDraft = (draft: RoutineDraft, context: DraftContext) => {
   const byKey = new Map(context.exercises.flatMap((e) => (e.libraryKey ? [[e.libraryKey, e]] : [])))
@@ -142,13 +149,21 @@ export const applyRoutineDraft = (draft: RoutineDraft, context: DraftContext) =>
     const percent = percentFor(planned.percentOfMax, limit?.level === 'careful')
     const rawKg = max && percent !== null ? (estimateOneRepMax(max) * percent) / 100 : null
     // A careful lift rounds down, so the cap is never passed by rounding.
-    const targetKg =
+    const startKg =
       rawKg === null
         ? null
         : limit
           ? floorToStep(rawKg, exercise.stepKg)
           : roundToStep(rawKg, exercise.stepKg)
-    const carefulNote = limit ? `Go lighter: your ${areas} is marked careful.` : ''
+    const last = context.lastSets?.(exercise.id) ?? []
+    const isKnown = last.length > 0
+    // No weight at all reads better than "0 kg" for a bodyweight lift done without any.
+    const targetKg = isKnown
+      ? suggestWeight(last, { ...planned, targetKg: startKg }, exercise.stepKg, limit !== null)
+          .weightKg || null
+      : startKg
+    const advice = targetKg === null ? 'Go easy' : isKnown ? 'No heavier than this' : 'Go lighter'
+    const carefulNote = limit ? `${advice}: your ${areas} is marked careful.` : ''
     return {
       id: context.newId(),
       exerciseId: exercise.id,

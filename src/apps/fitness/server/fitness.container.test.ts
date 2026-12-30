@@ -41,6 +41,7 @@ describe('the coach in the container', () => {
   it('uses the coach it is given, with the sample shoulder injury but not its note', async () => {
     const coach: FitnessCoach = {
       draftRoutine: vi.fn(),
+      planToday: vi.fn(),
       formTips: vi.fn(async () => ({
         ok: true as const,
         value: { cues: ['Tuck the elbows'], mistakes: [], injuryNotes: [] },

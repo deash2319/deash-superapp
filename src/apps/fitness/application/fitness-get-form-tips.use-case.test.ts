@@ -34,6 +34,7 @@ const setup = (reply: Awaited<ReturnType<FitnessCoach['formTips']>>) => {
   })
   const coach: FitnessCoach = {
     draftRoutine: vi.fn(),
+    planToday: vi.fn(),
     formTips: vi.fn(async () => reply),
     estimateCalories: vi.fn(),
   }

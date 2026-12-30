@@ -74,6 +74,7 @@ const setup = (reply: Awaited<ReturnType<FitnessCoach['draftRoutine']>>) => {
   })
   const coach: FitnessCoach = {
     draftRoutine: vi.fn(async () => reply),
+    planToday: vi.fn(),
     formTips: vi.fn(),
     estimateCalories: vi.fn(),
   }
@@ -166,6 +167,7 @@ describe('draftRoutine', () => {
     const repos = createMemoryFitnessRepositories({})
     const coach = {
       draftRoutine: vi.fn(async () => ({ ok: true as const, value: DRAFT })),
+      planToday: vi.fn(),
       formTips: vi.fn(),
       estimateCalories: vi.fn(),
     }

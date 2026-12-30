@@ -211,6 +211,19 @@ export const ROUTINE_GOALS = {
 export type RoutineGoal = keyof typeof ROUTINE_GOALS
 export const ROUTINE_GOAL_KEYS = Object.keys(ROUTINE_GOALS) as RoutineGoal[]
 
+/** What a workout for today should train; `any` leaves it to the coach. */
+export const TODAY_FOCUSES = {
+  any: 'Let the coach pick',
+  upper: 'Upper body',
+  legs: 'Legs',
+  push: 'Push',
+  pull: 'Pull',
+  core: 'Core',
+  full: 'Full body',
+} as const
+export type TodayFocus = keyof typeof TODAY_FOCUSES
+export const TODAY_FOCUS_KEYS = Object.keys(TODAY_FOCUSES) as TodayFocus[]
+
 /** Who wrote a routine: by hand, or drafted by the AI coach. */
 export const ROUTINE_AUTHORS = ['manual', 'ai'] as const
 export type RoutineAuthor = (typeof ROUTINE_AUTHORS)[number]

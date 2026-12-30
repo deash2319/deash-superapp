@@ -9,11 +9,10 @@ import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { ROUTINE_GOAL_KEYS, ROUTINE_GOALS, type RoutineGoal } from '../../domain/fitness.constants'
 import type { RoutinePreview } from '../../server/fitness.container'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
+import { CoachPreview } from './fitness-coach-preview.component'
 import { CoachPrivacy } from './fitness-coach-privacy.component'
 import { FIELD, readNumber, readText } from './fitness-form'
-import { newLiftKeys, NewLiftsNote } from './fitness-new-lifts-note.component'
-import { NotMedicalAdvice } from './fitness-not-medical.component'
-import { RoutineDays } from './fitness-routine-days.component'
+import { newLiftKeys } from './fitness-new-lifts-note.component'
 
 type RoutineCoachSheetProps = { open: boolean; onOpenChange: (open: boolean) => void }
 
@@ -135,29 +134,7 @@ export const RoutineCoachSheet = ({ open, onOpenChange }: RoutineCoachSheetProps
       )}
       {preview && (
         <div className="flex flex-col gap-4">
-          <section aria-label="Preview" className="flex flex-col gap-2">
-            <h2 className="type-heading">{preview.routine.name}</h2>
-            <p>{preview.routine.summary}</p>
-          </section>
-          <RoutineDays
-            days={preview.routine.days}
-            exercises={[...data.exercises, ...preview.newLifts]}
-            injuries={data.injuries}
-          />
-          {preview.removed.length > 0 && (
-            <section aria-label="Left out" className="flex flex-col gap-1">
-              <h2 className="type-heading">Left out</h2>
-              <ul className="flex flex-col gap-1 type-caption">
-                {preview.removed.map((removed) => (
-                  <li key={removed.exerciseKey}>
-                    {removed.name}: {removed.reason}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          <NewLiftsNote lifts={preview.newLifts} />
-          <NotMedicalAdvice />
+          <CoachPreview preview={preview} exercises={data.exercises} injuries={data.injuries} />
           <Button size="block" disabled={saving.isBusy} onClick={use}>
             Use this routine
           </Button>

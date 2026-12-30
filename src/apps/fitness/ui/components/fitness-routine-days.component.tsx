@@ -1,11 +1,13 @@
 import { Card } from '@/lib/ui/card'
-import { isTimed, type Exercise } from '../../domain/fitness-exercise.entity'
+import { isBodyweight, isTimed, type Exercise } from '../../domain/fitness-exercise.entity'
 import type { Injury } from '../../domain/fitness-injury.entity'
 import type { RoutineDay, RoutineExercise } from '../../domain/fitness-routine.entity'
 import { InjuryChip } from './fitness-injury-chip.component'
 
-/** "3 × 6–8 · 57.5 kg · 2 min rest" for one planned exercise. */
-export const planLine = (planned: RoutineExercise, isHold = false) => {
+/** "3 × 6–8 · 57.5 kg · 2 min rest" for one planned exercise; "+10 kg" when it is added weight. */
+export const planLine = (planned: RoutineExercise, exercise?: Exercise) => {
+  const isHold = exercise ? isTimed(exercise) : false
+  const plus = exercise && isBodyweight(exercise) ? '+' : ''
   const reps =
     planned.repsLow === planned.repsHigh
       ? `${planned.repsHigh}`
@@ -16,7 +18,7 @@ export const planLine = (planned: RoutineExercise, isHold = false) => {
     isHold
       ? `${planned.sets} ${planned.sets === 1 ? 'hold' : 'holds'}`
       : `${planned.sets} × ${reps}`,
-    planned.targetKg === null ? null : `${planned.targetKg} kg`,
+    planned.targetKg === null ? null : `${plus}${planned.targetKg} kg`,
     `${rest} rest`,
   ]
     .filter(Boolean)
@@ -45,9 +47,7 @@ export const RoutineDays = ({ days, exercises, injuries }: RoutineDaysProps) =>
           return (
             <li key={planned.id} className="flex flex-col gap-1">
               <span className="font-medium">{exercise?.name ?? 'Exercise'}</span>
-              <span className="type-caption">
-                {planLine(planned, exercise ? isTimed(exercise) : false)}
-              </span>
+              <span className="type-caption">{planLine(planned, exercise)}</span>
               {exercise && <InjuryChip exercise={exercise} injuries={injuries} />}
               {planned.note && <span className="type-caption">{planned.note}</span>}
             </li>

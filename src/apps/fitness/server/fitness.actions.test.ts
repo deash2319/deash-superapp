@@ -8,6 +8,7 @@ import {
   deleteSetAction,
   deleteWorkoutAction,
   draftRoutineAction,
+  draftTodayAction,
   finishWorkoutAction,
   getOverviewAction,
   logBodyWeightAction,
@@ -16,6 +17,7 @@ import {
   reviseCardioAction,
   reviseLiftingAction,
   saveRoutineAction,
+  startTodayAction,
   startWorkoutAction,
 } from './fitness.actions'
 
@@ -26,6 +28,7 @@ vi.mock('../infrastructure/fitness-rows.supabase-repository', () => ({
 vi.mock('./fitness-coach.gemini', () => ({
   geminiCoach: {
     draftRoutine: vi.fn(async () => ({ ok: false, error: 'coach-busy' })),
+    planToday: vi.fn(async () => ({ ok: false, error: 'coach-busy' })),
     formTips: vi.fn(async () => ({ ok: false, error: 'coach-busy' })),
     estimateCalories: vi.fn(async () => ({ ok: false, error: 'coach-busy' })),
   },
@@ -160,6 +163,17 @@ describe('the coach through the actions', () => {
       }),
     ).toEqual({ ok: false, error: 'coach-busy' })
     expect(geminiCoach.draftRoutine).toHaveBeenCalled()
+  })
+
+  it('plans a workout for today, and checks one before starting it', async () => {
+    expect(await draftTodayAction({ focus: 'legs', minutes: 45, note: '' })).toEqual({
+      ok: false,
+      error: 'coach-busy',
+    })
+    expect(geminiCoach.planToday).toHaveBeenCalled()
+    const refused = { ok: false, error: 'invalid-input' }
+    expect(await draftTodayAction({ focus: 'toes', minutes: 45, note: '' })).toEqual(refused)
+    expect(await startTodayAction({ id: 'x' })).toEqual(refused)
   })
 
   it('checks a routine before saving it', async () => {

@@ -1,3 +1,4 @@
+import { connection } from 'next/server'
 import type { ReactNode } from 'react'
 import { HealthStoreProvider } from '@/apps/health'
 import { loadHealthAction } from '@/apps/health-actions'
@@ -9,6 +10,8 @@ import { MacrosAddFood } from '@/apps/macros'
  * adding food, so there is one way to log a meal. A failed read opens on the page's own error.
  */
 const HealthTotalsLayout = async ({ children }: { children: ReactNode }) => {
+  // Wait for a real request, as AppFrame does: the build's prerender is not a failed load.
+  await connection()
   const initial = await loadHealthStart().catch((error: unknown) => {
     console.error('health: first load failed', error instanceof Error ? error.message : error)
     return null

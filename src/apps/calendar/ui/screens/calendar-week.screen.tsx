@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { addDays, startOfDay } from '../../domain/calendar-day.entity'
-import { eventsOnDay, isKiv, type EventOnDay } from '../../domain/calendar-event.entity'
-import { timeLabel } from '../../domain/calendar-label.entity'
+import { addDays, dateKey, startOfDay } from '../../domain/calendar-day.entity'
+import { eventsOnDay } from '../../domain/calendar-day-events.entity'
+import { isKiv, type EventOnDay } from '../../domain/calendar-event.entity'
+import { listedTimeLabel } from '../../domain/calendar-label.entity'
 import { CalendarEventSheet } from '../components/calendar-event-sheet.component'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { cn } from '@/lib/utils'
@@ -31,20 +32,21 @@ export const CalendarWeekScreen = () => {
                 <span className="pt-1 text-xs text-muted-foreground">Nothing on</span>
               ) : (
                 <div className="flex flex-1 flex-wrap gap-1.5">
-                  {events.map((event) => {
+                  {events.map((listed) => {
+                    const { event, day: start } = listed
                     const badge = data.badges.find((item) => item.id === event.badgeId)
                     return (
                       <button
-                        key={event.id}
+                        key={`${event.id} ${dateKey(start)}`}
                         type="button"
-                        onClick={() => setOpened({ event, day })}
+                        onClick={() => setOpened({ event, day: start })}
                         className={cn(
                           'inline-flex min-h-11 items-center rounded-full bg-muted-foreground px-3 py-1 text-xs text-(--calendar-on-badge)',
                           isKiv(event.title) && 'italic',
                         )}
                         style={badge ? { background: badge.colour } : undefined}
                       >
-                        {timeLabel(event)} · {event.title}
+                        {listedTimeLabel(listed, day)} · {event.title}
                         {event.recurrence ? ' ↻' : ''}
                       </button>
                     )

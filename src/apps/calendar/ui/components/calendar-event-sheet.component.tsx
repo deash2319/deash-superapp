@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { sortBadges } from '../../domain/calendar-badge.entity'
-import { coversDay, type EventOnDay } from '../../domain/calendar-event.entity'
+import { fallsOnDay, type EventOnDay } from '../../domain/calendar-event.entity'
 import { recurrenceLabel, whenLabel } from '../../domain/calendar-label.entity'
 import { useCalendarDeleteOne } from '../hooks/use-calendar-delete-one.hook'
 import { useCalendarDelete } from '../hooks/use-calendar-delete.hook'
@@ -40,7 +40,7 @@ export const CalendarEventSheet = ({ opened, onClose, onReopen }: CalendarEventS
   if (!event || !editor.opened) return null
   const { day } = editor.opened
   // An edit can move a series off the day that was tapped; then that day has nothing to delete.
-  const isOnDay = coversDay(event, day)
+  const isOnDay = fallsOnDay(event, day)
 
   const badges = sortBadges(data.badges)
   const badge = badges.find((item) => item.id === event.badgeId)

@@ -47,6 +47,9 @@ test('the Wedding Planner saves guests and seats to the database', async ({ page
   } else {
     await page.getByRole('dialog').getByRole('button', { name: tableName }).click()
   }
+  // Said once the seat is saved. On phones the open sheet hides the page behind it, so the guest
+  // leaving the list says nothing yet, and a reload could stop the save on its way.
+  await expect(page.getByText(`${guestName} is at ${tableName}`)).toBeVisible()
   await expect(page.getByRole('button', { name: guestName, exact: true })).toHaveCount(0)
 
   // A fresh load reads the guest and the seat back from the database, not from the browser.

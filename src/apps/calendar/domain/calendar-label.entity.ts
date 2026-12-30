@@ -1,4 +1,5 @@
-import { addDays, daysBetween, isSameDay } from './calendar-day.entity'
+import { addDays, daysBetween, isSameDay, startOfDay } from './calendar-day.entity'
+import type { ListedEvent } from './calendar-day-events.entity'
 import type { CalendarEvent } from './calendar-event.entity'
 
 /** "9am" or "9:30pm": lowercase, no space, as the old app wrote times. */
@@ -25,6 +26,24 @@ export const timeLabel = (
   return event.endsAt
     ? `${compactTime(event.startsAt)}–${compactTime(event.endsAt)}`
     : compactTime(event.startsAt)
+}
+
+/**
+ * The time column on one day: `timeLabel` on the day it starts, "until 10am" on a later one. While
+ * it still runs past that day, the end is named with its weekday: "until Sun 10am".
+ */
+export const listedTimeLabel = (
+  {
+    event,
+    isCarriedOver,
+  }: Pick<ListedEvent, 'isCarriedOver'> & { event: Parameters<typeof timeLabel>[0] },
+  day: Date,
+) => {
+  if (!isCarriedOver || !event.endsAt) return timeLabel(event)
+  const until = compactTime(event.endsAt)
+  if (event.endsAt <= addDays(startOfDay(day), 1)) return `until ${until}`
+  const weekday = event.endsAt.toLocaleDateString('en-US', { weekday: 'short' })
+  return `until ${weekday} ${until}`
 }
 
 /** "Aug 10". */

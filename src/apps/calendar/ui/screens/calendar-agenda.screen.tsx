@@ -1,6 +1,6 @@
 'use client'
 
-import { agendaDays, eventsOnDay } from '../../domain/calendar-event.entity'
+import { agendaDays, eventsOnDay } from '../../domain/calendar-day-events.entity'
 import { dayHeading, shortDate } from '../../domain/calendar-label.entity'
 import { AGENDA_MIN_DAYS } from '../../domain/calendar.constants'
 import { CalendarEventList } from '../components/calendar-event-list.component'

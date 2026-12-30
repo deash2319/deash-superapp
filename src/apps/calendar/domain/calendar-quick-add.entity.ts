@@ -2,7 +2,8 @@
 // Ported from the old app's lib/parser.js; who an event is for now comes from the household's badges.
 import type { Badge } from './calendar-badge.entity'
 import { addDays, startOfDay } from './calendar-day.entity'
-import { coversDay, type CalendarEvent, type EventDraft } from './calendar-event.entity'
+import { coversDay } from './calendar-day-events.entity'
+import type { CalendarEvent, EventDraft } from './calendar-event.entity'
 import { DEFAULT_START_HOUR, type DayPeriod, type Recurrence } from './calendar.constants'
 
 /** Each weekday's full name or a short form: "wed", "thur", "thurs", "tues". */

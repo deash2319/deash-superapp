@@ -3,10 +3,11 @@
 import { z } from 'zod'
 import type { Badge } from './calendar-badge.entity'
 import { addDays, dateKey, fromDateKey, startOfDay } from './calendar-day.entity'
+import { coversDay } from './calendar-day-events.entity'
 import {
   draftOf,
-  coversDay,
   eventDraftSchema,
+  fallsOnDay,
   type CalendarEvent,
   type EventDraft,
 } from './calendar-event.entity'
@@ -303,7 +304,7 @@ export const resolveProposal = (
       if (proposal.deleteScope === 'one' && event.recurrence) {
         if (!validDay(proposal.occurrenceDate)) return UNSURE
         const day = fromDateKey(proposal.occurrenceDate)
-        if (!coversDay(event, day)) return UNSURE
+        if (!fallsOnDay(event, day)) return UNSURE
         return { ok: true, value: { kind: 'delete-one', event, day } }
       }
       return { ok: true, value: { kind: 'delete', event } }

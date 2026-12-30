@@ -2,22 +2,30 @@ import { RepeatIcon, XIcon } from 'lucide-react'
 import { Card } from '@/lib/ui/card'
 import type { Badge } from '../../domain/calendar-badge.entity'
 import { isKiv, type CalendarEvent } from '../../domain/calendar-event.entity'
-import { recurrenceLabel, timeLabel } from '../../domain/calendar-label.entity'
+import { recurrenceLabel } from '../../domain/calendar-label.entity'
 import { cn } from '@/lib/utils'
 
 type CalendarEventRowProps = {
   event: CalendarEvent
+  /** Its time as the day lists it (see `listedTimeLabel`). */
+  time: string
   badge: Badge | undefined
   onOpen: () => void
   onDelete: () => void
 }
 
 /** One event in a day's list: who it is for by colour, its time, its title. */
-export const CalendarEventRow = ({ event, badge, onOpen, onDelete }: CalendarEventRowProps) => {
+export const CalendarEventRow = ({
+  event,
+  time,
+  badge,
+  onOpen,
+  onDelete,
+}: CalendarEventRowProps) => {
   const isTimed = !event.isAllDay && !event.dayPeriod
   const spoken = [
     event.title,
-    timeLabel(event),
+    time,
     badge ? `for ${badge.name}` : null,
     event.recurrence ? recurrenceLabel(event) : null,
   ]
@@ -44,7 +52,7 @@ export const CalendarEventRow = ({ event, badge, onOpen, onDelete }: CalendarEve
               : 'text-[0.625rem] font-medium tracking-wide uppercase',
           )}
         >
-          {timeLabel(event)}
+          {time}
         </span>
         <span
           className={cn(

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { addDays, dateKey, startOfDay } from './calendar-day.entity'
+import { dateKey, startOfDay } from './calendar-day.entity'
 import {
   DAY_PERIODS,
   MAX_TITLE_LENGTH,
@@ -89,8 +89,9 @@ export const draftOf = (event: CalendarEvent): EventDraft => ({
 })
 
 /**
- * An event together with the day it was tapped on. A repeat is stored once, on its first day, so
- * the event alone cannot say which day someone means.
+ * An event together with the day it was tapped on, or the day it started when it was still running
+ * on the one tapped. A repeat is stored once, on its first day, so the event alone cannot say
+ * which day someone means.
  */
 export type EventOnDay = { event: CalendarEvent; day: Date }
 
@@ -118,8 +119,11 @@ const repeatsOn = (event: CoverageFields, day: Date) => {
   }
 }
 
-/** True if the event (or one of its repeats) falls on the given day. */
-export const coversDay = (event: CoverageFields, date: Date) => {
+/**
+ * True if the event, or one of its repeats, is on the given day by its start: a night that runs
+ * into the next morning falls on the evening alone. `coversDay` adds the days it carries over to.
+ */
+export const fallsOnDay = (event: CoverageFields, date: Date) => {
   const day = startOfDay(date)
   if (event.recurrence) return repeatsOn(event, day)
   if (event.isAllDay) {
@@ -145,53 +149,9 @@ export const occurrenceOn = <E extends CalendarEvent>(event: E, day: Date): E =>
   }
 }
 
-/** All-day first, then by start time. */
-export const compareEvents = (a: CalendarEvent, b: CalendarEvent) => {
-  if (a.isAllDay !== b.isAllDay) return a.isAllDay ? -1 : 1
-  return a.startsAt.getTime() - b.startsAt.getTime()
-}
-
-/** The events on one day, with repeats placed on that day, in display order. */
-export const eventsOnDay = <E extends CalendarEvent>(events: readonly E[], day: Date): E[] =>
-  events
-    .filter((event) => coversDay(event, day))
-    .map((event) => occurrenceOn(event, day))
-    .sort(compareEvents)
-
 /** Removes one repeat from a series by skipping its day. */
 export const skipOccurrence = (event: CalendarEvent, day: Date): readonly string[] =>
   Array.from(new Set([...event.skippedDates, dateKey(day)]))
 
 /** "kiv" (keep in view) in a title marks a tentative plan; the old app showed it in italic green. */
 export const isKiv = (title: string) => /\bkiv\b/i.test(title)
-
-/**
- * Days the agenda lists, starting today: at least `minDays`, and long enough to reach the
- * furthest one-off event. Repeats are not counted, or a daily event would stretch it forever.
- */
-export const agendaDays = (events: readonly CalendarEvent[], today: Date, minDays: number) => {
-  const first = startOfDay(today)
-  const furthest = events.reduce((count, event) => {
-    if (event.recurrence) return count
-    const last = event.isAllDay ? (event.endsAt ?? event.startsAt) : event.startsAt
-    const span = Math.round((startOfDay(last).getTime() - first.getTime()) / 86_400_000) + 1
-    return Math.max(count, span)
-  }, minDays)
-  return Array.from({ length: furthest }, (_, index) => addDays(first, index))
-}
-
-/** The next event that has not started yet, for the hub's next-event card (#11). */
-export const nextEvent = <E extends CalendarEvent>(
-  events: readonly E[],
-  now: Date,
-  lookAheadDays = 60,
-) => {
-  for (let offset = 0; offset < lookAheadDays; offset += 1) {
-    const day = addDays(startOfDay(now), offset)
-    const upcoming = eventsOnDay(events, day).find((event) =>
-      event.isAllDay || event.dayPeriod ? offset > 0 : event.startsAt >= now,
-    )
-    if (upcoming) return upcoming
-  }
-  return null
-}

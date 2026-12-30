@@ -16,6 +16,9 @@ export const AGENDA_MIN_DAYS = 7
 /** An open Calendar reads what the other person changed this often. */
 export const REFRESH_EVERY_MS = 3 * 60_000
 
+/** A timed event is listed on a later day only if it still runs after this hour (6 am) there. */
+export const CARRIED_OVER_AFTER_HOUR = 6
+
 /** A timed event with no time typed starts at 9 am, as in the old app. */
 export const DEFAULT_START_HOUR = 9
 

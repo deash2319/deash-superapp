@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-30 — Calendar guardrails, PR 4: events past midnight
+
+- A timed event also shows on a later day when it still runs after 6am there, as "until 10am" (G6): Agenda, Week, Month, the phone summaries, Ask and the hub's Next 14 days. A 2am ending stays on its own night. On a day it runs right through it says "until Sun 10am". No migration.
+- A repeat still running in the morning opens, and is taken out, by the night it started.
+- The screens and the summaries work the days out separately; one table of cases now runs both. `timedPartsOn` is ready for the desktop Week.
+- Test only: Wedding's seating end-to-end test waits for "is at" before it reloads. It could reload before the seat was saved and then needed a second try.
+- That was the last of the four guardrails PRs; the desktop layouts come next.
+
 ## 2026-12-30 — Calendar guardrails, PR 3: no edit written over, nothing typed lost
 
 - A save sends the event as it was opened; if the other person changed it since, nothing is written (G2). The sheet stays open, lists theirs and yours, and offers Use the latest or Keep mine. Deleted meanwhile: Add it again or Close. Taking out one day can no longer undo the other person's edit. No migration.
@@ -59,10 +67,3 @@
 - Checks: To check and Coming up (30 days), Done and Undo by either person; bill days past the 28th and 29 February fall back to the month's last day; fee checks stay open 60 days; expiry opens the month before.
 - Migration `20261228100000_money_add_cards` (additive): `money.cards`, `card_mcc_rules`, `card_checks`. Both see everything; only the holder changes a card and its lists (RLS, 30 pgTAP tests). Never a card number: four digits at most, and text that looks like one is refused.
 - Not yet: phone reminders (next PR), ranking cards by caps or mile value, Hub Ask reading cards.
-
-## 2026-12-27 — Money: collect from friends
-
-- Us has a second view, Friends (`/money/us/friends`): what friends owe each of you, with names typed in, part payments and bills that are all paid. Both of you see and change it (ADR-0024, proposed). It never counts in the balance between the two of you, and the assistant never sees it.
-- A repeated save adds nothing twice, and a payment the other of you just recorded is not written over.
-- Migration `20261228091000_money_add_friends` (additive): `friend_bills` and `friend_shares`.
-- Money has its first e2e test (split by percentage, then collect from a friend). Not checked: phones.

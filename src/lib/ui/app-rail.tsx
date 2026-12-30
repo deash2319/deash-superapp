@@ -1,26 +1,24 @@
 'use client'
 
-import {
-  HouseIcon,
-  MessageCircleIcon,
-  MessageSquareTextIcon,
-  PanelLeftCloseIcon,
-  PanelLeftOpenIcon,
-  SettingsIcon,
-} from 'lucide-react'
+import { HouseIcon, MessageCircleIcon, MessageSquareTextIcon, SettingsIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Suspense, type ReactNode } from 'react'
+import { Fragment, Suspense, type ReactNode } from 'react'
 import { isCurrentHref, isCurrentTab, type SidebarApp } from './sidebar-links'
-import { APP_RAIL_TABS_KEY, useAppSidebarFold } from './use-app-sidebar-fold.hook'
 
-type RailLinkProps = { href: string; label: string; icon: ReactNode; pathname: string | null }
+type RailLinkProps = {
+  href: string
+  label: string
+  icon: ReactNode
+  /** `page` for the screen being shown, `true` for the app that holds it. */
+  current?: 'page' | 'true'
+}
 
-const RailLink = ({ href, label, icon, pathname }: RailLinkProps) => (
+const RailLink = ({ href, label, icon, current }: RailLinkProps) => (
   <Link
     href={href}
-    aria-current={isCurrentHref(pathname, href) ? 'page' : undefined}
-    className="flex min-h-13 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl text-[13px] text-(--hub-muted) outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-secondary aria-[current=page]:font-semibold aria-[current=page]:text-(--hub-ink) [&_svg]:size-5.5"
+    aria-current={current}
+    className="flex min-h-13 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl text-[13px] text-(--hub-muted) outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring aria-[current]:bg-secondary aria-[current]:font-semibold aria-[current]:text-(--hub-ink) [&_svg]:size-5.5"
   >
     {icon}
     {label}
@@ -30,100 +28,84 @@ const RailLink = ({ href, label, icon, pathname }: RailLinkProps) => (
 type AppRailProps = { apps: readonly SidebarApp[]; pathname: string | null }
 
 /**
- * The slim glass sidebar: the same links as the other one (ADR-0021), an icon over a short name.
- * `glass.css` shows it in Glass from 1024 px, in the other's place (ADR-0026).
+ * The open app's pages, under its icon (Deon, 30 Dec). Always shown: they are few and short, and
+ * the rail keeps its width, so the page beside it loses no room.
  */
-export const AppRailBar = ({ apps, pathname }: AppRailProps) => (
-  <nav aria-label="Slim sidebar" className="app-rail">
-    <RailLink href="/" label="Home" icon={<HouseIcon aria-hidden />} pathname={pathname} />
-    <RailLink
-      href="/ask"
-      label="Ask"
-      icon={<MessageCircleIcon aria-hidden />}
-      pathname={pathname}
-    />
-    <hr className="mx-3 my-1 border-t" />
-    {apps.map(({ slug, name, shortName, icon }) => (
-      <RailLink
-        key={slug}
-        href={`/${slug}`}
-        label={shortName ?? name}
-        icon={icon}
-        pathname={pathname}
-      />
-    ))}
-    <hr className="mx-3 mt-auto mb-1 border-t" />
-    <RailLink
-      href="/feedback"
-      label="Feedback"
-      icon={<MessageSquareTextIcon aria-hidden />}
-      pathname={pathname}
-    />
-    <RailLink
-      href="/settings"
-      label="Settings"
-      icon={<SettingsIcon aria-hidden />}
-      pathname={pathname}
-    />
-  </nav>
-)
-
-type AppRailTabsProps = {
-  app: SidebarApp
-  pathname: string | null
-  isOpen: boolean
-  onToggle: () => void
+const RailPages = ({ app, pathname }: { app: SidebarApp; pathname: string | null }) => {
+  const tabs = app.tabs ?? []
+  return (
+    <nav
+      aria-label={`${app.name} pages`}
+      className="mb-1 flex shrink-0 flex-col gap-0.5 rounded-2xl bg-secondary/60 p-1"
+    >
+      {tabs.map((tab, index) => (
+        <Link
+          key={tab.href}
+          href={tab.href}
+          aria-current={isCurrentTab(pathname, tabs, index) ? 'page' : undefined}
+          className="flex min-h-9 items-center justify-center rounded-xl px-1 text-center text-[13px] leading-tight text-(--hub-muted) outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-(--hub-ink) aria-[current=page]:font-semibold aria-[current=page]:text-popover"
+        >
+          {tab.label}
+        </Link>
+      ))}
+    </nav>
+  )
 }
 
 /**
- * The open app's pages, in a panel beside the slim rail. Folded, only the button to open it stays,
- * so a wide table gets the room. `data-rail-tabs` tells the page how much room it takes.
+ * The slim glass sidebar: the same links as the other one (ADR-0021), an icon over a short name,
+ * with the open app's pages under it. `glass.css` shows it in Glass from 1024 px, in the other's
+ * place (ADR-0026).
  */
-export const AppRailTabs = ({ app, pathname, isOpen, onToggle }: AppRailTabsProps) => {
-  const tabs = app.tabs ?? []
-  const Icon = isOpen ? PanelLeftCloseIcon : PanelLeftOpenIcon
+export const AppRailBar = ({ apps, pathname }: AppRailProps) => {
+  const hub = (href: string) => (isCurrentHref(pathname, href) ? 'page' : undefined)
   return (
-    <div data-rail-tabs={isOpen ? 'open' : 'folded'} className="app-rail-tabs">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={isOpen}
-        aria-label={isOpen ? `Hide ${app.name} pages` : `Show ${app.name} pages`}
-        className="grid size-11 shrink-0 place-items-center self-end rounded-2xl outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring"
-      >
-        <Icon aria-hidden className="size-5" />
-      </button>
-      {isOpen && (
-        <nav aria-label={`${app.name} pages`} className="flex flex-col gap-0.5">
-          {tabs.map((tab, index) => (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              aria-current={isCurrentTab(pathname, tabs, index) ? 'page' : undefined}
-              className="flex min-h-11 items-center rounded-2xl px-3.5 text-sm text-(--hub-muted) outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-secondary aria-[current=page]:font-semibold aria-[current=page]:text-(--hub-ink)"
-            >
-              {tab.label}
-            </Link>
-          ))}
-        </nav>
-      )}
-    </div>
+    <nav aria-label="Slim sidebar" className="app-rail">
+      <RailLink href="/" label="Home" icon={<HouseIcon aria-hidden />} current={hub('/')} />
+      <RailLink
+        href="/ask"
+        label="Ask"
+        icon={<MessageCircleIcon aria-hidden />}
+        current={hub('/ask')}
+      />
+      <hr className="mx-3 my-1 border-t" />
+      {apps.map((app) => {
+        const href = `/${app.slug}`
+        const isOpen = isCurrentHref(pathname, href)
+        const hasPages = (app.tabs?.length ?? 0) > 0
+        return (
+          <Fragment key={app.slug}>
+            <RailLink
+              href={href}
+              label={app.shortName ?? app.name}
+              icon={app.icon}
+              // With pages, the page is the screen and the app only holds it.
+              current={isOpen ? (hasPages ? 'true' : 'page') : undefined}
+            />
+            {isOpen && hasPages && <RailPages app={app} pathname={pathname} />}
+          </Fragment>
+        )
+      })}
+      <hr className="mx-3 mt-auto mb-1 border-t" />
+      <RailLink
+        href="/feedback"
+        label="Feedback"
+        icon={<MessageSquareTextIcon aria-hidden />}
+        current={hub('/feedback')}
+      />
+      <RailLink
+        href="/settings"
+        label="Settings"
+        icon={<SettingsIcon aria-hidden />}
+        current={hub('/settings')}
+      />
+    </nav>
   )
 }
 
-const CurrentAppRail = ({ apps }: Pick<AppRailProps, 'apps'>) => {
-  const pathname = usePathname()
-  const { fold, toggle } = useAppSidebarFold(APP_RAIL_TABS_KEY)
-  const open = apps.find(({ slug, tabs }) => tabs?.length && isCurrentHref(pathname, `/${slug}`))
-  return (
-    <>
-      <AppRailBar apps={apps} pathname={pathname} />
-      {open && (
-        <AppRailTabs app={open} pathname={pathname} isOpen={fold === 'open'} onToggle={toggle} />
-      )}
-    </>
-  )
-}
+const CurrentAppRail = ({ apps }: Pick<AppRailProps, 'apps'>) => (
+  <AppRailBar apps={apps} pathname={usePathname()} />
+)
 
 /** The address is read inside Suspense, as the hub's other links do. */
 export const AppRail = ({ apps }: Pick<AppRailProps, 'apps'>) => (

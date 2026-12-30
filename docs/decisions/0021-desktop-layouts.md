@@ -18,3 +18,5 @@ Consequences: A changed screen can mean two layouts to update, but never two set
 Amendment (Deon, 2026-12-29): in Glass, the slim rail replaces the sidebar in the apps too. An app's tabs sit in a panel beside it, which folds (ADR-0026).
 
 Amendment (Deon, 2026-12-30): Calendar gets desktop layouts next. A person can keep the phone layout on a laptop. Layout never depends on Classic or Glass. A quicker way to do something with a mouse (dragging, clicking a slot) is allowed when the phone can do the same job another way.
+
+Amendment (Deon, 2026-12-30): in Glass, the open app's tabs sit in the slim rail itself, under its icon, and always show. The panel beside it and its fold button are gone; the rail keeps its width.

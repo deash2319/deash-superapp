@@ -15,8 +15,7 @@
 
 /* Classic: nothing behind the page, and no slim rail. */
 .glass-scene,
-.app-rail,
-.app-rail-tabs {
+.app-rail {
   display: none;
 }
 
@@ -213,7 +212,6 @@
       :is([data-bottom-bar], [data-above-bar]) *,
       [role='dialog'] *,
       .app-rail *,
-      .app-rail-tabs *,
       .glass-on-picture *,
       [data-empty-state] *
     ) {
@@ -370,28 +368,21 @@
     --bottom-bar-lift: 0.875rem;
   }
 
-  :root[data-hub-style='glass']:has([data-rail-tabs='open']) {
-    --sidebar-room: 18.125rem;
-  }
-
-  :root[data-hub-style='glass']:has([data-rail-tabs='folded']) {
-    --sidebar-room: 11.125rem;
-  }
-
   :root[data-hub-style='glass'] [data-glass-ground] {
     & [data-sidebar-nav] {
       display: none;
     }
 
-    & .app-rail,
-    & .app-rail-tabs {
+    & .app-rail {
       display: flex;
       flex-direction: column;
       flex: none;
       position: sticky;
       top: 1.125rem;
-      max-height: calc(100dvh - 2.25rem);
       margin: 1.125rem 0 1.125rem 1.125rem;
+      gap: 0.1875rem;
+      width: 6rem;
+      height: calc(100dvh - 2.25rem);
       padding: 0.5625rem 0.5rem;
       overflow-y: auto;
       scrollbar-width: none;
@@ -402,25 +393,6 @@
       font-family: var(--font-albert-sans), sans-serif;
       -webkit-backdrop-filter: var(--glass-blur);
       backdrop-filter: var(--glass-blur);
-    }
-
-    & .app-rail {
-      gap: 0.1875rem;
-      width: 6rem;
-      height: calc(100dvh - 2.25rem);
-    }
-
-    /* The open app's pages: as tall as they are, beside the rail. */
-    & .app-rail-tabs {
-      align-self: flex-start;
-      width: 9.875rem;
-      margin-left: 0.75rem;
-    }
-
-    & .app-rail-tabs[data-rail-tabs='folded'] {
-      width: auto;
-      padding: 0.25rem;
-      margin-right: -0.25rem;
     }
   }
 }

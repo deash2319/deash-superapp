@@ -41,6 +41,7 @@ export const suggestionText = (
   const kg = isAdded ? `+${weightKg} kg` : `${weightKg} kg`
   const isPlain = isAdded && weightKg === 0
   if (reason === 'up') return `Try ${kg}: every set hit the top.`
+  if (reason === 'more-reps') return `Try ${kg}: more reps than last time.`
   if (reason === 'injury') {
     return `${isPlain ? 'No added weight' : `Stay at ${kg} or less`}: it loads an area you marked as injured.`
   }
@@ -56,10 +57,12 @@ export const doneSummary = (
   done: readonly LiftSet[],
   plan: SessionExercise['plan'] = null,
   isAdded = false,
+  timed = false,
 ) => {
   const best = topSet(done)
   if (!best) {
     if (!plan) return 'No sets yet'
+    if (timed) return `${plan.sets} ${plan.sets === 1 ? 'hold' : 'holds'} planned`
     const range =
       plan.repsLow === plan.repsHigh ? plan.repsHigh : `${plan.repsLow}–${plan.repsHigh}`
     return `${plan.sets} × ${range} planned`
@@ -239,7 +242,7 @@ export const ExerciseCard = ({
           <span className="flex flex-1 flex-col">
             <span className="font-semibold">{exercise.name}</span>
             <span className="type-caption tabular-nums">
-              {doneSummary(entry.done, entry.plan, isAdded)}
+              {doneSummary(entry.done, entry.plan, isAdded, timed)}
             </span>
           </span>
           <ChevronDownIcon aria-hidden className="size-5 text-muted-foreground" />

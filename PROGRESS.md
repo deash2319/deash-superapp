@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-30 — Fitness: a workout for today from the coach
+
+- Today → Ask the coach for today: what to train (or let it pick), minutes, a note. It sees the last two weeks, cardio and dancing included; nothing is saved until Start.
+- One-off: the weekly plan stays and does not move on. Kept as a one-day routine that is never active (ADR-0005 amendment, proposed). No migration.
+- A plan with many more reps than last time's heavy sets now suggests a lighter weight, on every lifting card.
+- Checked in Chrome at phone size, light and dark, on sample data with a made-up coach reply; not with Gemini, on a real phone or in Glass.
+
 ## 2026-12-30 — Fitness: 3-rep progress, and more lifts for the coach
 
 - Me's 3-rep maxes fill in from logged sets, with about what three reps would be now; History charts that estimate, and bodyweight lifts and holds show their bests in words.

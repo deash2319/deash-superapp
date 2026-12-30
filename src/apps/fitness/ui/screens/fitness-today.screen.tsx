@@ -1,6 +1,6 @@
 'use client'
 
-import { CloudOffIcon, HeartPulseIcon, PlayIcon, PlusIcon } from 'lucide-react'
+import { CloudOffIcon, HeartPulseIcon, PlayIcon, PlusIcon, SparklesIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { usePushStatus, type PushStatus } from '@/lib/push/use-push.hook'
@@ -9,7 +9,7 @@ import { Card } from '@/lib/ui/card'
 import { toast } from '@/lib/ui/toast'
 import { DEFAULT_REST_SECONDS, LONG_WORKOUT_MINUTES } from '../../domain/fitness.constants'
 import type { SetTrouble } from '../../domain/fitness-set-queue.entity'
-import { isTimed, type Exercise } from '../../domain/fitness-exercise.entity'
+import type { Exercise } from '../../domain/fitness-exercise.entity'
 import { nextRoutineDay, routineWeek, type RoutineDay } from '../../domain/fitness-routine.entity'
 import { lastSetsFor, sessionExercises } from '../../domain/fitness-session.entity'
 import {
@@ -21,6 +21,7 @@ import {
 } from '../../domain/fitness-workout.entity'
 import { AddExerciseSheet } from '../components/fitness-add-exercise-sheet.component'
 import { CardioSheet } from '../components/fitness-cardio-sheet.component'
+import { CoachTodaySheet } from '../components/fitness-coach-today-sheet.component'
 import { ExerciseCard } from '../components/fitness-exercise-card.component'
 import { FinishSheet, type FinishTarget } from '../components/fitness-finish-sheet.component'
 import { InjuryChip } from '../components/fitness-injury-chip.component'
@@ -77,9 +78,7 @@ const NextDay = ({ day }: { day: RoutineDay }) => {
           return (
             <li key={planned.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-medium">{exercise?.name ?? 'Exercise'}</span>
-              <span className="type-caption">
-                {planLine(planned, exercise ? isTimed(exercise) : false)}
-              </span>
+              <span className="type-caption">{planLine(planned, exercise)}</span>
               {exercise && <InjuryChip exercise={exercise} injuries={data.injuries} />}
             </li>
           )
@@ -160,7 +159,7 @@ const OpenWorkout = ({ workout, onFinished }: OpenWorkoutProps) => {
   const [isFinishing, setIsFinishing] = useState(false)
   const [forgotten, setForgotten] = useState<FinishTarget | null>(null)
 
-  const planned = sessionExercises(workout, data.routine, data.liftSets, data.workouts)
+  const planned = sessionExercises(workout, data.openPlan, data.liftSets, data.workouts)
   const extras = extraIds
     .filter((id) => !planned.some((entry) => entry.exerciseId === id))
     .map((exerciseId) => ({
@@ -312,6 +311,7 @@ export const FitnessTodayScreen = () => {
   const { data, run } = useFitnessStore()
   const now = useNow()
   const [isLoggingCardio, setIsLoggingCardio] = useState(false)
+  const [isAskingCoach, setIsAskingCoach] = useState(false)
   const [finishedCount, setFinishedCount] = useState(0)
   const open = data.workouts.find(isOpenWorkout) ?? null
   const next = data.routine ? nextRoutineDay(data.routine, data.workouts) : null
@@ -336,6 +336,10 @@ export const FitnessTodayScreen = () => {
       ) : (
         <>
           {next && <NextDay day={next} />}
+          <Button variant="secondary" size="block" onClick={() => setIsAskingCoach(true)}>
+            <SparklesIcon />
+            Ask the coach for today
+          </Button>
           <Button
             variant={next ? 'secondary' : 'primary'}
             size="block"
@@ -355,6 +359,7 @@ export const FitnessTodayScreen = () => {
         <HeartPulseIcon />
         Log cardio
       </Button>
+      <CoachTodaySheet open={isAskingCoach} onOpenChange={setIsAskingCoach} />
       <CardioSheet open={isLoggingCardio} onClose={() => setIsLoggingCardio(false)} />
     </div>
   )

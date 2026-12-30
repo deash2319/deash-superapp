@@ -533,6 +533,10 @@ export const exerciseFromLibrary = (key: LibraryKey, id: string): Exercise => {
 export const roundToStep = (weightKg: number, stepKg: number) =>
   Math.round(Math.round(weightKg / stepKg) * stepKg * 100) / 100
 
+/** Rounds a weight down to a step the exercise can be loaded in, so a cap is never passed. */
+export const floorToStep = (weightKg: number, stepKg: number) =>
+  Math.round(Math.floor(weightKg / stepKg) * stepKg * 100) / 100
+
 /** "Chest · Barbell", under an exercise's name in lists. */
 export const exerciseLabel = ({
   muscleGroup,

@@ -50,4 +50,33 @@ describe('getOverview', () => {
     expect(overview.workouts.map((w) => w.id)).toEqual(['w1'])
     expect(overview.liftSets.map((s) => s.id)).toEqual(['s1'])
   })
+
+  it('gives the plan of the workout in progress, even when it is not the active routine', async () => {
+    const routine = (id: string, isActive: boolean) => ({
+      id,
+      personId: 'p1',
+      name: id,
+      goal: 'strength' as const,
+      daysPerWeek: 1,
+      startedOn: '2026-12-01',
+      madeBy: 'ai' as const,
+      summary: '',
+      isActive,
+      days: [{ id: `${id}-day`, name: 'Day', exercises: [] }],
+    })
+    const open = { ...workout('w1', 'p1', 8), endedAt: null, routineDayId: 'today-day' }
+    const read = (workouts: Workout[]) =>
+      getOverview({
+        ...createMemoryFitnessRepositories({
+          workouts,
+          routines: [routine('week', true), routine('today', false)],
+        }),
+        personId: 'p1',
+        newId: () => 'x',
+        now: () => new Date(),
+      })()
+    const during = await read([open])
+    expect([during.routine?.id, during.openPlan?.id]).toEqual(['week', 'today'])
+    expect((await read([{ ...open, endedAt: new Date() }])).openPlan).toBeNull()
+  })
 })

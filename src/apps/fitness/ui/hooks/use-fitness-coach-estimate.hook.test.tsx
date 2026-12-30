@@ -8,6 +8,7 @@ import { useCoachEstimate } from './use-fitness-coach-estimate.hook'
 it('asks the coach for one workout and keeps the reason until cleared', async () => {
   const coach: FitnessCoach = {
     draftRoutine: vi.fn(),
+    planToday: vi.fn(),
     formTips: vi.fn(),
     estimateCalories: vi.fn(async () => ({
       ok: true as const,

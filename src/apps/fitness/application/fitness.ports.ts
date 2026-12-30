@@ -9,6 +9,7 @@ import type {
   RoutineAsk,
   RoutineDraft,
 } from '../domain/fitness-coach.entity'
+import type { TodayAsk } from '../domain/fitness-coach-today.entity'
 import type { Exercise } from '../domain/fitness-exercise.entity'
 import type { Injury } from '../domain/fitness-injury.entity'
 import type { RepMax } from '../domain/fitness-rep-max.entity'
@@ -45,6 +46,8 @@ export type CoachError = Extract<FitnessError, 'coach-unavailable' | 'coach-busy
  */
 export type FitnessCoach = {
   draftRoutine: (ask: RoutineAsk) => Promise<Result<RoutineDraft, CoachError>>
+  /** One workout for today, as a draft with one day. */
+  planToday: (ask: TodayAsk) => Promise<Result<RoutineDraft, CoachError>>
   formTips: (ask: FormTipsAsk) => Promise<Result<FormTips, CoachError>>
   estimateCalories: (ask: CalorieAsk) => Promise<Result<CalorieEstimate, CoachError>>
 }

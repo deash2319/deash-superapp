@@ -40,6 +40,24 @@ describe('suggestWeight', () => {
   })
 })
 
+describe('suggestWeight for many more reps than last time', () => {
+  const tens = { sets: 3, repsLow: 8, repsHigh: 10, targetKg: null }
+
+  it('drops the weight after a heavy day, rounded down', () => {
+    // 90 kg for 3 is about 99 kg for 1, and about 74 for 10.
+    expect(suggestWeight([set(1, 60, 5), set(2, 90, 3)], tens, 2.5)).toEqual({
+      weightKg: 72.5,
+      reason: 'more-reps',
+    })
+    expect(suggestWeight([set(1, 90, 3)], tens, 2.5, true).weightKg).toBe(72.5)
+  })
+
+  it('keeps the weight when the reps are close, or nothing was planned', () => {
+    expect(suggestWeight([set(1, 60, 6)], tens, 2.5)).toEqual({ weightKg: 60, reason: 'same' })
+    expect(suggestWeight([set(1, 90, 3)], plan, 2.5).weightKg).toBe(90)
+  })
+})
+
 describe('suggestWeight around an injury', () => {
   const earned = [set(1, 60, 8), set(2, 60, 8), set(3, 60, 8)]
   it('never says to go up on a lift that loads an injured area', () => {

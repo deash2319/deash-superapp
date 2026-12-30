@@ -29,7 +29,9 @@ describe('planLine', () => {
 })
 
 it('describes holds by their number, since time has no plan', () => {
-  expect(planLine(planned({ targetKg: null }), true)).toBe('3 holds · 2 min rest')
+  const plank = exerciseFromLibrary('plank', 'plank')
+  expect(planLine(planned({ targetKg: null }), plank)).toBe('3 holds · 2 min rest')
+  expect(planLine(planned({ targetKg: 10 }), plank)).toBe('3 holds · +10 kg · 2 min rest')
 })
 
 describe('RoutineDays', () => {

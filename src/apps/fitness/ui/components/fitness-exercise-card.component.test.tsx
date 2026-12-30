@@ -20,6 +20,9 @@ describe('suggestionText', () => {
     expect(suggestionText({ weightKg: 60, reason: 'same' }, 8)).toBe(
       'Stay at 60 kg until every set hits 8.',
     )
+    expect(suggestionText({ weightKg: 55, reason: 'more-reps' }, 10)).toBe(
+      'Try 55 kg: more reps than last time.',
+    )
     expect(suggestionText({ weightKg: 60, reason: 'same' }, null)).toBe('Stay at 60 kg.')
     expect(suggestionText({ weightKg: 40, reason: 'first' }, 8)).toBe('Start at 40 kg.')
     expect(suggestionText({ weightKg: null, reason: 'first' }, 8)).toBe('First time: start light.')
@@ -123,6 +126,7 @@ describe('doneSummary', () => {
     expect(doneSummary([set('a', 1, 60, 8), set('b', 2, 62.5, 6)])).toBe('2 sets · best 62.5 × 6')
     expect(doneSummary([set('a', 1, 60, 8)])).toBe('1 set · best 60 × 8')
     expect(doneSummary([], entry.plan)).toBe('3 × 6–8 planned')
+    expect(doneSummary([], entry.plan, true, true)).toBe('3 holds planned')
     expect(doneSummary([])).toBe('No sets yet')
   })
 })
@@ -204,6 +208,7 @@ describe('ExerciseCard', () => {
   it('opens the coach’s form tips for this lift', async () => {
     const coach: FitnessCoach = {
       draftRoutine: vi.fn(),
+      planToday: vi.fn(),
       formTips: vi.fn(async () => ({
         ok: true as const,
         value: { cues: ['Feet flat on the floor'], mistakes: [], injuryNotes: [] },

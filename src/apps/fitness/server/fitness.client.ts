@@ -7,6 +7,7 @@ import {
   deleteSetAction,
   deleteWorkoutAction,
   draftRoutineAction,
+  draftTodayAction,
   estimateCaloriesAction,
   finishWorkoutAction,
   getFormTipsAction,
@@ -23,6 +24,7 @@ import {
   saveRoutineAction,
   scheduleRestAlertAction,
   setCaloriesAction,
+  startTodayAction,
   startWorkoutAction,
 } from './fitness.actions'
 
@@ -56,6 +58,8 @@ export const liveFitness: FitnessContainer = {
   logBodyWeight: (weight) => logBodyWeightAction(weight),
   draftRoutine: (request) => draftRoutineAction(request),
   saveRoutine: (routine, newLifts) => saveRoutineAction(routine, newLifts),
+  draftToday: (request) => draftTodayAction(request),
+  startToday: (plan, newLifts) => startTodayAction(plan, newLifts),
   getFormTips: (exerciseId) => getFormTipsAction(exerciseId),
   estimateCalories: (workoutId) => estimateCaloriesAction(workoutId),
   scheduleRestAlert: (request) => scheduleRestAlertAction(request),

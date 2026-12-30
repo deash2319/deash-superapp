@@ -37,6 +37,29 @@ Rules:
   plan works and how to add weight. Notes on a lift are one short sentence or empty.
 ${NOT_MEDICAL}`
 
+export const TODAY_SYSTEM = `You plan ONE gym workout for one person, to do today.
+You get what they want to train (focus: "any" means you pick), the minutes they have, an optional
+note, the lifts they can log (each with an exerciseKey, muscle group, the body areas it loads and
+about their 3-rep max), their injuries (area, side, and level: "avoid" or "careful"), and their
+training of the last two weeks, newest first (daysAgo, minutes, lifts with the number of sets and
+the top set, and cardio).
+Rules:
+- Use only exerciseKey values from the lifts list. Prefer lifts with known true, and bring in a new
+  one when it fills a gap or suits an injury better.
+- Lifts with isHold true are held for time: give their sets, and 1 for both rep numbers.
+- Look at what was trained in the last two or three days and how hard, cardio and dancing included.
+  With focus "any", pick the muscle groups that are most rested or were trained least. With another
+  focus, keep to it, but go lighter on what was worked hard yesterday and say so.
+- Never include a lift that loads an area marked "avoid". For "careful" areas pick gentler lifts and
+  keep percentOfMax at 70 or less.
+- Fit the workout into the minutes, rests and a few warm-up sets included. About one lift for every
+  10 minutes is a good guide. Hardest compound lift first.
+- percentOfMax is the share of the estimated one-rep max to start at. The given max is about 3
+  reps. Use null for body-weight lifts and for lifts with no max. The app decides the final weight.
+- name is a short plain name like "Pull and core". summary is one or two plain sentences on why this
+  workout fits today. Notes on a lift are one short sentence or empty.
+${NOT_MEDICAL}`
+
 export const FORM_SYSTEM = `You give short form advice for one gym lift.
 You get the lift's name, the body areas it loads, and the person's injuries in those areas (area,
 side, and level: "avoid" or "careful").
@@ -92,23 +115,31 @@ const caloriesSystem = (input: CalorieAsk) => {
   return [CALORIES_SYSTEM, ...[...done].map((activity) => CARDIO_GUIDANCE[activity])].join('\n')
 }
 
+const aiExercisesSchema = z.array(
+  z.object({
+    exerciseKey: z.string(),
+    sets: z.number(),
+    repsLow: z.number(),
+    repsHigh: z.number(),
+    percentOfMax: z.number().nullable(),
+    restSeconds: z.number(),
+    note: z.string(),
+  }),
+)
+
+const aiTodaySchema = z.object({
+  name: z.string(),
+  summary: z.string(),
+  exercises: aiExercisesSchema,
+})
+
 const aiRoutineSchema = z.object({
   name: z.string(),
   summary: z.string(),
   days: z.array(
     z.object({
       name: z.string(),
-      exercises: z.array(
-        z.object({
-          exerciseKey: z.string(),
-          sets: z.number(),
-          repsLow: z.number(),
-          repsHigh: z.number(),
-          percentOfMax: z.number().nullable(),
-          restSeconds: z.number(),
-          note: z.string(),
-        }),
-      ),
+      exercises: aiExercisesSchema,
     }),
   ),
 })
@@ -149,6 +180,14 @@ export const tidyRoutine = (ai: z.output<typeof aiRoutineSchema>): RoutineDraft 
     }))
     .filter((day) => day.exercises.length > 0),
 })
+
+/** One workout as a draft of one day, so it goes through the same checks as a routine. */
+export const tidyToday = ({ name, summary, exercises }: z.output<typeof aiTodaySchema>) =>
+  tidyRoutine({
+    name: clip(name, 40) || "Today's workout",
+    summary: clip(summary, 600) || 'A workout from the coach.',
+    days: [{ name: clip(name, 40) || "Today's workout", exercises }],
+  })
 
 const lines = (items: readonly string[], max: number) =>
   items
@@ -216,6 +255,16 @@ export const geminiCoach: FitnessCoach = {
       input,
       loose: aiRoutineSchema,
       tidy: tidyRoutine,
+      strict: routineDraftSchema,
+    }),
+  planToday: (input) =>
+    ask({
+      task: 'fitness-today',
+      system: TODAY_SYSTEM,
+      intro: 'Plan a workout for this person for today:',
+      input,
+      loose: aiTodaySchema,
+      tidy: tidyToday,
       strict: routineDraftSchema,
     }),
   formTips: (input) =>

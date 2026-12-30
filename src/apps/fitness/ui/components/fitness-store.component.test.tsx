@@ -117,6 +117,7 @@ const AskProbe = () => {
 it('hands back what the coach said', async () => {
   const coach = {
     draftRoutine: vi.fn(),
+    planToday: vi.fn(),
     formTips: vi.fn(async () => ({ ok: true as const, value: TIPS })),
     estimateCalories: vi.fn(),
   }

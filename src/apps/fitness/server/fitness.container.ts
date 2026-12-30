@@ -4,6 +4,7 @@ import { deleteRepMax } from '../application/fitness-delete-rep-max.use-case'
 import { deleteSet } from '../application/fitness-delete-set.use-case'
 import { deleteWorkout } from '../application/fitness-delete-workout.use-case'
 import { draftRoutine } from '../application/fitness-draft-routine.use-case'
+import { draftToday } from '../application/fitness-draft-today.use-case'
 import { estimateCalories } from '../application/fitness-estimate-calories.use-case'
 import { finishWorkout } from '../application/fitness-finish-workout.use-case'
 import { getFormTips } from '../application/fitness-get-form-tips.use-case'
@@ -26,6 +27,7 @@ import { saveInjury } from '../application/fitness-save-injury.use-case'
 import { saveRepMax } from '../application/fitness-save-rep-max.use-case'
 import { saveRoutine } from '../application/fitness-save-routine.use-case'
 import { setCalories } from '../application/fitness-set-calories.use-case'
+import { startToday } from '../application/fitness-start-today.use-case'
 import { startWorkout } from '../application/fitness-start-workout.use-case'
 import type {
   FitnessCoach,
@@ -57,6 +59,7 @@ type FitnessContainerOptions = {
 /** Used when no coach is given, such as in tests of the screens: every ask says it is unavailable. */
 export const unavailableCoach: FitnessCoach = {
   draftRoutine: async () => ({ ok: false, error: 'coach-unavailable' }),
+  planToday: async () => ({ ok: false, error: 'coach-unavailable' }),
   formTips: async () => ({ ok: false, error: 'coach-unavailable' }),
   estimateCalories: async () => ({ ok: false, error: 'coach-unavailable' }),
 }
@@ -99,6 +102,8 @@ export const createFitnessContainer = (
     logBodyWeight: logBodyWeight(deps),
     draftRoutine: draftRoutine(coachDeps),
     saveRoutine: saveRoutine(deps),
+    draftToday: draftToday(coachDeps),
+    startToday: startToday(deps),
     getFormTips: getFormTips(coachDeps),
     estimateCalories: estimateCalories(coachDeps),
     scheduleRestAlert: scheduleRestAlert(alertDeps),

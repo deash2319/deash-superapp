@@ -5,6 +5,7 @@ import {
   FORM_SYSTEM,
   geminiCoach,
   ROUTINE_SYSTEM,
+  TODAY_SYSTEM,
   tidyCalories,
   tidyRoutine,
   tidyTips,
@@ -208,5 +209,25 @@ describe('geminiCoach', () => {
 
   it('tells the coach it is not a doctor', () => {
     for (const prompt of [ROUTINE_SYSTEM, FORM_SYSTEM]) expect(prompt).toContain('not a doctor')
+  })
+
+  it('asks for today with its own task and prompt, and answers with one day', async () => {
+    const exercises = AI_ROUTINE.days[0]?.exercises ?? []
+    vi.mocked(generateObject).mockResolvedValue({
+      ok: true,
+      value: { name: ' Push ', summary: 'Chest is freshest.', exercises },
+    } as never)
+    const result = await geminiCoach.planToday({
+      request: { focus: 'push', minutes: 45, note: '' },
+      lifts: ROUTINE_ASK.lifts,
+      injuries: [],
+      recent: [],
+    })
+    if (!result.ok) throw new Error(result.error)
+    expect(result.value.days.map((day) => day.name)).toEqual(['Push'])
+    expect(result.value.days[0]?.exercises[0]?.sets).toBe(8)
+    const request = vi.mocked(generateObject).mock.lastCall?.[0]
+    expect(request?.task).toBe('fitness-today')
+    expect(request?.system).toBe(TODAY_SYSTEM)
   })
 })

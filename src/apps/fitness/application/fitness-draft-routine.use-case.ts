@@ -5,12 +5,13 @@ import {
   routineAsk,
   routineDraftSchema,
   type RemovedExercise,
+  type RoutineDraft,
 } from '../domain/fitness-coach.entity'
 import { threeRepMaxes } from '../domain/fitness-bests.entity'
 import { coachLifts } from '../domain/fitness-coach-lifts.entity'
 import { toDayKey } from '../domain/fitness-day.entity'
 import type { Exercise } from '../domain/fitness-exercise.entity'
-import { setsOf } from '../domain/fitness-workout.entity'
+import { setsOf, type LiftSet } from '../domain/fitness-workout.entity'
 import {
   routineRequestSchema,
   type Routine,
@@ -46,67 +47,97 @@ export const uncheckedLift = ({ id, name }: Exercise): RemovedExercise => ({
   reason: 'has no body areas set, so it could not be checked against your injuries',
 })
 
+/** The person's training as the coach use cases need it, and the lifts the coach may choose from. */
+export const readForCoach = async ({
+  exercises,
+  workouts,
+  liftSets,
+  repMaxes,
+  injuries,
+  personId,
+  newId,
+}: CoachDeps) => {
+  const [allExercises, allWorkouts, allSets, allMaxes, allInjuries] = await Promise.all([
+    exercises.list(),
+    workouts.list(),
+    liftSets.list(),
+    repMaxes.list(),
+    injuries.list(),
+  ])
+  const mine = <Row extends { personId: string }>(rows: readonly Row[]) =>
+    rows.filter((row) => row.personId === personId)
+  const myWorkouts = mine(allWorkouts)
+  const myInjuries = mine(allInjuries)
+  const sets = setsOf(allSets, myWorkouts)
+  return {
+    exercises: allExercises,
+    workouts: myWorkouts,
+    sets,
+    injuries: myInjuries,
+    maxes: threeRepMaxes(allExercises, sets, mine(allMaxes)),
+    knownIds: new Set(allExercises.map((exercise) => exercise.id)),
+    ...coachLifts(allExercises, myInjuries, newId),
+  }
+}
+
+type PlanOptions = Pick<Routine, 'goal' | 'daysPerWeek'> & {
+  /** Carries lifts on from these sets instead of starting them from a max. */
+  lastSets?: (exerciseId: string) => readonly LiftSet[]
+}
+
+/** Applies the app's rules to a draft: weights, injuries, and which lifts are new to the list. */
+export const previewFrom = (
+  { personId, newId, now }: CoachDeps,
+  { lifts, unchecked, maxes, injuries, knownIds }: Awaited<ReturnType<typeof readForCoach>>,
+  draft: RoutineDraft,
+  { goal, daysPerWeek, lastSets }: PlanOptions,
+): Result<RoutinePreview, FitnessError> => {
+  const { days, removed } = applyRoutineDraft(draft, {
+    exercises: lifts,
+    maxes,
+    injuries,
+    newId,
+    lastSets,
+  })
+  if (days.length === 0) return { ok: false, error: 'coach-failed' }
+  const routine: Routine = {
+    id: newId(),
+    personId,
+    name: draft.name,
+    goal,
+    daysPerWeek,
+    startedOn: toDayKey(now()),
+    madeBy: 'ai',
+    summary: draft.summary,
+    isActive: false,
+    days,
+  }
+  return {
+    ok: true,
+    value: {
+      routine,
+      newLifts: newLiftsIn(days, lifts, knownIds),
+      removed: [...removed, ...unchecked.map(uncheckedLift)],
+    },
+  }
+}
+
 /**
  * Asks the coach for a routine built from the person's maxes around their injuries. Nothing is
  * saved: the person looks at the preview first. Weights and injury rules are applied here, so a
  * lift that loads an "avoid" area never reaches the plan whatever the coach suggests.
  */
 export const draftRoutine =
-  ({ coach, exercises, workouts, liftSets, repMaxes, injuries, personId, newId, now }: CoachDeps) =>
+  (deps: CoachDeps) =>
   async (request: RoutineRequest): Promise<Result<RoutinePreview, FitnessError>> => {
     const parsed = routineRequestSchema.safeParse(request)
     if (!parsed.success) return { ok: false, error: 'invalid-input' }
-
-    const [allExercises, allWorkouts, allSets, allMaxes, allInjuries] = await Promise.all([
-      exercises.list(),
-      workouts.list(),
-      liftSets.list(),
-      repMaxes.list(),
-      injuries.list(),
-    ])
-    const myMaxes = allMaxes.filter((max) => max.personId === personId)
-    const myInjuries = allInjuries.filter((injury) => injury.personId === personId)
-    const mySets = setsOf(
-      allSets,
-      allWorkouts.filter((workout) => workout.personId === personId),
-    )
-    const maxes = threeRepMaxes(allExercises, mySets, myMaxes)
-    const { lifts, unchecked } = coachLifts(allExercises, myInjuries, newId)
-    const knownIds = new Set(allExercises.map((exercise) => exercise.id))
-
-    const reply = await coach.draftRoutine(
-      routineAsk(parsed.data, lifts, maxes, myInjuries, knownIds),
+    const mine = await readForCoach(deps)
+    const reply = await deps.coach.draftRoutine(
+      routineAsk(parsed.data, mine.lifts, mine.maxes, mine.injuries, mine.knownIds),
     )
     if (!reply.ok) return reply
     const draft = routineDraftSchema.safeParse(reply.value)
     if (!draft.success) return { ok: false, error: 'coach-failed' }
-
-    const { days, removed } = applyRoutineDraft(draft.data, {
-      exercises: lifts,
-      maxes,
-      injuries: myInjuries,
-      newId,
-    })
-    if (days.length === 0) return { ok: false, error: 'coach-failed' }
-
-    const routine: Routine = {
-      id: newId(),
-      personId,
-      name: draft.data.name,
-      goal: parsed.data.goal,
-      daysPerWeek: parsed.data.daysPerWeek,
-      startedOn: toDayKey(now()),
-      madeBy: 'ai',
-      summary: draft.data.summary,
-      isActive: false,
-      days,
-    }
-    return {
-      ok: true,
-      value: {
-        routine,
-        newLifts: newLiftsIn(days, lifts, knownIds),
-        removed: [...removed, ...unchecked.map(uncheckedLift)],
-      },
-    }
+    return previewFrom(deps, mine, draft.data, parsed.data)
   }

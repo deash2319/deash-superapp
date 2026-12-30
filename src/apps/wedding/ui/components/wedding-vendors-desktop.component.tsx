@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { CATEGORY_LABELS } from '../../domain/wedding.constants'
 import { formatMoney } from '../../domain/wedding-amount.entity'
 import { vendorMoney, vendorReminds } from '../../domain/wedding-vendor.entity'
-import { useWeddingSidePanel } from '../hooks/use-wedding-side-panel.hook'
+import { useSidePanel } from '@/lib/ui/use-side-panel.hook'
 import type { WeddingVendors } from '../hooks/use-wedding-vendors.hook'
 import { WeddingAddButton } from './wedding-add-button.component'
 import {
@@ -36,7 +36,7 @@ export const WeddingVendorsDesktop = ({
 }) => {
   const router = useRouter()
   const { data, paid, soon } = vendors
-  const panel = useWeddingSidePanel({
+  const panel = useSidePanel({
     initialOpen,
     onClosed: initialOpen ? () => router.replace(BACK) : undefined,
   })

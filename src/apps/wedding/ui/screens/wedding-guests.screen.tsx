@@ -3,7 +3,7 @@
 import { WeddingGuestsDesktop } from '../components/wedding-guests-desktop.component'
 import { WeddingGuestsPhone } from '../components/wedding-guests-phone.component'
 import { useWeddingGuestList } from '../hooks/use-wedding-guest-list.hook'
-import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
+import { useIsDesktop } from '@/lib/ui/use-is-desktop.hook'
 
 /**
  * Everyone on the list by group, with what they are invited to and how they answered. One hook
@@ -12,7 +12,7 @@ import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
  */
 export const WeddingGuestsScreen = ({ initialOpen = null }: { initialOpen?: string | null }) => {
   const list = useWeddingGuestList()
-  return useWeddingIsDesktop() ? (
+  return useIsDesktop() ? (
     <WeddingGuestsDesktop list={list} initialOpen={initialOpen} />
   ) : (
     <WeddingGuestsPhone list={list} />

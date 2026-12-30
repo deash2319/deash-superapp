@@ -4,6 +4,7 @@ import {
   eventDraftSchema,
   fallsOnDay,
   isKiv,
+  isSeveralDays,
   occurrenceOn,
   skipOccurrence,
   type CalendarEvent,
@@ -181,4 +182,21 @@ describe('event drafts', () => {
 it('spots tentative "kiv" plans', () => {
   expect(isKiv('dinner kiv')).toBe(true)
   expect(isKiv('kivi farm')).toBe(false)
+})
+
+describe('isSeveralDays', () => {
+  const trip = { isAllDay: true, startsAt: new Date(2026, 7, 10), endsAt: new Date(2026, 7, 12) }
+
+  it('is true for an all-day event that ends on a later day', () => {
+    expect(isSeveralDays(event(trip))).toBe(true)
+  })
+
+  it.each([
+    ['one day', { ...trip, endsAt: trip.startsAt }],
+    ['one day with no end', { ...trip, endsAt: null }],
+    ['a night', { isAllDay: false, endsAt: new Date(2026, 7, 11, 2) }],
+    ['a repeat, where each is a day of its own', { ...trip, recurrence: 'yearly' as const }],
+  ])('is false for %s', (_, over) => {
+    expect(isSeveralDays(event(over))).toBe(false)
+  })
 })

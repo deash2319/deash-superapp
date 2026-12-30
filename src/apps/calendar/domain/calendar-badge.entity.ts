@@ -26,10 +26,26 @@ export const isSharedBadge = (badge: Pick<Badge, 'memberId'>) => badge.memberId 
 export const sortBadges = (badges: readonly Badge[]) =>
   [...badges].sort((a, b) => a.position - b.position)
 
-/** A colour with transparency, for the soft fill behind a badge's name. */
-export const tint = (hex: string, alpha: number) => {
-  const [r = 0, g = 0, b = 0] = (hex.replace('#', '').match(/.{2}/g) ?? []).map((part) =>
-    Number.parseInt(part, 16),
-  )
-  return `rgba(${r},${g},${b},${alpha})`
+/** The person's own badge, which what they add goes on unless they say otherwise. */
+export const ownBadgeId = (badges: readonly Badge[], userId: string) => {
+  const inOrder = sortBadges(badges)
+  return (inOrder.find((badge) => badge.memberId === userId) ?? inOrder[0])?.id ?? ''
 }
+
+const channel = (part: string) => {
+  const value = Number.parseInt(part, 16) / 255
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+}
+
+/** How bright a colour looks, from 0 (black) to 1 (white), as WCAG measures contrast. */
+const luminance = (hex: string) => {
+  const [r = 0, g = 0, b = 0] = (hex.replace('#', '').match(/.{2}/g) ?? []).map(channel)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** Where black and white text are equally easy to read; either side, one of them passes AA. */
+const EVEN_LUMINANCE = 0.179
+
+/** Which text can be read on a badge's colour, as people pick pale ones too. */
+export const inkOn = (colour: string): 'light' | 'dark' =>
+  luminance(colour) > EVEN_LUMINANCE ? 'dark' : 'light'

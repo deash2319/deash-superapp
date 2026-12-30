@@ -3,6 +3,7 @@ import { createMemoryBadgeRepository } from '../application/calendar-badge.memor
 import { createMemoryEventRepository } from '../application/calendar-event.memory-repository'
 import { createMemoryMemberRepository } from '../application/calendar-member.memory-repository'
 import { createMemorySeenRepository } from '../application/calendar-seen.memory-repository'
+import { createMemoryViewSettingsRepository } from '../application/calendar-view-settings.memory-repository'
 import type { EventDraft } from '../domain/calendar-event.entity'
 import { createCalendarContainer, createMockCalendarContainer } from './calendar.container'
 
@@ -28,6 +29,7 @@ const emptyContainer = () =>
       events: createMemoryEventRepository(),
       badges: createMemoryBadgeRepository(),
       seen: createMemorySeenRepository(),
+      settings: createMemoryViewSettingsRepository(),
       members: createMemoryMemberRepository([{ id: 'u1', name: 'deon' }]),
     },
     { userId: 'u1', newId: () => crypto.randomUUID(), now: () => now },
@@ -58,6 +60,7 @@ describe('createCalendarContainer', () => {
         events: createMemoryEventRepository(),
         badges,
         seen: createMemorySeenRepository(),
+        settings: createMemoryViewSettingsRepository(),
         members: { listMembers },
       },
       { userId: 'u1' },
@@ -84,6 +87,7 @@ describe('createCalendarContainer', () => {
     await app.restoreEvents(['e1'])
     await app.saveBadge({ id: badgeId, change: { name: 'both' } })
     await app.markSeen(['e1'])
+    await app.saveViewSettings({ laptopLayout: 'phone' })
 
     const data = await loaded(app)
     expect(data.events).toMatchObject([
@@ -91,6 +95,7 @@ describe('createCalendarContainer', () => {
     ])
     expect(data.badges.map((badge) => badge.name)).toEqual(['deon', 'both'])
     expect(data.seenEventIds).toEqual(['e1'])
+    expect(data.viewSettings).toEqual({ laptopLayout: 'phone', showsFreeEvenings: false })
   })
 })
 

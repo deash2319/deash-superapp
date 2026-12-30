@@ -8,14 +8,19 @@ import { getCalendar, type CalendarData } from '../application/calendar-get-cale
 import { markSeen } from '../application/calendar-mark-seen.use-case'
 import { createMemoryMemberRepository } from '../application/calendar-member.memory-repository'
 import type { MemberRepository } from '../application/calendar-member.repository'
+import { moveOccurrence, putBackOccurrence } from '../application/calendar-move-occurrence.use-case'
+import { moveSeries } from '../application/calendar-move-series.use-case'
 import { restoreEvents } from '../application/calendar-restore-events.use-case'
 import { saveBadge } from '../application/calendar-save-badge.use-case'
 import { saveEvent } from '../application/calendar-save-event.use-case'
+import { saveViewSettings } from '../application/calendar-save-view-settings.use-case'
 import { createMemorySeenRepository } from '../application/calendar-seen.memory-repository'
 import type { SeenRepository } from '../application/calendar-seen.repository'
 import { setUpBadges } from '../application/calendar-set-up-badges.use-case'
 import { skipDay } from '../application/calendar-skip-day.use-case'
 import { unskipDay } from '../application/calendar-unskip-day.use-case'
+import { createMemoryViewSettingsRepository } from '../application/calendar-view-settings.memory-repository'
+import type { ViewSettingsRepository } from '../application/calendar-view-settings.repository'
 import type { Clock, NewId } from '../application/calendar.ports'
 import {
   createCalendarMocks,
@@ -27,6 +32,11 @@ import type { CalendarError } from '../domain/calendar.constants'
 
 export type { AddEventInput } from '../application/calendar-add-event.use-case'
 export type { CalendarData } from '../application/calendar-get-calendar.use-case'
+export type {
+  MoveOccurrenceInput,
+  PutBackOccurrenceInput,
+} from '../application/calendar-move-occurrence.use-case'
+export type { MoveSeriesInput } from '../application/calendar-move-series.use-case'
 export type { SaveBadgeInput } from '../application/calendar-save-badge.use-case'
 export type { SaveEventInput } from '../application/calendar-save-event.use-case'
 export type { OccurrenceInput } from '../application/calendar-skip-day.use-case'
@@ -43,6 +53,7 @@ export type CalendarRepositories = {
   events: EventRepository
   badges: BadgeRepository
   seen: SeenRepository
+  settings: ViewSettingsRepository
   members: MemberRepository
 }
 
@@ -53,9 +64,9 @@ export const createCalendarContainer = (
   repositories: CalendarRepositories,
   { userId, newId = () => crypto.randomUUID(), now = () => new Date() }: CalendarContainerOptions,
 ) => {
-  const { events, badges, seen, members } = repositories
+  const { events, badges, seen, settings, members } = repositories
   const setUp = setUpBadges({ badges, members, newId })
-  const read = getCalendar({ events, badges, seen, userId })
+  const read = getCalendar({ events, badges, seen, settings, userId })
   return {
     /**
      * Reads the calendar. Only a new household, with no badges yet, gets its badges set up first
@@ -73,8 +84,12 @@ export const createCalendarContainer = (
     restoreEvents: restoreEvents({ events }),
     skipDay: skipDay({ events }),
     unskipDay: unskipDay({ events }),
+    moveOccurrence: moveOccurrence({ events, badges, userId, now }),
+    putBackOccurrence: putBackOccurrence({ events }),
+    moveSeries: moveSeries({ events }),
     saveBadge: saveBadge({ badges }),
     markSeen: markSeen({ seen }),
+    saveViewSettings: saveViewSettings({ settings }),
   }
 }
 
@@ -95,6 +110,7 @@ export const createMockCalendarContainer = (start: CalendarMockStart, now: Date)
       events: createMemoryEventRepository(seed.events),
       badges: createMemoryBadgeRepository(seed.badges),
       seen: createMemorySeenRepository(seed.seenEventIds),
+      settings: createMemoryViewSettingsRepository(seed.viewSettings),
       members: createMemoryMemberRepository(MOCK_MEMBERS),
     },
     { userId: seed.userId },

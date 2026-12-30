@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { WeddingBackHeader, WeddingMissing } from '../components/wedding-form-parts.component'
 import { WeddingExpenseForm } from '../components/wedding-expense-form.component'
-import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
+import { useIsDesktop } from '@/lib/ui/use-is-desktop.hook'
 import { useWeddingStore } from '../hooks/use-wedding-store.hook'
 import { WeddingExpensesScreen } from './wedding-expenses.screen'
 
@@ -20,7 +20,7 @@ const BACK = '/wedding/expenses'
 export const WeddingExpenseFormScreen = ({ expenseId }: { expenseId: string | null }) => {
   const router = useRouter()
   const { data } = useWeddingStore()
-  const isDesktop = useWeddingIsDesktop()
+  const isDesktop = useIsDesktop()
   if (isDesktop) return <WeddingExpensesScreen initialOpen={expenseId ?? 'new'} />
 
   const expense = expenseId ? (data.expenses.find((each) => each.id === expenseId) ?? null) : null

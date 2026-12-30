@@ -5,6 +5,7 @@ import { createSupabaseEventRepository } from '../infrastructure/calendar-event.
 import type { CalendarDb } from '../infrastructure/calendar-household.supabase-repository'
 import { createSupabaseMemberRepository } from '../infrastructure/calendar-member.supabase-repository'
 import { createSupabaseSeenRepository } from '../infrastructure/calendar-seen.supabase-repository'
+import { createSupabaseViewSettingsRepository } from '../infrastructure/calendar-view-settings.supabase-repository'
 import { createCalendarContainer } from './calendar.container'
 
 /**
@@ -18,6 +19,7 @@ export const createLiveCalendarContainer = (db: CalendarDb, members?: MemberRepo
       events: createSupabaseEventRepository(db),
       badges: createSupabaseBadgeRepository(db),
       seen: createSupabaseSeenRepository(db),
+      settings: createSupabaseViewSettingsRepository(db),
       members: members ?? createSupabaseMemberRepository(db),
     },
     { userId: db.userId },

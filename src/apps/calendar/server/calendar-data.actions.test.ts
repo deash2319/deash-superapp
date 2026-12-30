@@ -8,7 +8,11 @@ import {
   saveBadgeAction,
   saveEventAction,
   saveTimeZoneAction,
+  saveViewSettingsAction,
   skipDayAction,
+  moveOccurrenceAction,
+  moveSeriesAction,
+  putBackOccurrenceAction,
   unskipDayAction,
 } from './calendar-data.actions'
 import { createLiveCalendarContainer } from './calendar-live.container'
@@ -31,8 +35,12 @@ const calendar = {
   restoreEvents: vi.fn(async () => ok),
   skipDay: vi.fn(async () => ok),
   unskipDay: vi.fn(async () => ok),
+  moveOccurrence: vi.fn(async () => ok),
+  putBackOccurrence: vi.fn(async () => ok),
+  moveSeries: vi.fn(async () => ok),
   saveBadge: vi.fn(async () => ok),
   markSeen: vi.fn(async () => ok),
+  saveViewSettings: vi.fn(async () => ok),
 }
 const client = { name: 'client' }
 
@@ -82,16 +90,33 @@ describe('the calendar’s server actions', () => {
     await restoreEventsAction(SG, ['e1'])
     await skipDayAction(SG, occurrence)
     await unskipDayAction(SG, occurrence)
+    const move = { ...occurrence, copyId: 'e2', draft: {} as never, was: {} as never }
+    const back = { ...occurrence, copyId: 'e2', was: {} as never }
+    const series = {
+      id: 'e1',
+      draft: {} as never,
+      skippedDates: [],
+      was: {} as never,
+      wasSkipped: [],
+    }
+    await moveOccurrenceAction(SG, move)
+    await putBackOccurrenceAction(SG, back)
+    await moveSeriesAction(SG, series)
     await saveBadgeAction(SG, { id: 'b1', change: { name: 'd' } })
     await markSeenAction(SG, ['e1'])
+    await saveViewSettingsAction(SG, { laptopLayout: 'phone' })
     expect(calendar.addEvent).toHaveBeenCalledWith({ id: 'e1', draft: {} })
     expect(calendar.saveEvent).toHaveBeenCalledWith({ id: 'e1', draft: {}, was: {} })
     expect(calendar.deleteEvents).toHaveBeenCalledWith(['e1'])
     expect(calendar.restoreEvents).toHaveBeenCalledWith(['e1'])
     expect(calendar.skipDay).toHaveBeenCalledWith(occurrence)
     expect(calendar.unskipDay).toHaveBeenCalledWith(occurrence)
+    expect(calendar.moveOccurrence).toHaveBeenCalledWith(move)
+    expect(calendar.putBackOccurrence).toHaveBeenCalledWith(back)
+    expect(calendar.moveSeries).toHaveBeenCalledWith(series)
     expect(calendar.saveBadge).toHaveBeenCalledWith({ id: 'b1', change: { name: 'd' } })
     expect(calendar.markSeen).toHaveBeenCalledWith(['e1'])
+    expect(calendar.saveViewSettings).toHaveBeenCalledWith({ laptopLayout: 'phone' })
   })
 
   it('refuse a time zone that does not exist', async () => {

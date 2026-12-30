@@ -4,21 +4,27 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { draftOf } from '../../domain/calendar-event.entity'
 import { createCalendarMocks, createMockCalendarContainer } from '../../server/calendar.container'
 import { CalendarTestStore } from '../calendar-test-store.component'
+import { useCalendarEventEditor } from '../hooks/use-calendar-event-editor.hook'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { toast, Toaster } from '@/lib/ui/toast'
-import { CalendarAgendaScreen } from '../screens/calendar-agenda.screen'
+import { CalendarListScreen } from '../screens/calendar-list.screen'
 import { CalendarEventSheet } from './calendar-event-sheet.component'
 import { CalendarStore } from './calendar-store.component'
 
 const now = new Date(2026, 7, 10, 12)
 
-const renderAgenda = () =>
+const renderList = () =>
   render(
     <CalendarTestStore data={createCalendarMocks(now)} now={now}>
-      <CalendarAgendaScreen />
+      <CalendarListScreen />
       <Toaster />
     </CalendarTestStore>,
   )
+
+/** The sheet with its editor, as a screen's `useCalendarPanel` gives it. */
+const EventSheet = (options: Parameters<typeof useCalendarEventEditor>[0]) => (
+  <CalendarEventSheet editor={useCalendarEventEditor(options)} />
+)
 
 /** The Undo button on the message that says this. */
 const undoButton = async (message: string) => {
@@ -34,7 +40,7 @@ afterEach(() => {
 describe('CalendarEventSheet', () => {
   it('shows an event and saves an edit', async () => {
     const user = userEvent.setup()
-    renderAgenda()
+    renderList()
     await user.click(screen.getByRole('button', { name: /^dinner date,/ }))
     const sheet = await screen.findByRole('dialog', { name: 'dinner date' })
     expect(within(sheet).getByText('Burnt Ends')).toBeInTheDocument()
@@ -47,7 +53,7 @@ describe('CalendarEventSheet', () => {
   })
 
   it('saves a night that ends after midnight', async () => {
-    renderAgenda()
+    renderList()
     fireEvent.click(screen.getByRole('button', { name: /^dinner date,/ }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Edit' }))
     const sheet = within(screen.getByRole('dialog'))
@@ -71,7 +77,7 @@ describe('CalendarEventSheet', () => {
 
   it('refuses a link that is not a web address', async () => {
     const user = userEvent.setup()
-    renderAgenda()
+    renderList()
     await user.click(screen.getByRole('button', { name: /^dinner date,/ }))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Edit' }),
@@ -83,7 +89,7 @@ describe('CalendarEventSheet', () => {
 
   it('deletes one repeat and keeps the rest of the series', async () => {
     const user = userEvent.setup()
-    renderAgenda()
+    renderList()
     const nextMonday = screen.getByRole('region', { name: 'Monday, Aug 24' })
     await user.click(within(nextMonday).getByRole('button', { name: /^gym,/ }))
     await user.click(
@@ -95,7 +101,7 @@ describe('CalendarEventSheet', () => {
 
   it('offers Undo after an edit, and Undo works while the sheet is still open', async () => {
     const user = userEvent.setup()
-    renderAgenda()
+    renderList()
     await user.click(screen.getByRole('button', { name: /^dinner date,/ }))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Edit' }),
@@ -110,7 +116,7 @@ describe('CalendarEventSheet', () => {
 
   it('puts one deleted repeat back on Undo', async () => {
     const user = userEvent.setup()
-    renderAgenda()
+    renderList()
     await user.click(
       within(screen.getByRole('region', { name: 'Monday, Aug 24' })).getByRole('button', {
         name: /^gym,/,
@@ -129,7 +135,7 @@ describe('CalendarEventSheet', () => {
     if (!gym) throw new Error('The sample calendar has no gym')
     render(
       <CalendarTestStore data={data} now={now}>
-        <CalendarEventSheet
+        <EventSheet
           opened={{ event: gym, day: new Date(2026, 7, 24) }}
           onClose={() => undefined}
           onReopen={() => undefined}
@@ -168,11 +174,7 @@ describe('CalendarEventSheet on an all-day repeat', () => {
     render(
       <CalendarTestStore data={{ ...mocks, events: [event] }} now={now}>
         <Skipped />
-        <CalendarEventSheet
-          opened={{ event, day }}
-          onClose={() => undefined}
-          onReopen={() => undefined}
-        />
+        <EventSheet opened={{ event, day }} onClose={() => undefined} onReopen={() => undefined} />
       </CalendarTestStore>,
     )
     const sheet = within(screen.getByRole('dialog'))
@@ -199,7 +201,7 @@ describe('CalendarEventSheet on a night that runs into the morning', () => {
   ] as const)('offers "Delete this one" by %s', (_, day, count) => {
     render(
       <CalendarTestStore data={{ ...data, events: [night] }} now={now}>
-        <CalendarEventSheet
+        <EventSheet
           opened={{ event: night, day }}
           onClose={() => undefined}
           onReopen={() => undefined}
@@ -213,7 +215,7 @@ describe('CalendarEventSheet on a night that runs into the morning', () => {
 describe('CalendarEventSheet with something typed', () => {
   const openForm = async () => {
     const user = userEvent.setup()
-    renderAgenda()
+    renderList()
     await user.click(screen.getByRole('button', { name: /^dinner date,/ }))
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     return user
@@ -259,7 +261,7 @@ describe('CalendarEventSheet when the other phone got there first', () => {
     if (!dinner) throw new Error('The sample calendar has no dinner')
     render(
       <CalendarStore live={backend} initial={loaded.value}>
-        <CalendarEventSheet
+        <EventSheet
           opened={{ event: dinner, day: dinner.startsAt }}
           onClose={() => undefined}
           onReopen={() => undefined}

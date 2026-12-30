@@ -1,6 +1,7 @@
 import type { Badge } from '../domain/calendar-badge.entity'
 import { addDays, dateKey, startOfDay } from '../domain/calendar-day.entity'
 import type { CalendarEvent } from '../domain/calendar-event.entity'
+import { DEFAULT_VIEW_SETTINGS } from '../domain/calendar-view-settings.entity'
 import type { CalendarData } from '../application/calendar-get-calendar.use-case'
 import type { Member } from '../application/calendar-member.repository'
 
@@ -119,6 +120,7 @@ export const createCalendarMocks = (now: Date): CalendarData => {
     events,
     // The gym was seen already; the offsite and the birthday are new to Deon.
     seenEventIds: ['mock-gym'],
+    viewSettings: DEFAULT_VIEW_SETTINGS,
   }
 }
 
@@ -128,4 +130,5 @@ export const createEmptyCalendar = (): CalendarData => ({
   badges: [...MOCK_BADGES],
   events: [],
   seenEventIds: [],
+  viewSettings: DEFAULT_VIEW_SETTINGS,
 })

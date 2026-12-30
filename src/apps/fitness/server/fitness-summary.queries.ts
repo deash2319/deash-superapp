@@ -1,6 +1,10 @@
 import 'server-only'
 import { getViewer } from '@/lib/auth/viewer'
+import { getPhoneTimeZone } from '@/lib/time-zone/phone-time-zone'
+import { wallClockIn } from '@/lib/time-zone/wall-clock'
 import type { BodyWeight } from '../domain/fitness-body-weight.entity'
+import { toDayKey } from '../domain/fitness-day.entity'
+import { routinesOn } from '../domain/fitness-routine.entity'
 import { daysUpNext, usualLiftKcal } from '../domain/fitness-up-next.entity'
 import { createSupabaseFitnessRepositories } from '../infrastructure/fitness-rows.supabase-repository'
 import { loadBothWorkouts } from './fitness-workouts.queries'
@@ -22,6 +26,8 @@ export const loadTrainingSummary = async (): Promise<TrainingSummary | null> => 
   if (!viewer.ok) return null
   const { client, householdId, userId } = viewer.value
   const repositories = createSupabaseFitnessRepositories(client, { householdId, userId })
+  const timeZone = await getPhoneTimeZone()
+  const today = timeZone ? wallClockIn(timeZone).slice(0, 10) : toDayKey(new Date())
   const [{ own, other }, weights, routines] = await Promise.all([
     loadBothWorkouts(),
     repositories.bodyWeights.list(),
@@ -34,7 +40,7 @@ export const loadTrainingSummary = async (): Promise<TrainingSummary | null> => 
     weights: weights
       .map(({ measuredOn, weightKg }) => ({ measuredOn, weightKg }))
       .sort((a, b) => a.measuredOn.localeCompare(b.measuredOn)),
-    upNext: daysUpNext(routines.find((routine) => routine.isActive) ?? null, own),
+    upNext: daysUpNext(routinesOn(routines, today).current, own),
     usualLiftKcal: usualLiftKcal(own),
   }
 }

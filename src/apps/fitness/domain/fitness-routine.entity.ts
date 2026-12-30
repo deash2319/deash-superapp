@@ -114,5 +114,25 @@ export const nextRoutineDay = (routine: Routine, workouts: readonly Workout[]) =
   return routine.days[(index + 1) % routine.days.length] ?? null
 }
 
+/** Trained on one day and never planned for more: a one-off from the coach, not a weekly plan. */
+const isOneOff = ({ days, daysPerWeek }: Routine) => days.length === 1 && daysPerWeek === 1
+
+/**
+ * The routine to follow on a day (YYYY-MM-DD), and one that waits to start. The newest choice is
+ * the active one; when it starts later, the plan it replaces carries on until then. Replaced
+ * plans and one-offs are both kept inactive, so one-offs are told apart by their single day.
+ */
+export const routinesOn = (
+  routines: readonly Routine[],
+  today: string,
+): { current: Routine | null; upcoming: Routine | null } => {
+  const active = routines.find((routine) => routine.isActive) ?? null
+  if (!active || active.startedOn <= today) return { current: active, upcoming: null }
+  const replaced = routines
+    .filter((one) => !one.isActive && one.startedOn <= today && !isOneOff(one))
+    .toSorted((a, b) => b.startedOn.localeCompare(a.startedOn))[0]
+  return replaced ? { current: replaced, upcoming: active } : { current: active, upcoming: null }
+}
+
 export const findRoutineDay = (routine: Routine | null, dayId: string | null) =>
   routine?.days.find((day) => day.id === dayId) ?? null

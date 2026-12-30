@@ -3,14 +3,14 @@ import type { BodyWeight } from '../domain/fitness-body-weight.entity'
 import type { Exercise } from '../domain/fitness-exercise.entity'
 import type { Injury } from '../domain/fitness-injury.entity'
 import type { RepMax } from '../domain/fitness-rep-max.entity'
-import { findRoutineDay, type Routine } from '../domain/fitness-routine.entity'
+import { findRoutineDay, routinesOn, type Routine } from '../domain/fitness-routine.entity'
 import {
   isOpenWorkout,
   type CardioEntry,
   type LiftSet,
   type Workout,
 } from '../domain/fitness-workout.entity'
-import type { FitnessDeps } from './fitness.ports'
+import { todayFor, type FitnessDeps } from './fitness.ports'
 
 /** Everything the screens show for one person; views are worked out from it with domain rules. */
 export type FitnessOverview = {
@@ -20,6 +20,8 @@ export type FitnessOverview = {
   liftSets: LiftSet[]
   cardioEntries: CardioEntry[]
   routine: Routine | null
+  /** A new plan that starts later; the routine above carries on until then. */
+  upcomingRoutine: Routine | null
   /** The plan the workout in progress follows, which may be a one-off from the coach. */
   openPlan: Routine | null
   repMaxes: RepMax[]
@@ -36,6 +38,7 @@ export const EMPTY_OVERVIEW: FitnessOverview = {
   liftSets: [],
   cardioEntries: [],
   routine: null,
+  upcomingRoutine: null,
   openPlan: null,
   repMaxes: [],
   injuries: [],
@@ -45,7 +48,7 @@ export const EMPTY_OVERVIEW: FitnessOverview = {
 
 /** Loads the person's training, and the household's exercises, for every screen. */
 export const getOverview =
-  ({ personId, ...repos }: FitnessDeps) =>
+  ({ personId, now, today, ...repos }: FitnessDeps) =>
   async (): Promise<FitnessOverview> => {
     const mine = <T extends { personId: string }>(rows: T[]) =>
       rows.filter((row) => row.personId === personId)
@@ -71,6 +74,7 @@ export const getOverview =
       repos.bodyEntries.list(),
     ])
     const myWorkouts = mine(workouts).sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())
+    const { current, upcoming } = routinesOn(mine(routines), todayFor({ now, today }))
     const open = myWorkouts.find(isOpenWorkout)
     const workoutIds = new Set(myWorkouts.map((workout) => workout.id))
     return {
@@ -78,7 +82,8 @@ export const getOverview =
       workouts: myWorkouts,
       liftSets: liftSets.filter((set) => workoutIds.has(set.workoutId)),
       cardioEntries: cardioEntries.filter((entry) => workoutIds.has(entry.workoutId)),
-      routine: mine(routines).find((routine) => routine.isActive) ?? null,
+      routine: current,
+      upcomingRoutine: upcoming,
       openPlan:
         mine(routines).find((routine) => findRoutineDay(routine, open?.routineDayId ?? null)) ??
         null,

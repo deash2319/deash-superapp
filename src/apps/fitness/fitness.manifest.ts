@@ -9,6 +9,7 @@ export const fitnessManifest = {
   icon: DumbbellIcon,
   installIcons: 'files',
   theme: { accent: '#c8f250', background: '#101312' },
+  laptop: 'hidden',
   integrations: [],
   status: 'beta',
 } as const satisfies AppManifest

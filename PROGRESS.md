@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-30 — Health: Plan and Body, and into the sidebar
+
+- Plan: your lifts on the left, next week on the right, and a thread from each lift to its day. The coach drafts; drag a thread to another lift, or click, and the weight is worked out again. Naming a sore spot that isn't recorded asks whether to protect it first. The new plan starts on Monday and your plan now stays until then (ADR-0005 amendment, proposed).
+- Body: what you trained beside how it feels, what doesn't match, and your injuries over 12 weeks with the workouts that loaded them.
+- Health takes Macros' and Fitness's place in the laptop sidebar. Their hub tiles still open them; phones are unchanged.
+- Sixth of six PRs. No migration. Checked in Chrome on sample data at 1024, 1280 and 1440 px, Classic and Glass; the coach not tried with Gemini.
+
 ## 2026-12-30 — Health: History
 
 - Macros tab: a trail of days, newest first, with every meal drawn as a plate, bowl or glass in fixed colours by kind of food. Search, pick a kind, or see only the days that need a look; fix or add a meal on the right.

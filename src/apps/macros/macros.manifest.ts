@@ -9,6 +9,7 @@ export const macrosManifest = {
   icon: SaladIcon,
   installIcons: 'files',
   theme: { accent: '#2f6b38', background: '#f4f7e9' },
+  laptop: 'hidden',
   integrations: ['gemini'],
   status: 'beta',
 } as const satisfies AppManifest

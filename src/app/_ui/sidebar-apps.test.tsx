@@ -1,6 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { appRegistry } from '@/apps/registry'
 import { WeddingShell } from '@/apps/wedding'
 import { AppSidebar } from '@/lib/ui/app-sidebar'
 import { sidebarApps } from './sidebar-apps'
@@ -8,12 +7,10 @@ import { sidebarApps } from './sidebar-apps'
 vi.mock('next/navigation', () => ({ usePathname: () => '/wedding/guests' }))
 vi.mock('@/lib/supabase/env', () => ({ supabaseEnv: () => null }))
 
-it('lists every app that is not archived, in the registry order, with its tabs', () => {
+it('lists the apps in the registry order with their tabs, Health in place of its two', () => {
   const apps = sidebarApps()
 
-  expect(apps.map((app) => app.slug)).toEqual(
-    appRegistry.filter((app) => app.status !== 'archived').map((app) => app.slug),
-  )
+  expect(apps.map((app) => app.slug)).toEqual(['aligner', 'calendar', 'health', 'money', 'wedding'])
   expect(apps.find((app) => app.slug === 'wedding')?.tabs?.at(-1)).toEqual({
     href: '/wedding/settings',
     label: 'Settings',

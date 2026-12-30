@@ -5,6 +5,9 @@ import { createFitnessMocks } from '../infrastructure/fitness.mocks'
 import { loadTrainingSummary } from './fitness-summary.queries'
 
 const NOW = new Date(2026, 11, 30, 20)
+vi.mock('@/lib/time-zone/phone-time-zone', () => ({
+  getPhoneTimeZone: async () => 'Asia/Singapore',
+}))
 vi.mock('@/lib/auth/viewer', () => ({ getViewer: vi.fn() }))
 vi.mock('../infrastructure/fitness-rows.supabase-repository', () => ({
   createSupabaseFitnessRepositories: () => createMemoryFitnessRepositories(createFitnessMocks(NOW)),

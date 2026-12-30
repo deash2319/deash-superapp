@@ -4,6 +4,9 @@ import { createMemoryFitnessRepositories } from '../application/fitness-rows.mem
 import { createSupabaseFitnessRepositories } from '../infrastructure/fitness-rows.supabase-repository'
 import { getSignedInFitness, loadFitnessStart } from './fitness.queries'
 
+vi.mock('@/lib/time-zone/phone-time-zone', () => ({
+  getPhoneTimeZone: async () => 'Asia/Singapore',
+}))
 vi.mock('@/lib/auth/viewer', () => ({ getViewer: vi.fn() }))
 vi.mock('../infrastructure/fitness-rows.supabase-repository', () => ({
   createSupabaseFitnessRepositories: vi.fn(),

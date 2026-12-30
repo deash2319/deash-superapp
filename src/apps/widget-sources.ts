@@ -7,9 +7,9 @@ import { macrosWidgets } from './macros'
 import { moneyWidgets } from './money'
 import { appRegistry } from './registry'
 
-/** The apps the hub shows: every one that isn't archived. */
+/** The apps the hub shows: every one that isn't archived or made for a laptop alone. */
 export const hubApps: readonly AppManifest[] = appRegistry.filter(
-  (app) => app.status !== 'archived',
+  (app) => app.status !== 'archived' && app.laptop !== 'only',
 )
 
 /**

@@ -52,6 +52,8 @@ type FitnessContainerOptions = {
   personId: string
   newId?: NewId
   now?: Now
+  /** The person's own day; worked out from `now` when left out. */
+  today?: () => string
   coach?: FitnessCoach
   /** Where rest timer alerts are asked for; in memory (never sent) when left out. */
   restAlerts?: RestAlertRepository
@@ -75,11 +77,12 @@ export const createFitnessContainer = (
     personId,
     newId = () => crypto.randomUUID(),
     now = () => new Date(),
+    today,
     coach = unavailableCoach,
     restAlerts = createMemoryRestAlerts(),
   }: FitnessContainerOptions,
 ) => {
-  const deps: FitnessDeps = { ...repositories, personId, newId, now }
+  const deps: FitnessDeps = { ...repositories, personId, newId, now, today }
   const coachDeps = { ...deps, coach }
   const alertDeps = { ...deps, restAlerts }
   return {

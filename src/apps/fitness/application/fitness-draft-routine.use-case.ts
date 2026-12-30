@@ -11,7 +11,6 @@ import {
 import { tooSoreMuscles } from '../domain/fitness-body-entry.entity'
 import { threeRepMaxes } from '../domain/fitness-bests.entity'
 import { coachLifts } from '../domain/fitness-coach-lifts.entity'
-import { toDayKey } from '../domain/fitness-day.entity'
 import type { Exercise } from '../domain/fitness-exercise.entity'
 import { setsOf, type LiftSet } from '../domain/fitness-workout.entity'
 import {
@@ -20,7 +19,7 @@ import {
   type RoutineDay,
   type RoutineRequest,
 } from '../domain/fitness-routine.entity'
-import type { CoachDeps } from './fitness.ports'
+import { todayFor, type CoachDeps } from './fitness.ports'
 
 /**
  * A routine the coach drafted, not saved yet: the lifts it uses that are new to the household's
@@ -94,7 +93,7 @@ type PlanOptions = Pick<Routine, 'goal' | 'daysPerWeek'> & {
 
 /** Applies the app's rules to a draft: weights, injuries, and which lifts are new to the list. */
 export const previewFrom = (
-  { personId, newId, now }: CoachDeps,
+  { personId, newId, now, today }: CoachDeps,
   {
     lifts,
     unchecked,
@@ -112,7 +111,7 @@ export const previewFrom = (
     injuries,
     newId,
     lastSets,
-    tooSore: tooSoreMuscles(bodyEntries, toDayKey(now())),
+    tooSore: tooSoreMuscles(bodyEntries, todayFor({ now, today })),
   })
   if (days.length === 0) return { ok: false, error: 'coach-failed' }
   const routine: Routine = {
@@ -121,7 +120,7 @@ export const previewFrom = (
     name: draft.name,
     goal,
     daysPerWeek,
-    startedOn: toDayKey(now()),
+    startedOn: todayFor({ now, today }),
     madeBy: 'ai',
     summary: draft.summary,
     isActive: false,
@@ -149,7 +148,7 @@ export const draftRoutine =
     if (!parsed.success) return { ok: false, error: 'invalid-input' }
     const { sendFeelings = true, ...asked } = parsed.data
     const mine = await readForCoach(deps)
-    const body = bodyAsk({ ...mine, today: toDayKey(deps.now()), sendFeelings })
+    const body = bodyAsk({ ...mine, today: todayFor(deps), sendFeelings })
     const reply = await deps.coach.draftRoutine(
       routineAsk(asked, mine.lifts, mine.maxes, mine.injuries, mine.knownIds, body),
     )

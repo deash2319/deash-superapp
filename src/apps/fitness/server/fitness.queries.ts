@@ -1,5 +1,7 @@
 import 'server-only'
 import { getViewer } from '@/lib/auth/viewer'
+import { getPhoneTimeZone } from '@/lib/time-zone/phone-time-zone'
+import { wallClockIn } from '@/lib/time-zone/wall-clock'
 import { createSupabaseRestAlerts } from '../infrastructure/fitness-rest-alert.supabase-repository'
 import { createSupabaseFitnessRepositories } from '../infrastructure/fitness-rows.supabase-repository'
 import { geminiCoach } from './fitness-coach.gemini'
@@ -18,9 +20,12 @@ export const getSignedInFitness = async (): Promise<FitnessContainer | null> => 
   const viewer = await getViewer()
   if (!viewer.ok) return null
   const { client, householdId, userId } = viewer.value
+  const timeZone = await getPhoneTimeZone()
   const repositories = createSupabaseFitnessRepositories(client, { householdId, userId })
   return createFitnessContainer(repositories, {
     personId: userId,
+    // Without a time zone yet (a first visit), the server's own day has to do.
+    ...(timeZone && { today: () => wallClockIn(timeZone).slice(0, 10) }),
     coach: geminiCoach,
     restAlerts: createSupabaseRestAlerts(client, { householdId, userId }),
   })

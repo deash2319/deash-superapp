@@ -11,8 +11,11 @@ export const healthManifest = {
   tabs: [
     { href: '/health', label: 'This week' },
     { href: '/health/trends', label: 'Trends' },
+    { href: '/health/plan', label: 'Plan' },
     { href: '/health/history', label: 'History' },
+    { href: '/health/body', label: 'Body' },
   ],
+  laptop: 'only',
   integrations: [],
   status: 'beta',
 } as const satisfies AppManifest

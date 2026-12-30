@@ -15,6 +15,6 @@ Decision: C.
 - `src/apps/health` has no tables. This week and Trends are its own. `src/apps/health-sources.ts`, beside `widget-sources.ts`, reads Macros and Fitness through their `index.ts` and hands Health its own types. `src/apps/health-actions.ts` reads them again.
 - History's Macros tab is a Macros screen, and its Fitness tab, Plan and Body are Fitness screens. The routes put them under `/health`. They use their app's own stores, use cases and forms, so there is one way to log a meal or a workout.
 - Macros lends its "log food" form to Health's own pages as a component passed in by the route.
-- Health hides Macros and Fitness from the laptop sidebar. Both still open by address, and phones are unchanged.
+- A manifest's `laptop` says where an app shows. Health is `only`: in the laptop sidebar, not on the hub, which phones share. Macros and Fitness are `hidden`: left out of that sidebar, while their hub tiles and addresses still open them. Phones are unchanged.
 
 Consequences: no migration, and a rule about food or training still has one home. A screen of another app has to look right in Health's theme, so it uses the shared tokens, not its own. A page that needs both apps has to go in Health. To undo: delete the routes, `src/apps/health` and the two files; nothing is stored there except, in the browser, which half-logged days to count.

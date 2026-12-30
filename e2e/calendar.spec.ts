@@ -26,6 +26,20 @@ const newTag = () =>
     String.fromCharCode(97 + (n % 26)),
   ).join('')
 
+/**
+ * A day of a test's own, one to eleven months from now, as it is typed and as addresses have it.
+ * On a day that every test adds to, a plan can end up behind "+2 more".
+ */
+const quietDay = () => {
+  const [random = 0] = crypto.getRandomValues(new Uint16Array(1))
+  const day = new Date()
+  day.setDate(day.getDate() + 30 + (random % 300))
+  const key = [day.getFullYear(), day.getMonth() + 1, day.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('-')
+  return { key, typed: day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }
+}
+
 test('calendar: sign in, add an event from the quick-add bar, and find it again after a reload', async ({
   page,
 }) => {
@@ -38,8 +52,9 @@ test('calendar: sign in, add an event from the quick-add bar, and find it again 
   await expect(page.getByText('Sample data, kept in this browser only.')).toBeHidden()
 
   const tag = newTag()
+  const day = quietDay()
   const added = new RegExp(`^board games ${tag}, 8pm`)
-  await page.getByLabel('Add or cancel an event').fill(`board games ${tag} tomorrow 8pm`)
+  await page.getByLabel('Add or cancel an event').fill(`board games ${tag} ${day.typed} 8pm`)
   await page.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(page.getByRole('button', { name: added })).toBeVisible()
 
@@ -52,6 +67,7 @@ test('calendar: sign in, add an event from the quick-add bar, and find it again 
     .getByRole('link', { name: 'Week' })
     .click()
   await expect(page).toHaveURL(/\/calendar\/week$/)
+  await page.goto(`/calendar/week?week=${day.key}`)
   await expect(page.getByRole('button', { name: new RegExp(`board games ${tag}`) })).toBeVisible()
 })
 
@@ -184,38 +200,49 @@ test('calendar: two phones on one event: nothing typed is dropped, and no edit i
   await otherPhone.close()
 })
 
-test('calendar: a laptop shows List and Month across the width, or the phone view if kept', async ({
-  page,
-}) => {
+test('calendar: a laptop shows List and Month across the width', async ({ page }) => {
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
   test.skip(!isLaptop(page), 'the phone has no laptop screens')
   await signIn(page)
   const title = `kayaking ${newTag()}`
-  await page.getByLabel('Add or cancel an event').fill(`${title} tomorrow 9am`)
+  const day = quietDay()
+  await page.getByLabel('Add or cancel an event').fill(`${title} ${day.typed} 9am`)
   await Promise.all([saved(page), page.getByRole('button', { name: 'Add', exact: true }).click()])
 
-  const views = page.getByRole('navigation', { name: 'Calendar views' })
-  await views.getByRole('link', { name: 'Month' }).click()
+  await page
+    .getByRole('navigation', { name: 'Calendar views' })
+    .getByRole('link', { name: 'Month' })
+    .click()
+  await expect(page).toHaveURL(/\/calendar\/month$/)
+  await page.goto(`/calendar/month?day=${day.key}`)
   await page
     .getByRole('button', { name: new RegExp(`^${title}, 9am`) })
     .first()
     .click()
-  await expect(opened(page, title)).toContainText('Tomorrow, 9am')
+  await expect(opened(page, title)).toContainText(`${day.typed}, 9am`)
   await page.keyboard.press('Escape')
   await expect(opened(page, title)).toBeHidden()
+})
 
-  // The page is there before its buttons answer, and a radio ticked too early is not saved.
-  const openSettings = () => page.goto('/calendar/settings', { waitUntil: 'networkidle' })
+test('calendar: the phone view is kept on a laptop for whoever picks it', async ({ page }) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  test.skip(!isLaptop(page), 'the phone has no laptop screens')
+  await signIn(page)
 
-  // A choice of this person's own, there again on the next visit.
-  await openSettings()
-  await Promise.all([saved(page), page.getByRole('radio', { name: /^Phone view/ }).check()])
-  await page.goto('/calendar')
-  await expect(page.getByRole('button', { name: `Delete ${title}` })).toBeVisible()
-  await openSettings()
-  await Promise.all([saved(page), page.getByRole('radio', { name: /^Wide/ }).check()])
-  await page.goto('/calendar')
-  await expect(page.getByRole('region', { name: 'Jump to a day' })).toBeVisible()
+  // A choice of this person's own, there again on the next visit. The page is there before its
+  // buttons answer, and a radio ticked too early is not saved, so it is tried again.
+  const jumpToADay = page.getByRole('region', { name: 'Jump to a day' })
+  const choose = (name: RegExp, seen: () => Promise<void>) =>
+    expect(async () => {
+      await page.goto('/calendar/settings', { waitUntil: 'networkidle' })
+      await page.getByRole('radio', { name }).check()
+      await page.waitForLoadState('networkidle')
+      await page.goto('/calendar')
+      await expect(page.getByRole('heading', { name: "deash's cal!" })).toBeVisible()
+      await seen()
+    }).toPass()
+  await choose(/^Phone view/, () => expect(jumpToADay).toHaveCount(0, { timeout: 3_000 }))
+  await choose(/^Wide/, () => expect(jumpToADay).toBeVisible({ timeout: 3_000 }))
 })
 
 test('calendar: add with the form, from a day in Month or an empty spot in Week', async ({

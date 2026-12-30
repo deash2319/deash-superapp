@@ -8,6 +8,7 @@ import { shortDate, shortDay, timeLabel } from '../../domain/calendar-label.enti
 import { Button } from '@/lib/ui/button'
 import { Card } from '@/lib/ui/card'
 import { cn } from '@/lib/utils'
+import { CalendarClashHint } from './calendar-clash-hint.component'
 
 type Props = {
   intent: CalendarIntent
@@ -115,6 +116,13 @@ export const CalendarIntentCard = ({
             </li>
           ))}
         </ul>
+      )}
+      {(intent.kind === 'add' || intent.kind === 'edit') && (
+        <CalendarClashHint
+          draft={intent.draft}
+          editing={intent.kind === 'edit' ? intent.event : undefined}
+          className="mt-2"
+        />
       )}
       <div className="mt-3 flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>

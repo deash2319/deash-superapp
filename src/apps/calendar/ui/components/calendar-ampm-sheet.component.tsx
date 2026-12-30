@@ -2,9 +2,11 @@
 
 import { useState } from 'react'
 import { typedHour } from '../../domain/calendar-label.entity'
+import { confirmTimeGuess, quickAddDraft } from '../../domain/calendar-quick-add.entity'
 import { DAY_PERIODS, type DayPeriod } from '../../domain/calendar.constants'
 import type { PendingQuickAdd } from '../hooks/use-calendar-quick-add.hook'
 import { onBadge } from './calendar-badge-dot.component'
+import { CalendarClashHint } from './calendar-clash-hint.component'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
 import { cn } from '@/lib/utils'
@@ -62,6 +64,7 @@ export const CalendarAmPmQuestion = ({
   const [second, setSecond] = useState<DayPeriod>(
     guess.kind === 'range' ? guess.guessedPeriod2 : 'am',
   )
+  const chosenSecond = guess.kind === 'range' ? second : null
   return (
     <>
       <PeriodChoice
@@ -78,14 +81,15 @@ export const CalendarAmPmQuestion = ({
           onChange={setSecond}
         />
       )}
+      <CalendarClashHint
+        draft={quickAddDraft(confirmTimeGuess(pending, first, chosenSecond))}
+        className="text-sm"
+      />
       <div className="flex gap-2">
         <Button variant="secondary" className="flex-1" onClick={onCancel}>
           Cancel
         </Button>
-        <Button
-          className="flex-1"
-          onClick={() => onConfirm(first, guess.kind === 'range' ? second : null)}
-        >
+        <Button className="flex-1" onClick={() => onConfirm(first, chosenSecond)}>
           Add
         </Button>
       </div>

@@ -5,7 +5,6 @@ import {
   isSharedBadge,
   ownBadgeId,
   sortBadges,
-  tint,
   type Badge,
 } from './calendar-badge.entity'
 
@@ -52,9 +51,5 @@ describe('badges', () => {
     expect(inkOn('#ffd3ea')).toBe('dark')
     expect(inkOn('#ffdda2')).toBe('dark')
     expect(inkOn('#0B2A5B')).toBe('light')
-  })
-
-  it('makes a see-through version of a colour', () => {
-    expect(tint('#1F8A70', 0.14)).toBe('rgba(31,138,112,0.14)')
   })
 })

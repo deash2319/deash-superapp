@@ -49,11 +49,3 @@ const EVEN_LUMINANCE = 0.179
 /** Which text can be read on a badge's colour, as people pick pale ones too. */
 export const inkOn = (colour: string): 'light' | 'dark' =>
   luminance(colour) > EVEN_LUMINANCE ? 'dark' : 'light'
-
-/** A colour with transparency, for the soft fill behind a badge's name. */
-export const tint = (hex: string, alpha: number) => {
-  const [r = 0, g = 0, b = 0] = (hex.replace('#', '').match(/.{2}/g) ?? []).map((part) =>
-    Number.parseInt(part, 16),
-  )
-  return `rgba(${r},${g},${b},${alpha})`
-}

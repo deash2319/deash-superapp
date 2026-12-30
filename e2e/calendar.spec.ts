@@ -34,6 +34,8 @@ const quietDay = () => {
   const [random = 0] = crypto.getRandomValues(new Uint16Array(1))
   const day = new Date()
   day.setDate(day.getDate() + 30 + (random % 300))
+  // Never a Sunday, so that a week has a day after it.
+  if (day.getDay() === 0) day.setDate(day.getDate() + 1)
   const key = [day.getFullYear(), day.getMonth() + 1, day.getDate()]
     .map((part) => String(part).padStart(2, '0'))
     .join('-')
@@ -48,7 +50,7 @@ test('calendar: sign in, add an event from the quick-add bar, and find it again 
 
   // With Supabase set up (here, the fake one) the calendar starts empty; the household's
   // badges are made on first open from the members' names.
-  await expect(page.getByRole('button', { name: 'Edit badge deon' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'deon', exact: true })).toBeVisible()
   await expect(page.getByText('Sample data, kept in this browser only.')).toBeHidden()
 
   const tag = newTag()
@@ -273,4 +275,79 @@ test('calendar: add with the form, from a day in Month or an empty spot in Week'
 
   await page.reload()
   await expect(page.getByRole('button', { name: new RegExp(title) }).first()).toBeVisible()
+})
+
+test('calendar: hide a badge, and see what is on at the same time as a new plan', async ({
+  page,
+}) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  await signIn(page)
+  // A day of its own for each run, far from what the other tests add.
+  const day = isLaptop(page) ? 'mar 3' : 'mar 10'
+  const title = `rehearsal ${newTag()}`
+  const quickAdd = page.getByLabel('Add or cancel an event')
+  await quickAdd.fill(`${title} ${day} 2pm`)
+  await Promise.all([saved(page), page.getByRole('button', { name: 'Add', exact: true }).click()])
+  const row = page.getByRole('button', { name: new RegExp(`^${title}, 2pm`) })
+  await expect(row).toBeVisible()
+
+  await quickAdd.fill(`haircut ${day} 2:30pm`)
+  await expect(page.getByText(`You have ${title} at 2pm`)).toBeVisible()
+  await quickAdd.fill('')
+
+  await page.getByRole('button', { name: 'deon', exact: true }).click()
+  await expect(row).toBeHidden()
+  await page.getByRole('button', { name: 'Show all' }).click()
+  await expect(row).toBeVisible()
+})
+
+test('calendar: drag a plan to another day in Week, undo it, and move one day of a repeat', async ({
+  page,
+}) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  test.skip(!isLaptop(page), 'dragging needs a mouse')
+  await signIn(page)
+  const title = `sailing ${newTag()}`
+  const day = quietDay()
+  await page.getByLabel('Add or cancel an event').fill(`${title} ${day.typed} 11am to 12pm`)
+  await Promise.all([saved(page), page.getByRole('button', { name: 'Add', exact: true }).click()])
+  await page.goto(`/calendar/week?week=${day.key}`, { waitUntil: 'networkidle' })
+
+  const days = page.locator('[data-day]')
+  /** Carries the plan one column to the right and an hour down. */
+  const drag = async (from: number) => {
+    const plan = days.nth(from).getByRole('button', { name: new RegExp(title) })
+    const [box, column] = [await plan.boundingBox(), await days.nth(from + 1).boundingBox()]
+    if (!box || !column) throw new Error('The week is not laid out')
+    await page.mouse.move(box.x + 20, box.y + 10)
+    await page.mouse.down()
+    await page.mouse.move(column.x + 20, box.y + 54, { steps: 5 })
+    await expect(page.getByRole('status', { name: 'Moving' })).toContainText('12pm–1pm')
+    await page.mouse.up()
+  }
+  const first = await days.evaluateAll(
+    (columns, name) => columns.findIndex((column) => column.textContent.includes(name)),
+    title,
+  )
+  const planOn = (column: number, time: string) =>
+    days.nth(column).getByRole('button', { name: new RegExp(`^${title}, ${time}`) })
+
+  await Promise.all([saved(page), drag(first)])
+  await expect(planOn(first + 1, '12pm–1pm')).toBeVisible()
+  await Promise.all([saved(page), page.getByRole('button', { name: 'Undo' }).click()])
+  await expect(planOn(first, '11am–12pm')).toBeVisible()
+
+  // Every week from now on: moving it asks which ones.
+  await planOn(first, '11am–12pm').click()
+  await opened(page, title).getByRole('button', { name: 'Edit' }).click()
+  await page.getByLabel('Repeats', { exact: true }).selectOption('weekly')
+  await Promise.all([saved(page), page.getByRole('button', { name: 'Save' }).click()])
+  await drag(first)
+  await Promise.all([saved(page), page.getByRole('button', { name: 'Just this one' }).click()])
+
+  // Kept, not just shown; the week after is where it was.
+  await page.reload()
+  await expect(planOn(first + 1, '12pm–1pm')).toBeVisible()
+  await page.getByRole('button', { name: 'Next week' }).click()
+  await expect(planOn(first, '11am–12pm')).toBeVisible()
 })

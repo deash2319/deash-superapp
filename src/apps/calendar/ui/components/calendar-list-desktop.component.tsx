@@ -7,6 +7,7 @@ import { listRowTime, type ListDay } from '../../domain/calendar-list.entity'
 import type { CalendarListState } from '../hooks/use-calendar-list.hook'
 import { cn } from '@/lib/utils'
 import { CalendarBadgeDot } from './calendar-badge-dot.component'
+import { CalendarDayNotes } from './calendar-day-notes.component'
 import { CalendarDesktopView } from './calendar-desktop-view.component'
 import { CalendarMiniMonth } from './calendar-mini-month.component'
 
@@ -38,12 +39,13 @@ const ListDayRows = ({ listDay: { day, rows }, list }: ListDayRowsProps) => {
         >
           {day.getDate()}
         </span>
-        <span className="flex min-h-11 flex-col justify-center text-sm leading-tight font-medium">
+        <div className="flex min-h-11 min-w-0 flex-col justify-center text-sm leading-tight font-medium">
           {isNamed && heading}
           <span className={cn(isNamed && 'text-xs font-normal text-muted-foreground')}>
             {weekday(day)}
           </span>
-        </span>
+          <CalendarDayNotes day={day} />
+        </div>
       </div>
       <ul className="min-w-0 flex-1">
         {rows.map((listed) => {

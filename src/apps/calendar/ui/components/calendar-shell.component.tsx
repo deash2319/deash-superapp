@@ -18,7 +18,11 @@ import { useCalendarIsWide } from '../hooks/use-calendar-is-wide.hook'
 import { useCalendarQuickAdd } from '../hooks/use-calendar-quick-add.hook'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { useCalendarTimeZone } from '../hooks/use-calendar-time-zone.hook'
-import { CalendarBadges } from './calendar-badges.component'
+import {
+  CalendarBadgeFilter,
+  CalendarFilterLine,
+  CalendarFilterProvider,
+} from './calendar-filter.component'
 import { CalendarNav } from './calendar-nav.component'
 import { CalendarNewEventsSheet } from './calendar-new-events-sheet.component'
 import { CalendarQuickAddDesktop } from './calendar-quick-add-desktop.component'
@@ -45,19 +49,22 @@ const SampleControls = () => {
   )
 }
 
-/** The title, who events are for, light or dark, and Settings: the same on every screen. */
-const CalendarHeader = () => (
-  <header className="mb-3 flex items-center justify-between gap-3">
-    <h1 className="calendar-display type-title font-bold tracking-tight">deash&apos;s cal!</h1>
-    <div className="flex items-center gap-1">
-      <AppThemePill />
-      <CalendarBadges />
-      <Button asChild variant="ghost" size="icon">
-        <Link href="/calendar/settings" aria-label="Settings">
-          <SettingsIcon />
-        </Link>
-      </Button>
-    </div>
+/**
+ * The title, who events are for, light or dark, and Settings: the same on every screen. The badges
+ * have a row of their own on a phone, where there is no room for them beside the rest.
+ */
+const CalendarHeader = ({ isWide }: { isWide: boolean }) => (
+  <header className={cn('flex items-center gap-1', isWide ? 'mb-3' : 'mb-2 flex-wrap')}>
+    <h1 className="calendar-display mr-auto type-title font-bold tracking-tight">
+      deash&apos;s cal!
+    </h1>
+    <AppThemePill />
+    <CalendarBadgeFilter className={isWide ? 'mx-1' : 'order-last -mt-1 basis-full'} />
+    <Button asChild variant="ghost" size="icon">
+      <Link href="/calendar/settings" aria-label="Settings">
+        <SettingsIcon />
+      </Link>
+    </Button>
     <FeedbackScreenTracker appSlug="calendar" />
   </header>
 )
@@ -82,8 +89,9 @@ const CalendarFrame = ({ children }: { children: ReactNode }) => {
             : 'px-5 pb-[calc(15rem+env(safe-area-inset-bottom))]'
         }
       >
-        <CalendarHeader />
+        <CalendarHeader isWide={isWide} />
         {isWide && <CalendarQuickAddDesktop quickAdd={quickAdd} help={HELP} />}
+        <CalendarFilterLine className={isWide ? '-mb-4 pt-2' : '-mt-1'} />
         <main
           data-desktop={isWide ? true : undefined}
           className={cn('flex-1', isWide && 'flex min-h-0 flex-col pt-4')}
@@ -128,7 +136,9 @@ export const CalendarShell = ({ isLive = false, initial, children }: CalendarShe
   const [live] = useState(() => (isLive ? createLiveCalendarBackend() : undefined))
   return isInBrowser ? (
     <CalendarStore live={live} initial={initial} refreshEveryMs={REFRESH_EVERY_MS}>
-      <CalendarFrame>{children}</CalendarFrame>
+      <CalendarFilterProvider>
+        <CalendarFrame>{children}</CalendarFrame>
+      </CalendarFilterProvider>
     </CalendarStore>
   ) : (
     <LoadingState />

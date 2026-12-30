@@ -10,7 +10,9 @@ import {
   openingMinute,
   type Slot,
 } from '../../domain/calendar-week-layout.entity'
+import { HOUR_STEPS, useCalendarMoveKeys } from '../hooks/use-calendar-move-keys.hook'
 import { useCalendarSlotPick } from '../hooks/use-calendar-slot-pick.hook'
+import { useCalendarWeekDrag } from '../hooks/use-calendar-week-drag.hook'
 import type { CalendarWeekState } from '../hooks/use-calendar-week.hook'
 import { Button } from '@/lib/ui/button'
 import { cn } from '@/lib/utils'
@@ -18,8 +20,11 @@ import { CalendarAddOnDay } from './calendar-add-on-day.component'
 import { CalendarAnyTime } from './calendar-any-time.component'
 import { CalendarArrows } from './calendar-arrows.component'
 import { CalendarComingUp } from './calendar-coming-up.component'
+import { CalendarDayNotes, dayNotes } from './calendar-day-notes.component'
 import { CalendarDayPanel } from './calendar-day-card.component'
 import { CalendarDesktopView } from './calendar-desktop-view.component'
+import { CalendarMoveRepeatSheet } from './calendar-move-repeat-sheet.component'
+import { CalendarMoveStatus } from './calendar-move-status.component'
 import { CalendarHourBlock, HOUR_PX, topOf } from './calendar-hour-block.component'
 
 const HOURS = Array.from({ length: 23 }, (_, index) => index + 1)
@@ -54,45 +59,62 @@ const DayHead = ({ day, week }: { day: Date; week: CalendarWeekState }) => {
   const { data, now } = week
   const isToday = isSameDay(day, now)
   const count = eventsOnDay(data.events, day).length
+  const isFree = week.isFree(day)
   return (
     <button
       type="button"
       onClick={() => week.openDay(day)}
-      aria-label={`${dayHeading(day, now)}${count ? `, ${count} on` : ''}`}
+      aria-label={[
+        dayHeading(day, now),
+        count ? `, ${count} on` : '',
+        ...dayNotes(day, isFree),
+      ].join('')}
       className={cn(
-        'flex h-12 min-w-0 flex-1 items-center gap-1.5 border-l px-2 text-sm outline-none hover:bg-accent focus-visible:inset-ring-3 focus-visible:inset-ring-ring/50',
+        'flex min-w-0 flex-1 flex-col border-l px-2 pb-1 text-left text-sm outline-none hover:bg-accent focus-visible:inset-ring-3 focus-visible:inset-ring-ring/50',
         day < startOfDay(now) && 'text-muted-foreground',
         isToday && 'bg-primary/12',
       )}
     >
-      {day.toLocaleDateString('en-US', { weekday: 'short' })}
-      <span
-        className={cn(
-          'calendar-display text-lg font-bold tabular-nums',
-          isToday &&
-            'grid size-8 place-items-center rounded-full bg-primary text-primary-foreground',
-        )}
-      >
-        {day.getDate()}
-      </span>
-      {day.getDate() === 1 && (
-        <span className="truncate text-xs">
-          {day.toLocaleDateString('en-US', { month: 'short' })}
+      <span className="flex h-11 items-center gap-1.5">
+        {day.toLocaleDateString('en-US', { weekday: 'short' })}
+        <span
+          className={cn(
+            'calendar-display text-lg font-bold tabular-nums',
+            isToday &&
+              'grid size-8 place-items-center rounded-full bg-primary text-primary-foreground',
+          )}
+        >
+          {day.getDate()}
         </span>
-      )}
+        {day.getDate() === 1 && (
+          <span className="truncate text-xs">
+            {day.toLocaleDateString('en-US', { month: 'short' })}
+          </span>
+        )}
+      </span>
+      <CalendarDayNotes day={day} isFree={isFree} className="-mt-1 text-[0.6875rem]" />
     </button>
   )
 }
 
 /** Week on a laptop: seven columns of hours, and what comes after the week on the right. */
 export const CalendarWeekDesktop = ({ week }: { week: CalendarWeekState }) => {
-  const { data, now, panel, openedDay, draft } = week
+  const { data, now, panel, openedDay, draft, moving } = week
   const [monday = now] = week.week
   const after = addDays(monday, 7)
   const badgeOf = (id: string) => data.badges.find((badge) => badge.id === id)
   const { picking, handlers } = useCalendarSlotPick({ hourPx: HOUR_PX, onPick: panel.onAdd })
 
+  const { propose, drop, cancel, move } = moving
   const hours = useRef<HTMLDivElement>(null)
+  const anyTime = useRef<HTMLDivElement>(null)
+  const drag = useCalendarWeekDrag({ hours, anyTime, hourPx: HOUR_PX, propose, drop, cancel })
+  const keys = useCalendarMoveKeys({
+    steps: HOUR_STEPS,
+    onPropose: propose,
+    onDrop: drop,
+    onCancel: cancel,
+  })
   const opensAt = openingMinute(data.events, week.week)
   const openedWeek = useRef('')
   useLayoutEffect(() => {
@@ -109,6 +131,7 @@ export const CalendarWeekDesktop = ({ week }: { week: CalendarWeekState }) => {
       now={now}
       events={eventsOnDay(data.events, openedDay)}
       badges={data.badges}
+      isFree={week.isFree(openedDay)}
       onOpen={panel.onOpen}
       onClose={week.closeDay}
       isCovered={panel.editor.event !== null}
@@ -143,7 +166,9 @@ export const CalendarWeekDesktop = ({ week }: { week: CalendarWeekState }) => {
       over={dayPanel}
       editor={panel.editor}
     >
-      <div className={cn('shrink-0 overflow-hidden border-b', SCROLL_ROOM)}>
+      <CalendarMoveStatus moving={moving} />
+      <CalendarMoveRepeatSheet moving={moving} />
+      <div {...drag.holder} className={cn('shrink-0 overflow-hidden border-b', SCROLL_ROOM)}>
         <div className="flex border-b">
           <span className={GUTTER} />
           {week.week.map((day) => (
@@ -159,12 +184,17 @@ export const CalendarWeekDesktop = ({ week }: { week: CalendarWeekState }) => {
           >
             any time
           </span>
-          <CalendarAnyTime week={week} badgeOf={badgeOf} />
+          <CalendarAnyTime week={week} badgeOf={badgeOf} rowRef={anyTime} drag={drag} keys={keys} />
         </div>
       </div>
       <div
         ref={hours}
-        className={cn('min-h-0 flex-1 overflow-y-auto', SCROLL_ROOM)}
+        {...drag.holder}
+        className={cn(
+          'min-h-0 flex-1 overflow-y-auto',
+          SCROLL_ROOM,
+          drag.isDragging && 'cursor-grabbing select-none [&_button]:cursor-grabbing',
+        )}
         // The hours can be scrolled with the keyboard, even in a week with nothing to focus.
         tabIndex={0}
         role="group"
@@ -207,7 +237,10 @@ export const CalendarWeekDesktop = ({ week }: { week: CalendarWeekState }) => {
                     day={day}
                     badge={badgeOf(block.listed.event.badgeId)}
                     isPast={isPastDay || (isToday && block.to <= minuteOf(now))}
+                    isMoving={move?.listed.event.id === block.listed.event.id}
                     onOpen={panel.onOpen}
+                    onGrab={(press, isEnd) => drag.grab(press, block.listed, isEnd)}
+                    onKeyDown={(press) => keys.startMove(press, block.listed)}
                   />
                 ))}
                 {more.map(({ from, count, foot }) => (

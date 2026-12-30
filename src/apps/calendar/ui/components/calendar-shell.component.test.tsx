@@ -109,9 +109,22 @@ describe('CalendarShell', () => {
     // The sample data opens the new-events sheet, which hides the page behind it.
     await user.click(await screen.findByRole('button', { name: 'Acknowledge all' }))
     expect(screen.getByRole('heading', { name: "deash's cal!" })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Edit badge deon' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'deon', pressed: true })).toBeInTheDocument()
     expect(screen.getByLabelText('Add or cancel an event')).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Calendar views' })).toBeInTheDocument()
+  })
+
+  it('hides the events of a badge that is turned off, and brings it back for something new', async () => {
+    const user = userEvent.setup()
+    renderShell()
+    await user.click(await screen.findByRole('button', { name: 'Acknowledge all' }))
+    await user.click(screen.getByRole('button', { name: 'deon' }))
+    expect(screen.getByText(/^Showing ash and us/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Add or cancel an event'), 'swim fri 7am')
+    await user.click(screen.getByRole('radio', { name: 'add to deon' }))
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'deon', pressed: true })).toBeInTheDocument()
   })
 
   it('starts on the sample data and can start empty or reset', async () => {

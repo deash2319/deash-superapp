@@ -1,11 +1,23 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { parseQuickAdd } from '../../domain/calendar-quick-add.entity'
-import { MOCK_BADGES } from '../../server/calendar.container'
+import { createCalendarMocks, MOCK_BADGES } from '../../server/calendar.container'
+import { CalendarTestStore } from '../calendar-test-store.component'
 import { CalendarAmPmSheet } from './calendar-ampm-sheet.component'
 
 const now = new Date(2026, 7, 10, 12)
+
+/** With the sample calendar around it, as a plan is compared with what is on. */
+const renderCalendar = (ui: ReactElement) =>
+  render(ui, {
+    wrapper: ({ children }) => (
+      <CalendarTestStore data={createCalendarMocks(now)} now={now}>
+        {children}
+      </CalendarTestStore>
+    ),
+  })
 
 const pendingFor = (text: string) => {
   const parsed = parseQuickAdd(text, { now, selectedBadgeId: 'badge-us', badges: MOCK_BADGES })
@@ -17,7 +29,7 @@ describe('CalendarAmPmSheet', () => {
   it('asks about one time and adds with the chosen half of the day', async () => {
     const user = userEvent.setup()
     const onConfirm = vi.fn()
-    render(
+    renderCalendar(
       <CalendarAmPmSheet
         pending={pendingFor('call mum fri 9')}
         colour="#C9A036"
@@ -39,7 +51,7 @@ describe('CalendarAmPmSheet', () => {
   it('asks about both ends of a range', async () => {
     const user = userEvent.setup()
     const onConfirm = vi.fn()
-    render(
+    renderCalendar(
       <CalendarAmPmSheet
         pending={pendingFor('workshop fri 10 to 2')}
         colour={undefined}
@@ -56,11 +68,27 @@ describe('CalendarAmPmSheet', () => {
     expect(second).toMatch(/^(am|pm)$/)
   })
 
+  it('says what is on at the time that is picked', async () => {
+    const user = userEvent.setup()
+    renderCalendar(
+      <CalendarAmPmSheet
+        pending={pendingFor('film wed 8')}
+        colour={undefined}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    await user.click(screen.getByRole('radio', { name: 'am' }))
+    expect(screen.queryByText(/^You have/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'pm' }))
+    expect(screen.getByText('You have dinner date at 7pm')).toBeInTheDocument()
+  })
+
   it('cancels without adding', async () => {
     const user = userEvent.setup()
     const onConfirm = vi.fn()
     const onCancel = vi.fn()
-    render(
+    renderCalendar(
       <CalendarAmPmSheet
         pending={pendingFor('call mum fri 9')}
         colour={undefined}

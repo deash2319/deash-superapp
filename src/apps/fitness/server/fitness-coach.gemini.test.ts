@@ -27,6 +27,7 @@ const ROUTINE_ASK = {
     },
   ],
   injuries: [{ area: 'knee' as const, side: 'left' as const, level: 'avoid' as const }],
+  body: { trained: [], feelings: null },
 }
 
 const AI_ROUTINE = {
@@ -221,6 +222,7 @@ describe('geminiCoach', () => {
       request: { focus: 'push', minutes: 45, note: '' },
       lifts: ROUTINE_ASK.lifts,
       injuries: [],
+      body: { trained: [], feelings: null },
       recent: [],
     })
     if (!result.ok) throw new Error(result.error)

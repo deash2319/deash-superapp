@@ -19,14 +19,22 @@ const NOT_MEDICAL =
 
 export const ROUTINE_SYSTEM = `You write a weekly gym routine for one person.
 You get their goal, days per week, minutes per session, an optional note, the lifts they can log
-(each with an exerciseKey, muscle group, the body areas it loads and about their 3-rep max), and
-their injuries (area, side, and level: "avoid" or "careful").
+(each with an exerciseKey, muscle group, the body areas it loads and about their 3-rep max), their
+injuries (area, side, and level: "avoid" or "careful"), and how their body is doing (body).
 Rules:
 - Use only exerciseKey values from the lifts list. Lifts with known true are ones they already do:
   prefer those, and bring in a new one when it fills a gap or suits an injury better.
 - Lifts with isHold true are held for time: give their sets, and 1 for both rep numbers.
 - Never include a lift that loads an area marked "avoid". For "careful" areas pick gentler lifts and
   keep percentOfMax at 70 or less.
+- body.trained is what was trained in the last seven days: sets by the muscle they mainly work, and
+  whether a weight went up. body.feelings, when given, is how the body felt daysAgo days ago:
+  "good_sore", "too_sore", "unworked" (trained but not felt) or "hurts". An empty marks list means
+  all felt normal.
+- Feelings are hints, never measurements. Give too_sore muscles less work or more rest. unworked
+  may mean another exercise for that muscle suits them better, but a weight that went up says more.
+  Leave out lifts that load a part that hurts. Never call a workout bad for not leaving someone
+  sore, and never aim for soreness.
 - Make one day per training day in a week, up to the days per week asked, and fit each day into the
   minutes per session, including rests.
 - Order each day with the hardest compound lift first.
@@ -42,7 +50,7 @@ You get what they want to train (focus: "any" means you pick), the minutes they 
 note, the lifts they can log (each with an exerciseKey, muscle group, the body areas it loads and
 about their 3-rep max), their injuries (area, side, and level: "avoid" or "careful"), and their
 training of the last two weeks, newest first (daysAgo, minutes, lifts with the number of sets and
-the top set, and cardio).
+the top set, and cardio), and how their body is doing (body).
 Rules:
 - Use only exerciseKey values from the lifts list. Prefer lifts with known true, and bring in a new
   one when it fills a gap or suits an injury better.
@@ -52,6 +60,14 @@ Rules:
   focus, keep to it, but go lighter on what was worked hard yesterday and say so.
 - Never include a lift that loads an area marked "avoid". For "careful" areas pick gentler lifts and
   keep percentOfMax at 70 or less.
+- body.trained is what was trained in the last seven days: sets by the muscle they mainly work, and
+  whether a weight went up. body.feelings, when given, is how the body felt daysAgo days ago:
+  "good_sore", "too_sore", "unworked" (trained but not felt) or "hurts". An empty marks list means
+  all felt normal.
+- Feelings are hints, never measurements. Give too_sore muscles less work or more rest. unworked
+  may mean another exercise for that muscle suits them better, but a weight that went up says more.
+  Leave out lifts that load a part that hurts. Never call a workout bad for not leaving someone
+  sore, and never aim for soreness.
 - Fit the workout into the minutes, rests and a few warm-up sets included. About one lift for every
   10 minutes is a good guide. Hardest compound lift first.
 - percentOfMax is the share of the estimated one-rep max to start at. The given max is about 3

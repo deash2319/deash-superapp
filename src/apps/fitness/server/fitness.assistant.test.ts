@@ -32,6 +32,7 @@ vi.mock('../infrastructure/fitness-rows.supabase-repository', () => ({
         'repMaxes',
         'injuries',
         'bodyWeights',
+        'bodyEntries',
       ].map((key) => [
         key,
         {

@@ -4,7 +4,8 @@ import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
 import { AppTheme } from '@/lib/ui/app-theme'
 import { FitnessStore } from '../components/fitness-store.component'
 import { createMockFitnessContainer } from '../../server/fitness.container'
-import { FitnessMeScreen, injuryName } from './fitness-me.screen'
+import { injuryName } from '../../domain/fitness-injury.entity'
+import { FitnessMeScreen } from './fitness-me.screen'
 
 describe('injuryName', () => {
   it('names the side and the area', () => {

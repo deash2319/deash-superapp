@@ -1,12 +1,13 @@
 import type { Result } from '@/lib/result'
 import type { FitnessError } from '../domain/fitness.constants'
-import { routineDraftSchema } from '../domain/fitness-coach.entity'
+import { bodyAsk, routineDraftSchema } from '../domain/fitness-coach.entity'
 import {
   recentTraining,
   todayAsk,
   todayRequestSchema,
   type TodayRequest,
 } from '../domain/fitness-coach-today.entity'
+import { toDayKey } from '../domain/fitness-day.entity'
 import { lastSetsFor } from '../domain/fitness-session.entity'
 import { previewFrom, readForCoach, type RoutinePreview } from './fitness-draft-routine.use-case'
 import type { CoachDeps } from './fitness.ports'
@@ -27,8 +28,10 @@ export const draftToday =
       deps.cardioEntries.list(),
       deps.routines.list(),
     ])
+    const { sendFeelings = true, ...asked } = parsed.data
     const recent = recentTraining({ ...mine, cardio, now: deps.now() })
-    const reply = await deps.coach.planToday(todayAsk({ ...mine, request: parsed.data, recent }))
+    const body = bodyAsk({ ...mine, today: toDayKey(deps.now()), sendFeelings })
+    const reply = await deps.coach.planToday(todayAsk({ ...mine, request: asked, recent, body }))
     if (!reply.ok) return reply
     const draft = routineDraftSchema.safeParse(reply.value)
     if (!draft.success || draft.data.days.length !== 1) return { ok: false, error: 'coach-failed' }

@@ -11,6 +11,7 @@ import type { RoutinePreview } from '../../server/fitness.container'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 import { CoachPreview } from './fitness-coach-preview.component'
 import { CoachPrivacy } from './fitness-coach-privacy.component'
+import { CoachSends } from './fitness-coach-sends.component'
 import { FIELD, readNumber, readText } from './fitness-form'
 import { newLiftKeys } from './fitness-new-lifts-note.component'
 
@@ -24,6 +25,7 @@ export const RoutineCoachSheet = ({ open, onOpenChange }: RoutineCoachSheetProps
   const { data, ask, run } = useFitnessStore()
   const [preview, setPreview] = useState<RoutinePreview | null>(null)
   const [isBusy, setIsBusy] = useState(false)
+  const [sendFeelings, setSendFeelings] = useState(true)
   const saving = useOneAtATime()
   const [error, setError] = useState('')
   const current = data.routine
@@ -65,6 +67,7 @@ export const RoutineCoachSheet = ({ open, onOpenChange }: RoutineCoachSheetProps
         daysPerWeek,
         minutesPerSession,
         note: readText(form, 'note'),
+        sendFeelings,
       }),
     )
     setIsBusy(false)
@@ -121,6 +124,7 @@ export const RoutineCoachSheet = ({ open, onOpenChange }: RoutineCoachSheetProps
             Anything else for the coach (optional)
             <Input name="note" maxLength={200} placeholder="For example: no barbell on Fridays" />
           </label>
+          <CoachSends sendFeelings={sendFeelings} onSendFeelings={setSendFeelings} />
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

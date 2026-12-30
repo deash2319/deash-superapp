@@ -88,7 +88,7 @@ describe('sessionExercises', () => {
 describe('around an injury', () => {
   it('does not suggest a step up', () => {
     const [bench] = sessionExercises(workouts[2] as Workout, routine, sets, workouts)
-    expect(bench && suggestionFor(bench, 2.5, true)).toEqual({ weightKg: 60, reason: 'injury' })
+    expect(bench && suggestionFor(bench, 2.5, 'injury')).toEqual({ weightKg: 60, reason: 'injury' })
   })
 })
 

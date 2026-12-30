@@ -28,6 +28,77 @@ export const BODY_AREA_LABELS: Record<BodyArea, string> = {
   ankle: 'Ankle',
 }
 
+/** Muscles a check-in can mark and a lift works, from the top down. */
+export const MUSCLES = [
+  'traps',
+  'shoulders',
+  'chest',
+  'upper_back',
+  'biceps',
+  'triceps',
+  'forearms',
+  'abs',
+  'side_abs',
+  'lower_back',
+  'glutes',
+  'inner_thighs',
+  'quads',
+  'hamstrings',
+  'shins',
+  'calves',
+] as const
+export type Muscle = (typeof MUSCLES)[number]
+
+/** Joints a check-in can mark, only as hurting. */
+export const JOINTS = ['neck', 'elbow', 'wrist', 'hip', 'knee', 'ankle'] as const
+export type Joint = (typeof JOINTS)[number]
+
+export const BODY_PARTS = [...JOINTS, ...MUSCLES] as const
+export type BodyPart = (typeof BODY_PARTS)[number]
+
+/**
+ * How a part feels. A part nobody marked feels normal. Being sore is not a score: it says little
+ * about how good a workout was, and fades as a lift gets familiar.
+ */
+export const FEELINGS = ['good_sore', 'too_sore', 'unworked', 'hurts'] as const
+export type Feeling = (typeof FEELINGS)[number]
+
+/** Where an injury can be: the areas lifts load, and since 30 Dec 2026 any other muscle. */
+export const INJURY_AREAS = [
+  ...BODY_AREAS,
+  'traps',
+  'chest',
+  'biceps',
+  'triceps',
+  'forearms',
+  'abs',
+  'side_abs',
+  'glutes',
+  'inner_thighs',
+  'quads',
+  'hamstrings',
+  'shins',
+  'calves',
+] as const
+export type InjuryArea = (typeof INJURY_AREAS)[number]
+
+export const INJURY_AREA_LABELS: Record<InjuryArea, string> = {
+  ...BODY_AREA_LABELS,
+  traps: 'Traps',
+  chest: 'Chest',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  forearms: 'Forearm',
+  abs: 'Abs',
+  side_abs: 'Side abs',
+  glutes: 'Glutes',
+  inner_thighs: 'Inner thigh',
+  quads: 'Quads',
+  hamstrings: 'Hamstring',
+  shins: 'Shin',
+  calves: 'Calf',
+}
+
 export const INJURY_SIDES = ['left', 'right', 'both'] as const
 export type InjurySide = (typeof INJURY_SIDES)[number]
 

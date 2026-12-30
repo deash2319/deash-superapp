@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import type { Result } from '@/lib/result'
 import type { FitnessError } from '../domain/fitness.constants'
+import { bodyCheckSchema } from '../domain/fitness-body-entry.entity'
 import { bodyWeightDraftSchema } from '../domain/fitness-body-weight.entity'
 import { todayRequestSchema } from '../domain/fitness-coach-today.entity'
 import { exerciseDraftSchema } from '../domain/fitness-exercise.entity'
@@ -162,6 +163,9 @@ export const deleteInjuryAction = async (injuryId: unknown) =>
 
 export const logBodyWeightAction = async (input: unknown) =>
   run(bodyWeightDraftSchema, input, (app, weight) => app.logBodyWeight(weight))
+
+export const saveBodyEntryAction = async (input: unknown) =>
+  run(bodyCheckSchema, input, (app, check) => app.saveBodyEntry(check))
 
 // ----- routines and the AI coach -----
 

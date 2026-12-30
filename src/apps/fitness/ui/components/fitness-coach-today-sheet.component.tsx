@@ -12,6 +12,7 @@ import type { RoutinePreview } from '../../server/fitness.container'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 import { CoachPreview } from './fitness-coach-preview.component'
 import { CoachPrivacy } from './fitness-coach-privacy.component'
+import { CoachSends } from './fitness-coach-sends.component'
 import { FIELD, readNumber, readText } from './fitness-form'
 import { newLiftKeys } from './fitness-new-lifts-note.component'
 
@@ -25,6 +26,7 @@ export const CoachTodaySheet = ({ open, onOpenChange }: CoachTodaySheetProps) =>
   const [request, setRequest] = useState(FIRST_REQUEST)
   const [preview, setPreview] = useState<RoutinePreview | null>(null)
   const [isBusy, setIsBusy] = useState(false)
+  const [sendFeelings, setSendFeelings] = useState(true)
   const starting = useOneAtATime()
   const [error, setError] = useState('')
 
@@ -51,7 +53,7 @@ export const CoachTodaySheet = ({ open, onOpenChange }: CoachTodaySheetProps) =>
     setError('')
     setRequest(asked)
     setIsBusy(true)
-    const answer = await ask((app) => app.draftToday(asked))
+    const answer = await ask((app) => app.draftToday({ ...asked, sendFeelings }))
     setIsBusy(false)
     if (answer) setPreview(answer)
   }
@@ -112,6 +114,7 @@ export const CoachTodaySheet = ({ open, onOpenChange }: CoachTodaySheetProps) =>
               placeholder="For example: the squat rack is taken"
             />
           </label>
+          <CoachSends sendFeelings={sendFeelings} onSendFeelings={setSendFeelings} />
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

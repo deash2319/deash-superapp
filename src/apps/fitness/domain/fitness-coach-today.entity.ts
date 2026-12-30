@@ -10,9 +10,11 @@ import {
   type TodayFocus,
 } from './fitness.constants'
 import {
+  bodyAskSchema,
   coachInjuries,
   liftsFor,
   routineAskSchema,
+  type BodyAsk,
   type WorkingMaxes,
 } from './fitness-coach.entity'
 import type { Exercise } from './fitness-exercise.entity'
@@ -39,6 +41,8 @@ export const todayRequestSchema = z.object({
   focus: z.enum(TODAY_FOCUS_KEYS as [TodayFocus, ...TodayFocus[]]),
   minutes: z.number().int().min(20).max(180),
   note: z.string().trim().max(NOTE_MAX_LENGTH),
+  /** False keeps the check-in from the coach; sent when left out. */
+  sendFeelings: z.boolean().optional(),
 })
 /** What the person asks for when they want a workout for today. */
 export type TodayRequest = z.infer<typeof todayRequestSchema>
@@ -73,11 +77,12 @@ const recentWorkoutSchema = z.object({
 export type RecentWorkout = z.infer<typeof recentWorkoutSchema>
 
 export const todayAskSchema = z.object({
-  request: todayRequestSchema,
+  request: todayRequestSchema.omit({ sendFeelings: true }),
   lifts: routineAskSchema.shape.lifts,
   injuries: routineAskSchema.shape.injuries,
   /** Newest first. */
   recent: z.array(recentWorkoutSchema).max(40),
+  body: bodyAskSchema,
 })
 export type TodayAsk = z.infer<typeof todayAskSchema>
 
@@ -144,16 +149,19 @@ export const todayAsk = ({
   injuries,
   knownIds,
   recent,
+  body,
 }: {
-  request: TodayRequest
+  request: TodayAsk['request']
   lifts: readonly Exercise[]
   maxes: WorkingMaxes
   injuries: readonly Injury[]
   knownIds: ReadonlySet<string>
   recent: RecentWorkout[]
+  body: BodyAsk
 }): TodayAsk => ({
   request,
   lifts: liftsFor(lifts, maxes, knownIds),
   injuries: coachInjuries(injuries),
   recent,
+  body,
 })

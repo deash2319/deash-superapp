@@ -12,14 +12,12 @@ import { latestBodyWeight } from '../../domain/fitness-body-weight.entity'
 import { bestLines, threeRepBest } from '../../domain/fitness-bests.entity'
 import { toDayKey } from '../../domain/fitness-day.entity'
 import { isBodyweight, isTimed } from '../../domain/fitness-exercise.entity'
-import { isActiveInjury, type Injury } from '../../domain/fitness-injury.entity'
-import { BODY_AREA_LABELS } from '../../domain/fitness.constants'
+import { isActiveInjury, injuryName } from '../../domain/fitness-injury.entity'
 import { sendRestTestAction } from '../../server/fitness.actions'
 import { BodyWeightSheet } from '../components/fitness-body-weight-sheet.component'
 import {
   InjurySheet,
   LEVEL_LABELS,
-  SIDE_LABELS,
   type InjuryTarget,
 } from '../components/fitness-injury-sheet.component'
 import { NotMedicalAdvice } from '../components/fitness-not-medical.component'
@@ -34,14 +32,6 @@ const FEEDBACK_SCREENS: FeedbackScreen[] = [
   { path: '/fitness/plan', label: 'Plan' },
   { path: '/fitness/me', label: 'Me' },
 ]
-
-/** "Left shoulder", or "Lower back (both sides)". */
-export const injuryName = (injury: Pick<Injury, 'area' | 'side'>) => {
-  const area = BODY_AREA_LABELS[injury.area]
-  return injury.side === 'both'
-    ? `${area} (both sides)`
-    : `${SIDE_LABELS[injury.side]} ${area.toLowerCase()}`
-}
 
 type SectionProps = { title: string; action: ReactNode; children: ReactNode }
 

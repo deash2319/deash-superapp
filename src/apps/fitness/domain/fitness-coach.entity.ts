@@ -1,22 +1,28 @@
 import { z } from 'zod'
 import {
-  BODY_AREA_LABELS,
   BODY_AREAS,
+  BODY_PARTS,
   CAREFUL_MAX_PERCENT,
   CARDIO_ACTIVITY_KEYS,
   CARDIO_INTENSITIES,
   DANCE_STYLE_KEYS,
+  FEELINGS,
+  INJURY_AREA_LABELS,
+  INJURY_AREAS,
   INJURY_LEVELS,
   INJURY_SIDES,
   MAX_REPS_FOR_MAX,
   MUSCLE_GROUPS,
+  MUSCLES,
   NOTE_MAX_LENGTH,
   SET_EFFORTS,
   WORKOUT_KINDS,
-  type BodyArea,
   type CardioActivity,
   type DanceStyle,
+  type InjuryArea,
+  type Muscle,
 } from './fitness.constants'
+import { usableFeelings, type BodyEntry } from './fitness-body-entry.entity'
 import { effortFromBefore } from './fitness-effort.entity'
 import {
   floorToStep,
@@ -26,13 +32,14 @@ import {
   type Exercise,
 } from './fitness-exercise.entity'
 import { injuryLimitFor, isActiveInjury, type Injury } from './fitness-injury.entity'
+import { areasLoadedBy, musclesOf } from './fitness-muscle.entity'
+import { muscleWork } from './fitness-muscle-work.entity'
 import { suggestWeight } from './fitness-progression.entity'
 import { estimateOneRepMax, type RepMax } from './fitness-rep-max.entity'
 import {
   routineRequestSchema,
   type RoutineDay,
   type RoutineExercise,
-  type RoutineRequest,
 } from './fitness-routine.entity'
 import {
   kmPerHour,
@@ -108,6 +115,8 @@ type DraftContext = {
   newId: () => string
   /** The last sets of a lift, to carry on from them in a one-off; left out for a new routine. */
   lastSets?: (exerciseId: string) => readonly LiftSet[]
+  /** Muscles that feel too sore: their lifts carry on at last time's weight, no heavier. */
+  tooSore?: ReadonlySet<Muscle>
 }
 
 const percentFor = (asked: number | null, isCareful: boolean) =>
@@ -136,7 +145,7 @@ export const applyRoutineDraft = (draft: RoutineDraft, context: DraftContext) =>
       return null
     }
     const limit = injuryLimitFor(exercise, context.injuries)
-    const areas = limit?.areas.map((area) => BODY_AREA_LABELS[area].toLowerCase()).join(', ')
+    const areas = limit?.areas.map((area) => INJURY_AREA_LABELS[area].toLowerCase()).join(', ')
     if (limit?.level === 'avoid') {
       removed.push({
         exerciseKey: planned.exerciseKey,
@@ -157,10 +166,12 @@ export const applyRoutineDraft = (draft: RoutineDraft, context: DraftContext) =>
           : roundToStep(rawKg, exercise.stepKg)
     const last = context.lastSets?.(exercise.id) ?? []
     const isKnown = last.length > 0
+    const isSore = musclesOf(exercise).main.some((muscle) => context.tooSore?.has(muscle))
+    const hold = limit ? 'injury' : isSore ? 'sore' : null
     // No weight at all reads better than "0 kg" for a bodyweight lift done without any.
     const targetKg = isKnown
-      ? suggestWeight(last, { ...planned, targetKg: startKg }, exercise.stepKg, limit !== null)
-          .weightKg || null
+      ? suggestWeight(last, { ...planned, targetKg: startKg }, exercise.stepKg, hold).weightKg ||
+        null
       : startKg
     const advice = targetKg === null ? 'Go easy' : isKnown ? 'No heavier than this' : 'Go lighter'
     const carefulNote = limit ? `${advice}: your ${areas} is marked careful.` : ''
@@ -193,7 +204,7 @@ export const applyRoutineDraft = (draft: RoutineDraft, context: DraftContext) =>
  */
 
 const coachInjurySchema = z.object({
-  area: z.enum(BODY_AREAS),
+  area: z.enum(INJURY_AREAS),
   side: z.enum(INJURY_SIDES),
   level: z.enum(INJURY_LEVELS),
 })
@@ -201,8 +212,38 @@ export type CoachInjury = z.infer<typeof coachInjurySchema>
 
 const loadedAreasSchema = z.array(z.enum(BODY_AREAS)).max(BODY_AREAS.length)
 
+/** How the body feels and what it did lately, by muscle. Hints for the coach, never measurements. */
+export const bodyAskSchema = z.object({
+  /** Sets of the last seven days by the muscle they mainly work, and whether a weight went up. */
+  trained: z
+    .array(
+      z.object({
+        muscle: z.enum(MUSCLES),
+        sets: z.number().int().min(1),
+        weightWentUp: z.boolean(),
+      }),
+    )
+    .max(MUSCLES.length),
+  /** The latest check-in; null when there is none recent, or the person kept it to themselves. */
+  feelings: z
+    .object({
+      daysAgo: z.number().int().min(0),
+      marks: z
+        .array(
+          z.object({
+            part: z.enum(BODY_PARTS),
+            side: z.enum(INJURY_SIDES),
+            feeling: z.enum(FEELINGS),
+          }),
+        )
+        .max(44),
+    })
+    .nullable(),
+})
+export type BodyAsk = z.infer<typeof bodyAskSchema>
+
 export const routineAskSchema = z.object({
-  request: routineRequestSchema,
+  request: routineRequestSchema.omit({ sendFeelings: true }),
   lifts: z
     .array(
       z.object({
@@ -226,6 +267,7 @@ export const routineAskSchema = z.object({
     .min(1)
     .max(300),
   injuries: z.array(coachInjurySchema).max(20),
+  body: bodyAskSchema,
 })
 export type RoutineAsk = z.infer<typeof routineAskSchema>
 
@@ -283,24 +325,48 @@ export type CalorieAsk = z.infer<typeof calorieAskSchema>
 /** Current injuries as the coach sees them, limited to `areas` when given. */
 export const coachInjuries = (
   injuries: readonly Injury[],
-  areas?: readonly BodyArea[],
+  areas?: readonly InjuryArea[],
 ): CoachInjury[] =>
   injuries
     .filter((injury) => isActiveInjury(injury) && (!areas || areas.includes(injury.area)))
     .map(({ area, side, level }) => ({ area, side, level }))
 
+/** What the coach is told about the body: training by muscle, and feelings unless kept back. */
+export const bodyAsk = ({
+  today,
+  bodyEntries,
+  sendFeelings,
+  ...training
+}: Parameters<typeof muscleWork>[0] & {
+  /** YYYY-MM-DD */
+  today: string
+  bodyEntries: readonly BodyEntry[]
+  sendFeelings: boolean
+}): BodyAsk => {
+  const usable = sendFeelings ? usableFeelings(bodyEntries, today) : null
+  return {
+    trained: [...muscleWork(training, today)]
+      .filter(([, work]) => work.sets > 0)
+      .map(([muscle, work]) => ({ muscle, sets: work.sets, weightWentUp: work.wentUp }))
+      .toSorted((a, b) => b.sets - a.sets),
+    feelings: usable && { daysAgo: usable.daysAgo, marks: usable.entry.marks },
+  }
+}
+
 /** The routine ask: the lifts the coach may use, each with its max, and the injuries. */
 export const routineAsk = (
-  request: RoutineRequest,
+  request: RoutineAsk['request'],
   lifts: readonly Exercise[],
   maxes: WorkingMaxes,
   injuries: readonly Injury[],
   /** Ids of the lifts already on the household's list. */
   knownIds: ReadonlySet<string>,
+  body: BodyAsk,
 ): RoutineAsk => ({
   request,
   lifts: liftsFor(lifts, maxes, knownIds),
   injuries: coachInjuries(injuries),
+  body,
 })
 
 /** The lifts as the coach is told about them. */
@@ -329,7 +395,7 @@ export const liftsFor = (
 export const formTipsAsk = (exercise: Exercise, injuries: readonly Injury[]): FormTipsAsk => ({
   exerciseName: exercise.name,
   loadedAreas: exercise.loadedAreas,
-  injuries: coachInjuries(injuries, exercise.loadedAreas),
+  injuries: coachInjuries(injuries, areasLoadedBy(exercise)),
 })
 
 /** The calorie ask: the workout's length, body weight, and every set or cardio session done. */

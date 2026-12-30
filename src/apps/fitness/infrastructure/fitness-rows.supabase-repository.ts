@@ -20,6 +20,7 @@ import {
   toRoutine,
   toWorkout,
 } from './fitness.mappers'
+import { createSupabaseBodyEntries } from './fitness-body-entry.supabase-repository'
 import { withPublishedBurns } from './fitness-burns.supabase-repository'
 
 // A repository is the one place that knows where a kind of row is kept. The use cases only see
@@ -266,4 +267,5 @@ export const createSupabaseFitnessRepositories = (
     toRow: fromBodyWeight,
     isPersonal: true,
   }),
+  bodyEntries: createSupabaseBodyEntries(client, context),
 })

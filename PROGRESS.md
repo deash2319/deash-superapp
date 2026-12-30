@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-30 — Fitness: how your body feels
+
+- Today asks how your body feels: All normal in one tap, or mark muscles on a body map as good sore, too sore, unworked or hurting. One entry a day, saved only when you press Save; injuries stay until you mark them healed. Private: your partner can't see it.
+- An injury can be in any muscle now, and limits every lift that works it.
+- The coach gets the last week's sets by muscle, and your latest entry if it is recent. The ask sheets list what is sent, with a switch for feelings.
+- Third of six PRs for Health on a laptop. Migration (additive): `20261231100000_fitness_body_entries` (25 pgTAP tests).
+- Checked in Chrome at phone size, light and dark, on sample data; not with Gemini or on a real phone.
+
 ## 2026-12-30 — Macros: what each meal was made of
 
 - The AI now gives every part of a meal a kind of food from a fixed list and what it came in (plate, bowl or drink), and both are saved. A wrong one is fixed by tapping it, and remembered for the next meal of that name. Typed-in foods can say what was in them, optionally.

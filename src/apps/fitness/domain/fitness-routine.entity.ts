@@ -80,6 +80,8 @@ export const routineRequestSchema = z.object({
   daysPerWeek: z.number().int().min(1).max(7),
   minutesPerSession: z.number().int().min(20).max(180),
   note: z.string().trim().max(NOTE_MAX_LENGTH),
+  /** False keeps the check-in from the coach; sent when left out. */
+  sendFeelings: z.boolean().optional(),
 })
 
 /** What the person asks the coach for when building a routine. */

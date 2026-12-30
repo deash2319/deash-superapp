@@ -15,6 +15,7 @@ import type { Injury } from '../domain/fitness-injury.entity'
 import type { RepMax } from '../domain/fitness-rep-max.entity'
 import type { Routine } from '../domain/fitness-routine.entity'
 import type { CardioEntry, LiftSet, Workout } from '../domain/fitness-workout.entity'
+import type { BodyEntryRepository } from './fitness-body-entry.repository'
 import type { RestorableRows, RowRepository } from './fitness-rows.repository'
 
 /** Makes the id for a new row, so a row has its id before it is saved anywhere. */
@@ -32,6 +33,7 @@ export type FitnessRepositories = {
   repMaxes: RowRepository<RepMax>
   injuries: RowRepository<Injury>
   bodyWeights: RowRepository<BodyWeight>
+  bodyEntries: BodyEntryRepository
 }
 
 /** What every use case runs with: the repositories, whose training it is, ids and the time. */

@@ -93,6 +93,7 @@ describe('recentTraining', () => {
 describe('todayAsk', () => {
   it('holds the request, lifts, bare injuries and recent training, and passes its own check', () => {
     const ask = todayAsk({
+      body: { trained: [], feelings: null },
       request: { focus: 'push', minutes: 45, note: '' },
       lifts: exercises,
       maxes: new Map([['bench', { reps: 3, weightKg: 70 }]]),

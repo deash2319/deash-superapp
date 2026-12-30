@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { Badge } from '../../domain/calendar-badge.entity'
-import { endsNextDay, type EventForm } from '../../domain/calendar-event-form.entity'
+import { draftFromForm, endsNextDay, type EventForm } from '../../domain/calendar-event-form.entity'
+import type { CalendarEvent } from '../../domain/calendar-event.entity'
 import {
   DAY_PERIODS,
   RECURRENCES,
@@ -11,6 +12,7 @@ import { Input } from '@/lib/ui/input'
 import { Select } from '@/lib/ui/select'
 import { Textarea } from '@/lib/ui/textarea'
 import { cn } from '@/lib/utils'
+import { CalendarClashHint } from './calendar-clash-hint.component'
 
 const fieldLabel = 'mb-1.5 block text-xs tracking-wide text-muted-foreground uppercase'
 
@@ -38,8 +40,8 @@ const Field = ({
 type CalendarEventFormProps = {
   form: EventForm
   badges: readonly Badge[]
-  /** Whether the event repeats today, when an edit is for the whole series. */
-  isRepeat: boolean
+  /** The event as it is stored, or the blank one a new event starts from. */
+  event: CalendarEvent
   /** While this is set the title has the focus, and takes it again when it changes. */
   titleFocusKey?: object | null
   onChange: <K extends keyof EventForm>(field: K, value: EventForm[K]) => void
@@ -49,7 +51,7 @@ type CalendarEventFormProps = {
 export const CalendarEventForm = ({
   form,
   badges,
-  isRepeat,
+  event,
   titleFocusKey,
   onChange,
 }: CalendarEventFormProps) => {
@@ -184,6 +186,11 @@ export const CalendarEventForm = ({
             )}
           </div>
         )}
+        <CalendarClashHint
+          draft={draftFromForm(form).data ?? null}
+          editing={event}
+          className="mt-2 text-sm"
+        />
       </Field>
       <Field label="Repeats" htmlFor="calendar-repeats">
         <Select
@@ -211,7 +218,7 @@ export const CalendarEventForm = ({
           <p className="mt-1 type-caption">Leave blank to repeat forever.</p>
         </Field>
       )}
-      {isRepeat && (
+      {event.recurrence && (
         <p className="type-caption">Changes here apply to every repeat of this event.</p>
       )}
       <Field label="Location" htmlFor="calendar-location">

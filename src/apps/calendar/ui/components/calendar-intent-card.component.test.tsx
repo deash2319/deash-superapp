@@ -1,13 +1,25 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { CalendarEvent } from '../../domain/calendar-event.entity'
 import type { CalendarIntent } from '../../domain/calendar-intent.entity'
 import { MOCK_BADGES, createCalendarMocks } from '../../server/calendar.container'
+import { CalendarTestStore } from '../calendar-test-store.component'
 import { CalendarIntentCard, describeEvent } from './calendar-intent-card.component'
 
 // Monday 10 August 2026, noon.
 const now = new Date(2026, 7, 10, 12)
+
+/** With the sample calendar around it, as a plan is compared with what is on. */
+const renderCalendar = (ui: ReactElement) =>
+  render(ui, {
+    wrapper: ({ children }) => (
+      <CalendarTestStore data={createCalendarMocks(now)} now={now}>
+        {children}
+      </CalendarTestStore>
+    ),
+  })
 const events = createCalendarMocks(now).events
 const byId = (id: string) => events.find((item) => item.id === id) as CalendarEvent
 const dinner = byId('mock-dinner')
@@ -15,7 +27,7 @@ const dinner = byId('mock-dinner')
 const renderCard = (intent: CalendarIntent) => {
   const onConfirm = vi.fn()
   const onCancel = vi.fn()
-  render(
+  renderCalendar(
     <CalendarIntentCard
       intent={intent}
       badges={MOCK_BADGES}
@@ -64,6 +76,12 @@ describe('CalendarIntentCard', () => {
     expect(screen.getByRole('button', { name: 'Move' })).toBeInTheDocument()
   })
 
+  it('says what is on at the new time, but not that it clashes with itself', () => {
+    const draft = { ...dinner, startsAt: new Date(2026, 7, 24, 7, 30), endsAt: null }
+    renderCard({ kind: 'edit', event: dinner, draft })
+    expect(screen.getByText('ash has gym at 7am')).toBeInTheDocument()
+  })
+
   it('calls a rename a change, saved with Save', () => {
     renderCard({ kind: 'edit', event: dinner, draft: { ...dinner, title: 'anniversary dinner' } })
     expect(screen.getByText('Change this?')).toBeInTheDocument()
@@ -72,7 +90,7 @@ describe('CalendarIntentCard', () => {
 
   it('says when a removal takes every repeat, or just one day', () => {
     const gym = byId('mock-gym')
-    const { unmount } = render(
+    const { unmount } = renderCalendar(
       <CalendarIntentCard
         intent={{ kind: 'delete', event: gym }}
         badges={MOCK_BADGES}

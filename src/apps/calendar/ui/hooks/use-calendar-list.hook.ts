@@ -5,6 +5,7 @@ import { weekdayDate } from '../../domain/calendar-label.entity'
 import { listMonths, listUntil, nextListedDay } from '../../domain/calendar-list.entity'
 import { LIST_MIN_DAYS, WIDE_LIST_MIN_DAYS } from '../../domain/calendar.constants'
 import { useCalendarPanel } from './use-calendar-panel.hook'
+import { useShownCalendar } from './use-calendar-filter.hook'
 import { useCalendarStore } from './use-calendar-store.hook'
 
 /** Where the small month last sent the list. `count` tells two picks of one day apart. */
@@ -12,7 +13,8 @@ type Jump = { day: Date; count: number }
 
 /** List's state and actions, for the phone and the laptop to draw. */
 export const useCalendarList = () => {
-  const { data, now } = useCalendarStore()
+  const { now } = useCalendarStore()
+  const data = useShownCalendar()
   const panel = useCalendarPanel()
   const [jump, setJump] = useState<Jump | null>(null)
 

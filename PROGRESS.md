@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-30 — Calendar on a laptop, PR 3: clash hint and badge filter
+
+- A plan at the same time as another says so, "You have dinner at 7pm", in the quick add, the AI's card, the am/pm question and the form, on both the phone and the laptop. It never stops anyone. Yours is compared with yours and the shared ones, a shared plan with everyone's; kiv counts; am, pm and all day don't.
+- Tap a badge in the header to hide or show its events. It is not remembered, and a line says who is showing. Names and colours moved to Settings → Badges.
+- No migration. Not checked: Safari, a real laptop, phones.
+
 ## 2026-12-30 — Calendar on a laptop, PR 2: Week and click to add
 
 - Week on a laptop is seven columns of hours, Monday first, opening at 9am or an hour before the week's first event; what has no hour sits in a row above, and Coming up is on the right. A 2am ending goes on in the next column. No migration.
@@ -63,8 +69,3 @@
 - A push from a second git worktree gives the pre-push hook `GIT_DIR`, and `scripts/ci-changes.test.ts` passed it to git: "first" and "second" landed on the branch being pushed, the second deleting every file (PR #56, and Money's Cards branch on 28 Dec).
 - The hook now clears git's repo variables before the checks, and `withoutGitEnv` does the same for the test and for `changedFiles`. No other test or script calls git.
 - Tests: `scripts/pre-push.test.ts`, and a check in `scripts/ci-changes.test.ts` that a repo named by `GIT_DIR` stays as it was. The junk commits already in `main` stay.
-
-## 2026-12-28 — Scheduled jobs: ask once more when the secret key is called too new
-
-- Calendar's half-hourly summary job stopped at 05:00 and 05:30 UTC with "JWT issued at future". It started once Money's card reminders ran in the same second: of the two first requests, one was refused.
-- `createAdminClient` now uses `freshTokenFetch`, as the signed-in client has since #95, so every scheduled job waits a second and asks once more. No migration.

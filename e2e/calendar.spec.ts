@@ -34,7 +34,7 @@ test('calendar: sign in, add an event from the quick-add bar, and find it again 
 
   // With Supabase set up (here, the fake one) the calendar starts empty; the household's
   // badges are made on first open from the members' names.
-  await expect(page.getByRole('button', { name: 'Edit badge deon' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'deon', exact: true })).toBeVisible()
   await expect(page.getByText('Sample data, kept in this browser only.')).toBeHidden()
 
   const tag = newTag()
@@ -246,4 +246,28 @@ test('calendar: add with the form, from a day in Month or an empty spot in Week'
 
   await page.reload()
   await expect(page.getByRole('button', { name: new RegExp(title) }).first()).toBeVisible()
+})
+
+test('calendar: hide a badge, and see what is on at the same time as a new plan', async ({
+  page,
+}) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  await signIn(page)
+  // A day of its own for each run, far from what the other tests add.
+  const day = isLaptop(page) ? 'mar 3' : 'mar 10'
+  const title = `rehearsal ${newTag()}`
+  const quickAdd = page.getByLabel('Add or cancel an event')
+  await quickAdd.fill(`${title} ${day} 2pm`)
+  await Promise.all([saved(page), page.getByRole('button', { name: 'Add', exact: true }).click()])
+  const row = page.getByRole('button', { name: new RegExp(`^${title}, 2pm`) })
+  await expect(row).toBeVisible()
+
+  await quickAdd.fill(`haircut ${day} 2:30pm`)
+  await expect(page.getByText(`You have ${title} at 2pm`)).toBeVisible()
+  await quickAdd.fill('')
+
+  await page.getByRole('button', { name: 'deon', exact: true }).click()
+  await expect(row).toBeHidden()
+  await page.getByRole('button', { name: 'Show all' }).click()
+  await expect(row).toBeVisible()
 })

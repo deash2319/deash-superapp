@@ -6,6 +6,7 @@ import {
 } from '../hooks/use-calendar-quick-add.hook'
 import { CalendarAmPmSheet } from './calendar-ampm-sheet.component'
 import { onBadge } from './calendar-badge-dot.component'
+import { CalendarClashHint } from './calendar-clash-hint.component'
 import { CalendarIntentCard } from './calendar-intent-card.component'
 import { Button } from '@/lib/ui/button'
 import { cn } from '@/lib/utils'
@@ -18,24 +19,26 @@ export const CalendarQuickAddPreview = ({
   className,
 }: CalendarQuickAddBarProps) =>
   preview && (
-    <p
-      aria-live="polite"
-      className={cn(
-        'flex min-h-4 items-center gap-2 text-xs',
-        isCancel ? 'text-destructive' : 'text-muted-foreground',
-        className,
-      )}
-    >
-      <span
-        aria-hidden
+    <div className={cn('flex flex-col gap-1 text-xs', className)}>
+      <p
+        aria-live="polite"
         className={cn(
-          'size-1.5 shrink-0 rounded-full',
-          isCancel ? 'bg-destructive' : 'bg-muted-foreground',
+          'flex min-h-4 items-center gap-2',
+          isCancel ? 'text-destructive' : 'text-muted-foreground',
         )}
-        style={preview.colour ? { background: preview.colour } : undefined}
-      />
-      <span className="truncate">{preview.text}</span>
-    </p>
+      >
+        <span
+          aria-hidden
+          className={cn(
+            'size-1.5 shrink-0 rounded-full',
+            isCancel ? 'bg-destructive' : 'bg-muted-foreground',
+          )}
+          style={preview.colour ? { background: preview.colour } : undefined}
+        />
+        <span className="truncate">{preview.text}</span>
+      </p>
+      <CalendarClashHint draft={preview.draft} />
+    </div>
   )
 
 /** The phone's bar: the preview or the AI's card above the box, the badges under it. */

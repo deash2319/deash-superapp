@@ -77,3 +77,6 @@ export const DRAG_STARTS_AFTER_PX = 5
 
 /** The laptop's Week lists this many days after it, under Coming up. */
 export const COMING_UP_DAYS = 30
+
+/** A repeating plan is checked against this many days ahead. */
+export const CLASH_DAYS_AHEAD = 60

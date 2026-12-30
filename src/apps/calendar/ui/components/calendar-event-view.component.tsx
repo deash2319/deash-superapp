@@ -74,7 +74,7 @@ export const CalendarEventView = ({ editor, isAskedHere }: CalendarEventViewProp
           <CalendarEventForm
             form={form}
             badges={badges}
-            isRepeat={event.recurrence !== null}
+            event={event}
             titleFocusKey={editor.isAdding ? event : null}
             onChange={editor.set}
           />

@@ -17,6 +17,7 @@ import type { Result } from '@/lib/result'
 import { toast } from '@/lib/ui/toast'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { useCalendarEdit } from './use-calendar-edit.hook'
+import { useCalendarFilter } from './use-calendar-filter.hook'
 import { SAVE_COPY, useCalendarStore, type SaveProblem } from './use-calendar-store.hook'
 
 type Editing = {
@@ -67,6 +68,7 @@ const movedTo = (editing: Editing, to: EventOnDay): Editing => {
 export const useCalendarEventEditor = ({ opened, onClose, onReopen }: EditorOptions) => {
   const { data, save, now } = useCalendarStore()
   const { saveEdit } = useCalendarEdit()
+  const { show } = useCalendarFilter()
   const { isBusy, once } = useOneAtATime()
   const [editing, setEditing] = useState<Editing | null>(null)
   const [leaving, setLeaving] = useState<Leaving | null>(null)
@@ -148,6 +150,8 @@ export const useCalendarEventEditor = ({ opened, onClose, onReopen }: EditorOpti
       }
       const number = formNumber.current
       const result = await saveDraft(parsed.data)
+      // What was just saved must not vanish behind a badge that is turned off.
+      if (result.ok) show(parsed.data.badgeId)
       if (formNumber.current !== number) {
         // They dropped the form while it was being saved, so there is nowhere else to say it.
         if (!result.ok) toast.error(SAVE_COPY[result.error])

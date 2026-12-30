@@ -39,6 +39,8 @@
   --calendar-tint: 28%;
   /* Less for what is over, so its quieter words can still be read. */
   --calendar-past-tint: 12%;
+  /* "You have dinner at 7pm". */
+  --calendar-clash: light-dark(#8a4b00, #f3bd6b);
   /* The line across today at the time it is now. */
   --calendar-now: light-dark(#c2255c, #ff8fb1);
   /* The sun and moon pill: darker than the page in light, lighter in dark. */
@@ -58,6 +60,7 @@
 
 /* The hub's quick add uses the hub's own colours, but its badges are still coloured in. */
 .calendar-on-hub {
+  --calendar-clash: light-dark(#8a4b00, #f3bd6b);
   --calendar-on-badge: #ffffff;
   --calendar-dark-on-badge: #000000;
 }

@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { dayFromAddress, shiftMonth, startOfDay } from '../../domain/calendar-day.entity'
 import { eventsOnDay } from '../../domain/calendar-day-events.entity'
 import { useCalendarPanel } from './use-calendar-panel.hook'
+import { useShownCalendar } from './use-calendar-filter.hook'
 import { useCalendarStore } from './use-calendar-store.hook'
 
 const monthOf = (day: Date) => ({ year: day.getFullYear(), month: day.getMonth() })
 
 /** Month's state and actions, for the phone and the laptop to draw. */
 export const useCalendarMonth = (address: string | undefined) => {
-  const { data, now } = useCalendarStore()
+  const { now } = useCalendarStore()
+  const data = useShownCalendar()
   const panel = useCalendarPanel()
   const asked = dayFromAddress(address)
   const [selected, setSelected] = useState(() => asked ?? startOfDay(now))

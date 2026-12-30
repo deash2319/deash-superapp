@@ -11,6 +11,7 @@ import { draftFromForm } from '../../domain/calendar-event-form.entity'
 import type { CalendarEvent } from '../../domain/calendar-event.entity'
 import { weekOf } from '../../domain/calendar-week-layout.entity'
 import { useCalendarPanel } from './use-calendar-panel.hook'
+import { useShownCalendar } from './use-calendar-filter.hook'
 import { useCalendarStore } from './use-calendar-store.hook'
 
 const DAYS = 7
@@ -27,7 +28,8 @@ const showWeekOf = (day: Date, today: Date) =>
 
 /** Week's state and actions, for the phone and the laptop to draw. */
 export const useCalendarWeek = () => {
-  const { data, now } = useCalendarStore()
+  const { now } = useCalendarStore()
+  const data = useShownCalendar()
   const panel = useCalendarPanel()
   const [openedDay, setOpenedDay] = useState<Date | null>(null)
   const today = startOfDay(now)

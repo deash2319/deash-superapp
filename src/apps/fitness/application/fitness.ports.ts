@@ -14,7 +14,7 @@ import type { Injury } from '../domain/fitness-injury.entity'
 import type { RepMax } from '../domain/fitness-rep-max.entity'
 import type { Routine } from '../domain/fitness-routine.entity'
 import type { CardioEntry, LiftSet, Workout } from '../domain/fitness-workout.entity'
-import type { RowRepository } from './fitness-rows.repository'
+import type { RestorableRows, RowRepository } from './fitness-rows.repository'
 
 /** Makes the id for a new row, so a row has its id before it is saved anywhere. */
 export type NewId = () => string
@@ -24,9 +24,9 @@ export type Now = () => Date
 
 export type FitnessRepositories = {
   exercises: RowRepository<Exercise>
-  workouts: RowRepository<Workout>
-  liftSets: RowRepository<LiftSet>
-  cardioEntries: RowRepository<CardioEntry>
+  workouts: RestorableRows<Workout>
+  liftSets: RestorableRows<LiftSet>
+  cardioEntries: RestorableRows<CardioEntry>
   routines: RowRepository<Routine>
   repMaxes: RowRepository<RepMax>
   injuries: RowRepository<Injury>

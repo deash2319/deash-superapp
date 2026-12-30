@@ -19,6 +19,9 @@ import {
   cancelRestAlert,
   scheduleRestAlert,
 } from '../application/fitness-schedule-rest-alert.use-case'
+import { restoreWorkout } from '../application/fitness-restore-workout.use-case'
+import { reviseCardio } from '../application/fitness-revise-cardio.use-case'
+import { reviseLifting } from '../application/fitness-revise-lifting.use-case'
 import { saveInjury } from '../application/fitness-save-injury.use-case'
 import { saveRepMax } from '../application/fitness-save-rep-max.use-case'
 import { saveRoutine } from '../application/fitness-save-routine.use-case'
@@ -85,6 +88,9 @@ export const createFitnessContainer = (
     logCardio: logCardio(deps),
     setCalories: setCalories(deps),
     deleteWorkout: deleteWorkout(deps),
+    restoreWorkout: restoreWorkout(deps),
+    reviseLifting: reviseLifting(deps),
+    reviseCardio: reviseCardio(deps),
     addExercise: addExercise(deps),
     saveRepMax: saveRepMax(deps),
     deleteRepMax: deleteRepMax(deps),

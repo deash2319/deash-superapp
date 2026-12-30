@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-30 — Fitness: finished workouts can be changed
+
+- History → a workout → Edit: name, date and times, and any set or exercise; for cardio, every field. Saved in one go; leaving with changes asks first.
+- Calories by formula follow a changed time or effort; a figure typed in or from the coach is kept, and the sheet says when the coach's is out of date.
+- Delete workout no longer asks with the browser's box: it deletes at once, with Undo. No migration.
+- Fixed on the way: the stepper's + and − submitted any form they were in, so changing the share of dancing could save the session early.
+- Checked in Chrome at phone size, light and dark, on sample data; not on a real phone or in Glass.
+
 ## 2026-12-30 — Fitness: better cardio, and active calories
 
 - Log cardio: a past day, fields that fit the activity, intensity, and Dance with its type and the share of time spent dancing. The calories show after saving, with the coach one tap away.

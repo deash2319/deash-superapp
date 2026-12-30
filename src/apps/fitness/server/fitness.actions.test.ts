@@ -6,11 +6,15 @@ import { geminiCoach } from './fitness-coach.gemini'
 import {
   addExerciseAction,
   deleteSetAction,
+  deleteWorkoutAction,
   draftRoutineAction,
   finishWorkoutAction,
   getOverviewAction,
   logBodyWeightAction,
   logSetAction,
+  restoreWorkoutAction,
+  reviseCardioAction,
+  reviseLiftingAction,
   saveRoutineAction,
   startWorkoutAction,
 } from './fitness.actions'
@@ -105,6 +109,42 @@ describe('a workout through the actions', () => {
     const overview = unwrap(await getOverviewAction())
     expect(overview.workouts.map((w) => w.id)).toContain(workout.id)
     expect(overview.bodyWeights).toEqual([weight])
+  })
+})
+
+describe('a finished workout through the actions', () => {
+  it('is changed, deleted and brought back', async () => {
+    const repositories = createMemoryFitnessRepositories()
+    vi.mocked(createSupabaseFitnessRepositories).mockReturnValue(repositories)
+    const exercise = unwrap(await addExerciseAction({ libraryKey: 'squat' }))
+    const { id } = unwrap(await startWorkoutAction({ name: 'Legs', routineDayId: null }))
+    const lift = { exerciseId: exercise.id, reps: 5, weightKg: 80 }
+    const set = unwrap(await logSetAction({ ...lift, workoutId: id }))
+    const finished = unwrap(await finishWorkoutAction(id))
+
+    unwrap(
+      await reviseLiftingAction({
+        workoutId: id,
+        name: 'Heavy legs',
+        // A date can reach the server as text.
+        startedAt: new Date(finished.startedAt.getTime() - 60_000).toISOString(),
+        endedAt: finished.endedAt,
+        sets: [{ ...lift, id: set.id, reps: 6 }],
+        removedSetIds: [],
+      }),
+    )
+    expect((await repositories.liftSets.findById(set.id))?.reps).toBe(6)
+
+    const deleted = unwrap(await deleteWorkoutAction(id))
+    unwrap(await restoreWorkoutAction(deleted))
+    expect((await repositories.workouts.findById(id))?.name).toBe('Heavy legs')
+  })
+
+  it('refuses a change that does not look right', async () => {
+    const refused = { ok: false, error: 'invalid-input' }
+    expect(await reviseLiftingAction({ workoutId: 'w' })).toEqual(refused)
+    expect(await reviseCardioAction({ workoutId: 'w' })).toEqual(refused)
+    expect(await restoreWorkoutAction({ workoutId: 'w' })).toEqual(refused)
   })
 })
 

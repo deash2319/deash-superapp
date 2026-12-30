@@ -1,5 +1,5 @@
 import type { Result } from '@/lib/result'
-import type { FitnessError } from '../domain/fitness.constants'
+import { CLOCK_SLACK_MS, type FitnessError } from '../domain/fitness.constants'
 import { nextSetNo } from '../domain/fitness-set-queue.entity'
 import {
   isOpenWorkout,
@@ -8,9 +8,6 @@ import {
   type LiftSetInput,
 } from '../domain/fitness-workout.entity'
 import type { FitnessDeps } from './fitness.ports'
-
-/** How far ahead of the server's clock a phone's time may be before it is not believed. */
-const CLOCK_SLACK_MS = 5 * 60 * 1000
 
 /**
  * A set to log. The phone gives it its own id and the time it was done, so a set sent again after

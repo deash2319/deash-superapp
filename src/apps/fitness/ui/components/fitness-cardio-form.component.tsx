@@ -33,20 +33,44 @@ const METERS = { km: 1000, m: 1 } as const
 type CardioFormProps = {
   /** The activity it opens on, usually the one logged last. */
   initialActivity: CardioActivity
+  /** A session already logged, to change; a new one when left out. */
+  initial?: CardioInput & { endedAt: Date }
+  saveLabel?: string
   isBusy: boolean
   onSave: (input: CardioInput) => void
+  /** Called on every change, so whoever shows the form knows something would be lost. */
+  onChange?: () => void
 }
 
 /** A cardio session, done just now or on an earlier day, asking only what its activity needs. */
-export const CardioForm = ({ initialActivity, isBusy, onSave }: CardioFormProps) => {
-  const [openedAt] = useState(readNow)
+export const CardioForm = ({
+  initialActivity,
+  initial,
+  saveLabel = 'Save',
+  isBusy,
+  onSave,
+  onChange,
+}: CardioFormProps) => {
+  const [today] = useState(readNow)
+  const finishedAt = initial?.endedAt ?? today
   const [activity, setActivity] = useState(initialActivity)
-  const [intensity, setIntensity] = useState<CardioIntensity>('moderate')
-  const [danceStyle, setDanceStyle] = useState<DanceStyle>('class')
-  const [activePercent, setActivePercent] = useState<number>(DANCE_STYLES.class.activePercent)
+  const [intensity, setIntensity] = useState<CardioIntensity>(initial?.intensity ?? 'moderate')
+  const [danceStyle, setDanceStyle] = useState<DanceStyle>(initial?.danceStyle ?? 'class')
+  const [activePercent, setActivePercent] = useState<number>(
+    initial?.activePercent ?? DANCE_STYLES[danceStyle].activePercent,
+  )
   const [error, setError] = useState('')
   const unit = CARDIO_ACTIVITIES[activity].distanceUnit
   const isDance = activity === 'dance'
+
+  const initialUnit = CARDIO_ACTIVITIES[initialActivity].distanceUnit
+  const initialText = {
+    minutes: initial ? String(Math.round((initial.durationSeconds / 60) * 100) / 100) : '',
+    distance:
+      initial?.distanceMeters && initialUnit
+        ? String(initial.distanceMeters / METERS[initialUnit])
+        : '',
+  }
 
   const pickStyle = (style: DanceStyle) => {
     setDanceStyle(style)
@@ -66,8 +90,8 @@ export const CardioForm = ({ initialActivity, isBusy, onSave }: CardioFormProps)
     const picked = fromDayAndTime(day, time)
     if (!picked) return setError('Fill in the date and time.')
     if (picked > readNow()) return setError('That time is still to come.')
-    // The fields hold whole minutes; left alone, it ended when the form was opened.
-    const isUntouched = day === toDayKey(openedAt) && time === toTimeKey(openedAt)
+    // The fields hold whole minutes; left alone, the exact finish stays.
+    const isUntouched = day === toDayKey(finishedAt) && time === toTimeKey(finishedAt)
 
     const parsed = cardioInputSchema.safeParse({
       activity,
@@ -78,7 +102,7 @@ export const CardioForm = ({ initialActivity, isBusy, onSave }: CardioFormProps)
       danceStyle: isDance ? danceStyle : null,
       activePercent: isDance ? activePercent : null,
       note: readText(form, 'note'),
-      endedAt: isUntouched ? openedAt : picked,
+      endedAt: isUntouched ? finishedAt : picked,
     })
     if (!parsed.success) return setError('Check the numbers: one of them does not look right.')
     setError('')
@@ -86,7 +110,13 @@ export const CardioForm = ({ initialActivity, isBusy, onSave }: CardioFormProps)
   }
 
   return (
-    <form aria-label="Cardio" noValidate onSubmit={save} className="flex flex-col gap-4">
+    <form
+      aria-label="Cardio"
+      noValidate
+      onSubmit={save}
+      onChange={onChange}
+      className="flex flex-col gap-4"
+    >
       <label className={FIELD}>
         Activity
         <Select
@@ -104,13 +134,17 @@ export const CardioForm = ({ initialActivity, isBusy, onSave }: CardioFormProps)
       <div className="flex gap-3">
         <label className={FIELD}>
           Minutes
-          <Input name="minutes" inputMode="decimal" />
+          <Input name="minutes" inputMode="decimal" defaultValue={initialText.minutes} />
         </label>
         {unit && (
           // Keyed by unit: 5 typed as kilometres must not turn into 5 metres.
           <label key={unit} className={FIELD}>
             Distance ({unit})
-            <Input name="distance" inputMode="decimal" />
+            <Input
+              name="distance"
+              inputMode="decimal"
+              defaultValue={unit === initialUnit ? initialText.distance : ''}
+            />
           </label>
         )}
       </div>
@@ -130,7 +164,10 @@ export const CardioForm = ({ initialActivity, isBusy, onSave }: CardioFormProps)
             min={MIN_ACTIVE_PERCENT}
             max={100}
             whole
-            onChange={setActivePercent}
+            onChange={(percent) => {
+              setActivePercent(percent)
+              onChange?.()
+            }}
           />
         </>
       )}
@@ -147,26 +184,31 @@ export const CardioForm = ({ initialActivity, isBusy, onSave }: CardioFormProps)
       <div className="flex gap-3">
         <label className={FIELD}>
           Date
-          <Input
-            name="day"
-            type="date"
-            max={toDayKey(openedAt)}
-            defaultValue={toDayKey(openedAt)}
-          />
+          <Input name="day" type="date" max={toDayKey(today)} defaultValue={toDayKey(finishedAt)} />
         </label>
         <label className={FIELD}>
           Finished at
-          <Input name="time" type="time" defaultValue={toTimeKey(openedAt)} />
+          <Input name="time" type="time" defaultValue={toTimeKey(finishedAt)} />
         </label>
       </div>
       <div className="flex gap-3">
         <label className={FIELD}>
           Average heart rate
-          <Input name="heartRate" inputMode="numeric" placeholder="Optional" />
+          <Input
+            name="heartRate"
+            inputMode="numeric"
+            placeholder="Optional"
+            defaultValue={initial?.avgHeartRate ?? ''}
+          />
         </label>
         <label className={FIELD}>
           Note
-          <Input name="note" maxLength={200} placeholder="Optional" />
+          <Input
+            name="note"
+            maxLength={200}
+            placeholder="Optional"
+            defaultValue={initial?.note ?? ''}
+          />
         </label>
       </div>
       {error && (
@@ -175,7 +217,7 @@ export const CardioForm = ({ initialActivity, isBusy, onSave }: CardioFormProps)
         </p>
       )}
       <Button type="submit" size="block" disabled={isBusy}>
-        Save
+        {saveLabel}
       </Button>
     </form>
   )

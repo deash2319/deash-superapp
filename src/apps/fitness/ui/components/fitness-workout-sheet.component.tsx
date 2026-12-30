@@ -1,9 +1,13 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { PencilIcon } from 'lucide-react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { toast } from '@/lib/ui/toast'
+import { UnsavedChanges } from '@/lib/ui/unsaved-changes'
+import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { dayLabel, timeLabel } from '../../domain/fitness-day.entity'
 import { describeSets } from '../../domain/fitness-progression.entity'
 import { describeCardio, workoutMinutes, type Workout } from '../../domain/fitness-workout.entity'
@@ -13,6 +17,7 @@ import { useNow } from '../hooks/use-fitness-now.hook'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 import { CoachPrivacy } from './fitness-coach-privacy.component'
 import { FIELD, readNumber } from './fitness-form'
+import { WorkoutEdit } from './fitness-workout-edit.component'
 
 const SOURCE_LABELS = {
   manual: 'entered by you',
@@ -22,17 +27,50 @@ const SOURCE_LABELS = {
 
 type WorkoutSheetProps = { workout: Workout | null; onClose: () => void }
 
-/** Everything done in one workout, with its calories to correct and a way to delete it. */
+/** Where the sheet is: showing the workout, or changing it, with or without something to lose. */
+type Editing = 'no' | 'untouched' | 'changed'
+
+/** Everything done in one workout, to look at, change or delete, with its calories. */
 export const WorkoutSheet = ({ workout, onClose }: WorkoutSheetProps) => {
-  const { data, run } = useFitnessStore()
+  const { data, run, ask } = useFitnessStore()
   const now = useNow()
+  const { isBusy, once } = useOneAtATime()
   const [error, setError] = useState('')
   const coach = useCoachEstimate()
+  const [editing, setEditing] = useState<Editing>('no')
+  const [isAsking, setIsAsking] = useState(false)
+  /** The workout changed under the coach's figure, which was kept. */
+  const [isStale, setIsStale] = useState(false)
+  const markChanged = useCallback(
+    (isChanged: boolean) => setEditing(isChanged ? 'changed' : 'untouched'),
+    [],
+  )
+
+  const stopEditing = () => {
+    setEditing('no')
+    setIsAsking(false)
+  }
 
   const close = () => {
     setError('')
     coach.clear()
+    setIsStale(false)
+    stopEditing()
     onClose()
+  }
+
+  /** Leaves the form, or the sheet, unless something typed would be lost: then it asks first. */
+  const leave = (go: () => void) => (editing === 'changed' ? setIsAsking(true) : go())
+
+  const saved = () => {
+    stopEditing()
+    coach.clear()
+    setIsStale(workout?.calories?.source === 'ai')
+  }
+
+  const estimate = async (workoutId: string) => {
+    await coach.estimate(workoutId)
+    setIsStale(false)
   }
 
   const sets = workout ? data.liftSets.filter((set) => set.workoutId === workout.id) : []
@@ -62,24 +100,48 @@ export const WorkoutSheet = ({ workout, onClose }: WorkoutSheetProps) => {
     )
   }
 
-  const remove = async () => {
-    if (!workout || !window.confirm(`Delete ${workout.name}?`)) return
-    const id = workout.id
-    if (await run((app) => app.deleteWorkout(id), 'Workout deleted')) close()
-  }
+  const remove = () =>
+    once(async () => {
+      if (!workout) return
+      const { id, name } = workout
+      const deleted = await ask((app) => app.deleteWorkout(id))
+      if (!deleted) return
+      close()
+      const undo = () => void run((app) => app.restoreWorkout(deleted), `${name} is back`)
+      toast.message(`${name} deleted`, { action: { label: 'Undo', onClick: undo } })
+    })
 
   return (
     <Sheet
       open={workout !== null}
-      onOpenChange={(isOpen) => !isOpen && close()}
-      title={workout?.name ?? 'Workout'}
+      onOpenChange={(isOpen) => !isOpen && leave(close)}
+      title={editing === 'no' ? (workout?.name ?? 'Workout') : 'Edit workout'}
       description={
-        workout
+        workout && editing === 'no'
           ? `${dayLabel(workout.startedAt, now)} at ${timeLabel(workout.startedAt)} · ${workoutMinutes(workout, now)} min`
           : undefined
       }
     >
-      {workout && (
+      {workout && editing !== 'no' && (
+        <>
+          {isAsking && (
+            <UnsavedChanges
+              about={workout.name}
+              onKeepEditing={() => setIsAsking(false)}
+              onDiscard={stopEditing}
+              className="border-primary"
+              takesFocus
+            />
+          )}
+          <WorkoutEdit
+            workout={workout}
+            onSaved={saved}
+            onCancel={() => leave(stopEditing)}
+            onChanged={markChanged}
+          />
+        </>
+      )}
+      {workout && editing === 'no' && (
         <>
           {exerciseIds.length > 0 && (
             <ul aria-label="Lifts" className="flex flex-col gap-2">
@@ -102,6 +164,10 @@ export const WorkoutSheet = ({ workout, onClose }: WorkoutSheetProps) => {
           {exerciseIds.length === 0 && entries.length === 0 && (
             <p className="type-caption">Nothing was logged in this workout.</p>
           )}
+          <Button variant="secondary" size="block" onClick={() => setEditing('untouched')}>
+            <PencilIcon aria-hidden />
+            Edit
+          </Button>
           <form
             key={`${workout.id}-${workout.calories?.kcal ?? 'none'}`}
             aria-label="Calories"
@@ -134,14 +200,24 @@ export const WorkoutSheet = ({ workout, onClose }: WorkoutSheetProps) => {
           <Button
             variant="secondary"
             size="block"
-            onClick={() => void coach.estimate(workout.id)}
+            onClick={() => void estimate(workout.id)}
             disabled={coach.isEstimating}
           >
             {coach.isEstimating ? 'Asking the coach…' : 'Estimate with the coach'}
           </Button>
+          {isStale && (
+            <p className="type-caption">
+              The coach&apos;s figure is from before your changes. Ask again to update it.
+            </p>
+          )}
           {coach.note && <p className="type-caption">Coach: {coach.note}</p>}
           <CoachPrivacy />
-          <Button variant="destructive" size="block" onClick={remove}>
+          <Button
+            variant="destructive"
+            size="block"
+            disabled={isBusy}
+            onClick={() => void remove()}
+          >
             Delete workout
           </Button>
         </>

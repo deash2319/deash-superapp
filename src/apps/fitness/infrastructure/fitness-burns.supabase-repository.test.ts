@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { argsOf, createSupabaseFake } from '../../../../test/supabase-fake'
-import type { RowRepository } from '../application/fitness-rows.repository'
+import type { RestorableRows } from '../application/fitness-rows.repository'
 import type { Workout } from '../domain/fitness-workout.entity'
 import { burnOf, withPublishedBurns } from './fitness-burns.supabase-repository'
 import type { FitnessSupabase } from './fitness-rows.supabase-repository'
@@ -18,11 +18,13 @@ const workout: Workout = {
   calories: { kcal: 320, source: 'formula' },
 }
 
-const inner = (): RowRepository<Workout> => ({
+const inner = (): RestorableRows<Workout> => ({
   list: vi.fn(async () => []),
   findById: vi.fn(async () => null),
   save: vi.fn(async () => {}),
   remove: vi.fn(async () => {}),
+  findDeleted: vi.fn(async () => null),
+  restore: vi.fn(async () => {}),
 })
 
 const build = (answers = {}) => {
@@ -76,6 +78,16 @@ describe('withPublishedBurns', () => {
     expect(updates).toHaveLength(2)
     expect(argsOf(updates[0], 'update')).toEqual([
       { is_deleted: true, deleted_at: NOW.toISOString(), deleted_by: 'p1' },
+    ])
+  })
+
+  it('writes the burn again when a deleted workout is brought back', async () => {
+    const { fake, repo, workouts } = build()
+    vi.mocked(workouts.findById).mockResolvedValue(workout)
+    await repo.restore('w1')
+    expect(workouts.restore).toHaveBeenCalledWith('w1')
+    expect(argsOf(fake.queries[0], 'upsert')?.[0]).toEqual([
+      expect.objectContaining({ id: 'w1', kcal: 320, is_deleted: false }),
     ])
   })
 

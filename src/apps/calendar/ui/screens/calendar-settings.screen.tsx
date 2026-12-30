@@ -6,6 +6,7 @@ import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
 import { PushEntry } from '@/lib/push/push-entry'
 import { Button } from '@/lib/ui/button'
 import { CalendarBadges } from '../components/calendar-badges.component'
+import { CalendarDaysSetting } from '../components/calendar-days-setting.component'
 import { CalendarLaptopLayout } from '../components/calendar-laptop-layout.component'
 import { sendTestSummary } from '../../server/calendar.actions'
 
@@ -17,8 +18,8 @@ const FEEDBACK_SCREENS = [
 ] as const
 
 /**
- * Calendar settings: the daily summaries on this phone, the badges, how it looks on a laptop, and
- * Feedback, which goes to Our Hub.
+ * Calendar settings: the daily summaries on this phone, the badges, what each day says, how it
+ * looks on a laptop, and Feedback, which goes to Our Hub.
  */
 export const CalendarSettingsScreen = () => (
   // In the wide layout the page itself does not scroll, so this does, in the middle.
@@ -36,6 +37,7 @@ export const CalendarSettingsScreen = () => (
       onSendTest={sendTestSummary}
     />
     <CalendarBadges />
+    <CalendarDaysSetting />
     <CalendarLaptopLayout />
     <FeedbackEntry appSlug="calendar" screens={FEEDBACK_SCREENS} />
   </div>

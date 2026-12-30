@@ -11,6 +11,7 @@ import { draftFromForm } from '../../domain/calendar-event-form.entity'
 import type { CalendarEvent } from '../../domain/calendar-event.entity'
 import { weekOf } from '../../domain/calendar-week-layout.entity'
 import { useCalendarPanel } from './use-calendar-panel.hook'
+import { useCalendarFreeEvenings } from './use-calendar-free-evenings.hook'
 import { useCalendarMove } from './use-calendar-move.hook'
 import { useCalendarStore } from './use-calendar-store.hook'
 
@@ -30,6 +31,7 @@ const showWeekOf = (day: Date, today: Date) =>
 export const useCalendarWeek = () => {
   const { data: calendar, now } = useCalendarStore()
   const panel = useCalendarPanel()
+  const isFree = useCalendarFreeEvenings()
   const [openedDay, setOpenedDay] = useState<Date | null>(null)
   const today = startOfDay(now)
   const from = dayFromAddress(useSearchParams().get('week') ?? undefined) ?? today
@@ -56,6 +58,8 @@ export const useCalendarWeek = () => {
     data,
     now,
     panel,
+    /** Whether a day's evening is to be marked as free for both. */
+    isFree,
     /** The phone's seven days: from today, or from the day in the address. */
     days: Array.from({ length: DAYS }, (_, index) => addDays(from, index)),
     /** The laptop's week, Monday first, that holds the same day. */

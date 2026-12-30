@@ -1,7 +1,9 @@
+import { MoonIcon } from 'lucide-react'
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Badge } from '../../domain/calendar-badge.entity'
 import { dateKey, isSameDay, startOfDay } from '../../domain/calendar-day.entity'
 import { eventsOnDay } from '../../domain/calendar-day-events.entity'
+import { holidayOn } from '../../domain/calendar-holiday.entity'
 import { isKiv } from '../../domain/calendar-event.entity'
 import {
   dayHeading,
@@ -28,6 +30,7 @@ import { CalendarAddOnDay } from './calendar-add-on-day.component'
 import { CalendarArrows } from './calendar-arrows.component'
 import { CalendarBadgeDot, onBadge } from './calendar-badge-dot.component'
 import { CalendarDayCard, CalendarDayPanel } from './calendar-day-card.component'
+import { dayNotes } from './calendar-day-notes.component'
 import { CalendarMoveRepeatSheet } from './calendar-move-repeat-sheet.component'
 import { CalendarMoveStatus, MOVE_HELP_ID } from './calendar-move-status.component'
 import { CalendarDesktopView } from './calendar-desktop-view.component'
@@ -74,13 +77,19 @@ const MonthWeek = ({ days, lines, month, badgeOf, drag, keys }: MonthWeekProps) 
         const isToday = isSameDay(day, now)
         const isQuiet = day < today || day.getMonth() !== cursor.month
         const count = eventsOnDay(data.events, day).length
+        const isFree = month.isFree(day)
+        const holiday = holidayOn(day)
         return (
           <div key={dateKey(day)} className="contents">
             <button
               type="button"
               data-day={dateKey(day)}
               aria-pressed={isSameDay(day, selected)}
-              aria-label={`${dayHeading(day, now)}${count ? `, ${count} on` : ''}`}
+              aria-label={[
+                dayHeading(day, now),
+                count ? `, ${count} on` : '',
+                ...dayNotes(day, isFree),
+              ].join('')}
               onClick={() => select(day)}
               className={cn(
                 'row-span-full flex items-start border-l p-1.5 text-left outline-none hover:bg-accent/60 focus-visible:inset-ring-3 focus-visible:inset-ring-ring/50',
@@ -98,6 +107,18 @@ const MonthWeek = ({ days, lines, month, badgeOf, drag, keys }: MonthWeekProps) 
               >
                 {day.getDate() === 1 ? shortDate(day) : day.getDate()}
               </span>
+              {holiday && (
+                <span className="min-w-0 flex-1 truncate pl-1 text-[0.6875rem] leading-6 text-muted-foreground">
+                  {holiday}
+                </span>
+              )}
+              {isFree && (
+                <MoonIcon
+                  aria-hidden
+                  data-free-evening
+                  className="mt-1.5 ml-auto size-3 shrink-0 text-muted-foreground"
+                />
+              )}
             </button>
             {rows.map(({ listed, line }) => {
               const { event } = listed
@@ -205,6 +226,7 @@ export const CalendarMonthDesktop = ({ month }: { month: CalendarMonthState }) =
     now,
     events,
     badges: data.badges,
+    isFree: month.isFree(selected),
     onOpen: panel.onOpen,
     children: <CalendarAddOnDay day={selected} now={now} onAdd={panel.onAdd} />,
   }

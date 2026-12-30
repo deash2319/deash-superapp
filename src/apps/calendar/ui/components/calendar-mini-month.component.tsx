@@ -3,12 +3,14 @@ import type { Badge } from '../../domain/calendar-badge.entity'
 import { dateKey, isSameDay, shiftMonth, startOfDay } from '../../domain/calendar-day.entity'
 import { eventsOnDay } from '../../domain/calendar-day-events.entity'
 import type { CalendarEvent } from '../../domain/calendar-event.entity'
+import { holidayOn } from '../../domain/calendar-holiday.entity'
 import { dayHeading, monthHeading } from '../../domain/calendar-label.entity'
 import { monthWeeks } from '../../domain/calendar-month-layout.entity'
 import { Card } from '@/lib/ui/card'
 import { cn } from '@/lib/utils'
 import { CalendarArrows } from './calendar-arrows.component'
 import { CalendarBadgeDot } from './calendar-badge-dot.component'
+import { dayNotes } from './calendar-day-notes.component'
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
 
@@ -73,7 +75,11 @@ export const CalendarMiniMonth = ({
                 // The list starts today, so there is nothing to jump to before it.
                 disabled={day < today}
                 onClick={() => onPick(day)}
-                aria-label={`${dayHeading(day, now)}${listed.length ? `, ${listed.length} on` : ''}`}
+                aria-label={[
+                  dayHeading(day, now),
+                  listed.length ? `, ${listed.length} on` : '',
+                  ...dayNotes(day, false),
+                ].join('')}
                 className={cn(
                   'flex h-10 flex-col items-center justify-center gap-1 rounded-md text-[0.8125rem] outline-none enabled:hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50',
                   (isOther || day < today) && 'text-muted-foreground',
@@ -81,7 +87,16 @@ export const CalendarMiniMonth = ({
                     'bg-primary font-bold text-primary-foreground enabled:hover:bg-primary',
                 )}
               >
-                {day.getDate()}
+                <span
+                  className={cn(
+                    holidayOn(day) &&
+                      !isToday &&
+                      day >= today &&
+                      'font-semibold text-(--calendar-now)',
+                  )}
+                >
+                  {day.getDate()}
+                </span>
                 <span className="flex h-1.5 gap-0.5">
                   {ids.map((id) => (
                     <CalendarBadgeDot

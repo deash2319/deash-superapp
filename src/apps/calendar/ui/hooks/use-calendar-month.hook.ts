@@ -3,6 +3,7 @@ import { dayFromAddress, isSameDay, shiftMonth, startOfDay } from '../../domain/
 import { eventsOnDay } from '../../domain/calendar-day-events.entity'
 import { monthWeeks } from '../../domain/calendar-month-layout.entity'
 import { useCalendarPanel } from './use-calendar-panel.hook'
+import { useCalendarFreeEvenings } from './use-calendar-free-evenings.hook'
 import { useCalendarMove } from './use-calendar-move.hook'
 import { useCalendarStore } from './use-calendar-store.hook'
 
@@ -12,6 +13,7 @@ const monthOf = (day: Date) => ({ year: day.getFullYear(), month: day.getMonth()
 export const useCalendarMonth = (address: string | undefined) => {
   const { data: calendar, now } = useCalendarStore()
   const panel = useCalendarPanel()
+  const isFree = useCalendarFreeEvenings()
   const asked = dayFromAddress(address)
   const [selected, setSelected] = useState(() => asked ?? startOfDay(now))
   const [cursor, setCursor] = useState(() => monthOf(selected))
@@ -35,6 +37,8 @@ export const useCalendarMonth = (address: string | undefined) => {
     data,
     now,
     panel,
+    /** Whether a day's evening is to be marked as free for both. */
+    isFree,
     moving,
     cursor,
     move: (by: -1 | 1) => setCursor((current) => shiftMonth(current, by)),

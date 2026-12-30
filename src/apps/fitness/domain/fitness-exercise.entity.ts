@@ -38,6 +38,10 @@ export type Exercise = {
 export const isTimed = (exercise: Pick<Exercise, 'name'> & { measure?: ExerciseMeasure }) =>
   exercise.measure === 'time'
 
+/** True when the body is the load, so the weight of a set is what was added to it. */
+export const isBodyweight = (exercise: Pick<Exercise, 'equipment'>) =>
+  exercise.equipment === 'bodyweight'
+
 /** A new exercise: its push, pull, legs or core type follows from the muscle group. */
 export const exerciseDraftSchema = z.object({
   name: z.string().trim().min(1).max(60),

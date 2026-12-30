@@ -14,10 +14,17 @@ it('changes weight and reps', () => {
   expect(screen.queryByLabelText('Time')).not.toBeInTheDocument()
 })
 
-it('changes only the seconds of a hold', () => {
+it('calls the weight added weight for a bodyweight exercise', () => {
+  render(<SetSteppers timed={false} isAdded stepKg={2.5} value={value} onChange={vi.fn()} />)
+  expect(screen.getByLabelText('Added weight')).toHaveValue('60')
+})
+
+it('changes the seconds and the added weight of a hold', () => {
   const onChange = vi.fn()
   render(<SetSteppers timed stepKg={2.5} value={value} onChange={onChange} />)
   fireEvent.click(screen.getByRole('button', { name: 'More time' }))
   expect(onChange).toHaveBeenCalledWith({ ...value, durationSeconds: 50 })
-  expect(screen.queryByLabelText('Weight')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'More added weight' }))
+  expect(onChange).toHaveBeenLastCalledWith({ ...value, weightKg: 62.5 })
+  expect(screen.queryByLabelText('Reps')).not.toBeInTheDocument()
 })

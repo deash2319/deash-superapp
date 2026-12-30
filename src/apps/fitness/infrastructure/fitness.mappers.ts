@@ -14,6 +14,7 @@ import {
   ROUTINE_AUTHORS,
   ROUTINE_GOAL_KEYS,
   WORKOUT_KINDS,
+  SET_EFFORTS,
   type CardioActivity,
   type DanceStyle,
   type RoutineGoal,
@@ -156,6 +157,7 @@ export const liftSetRowSchema = z.object({
   reps: num,
   weight_kg: num,
   duration_seconds: nullableNum.default(null),
+  effort: z.enum(SET_EFFORTS).nullable().default(null),
   done_at: moment,
 })
 export type LiftSetRow = Omit<z.infer<typeof liftSetRowSchema>, 'done_at'> & { done_at: string }
@@ -170,6 +172,7 @@ export const toLiftSet = (input: unknown): LiftSet => {
     reps: row.reps,
     weightKg: row.weight_kg,
     ...(row.duration_seconds !== null ? { durationSeconds: row.duration_seconds } : {}),
+    ...(row.effort && { effort: row.effort }),
     doneAt: row.done_at,
   }
 }
@@ -183,6 +186,7 @@ export const fromLiftSet = (set: LiftSet, householdId: string): LiftSetRow & Own
   reps: set.reps,
   weight_kg: set.weightKg,
   duration_seconds: set.durationSeconds ?? null,
+  effort: set.effort ?? null,
   done_at: set.doneAt.toISOString(),
 })
 

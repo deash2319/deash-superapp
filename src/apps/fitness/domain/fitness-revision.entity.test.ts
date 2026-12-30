@@ -85,10 +85,10 @@ describe('movedSetTime', () => {
   })
 })
 
-describe('liftRevision', () => {
-  const before = [set('a'), set('b', { setNo: 2 }), set('c', { setNo: 3 })]
-  const times = { startedAt: workout.startedAt, endedAt: workout.endedAt! }
+const before = [set('a'), set('b', { setNo: 2 }), set('c', { setNo: 3 })]
+const times = { startedAt: workout.startedAt, endedAt: workout.endedAt! }
 
+describe('liftRevision', () => {
   it('is null when nothing differs', () => {
     expect(liftRevision(workout, before, { name: ' Push day ', ...times, sets: before })).toBeNull()
   })
@@ -105,8 +105,15 @@ describe('liftRevision', () => {
       name: 'Push',
       ...times,
       sets: [
-        { id: 'b', exerciseId: 'bench', reps: 6, weightKg: 60, durationSeconds: null },
-        { id: 'd', exerciseId: 'dip', reps: 8, weightKg: 0, durationSeconds: null },
+        {
+          id: 'b',
+          exerciseId: 'bench',
+          reps: 6,
+          weightKg: 60,
+          durationSeconds: null,
+          effort: null,
+        },
+        { id: 'd', exerciseId: 'dip', reps: 8, weightKg: 0, durationSeconds: null, effort: null },
       ],
       removedSetIds: ['c'],
     })
@@ -128,9 +135,23 @@ describe('newLiftSet', () => {
     })
   })
 
+  it('copies the added weight of a hold, but never how hard it was', () => {
+    const plank = { ...exercise, equipment: 'bodyweight' as const, measure: 'time' as const }
+    const before = set('a', { weightKg: 10, reps: 0, durationSeconds: 40, effort: 'hard' })
+    const copy = newLiftSet(blank, plank, before)
+    expect(copy).toMatchObject({ weightKg: 10, durationSeconds: 40 })
+    expect(copy).not.toHaveProperty('effort')
+  })
+
+  it('counts a changed effort as a change', () => {
+    const sets = [{ ...before[0]!, effort: 'hard' as const }, before[1]!, before[2]!]
+    expect(liftRevision(workout, before, { name: 'Push day', ...times, sets })?.sets).toMatchObject(
+      [{ id: 'a', effort: 'hard' }],
+    )
+  })
+
   it('starts from something sensible with nothing to copy', () => {
-    expect(newLiftSet(blank, exercise, null)).toMatchObject({ weightKg: 20, reps: 8 })
-    expect(newLiftSet(blank, { ...exercise, equipment: 'bodyweight' }, null).weightKg).toBe(0)
+    expect(newLiftSet(blank, exercise, null)).toMatchObject({ weightKg: 0, reps: 8 })
     expect(newLiftSet(blank, { ...exercise, measure: 'time' }, null)).toMatchObject({
       weightKg: 0,
       reps: 0,

@@ -4,8 +4,9 @@ import { ChevronDownIcon, GraduationCapIcon, Trash2Icon, Undo2Icon } from 'lucid
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Card } from '@/lib/ui/card'
-import { isTimed, type Exercise } from '../../domain/fitness-exercise.entity'
-import type { Injury } from '../../domain/fitness-injury.entity'
+import { effortFromBefore } from '../../domain/fitness-effort.entity'
+import { isBodyweight, isTimed, type Exercise } from '../../domain/fitness-exercise.entity'
+import { injuryLimitFor, type Injury } from '../../domain/fitness-injury.entity'
 import {
   lastTimeText,
   suggestionFor,
@@ -14,7 +15,10 @@ import {
 import type { WeightSuggestion } from '../../domain/fitness-progression.entity'
 import { nextSetNo } from '../../domain/fitness-set-queue.entity'
 import { formatDuration, setText, topSet, type LiftSet } from '../../domain/fitness-workout.entity'
+import type { SetEffort } from '../../domain/fitness.constants'
+import { useNow } from '../hooks/use-fitness-now.hook'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
+import { EffortChips } from './fitness-effort-chips.component'
 import { FormTipsSheet, type TipsState } from './fitness-form-tips-sheet.component'
 import { InjuryChip } from './fitness-injury-chip.component'
 import { SetChips } from './fitness-set-chips.component'
@@ -24,20 +28,33 @@ const DEFAULT_REPS = 8
 /** A first hold, in seconds, when nothing was logged before. */
 const DEFAULT_HOLD_SECONDS = 30
 
-/** "Try 62.5 kg." with why, or nothing when there is nothing to go on. */
-export const suggestionText = (suggestion: WeightSuggestion, repsHigh: number | null) => {
-  if (suggestion.weightKg === null) return ''
-  if (suggestion.reason === 'up') return `Try ${suggestion.weightKg} kg: every set hit the top.`
-  if (suggestion.reason === 'same') {
-    return repsHigh
-      ? `Stay at ${suggestion.weightKg} kg until every set hits ${repsHigh}.`
-      : `Stay at ${suggestion.weightKg} kg.`
+/** "Try 62.5 kg." with why; for a bodyweight exercise it talks about the weight added. */
+export const suggestionText = (
+  { weightKg, reason }: WeightSuggestion,
+  repsHigh: number | null,
+  isAdded = false,
+) => {
+  // Nothing to go on: for a bodyweight exercise no added weight is the plain start.
+  if (weightKg === null) return isAdded ? '' : 'First time: start light.'
+  const kg = isAdded ? `+${weightKg} kg` : `${weightKg} kg`
+  const isPlain = isAdded && weightKg === 0
+  if (reason === 'up') return `Try ${kg}: every set hit the top.`
+  if (reason === 'injury') {
+    return `${isPlain ? 'No added weight' : `Stay at ${kg} or less`}: it loads an area you marked as injured.`
   }
-  return `Start at ${suggestion.weightKg} kg.`
+  if (reason === 'same') {
+    const stay = isPlain ? 'No added weight' : `Stay at ${kg}`
+    return repsHigh ? `${stay} until every set hits ${repsHigh}.` : `${stay}.`
+  }
+  return isPlain ? '' : `Start at ${kg}.`
 }
 
 /** "3 sets · best 62.5 × 8", or what is planned, for an exercise shown folded up. */
-export const doneSummary = (done: readonly LiftSet[], plan: SessionExercise['plan'] = null) => {
+export const doneSummary = (
+  done: readonly LiftSet[],
+  plan: SessionExercise['plan'] = null,
+  isAdded = false,
+) => {
   const best = topSet(done)
   if (!best) {
     if (!plan) return 'No sets yet'
@@ -46,7 +63,7 @@ export const doneSummary = (done: readonly LiftSet[], plan: SessionExercise['pla
     return `${plan.sets} × ${range} planned`
   }
   const sets = `${done.length} ${done.length === 1 ? 'set' : 'sets'}`
-  return `${sets} · best ${setText(best)}`
+  return `${sets} · best ${setText(best, isAdded)}`
 }
 
 type SetEditorProps = {
@@ -55,29 +72,26 @@ type SetEditorProps = {
   stepKg: number
   /** A hold: the set's seconds change, not its weight and reps. */
   timed: boolean
+  /** The body is the load, so the weight is what was added. */
+  isAdded: boolean
   onDone: () => void
 }
 
-/** Changes one logged set's weight and reps (or its time held), or deletes it; saved in the background. */
-const SetEditor = ({ set, number, stepKg, timed, onDone }: SetEditorProps) => {
-  const { sets } = useFitnessStore()
+/** What to save of the steppers: a hold keeps its seconds in place of reps. */
+const measuresOf = ({ weightKg, reps, durationSeconds }: SetValue, timed: boolean) =>
+  timed ? { weightKg, reps: 0, durationSeconds } : { weightKg, reps }
+
+/** Changes one logged set, any part of it, or deletes it; saved in the background. */
+const SetEditor = ({ set, number, stepKg, timed, isAdded, onDone }: SetEditorProps) => {
+  const { data, sets } = useFitnessStore()
+  const [effort, setEffort] = useState(set.effort ?? null)
   const [value, setValue] = useState<SetValue>({
     weightKg: set.weightKg,
     reps: set.reps,
     durationSeconds: set.durationSeconds ?? DEFAULT_HOLD_SECONDS,
   })
   const save = () => {
-    sets.change(
-      timed
-        ? {
-            kind: 'update',
-            id: set.id,
-            weightKg: 0,
-            reps: 0,
-            durationSeconds: value.durationSeconds,
-          }
-        : { kind: 'update', id: set.id, weightKg: value.weightKg, reps: value.reps },
-    )
+    sets.change({ kind: 'update', id: set.id, ...measuresOf(value, timed), effort })
     onDone()
   }
   const remove = () => {
@@ -91,7 +105,18 @@ const SetEditor = ({ set, number, stepKg, timed, onDone }: SetEditorProps) => {
       className="flex flex-col gap-3 rounded-lg bg-secondary p-3"
     >
       <p className="type-caption">Set {number}</p>
-      <SetSteppers timed={timed} stepKg={stepKg} value={value} onChange={setValue} />
+      <SetSteppers
+        timed={timed}
+        isAdded={isAdded}
+        stepKg={stepKg}
+        value={value}
+        onChange={setValue}
+      />
+      <EffortChips
+        value={effort}
+        before={effortFromBefore({ ...set, ...measuresOf(value, timed) }, data.liftSets)}
+        onChange={setEffort}
+      />
       <div className="flex gap-2">
         <Button className="flex-1" onClick={save}>
           Save set {number}
@@ -143,26 +168,30 @@ export const ExerciseCard = ({
   onLogged,
 }: ExerciseCardProps) => {
   const { data, ask, sets } = useFitnessStore()
+  const now = useNow()
   const [tips, setTips] = useState<TipsState>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const timed = isTimed(exercise)
-  const suggestion = suggestionFor(entry, exercise.stepKg)
+  const isAdded = isBodyweight(exercise)
+  const loadsInjury = injuryLimitFor(exercise, injuries) !== null
+  const suggestion = suggestionFor(entry, exercise.stepKg, loadsInjury)
   const lastDone = entry.done.at(-1)
   // Starts from the set just done (copy last set), else the suggestion or last time's.
   const [value, setValue] = useState<SetValue>(() => {
     const previous = entry.last.at(-1)
     return {
-      weightKg: lastDone?.weightKg ?? suggestion.weightKg ?? previous?.weightKg ?? 20,
+      weightKg: lastDone?.weightKg ?? suggestion.weightKg ?? previous?.weightKg ?? 0,
       reps: lastDone?.reps ?? entry.plan?.repsHigh ?? previous?.reps ?? DEFAULT_REPS,
       durationSeconds:
         lastDone?.durationSeconds ?? previous?.durationSeconds ?? DEFAULT_HOLD_SECONDS,
     }
   })
+  const [effort, setEffort] = useState<SetEffort | null>(null)
   const plan = entry.plan
   // A hold has no weight to suggest; last time's seconds are the guide.
   const guide = [
-    lastTimeText(entry.last),
-    timed ? '' : suggestionText(suggestion, plan?.repsHigh ?? null),
+    lastTimeText(entry.last, isAdded),
+    timed ? '' : suggestionText(suggestion, plan?.repsHigh ?? null, isAdded),
   ]
     .filter(Boolean)
     .join(' ')
@@ -176,13 +205,13 @@ export const ExerciseCard = ({
         workoutId,
         exerciseId: exercise.id,
         setNo: nextSetNo(data.liftSets, workoutId, exercise.id),
-        ...(timed
-          ? { weightKg: 0, reps: 0, durationSeconds: value.durationSeconds }
-          : { weightKg: value.weightKg, reps: value.reps }),
+        ...measuresOf(value, timed),
+        ...(effort && { effort }),
         doneAt: new Date(),
       },
     })
     setEditingId(null)
+    setEffort(null)
     onLogged(restSeconds)
   }
 
@@ -207,7 +236,9 @@ export const ExerciseCard = ({
         >
           <span className="flex flex-1 flex-col">
             <span className="font-semibold">{exercise.name}</span>
-            <span className="type-caption tabular-nums">{doneSummary(entry.done, entry.plan)}</span>
+            <span className="type-caption tabular-nums">
+              {doneSummary(entry.done, entry.plan, isAdded)}
+            </span>
           </span>
           <ChevronDownIcon aria-hidden className="size-5 text-muted-foreground" />
         </button>
@@ -238,6 +269,7 @@ export const ExerciseCard = ({
         done={entry.done}
         planned={plan?.sets ?? 0}
         editingId={editingId}
+        isBodyweight={isAdded}
         onEdit={(set) => setEditingId((current) => (current === set.id ? null : set.id))}
       />
       {editing ? (
@@ -247,11 +279,26 @@ export const ExerciseCard = ({
           number={entry.done.indexOf(editing) + 1}
           stepKg={exercise.stepKg}
           timed={timed}
+          isAdded={isAdded}
           onDone={() => setEditingId(null)}
         />
       ) : (
         <>
-          <SetSteppers timed={timed} stepKg={exercise.stepKg} value={value} onChange={setValue} />
+          <SetSteppers
+            timed={timed}
+            isAdded={isAdded}
+            stepKg={exercise.stepKg}
+            value={value}
+            onChange={setValue}
+          />
+          <EffortChips
+            value={effort}
+            before={effortFromBefore(
+              { exerciseId: exercise.id, ...measuresOf(value, timed), doneAt: now },
+              data.liftSets,
+            )}
+            onChange={setEffort}
+          />
           <div className="flex gap-2">
             <Button className="flex-1" onClick={log}>
               Log set {entry.done.length + 1} · {formatDuration(restSeconds)} rest

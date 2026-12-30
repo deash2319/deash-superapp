@@ -49,8 +49,16 @@ export const CALORIES_SYSTEM = `You estimate the ACTIVE calories (kcal) one pers
 workout added on top of the calories their body burns at rest in the same time. They add your figure
 to a daily food target that already covers rest, so including rest would count it twice.
 You get the kind of workout, its length in minutes, their body weight in kg (null if unknown), the
-lifts done (sets, total reps and top weight for each) and any cardio (activity, seconds, metres,
-speed, average heart rate, and intensity as they felt it: easy, moderate or hard).
+lifts done and any cardio (activity, seconds, metres, speed, average heart rate, and intensity as
+they felt it: easy, moderate or hard).
+Each lift lists its sets in the order done: kg, reps, heldSeconds for a hold, how hard it was, and
+the minutes since the set before it, which is mostly rest.
+- Lighter sets before the heavier ones of a lift are warm-ups: count them, for less.
+- When isBodyweight is true the body itself is lifted and kg is only what was added to it.
+- Judge a hold by heldSeconds; it has no reps.
+- effort is easy (4 or more reps left), moderate (2 or 3) or hard (0 or 1). effortFrom "last time"
+  is taken from an earlier set like it, so trust it a little less. null means unknown: judge from
+  the weights, reps and rests, and do not assume it was hard.
 Work it out as (MET - 1) x body weight in kg x hours. Resistance training over a whole session,
 pauses between sets included, is about 3.5 MET, up to 6 when it was hard with little rest. For
 cardio pick the MET from the activity and what is known about it: speed first, then heart rate, then

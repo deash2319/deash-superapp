@@ -11,10 +11,12 @@ import {
   MAX_WORKOUT_KCAL,
   MIN_ACTIVE_PERCENT,
   NOTE_MAX_LENGTH,
+  SET_EFFORTS,
   type CalorieSource,
   type CardioActivity,
   type CardioIntensity,
   type DanceStyle,
+  type SetEffort,
   type WorkoutKind,
 } from './fitness.constants'
 
@@ -41,9 +43,12 @@ export type LiftSet = {
   exerciseId: string
   setNo: number
   reps: number
+  /** For a bodyweight exercise or a hold: the weight added to the body, usually 0. */
   weightKg: number
-  /** Seconds held, for a timed exercise (reps and weight are then 0); left out otherwise. */
+  /** Seconds held, for a timed exercise (reps are then 0); left out otherwise. */
   durationSeconds?: number | null
+  /** How hard it was, when the person said. */
+  effort?: SetEffort | null
   doneAt: Date
 }
 
@@ -67,6 +72,7 @@ export const liftSetInputSchema = z.object({
   reps: z.number().int().min(0).max(100),
   weightKg: z.number().min(0).max(500),
   durationSeconds: z.number().int().min(1).max(MAX_HOLD_SECONDS).nullable().optional(),
+  effort: z.enum(SET_EFFORTS).nullable().optional(),
 })
 export type LiftSetInput = z.infer<typeof liftSetInputSchema>
 
@@ -110,6 +116,12 @@ export const caloriesSchema = z.object({
 
 export const isOpenWorkout = (workout: Workout) => workout.endedAt === null
 
+/** The sets of these workouts only: sets carry no person, so lists of them hold both people's. */
+export const setsOf = (sets: readonly LiftSet[], workouts: readonly Pick<Workout, 'id'>[]) => {
+  const ids = new Set(workouts.map((workout) => workout.id))
+  return sets.filter((set) => ids.has(set.workoutId))
+}
+
 /** Minutes from start to end, or to `now` while the workout is still going. */
 export const workoutMinutes = (workout: Workout, now: Date) =>
   Math.max(
@@ -129,25 +141,37 @@ export const likelyEnd = (workout: Workout, sets: readonly LiftSet[], now: Date)
   return times.length > 0 ? new Date(Math.max(...times)) : now
 }
 
-/** The heaviest set, and the most reps at that weight: what the design's chart plots. */
+/** The heaviest set, and the most reps (or the longest hold) at that weight. */
 export const topSet = (sets: readonly LiftSet[]) =>
   sets.reduce<LiftSet | null>((best, set) => {
     if (!best) return set
-    // A timed set's best is the longest hold.
+    if (set.weightKg !== best.weightKg) return set.weightKg > best.weightKg ? set : best
     const held = set.durationSeconds ?? 0
     const bestHeld = best.durationSeconds ?? 0
     if (held !== bestHeld) return held > bestHeld ? set : best
-    if (set.weightKg > best.weightKg) return set
-    return set.weightKg === best.weightKg && set.reps > best.reps ? set : best
+    return set.reps > best.reps ? set : best
   }, null)
 
-/** "45 s" or "1:30" for a timed set, "62.5 × 8" for weight and reps. */
-export const setText = (set: Pick<LiftSet, 'weightKg' | 'reps' | 'durationSeconds'>) =>
-  set.durationSeconds
-    ? set.durationSeconds < 60
-      ? `${set.durationSeconds} s`
-      : formatDuration(set.durationSeconds)
-    : `${set.weightKg} × ${set.reps}`
+/** "45 s" under a minute, "1:30" from there. */
+const holdText = (seconds: number) => (seconds < 60 ? `${seconds} s` : formatDuration(seconds))
+
+export const repsText = (reps: number | string) => `${reps} ${reps === 1 ? 'rep' : 'reps'}`
+
+/**
+ * One set in short: "62.5 × 8"; "8 reps" or "+10 kg × 8" for a bodyweight exercise; "45 s" or
+ * "+10 kg · 45 s" for a hold.
+ */
+export const setText = (
+  set: Pick<LiftSet, 'weightKg' | 'reps' | 'durationSeconds'>,
+  isBodyweight = false,
+) => {
+  const added = set.weightKg > 0 ? `+${set.weightKg} kg` : ''
+  if (set.durationSeconds) {
+    return [added, holdText(set.durationSeconds)].filter(Boolean).join(' · ')
+  }
+  if (!isBodyweight) return `${set.weightKg} × ${set.reps}`
+  return added ? `${added} × ${set.reps}` : repsText(set.reps)
+}
 
 /** Seconds per kilometre, or null when the distance is unknown. */
 export const paceSecondsPerKm = (entry: Pick<CardioEntry, 'durationSeconds' | 'distanceMeters'>) =>

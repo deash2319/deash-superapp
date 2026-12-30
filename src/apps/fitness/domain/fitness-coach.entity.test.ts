@@ -240,11 +240,103 @@ describe('calorieAsk', () => {
       minutes: 45,
       bodyWeightKg: 72,
       lifts: [
-        { name: 'Bench press', sets: 1, totalReps: 5, topKg: 60 },
-        { name: 'Lift', sets: 1, totalReps: 10, topKg: 0 },
+        {
+          name: 'Bench press',
+          isBodyweight: false,
+          sets: [
+            {
+              kg: 60,
+              reps: 5,
+              heldSeconds: null,
+              effort: null,
+              effortFrom: null,
+              minutesSinceLastSet: null,
+            },
+          ],
+        },
+        {
+          name: 'Lift',
+          isBodyweight: false,
+          sets: [
+            {
+              kg: 0,
+              reps: 10,
+              heldSeconds: null,
+              effort: null,
+              effortFrom: null,
+              minutesSinceLastSet: 0,
+            },
+          ],
+        },
       ],
       cardio: [],
     })
+  })
+
+  it('sends every set in order, so warm-ups, holds and effort can be told apart', () => {
+    const at = (day: number, minute: number) => new Date(2026, 11, day, 7, minute)
+    const row = { workoutId: 'w1', setNo: 1, reps: 8, weightKg: 60, exerciseId: 'bench' }
+    const plank = exerciseFromLibrary('plank', 'plank')
+    const ask = calorieAsk({
+      workout: { ...run, kind: 'lift' },
+      sets: [
+        { ...row, id: 'b', setNo: 2, doneAt: at(12, 5) },
+        { ...row, id: 'a', weightKg: 20, effort: 'easy', doneAt: at(12, 2) },
+        {
+          ...row,
+          id: 'p',
+          exerciseId: 'plank',
+          reps: 0,
+          weightKg: 5,
+          durationSeconds: 45,
+          doneAt: at(12, 9),
+        },
+      ],
+      history: [{ ...row, id: 'old', workoutId: 'w0', effort: 'hard', doneAt: at(5, 0) }],
+      cardio: [],
+      exercises: [...exercises, plank],
+      bodyWeightKg: 60,
+      now: new Date(),
+    })
+    expect(ask.lifts).toEqual([
+      {
+        name: 'Bench press',
+        isBodyweight: false,
+        sets: [
+          {
+            kg: 20,
+            reps: 8,
+            heldSeconds: null,
+            effort: 'easy',
+            effortFrom: 'said',
+            minutesSinceLastSet: null,
+          },
+          {
+            kg: 60,
+            reps: 8,
+            heldSeconds: null,
+            effort: 'hard',
+            effortFrom: 'last time',
+            minutesSinceLastSet: 3,
+          },
+        ],
+      },
+      {
+        name: 'Plank',
+        isBodyweight: true,
+        sets: [
+          {
+            kg: 5,
+            reps: 0,
+            heldSeconds: 45,
+            effort: null,
+            effortFrom: null,
+            minutesSinceLastSet: 4,
+          },
+        ],
+      },
+    ])
+    expect(calorieAskSchema.safeParse(ask).success).toBe(true)
   })
 
   it('never says a workout took less than a minute', () => {

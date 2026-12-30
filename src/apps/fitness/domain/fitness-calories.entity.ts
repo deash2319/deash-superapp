@@ -1,9 +1,10 @@
 import {
   CARDIO_ACTIVITIES,
-  LIFTING_MET,
+  LIFTING_METS,
   MAX_WORKOUT_KCAL,
   RESTING_MET,
   STANDING_MET,
+  type SetEffort,
 } from './fitness.constants'
 import { kmPerHour, type CardioEntry } from './fitness-workout.entity'
 
@@ -72,9 +73,18 @@ const metOf = (entry: Effort) => {
   return share * met + (1 - share) * STANDING_MET
 }
 
-/** A rough figure from time alone; the AI coach can refine it with the exercises done. */
-export const liftingCalories = (bodyWeightKg: number, minutes: number) =>
-  activeKcal(LIFTING_MET, bodyWeightKg, minutes * 60)
+/** The MET of a lifting session from how hard its sets were, as far as that is known. */
+export const liftingMet = (efforts: readonly SetEffort[]) =>
+  efforts.length === 0
+    ? LIFTING_METS.easy
+    : efforts.reduce((sum, effort) => sum + LIFTING_METS[effort], 0) / efforts.length
+
+/** A rough figure from time and effort; the AI coach can refine it with the sets done. */
+export const liftingCalories = (
+  bodyWeightKg: number,
+  minutes: number,
+  efforts: readonly SetEffort[] = [],
+) => activeKcal(liftingMet(efforts), bodyWeightKg, minutes * 60)
 
 export const cardioCalories = (bodyWeightKg: number, entry: Effort) =>
   activeKcal(metOf(entry), bodyWeightKg, entry.durationSeconds)

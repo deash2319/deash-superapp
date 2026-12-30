@@ -37,7 +37,7 @@ const setSchema = liftSetInputSchema.extend({
   doneAt: z.coerce.date<Date | string>().optional(),
 })
 const setChangeSchema = liftSetInputSchema
-  .pick({ weightKg: true, reps: true, durationSeconds: true })
+  .pick({ weightKg: true, reps: true, durationSeconds: true, effort: true })
   .extend({ id })
 const caloriesChangeSchema = z.object({ workoutId: id, calories: caloriesSchema.nullable() })
 const newExerciseSchema = z.union([

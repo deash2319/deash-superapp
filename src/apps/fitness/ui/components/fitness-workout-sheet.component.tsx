@@ -9,6 +9,7 @@ import { toast } from '@/lib/ui/toast'
 import { UnsavedChanges } from '@/lib/ui/unsaved-changes'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { dayLabel, timeLabel } from '../../domain/fitness-day.entity'
+import { isBodyweight } from '../../domain/fitness-exercise.entity'
 import { describeSets } from '../../domain/fitness-progression.entity'
 import { describeCardio, workoutMinutes, type Workout } from '../../domain/fitness-workout.entity'
 import { CARDIO_ACTIVITIES } from '../../domain/fitness.constants'
@@ -149,7 +150,10 @@ export const WorkoutSheet = ({ workout, onClose }: WorkoutSheetProps) => {
                 <li key={id} className="flex flex-col">
                   <span className="font-medium">{nameOf(id)}</span>
                   <span className="type-caption">
-                    {describeSets(sets.filter((set) => set.exerciseId === id))}
+                    {describeSets(
+                      sets.filter((set) => set.exerciseId === id),
+                      data.exercises.some((e) => e.id === id && isBodyweight(e)),
+                    )}
                   </span>
                 </li>
               ))}

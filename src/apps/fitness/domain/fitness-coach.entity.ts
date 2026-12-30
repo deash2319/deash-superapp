@@ -10,12 +10,14 @@ import {
   INJURY_SIDES,
   MAX_REPS_FOR_MAX,
   NOTE_MAX_LENGTH,
+  SET_EFFORTS,
   WORKOUT_KINDS,
   type BodyArea,
   type CardioActivity,
   type DanceStyle,
 } from './fitness.constants'
-import { roundToStep, type Exercise } from './fitness-exercise.entity'
+import { effortFromBefore } from './fitness-effort.entity'
+import { isBodyweight, roundToStep, type Exercise } from './fitness-exercise.entity'
 import { injuryLimitFor, isActiveInjury, type Injury } from './fitness-injury.entity'
 import { estimateOneRepMax, latestMaxes, type RepMax } from './fitness-rep-max.entity'
 import {
@@ -202,6 +204,17 @@ export const formTipsAskSchema = z.object({
 })
 export type FormTipsAsk = z.infer<typeof formTipsAskSchema>
 
+const calorieSetSchema = z.object({
+  kg: z.number().min(0).max(500),
+  reps: z.number().int().min(0).max(100),
+  heldSeconds: z.number().int().min(1).nullable(),
+  effort: z.enum(SET_EFFORTS).nullable(),
+  /** Said for this set, or taken from a set like it before. */
+  effortFrom: z.enum(['said', 'last time']).nullable(),
+  /** Since the set before it, of any lift; null for the first. */
+  minutesSinceLastSet: z.number().min(0).nullable(),
+})
+
 export const calorieAskSchema = z.object({
   kind: z.enum(WORKOUT_KINDS),
   minutes: z.number().int().min(1).max(600),
@@ -210,9 +223,10 @@ export const calorieAskSchema = z.object({
     .array(
       z.object({
         name: text(60),
-        sets: z.number().int().min(1).max(50),
-        totalReps: z.number().int().min(0).max(2000),
-        topKg: z.number().min(0).max(500),
+        /** The body is the load, and each set's kg is what was added to it. */
+        isBodyweight: z.boolean(),
+        /** In the order they were done, so lighter early ones read as warm-ups. */
+        sets: z.array(calorieSetSchema).min(1).max(50),
       }),
     )
     .max(30),
@@ -276,10 +290,11 @@ export const formTipsAsk = (exercise: Exercise, injuries: readonly Injury[]): Fo
   injuries: coachInjuries(injuries, exercise.loadedAreas),
 })
 
-/** The calorie ask: the workout's length, body weight, and a summary of what was done. */
+/** The calorie ask: the workout's length, body weight, and every set or cardio session done. */
 export const calorieAsk = ({
   workout,
   sets,
+  history = [],
   cardio,
   exercises,
   bodyWeightKg,
@@ -287,22 +302,36 @@ export const calorieAsk = ({
 }: {
   workout: Workout
   sets: readonly LiftSet[]
+  /** The person's sets of other workouts, for the effort of sets left blank. */
+  history?: readonly LiftSet[]
   cardio: readonly CardioEntry[]
   exercises: readonly Exercise[]
   bodyWeightKg: number | null
   now: Date
 }): CalorieAsk => {
-  const names = new Map(exercises.map((exercise) => [exercise.id, exercise.name]))
+  const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]))
+  const ordered = sets.toSorted((a, b) => a.doneAt.getTime() - b.doneAt.getTime())
   const lifts = new Map<string, CalorieAsk['lifts'][number]>()
-  for (const set of sets) {
-    const name = names.get(set.exerciseId) ?? 'Lift'
-    const current = lifts.get(set.exerciseId) ?? { name, sets: 0, totalReps: 0, topKg: 0 }
-    lifts.set(set.exerciseId, {
-      name,
-      sets: current.sets + 1,
-      totalReps: current.totalReps + set.reps,
-      topKg: Math.max(current.topKg, set.weightKg),
+  for (const [index, set] of ordered.entries()) {
+    const exercise = byId.get(set.exerciseId)
+    const lift = lifts.get(set.exerciseId) ?? {
+      name: exercise?.name ?? 'Lift',
+      isBodyweight: exercise ? isBodyweight(exercise) : false,
+      sets: [],
+    }
+    const before = set.effort ? null : effortFromBefore(set, [...history, ...sets])
+    const previous = ordered[index - 1]
+    lift.sets.push({
+      kg: set.weightKg,
+      reps: set.reps,
+      heldSeconds: set.durationSeconds ?? null,
+      effort: set.effort ?? before,
+      effortFrom: set.effort ? 'said' : before ? 'last time' : null,
+      minutesSinceLastSet: previous
+        ? Math.round((set.doneAt.getTime() - previous.doneAt.getTime()) / 6000) / 10
+        : null,
     })
+    lifts.set(set.exerciseId, lift)
   }
   return {
     kind: workout.kind,

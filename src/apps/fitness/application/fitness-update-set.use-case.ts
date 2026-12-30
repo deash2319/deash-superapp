@@ -1,9 +1,14 @@
 import type { Result } from '@/lib/result'
-import type { FitnessError } from '../domain/fitness.constants'
+import type { FitnessError, SetEffort } from '../domain/fitness.constants'
 import { liftSetInputSchema, type LiftSet } from '../domain/fitness-workout.entity'
 import type { FitnessDeps } from './fitness.ports'
 
-const changeSchema = liftSetInputSchema.pick({ weightKg: true, reps: true, durationSeconds: true })
+const changeSchema = liftSetInputSchema.pick({
+  weightKg: true,
+  reps: true,
+  durationSeconds: true,
+  effort: true,
+})
 
 /** A set's new weight and reps, or its new hold for a timed exercise. */
 export type SetChangeInput = {
@@ -11,6 +16,7 @@ export type SetChangeInput = {
   weightKg: number
   reps: number
   durationSeconds?: number | null
+  effort?: SetEffort | null
 }
 
 /** Corrects the weight, reps or hold of a set already logged, in any of the person's workouts. */

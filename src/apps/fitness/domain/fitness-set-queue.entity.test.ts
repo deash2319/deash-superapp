@@ -117,6 +117,22 @@ describe('holds', () => {
   })
 })
 
+describe('effort', () => {
+  it('travels with a logged set, and changes or clears with an update', () => {
+    const logged = queueSetChange([{ kind: 'log', set: set('e', 1, { effort: 'easy' }) }], {
+      kind: 'update',
+      id: 'e',
+      weightKg: 60,
+      reps: 8,
+      effort: 'hard',
+    })
+    expect(applySetChanges([], logged)[0]?.effort).toBe('hard')
+    expect(setChangesSchema.parse(JSON.parse(JSON.stringify(logged)))).toEqual(logged)
+    const cleared: SetChange[] = [{ kind: 'update', id: 'e', weightKg: 60, reps: 8, effort: null }]
+    expect(applySetChanges([set('e', 1, { effort: 'easy' })], cleared)[0]?.effort).toBeNull()
+  })
+})
+
 describe('stepPast', () => {
   it('moves everything about the first set behind the others, in order', () => {
     const log = (id: string): SetChange => ({ kind: 'log', set: set(id) })

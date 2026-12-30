@@ -32,6 +32,7 @@
 - [ ] After the next deploy: Edit note and remarks on open notes in Feedback, and Settings without the Appearance card; then close the 22 Dec notes
 - [ ] Fitness, after the next deploy: log a run from a past day and a dance session, check the day in Macros, and say if the dance shares (cypher 30%, class 60%, choreography 80%) feel right. Accept or change the ADR-0005 amendment of 30 Dec
 - [ ] Fitness, after the next deploy: open an old workout in History, change a set and the date, check the day in Macros; then delete one and press Undo
+- [ ] Fitness, after the next deploy: check the old bodyweight sets that have a weight on them; if it was not added weight, change it in History
 - [ ] Fitness: after the next deploy, try a Plank or Side plank from the library (timed, in seconds) and the Add exercise headings. The old custom "Side planks" stays as reps
 - [ ] Macros: after the next deploy, try the new estimate on a few meals against ChatGPT, and Add several photos; send any meal that is still far off (photo + both answers)
 - [ ] Accept or change ADR-0021 (desktop layouts and the shared sidebar)

@@ -7,13 +7,21 @@ type SetChipsProps = {
   onEdit?: (set: LiftSet) => void
   /** The set being changed, shown pressed. */
   editingId?: string | null
+  /** The body is the load: sets read "8 reps" or "+10 kg × 8". */
+  isBodyweight?: boolean
 }
 
 /**
  * Done sets filled in lime with weight and reps (or seconds held), planned ones outlined, as in
  * the design.
  */
-export const SetChips = ({ done, planned, onEdit, editingId = null }: SetChipsProps) => {
+export const SetChips = ({
+  done,
+  planned,
+  onEdit,
+  editingId = null,
+  isBodyweight = false,
+}: SetChipsProps) => {
   const count = Math.max(planned, done.length)
   if (count === 0) return null
   return (
@@ -26,10 +34,10 @@ export const SetChips = ({ done, planned, onEdit, editingId = null }: SetChipsPr
               type="button"
               onClick={() => onEdit?.(set)}
               aria-pressed={editingId === set.id}
-              aria-label={`Set ${index + 1}: ${set.durationSeconds ? setText(set) : `${set.weightKg} kg × ${set.reps}`}. Change`}
+              aria-label={`Set ${index + 1}: ${set.durationSeconds || isBodyweight ? setText(set, isBodyweight) : `${set.weightKg} kg × ${set.reps}`}. Change`}
               className="min-h-11 rounded-md bg-(--fitness-done) px-3 py-2 text-sm font-bold text-(--fitness-on-done) tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:ring-3 aria-pressed:ring-(--fitness-accent-text)"
             >
-              {setText(set)}
+              {setText(set, isBodyweight)}
             </button>
           </li>
         ) : (

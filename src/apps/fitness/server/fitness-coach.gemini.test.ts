@@ -185,6 +185,11 @@ describe('geminiCoach', () => {
     expect(request?.messages[0]?.text).toContain('"dancingPercent":30')
   })
 
+  it('tells the coach about warm-ups, body weight and holds', () => {
+    for (const word of ['warm-up', 'isBodyweight', 'heldSeconds', 'effortFrom'])
+      expect(CALORIES_SYSTEM).toContain(word)
+  })
+
   it.each([
     ['not-configured', 'coach-unavailable'],
     ['rate-limited', 'coach-busy'],

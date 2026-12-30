@@ -124,6 +124,22 @@ export const CARDIO_INTENSITY_HINTS: Record<CardioIntensity, string> = {
   hard: 'You could barely talk.',
 }
 
+/** How hard a set was, by how many more clean reps were left. Optional on every set. */
+export const SET_EFFORTS = ['easy', 'moderate', 'hard'] as const
+export type SetEffort = (typeof SET_EFFORTS)[number]
+
+export const SET_EFFORT_LABELS: Record<SetEffort, string> = {
+  easy: 'Easy',
+  moderate: 'Moderate',
+  hard: 'Hard',
+}
+
+export const SET_EFFORT_HINTS: Record<SetEffort, string> = {
+  easy: '4 or more reps left in you.',
+  moderate: '2 or 3 reps left in you.',
+  hard: 'Nothing left, or 1 rep.',
+}
+
 /**
  * Cardio activities: what each is measured in besides time, and its MET value (energy use as a
  * multiple of rest) at each intensity, from the 2024 Compendium of Physical Activities. A walk,
@@ -177,8 +193,11 @@ export const RESTING_MET = 1
 /** MET of standing quietly: the time in a dance session not spent dancing. */
 export const STANDING_MET = 1.3
 
-/** MET for resistance training across a whole session, rests included (Compendium 02054). */
-export const LIFTING_MET = 3.5
+/**
+ * MET for resistance training across a whole session, rests included, by how hard its sets were:
+ * Compendium 02054, 02052 and 02050. With nothing said it counts as easy, the usual session.
+ */
+export const LIFTING_METS: Record<SetEffort, number> = { easy: 3.5, moderate: 5, hard: 6 }
 
 /** Where a calorie figure came from. Every figure stays editable. */
 export const CALORIE_SOURCES = ['manual', 'formula', 'ai'] as const

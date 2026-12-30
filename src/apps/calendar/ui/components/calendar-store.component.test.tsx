@@ -1,14 +1,21 @@
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
-import { createMockCalendarContainer, type CalendarBackend } from '../../server/calendar.container'
+import type { CalendarEvent } from '../../domain/calendar-event.entity'
+import {
+  createCalendarMocks,
+  createMockCalendarContainer,
+  type CalendarBackend,
+  type CalendarData,
+} from '../../server/calendar.container'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { CalendarStore } from './calendar-store.component'
 
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
 const now = new Date(2026, 7, 10, 12)
+const [sampleEvent] = createCalendarMocks(now).events as [CalendarEvent]
 
 const Probe = () => {
   const { data, dispatch, sample } = useCalendarStore()
@@ -153,6 +160,101 @@ describe('CalendarStore', () => {
       )
       expect(await screen.findByLabelText('mode')).toHaveTextContent('live')
       expect(load).toHaveBeenCalledOnce()
+    })
+  })
+
+  describe('kept fresh', () => {
+    const title = (name: string, id = name): CalendarEvent => ({
+      ...sampleEvent,
+      id,
+      title: name,
+    })
+    const withEvents = async (...events: CalendarEvent[]): Promise<CalendarData> => {
+      const loaded = await backend().load()
+      if (!loaded.ok) throw new Error('The sample calendar did not load')
+      return { ...loaded.value, events }
+    }
+
+    /** Opens the store on one event, 20 seconds ago, on a backend that now has another. */
+    const setUp = async (overrides: Partial<CalendarBackend> = {}, refreshEveryMs?: number) => {
+      const initial = await withEvents(title('dinner'))
+      const latest = await withEvents(title('dinner'), title('concert'))
+      const load = vi.fn<CalendarBackend['load']>(async () => ({ ok: true, value: latest }))
+      vi.useFakeTimers()
+      render(
+        <CalendarStore
+          live={backend({ load, ...overrides })}
+          initial={initial}
+          refreshEveryMs={refreshEveryMs}
+        >
+          <Probe />
+        </CalendarStore>,
+      )
+      await wait(20_000)
+      return { load, latest }
+    }
+
+    const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+    const comeBack = () =>
+      act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+    const shown = () => screen.getByLabelText('events').textContent
+
+    afterEach(() => vi.useRealTimers())
+
+    it('shows what the other person added when the app is opened again', async () => {
+      await setUp()
+      expect(shown()).toBe('dinner')
+      await comeBack()
+      expect(shown()).toBe('dinner,concert')
+    })
+
+    it('reads by itself every so often only where it is asked to', async () => {
+      const { load } = await setUp({}, 180_000)
+      await wait(160_000)
+      expect(load).toHaveBeenCalledOnce()
+      expect(shown()).toBe('dinner,concert')
+    })
+
+    it('never puts back what was changed after the read started', async () => {
+      const { load, latest } = await setUp()
+      let answer: (result: Awaited<ReturnType<CalendarBackend['load']>>) => void = () => undefined
+      load.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      await comeBack()
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      expect(shown()).toContain('board games')
+      await act(async () => answer({ ok: true, value: latest }))
+      expect(shown()).toContain('board games')
+    })
+
+    it.each([
+      ['the person was signed out', async () => ({ ok: false, error: 'signed-out' }) as const],
+      ['the connection failed', () => Promise.reject(new Error('offline'))],
+    ])('says nothing and keeps the screen when %s', async (_, load) => {
+      await setUp({ load })
+      await comeBack()
+      expect(shown()).toBe('dinner')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(toast.error).not.toHaveBeenCalled()
+    })
+
+    it('keeps a change made while a failed one is being taken back', async () => {
+      const addEvent = vi
+        .fn<CalendarBackend['addEvent']>()
+        .mockResolvedValueOnce({ ok: false, error: 'invalid-input' })
+        .mockResolvedValue({ ok: true, value: undefined } as never)
+      const { load, latest } = await setUp({ addEvent })
+      let answer: (result: Awaited<ReturnType<CalendarBackend['load']>>) => void = () => undefined
+      load.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      load.mockResolvedValue({
+        ok: true,
+        value: { ...latest, events: [...latest.events, title('board games')] },
+      })
+      const add = screen.getByRole('button', { name: 'Add' })
+      await act(async () => fireEvent.click(add))
+      expect(toast.error).toHaveBeenCalledOnce()
+      await act(async () => fireEvent.click(add))
+      await act(async () => answer({ ok: true, value: latest }))
+      expect(shown()).toBe('dinner,concert,board games')
     })
   })
 })

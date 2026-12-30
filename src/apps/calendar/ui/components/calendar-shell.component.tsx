@@ -11,6 +11,7 @@ import { Button } from '@/lib/ui/button'
 import { LoadingState } from '@/lib/ui/states'
 import { useIsInBrowser } from '@/lib/ui/use-is-in-browser.hook'
 import { cn } from '@/lib/utils'
+import { REFRESH_EVERY_MS } from '../../domain/calendar.constants'
 import { createLiveCalendarBackend } from '../../server/calendar-live.backend'
 import type { CalendarData } from '../../server/calendar.container'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
@@ -93,7 +94,7 @@ export const CalendarShell = ({ isLive = false, initial, children }: CalendarShe
   const isInBrowser = useIsInBrowser()
   const [live] = useState(() => (isLive ? createLiveCalendarBackend() : undefined))
   return isInBrowser ? (
-    <CalendarStore live={live} initial={initial}>
+    <CalendarStore live={live} initial={initial} refreshEveryMs={REFRESH_EVERY_MS}>
       <CalendarFrame>{children}</CalendarFrame>
     </CalendarStore>
   ) : (

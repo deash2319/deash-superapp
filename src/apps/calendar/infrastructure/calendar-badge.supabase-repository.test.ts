@@ -21,6 +21,16 @@ describe('badges in Supabase', () => {
     expect(argsOf(queries[0], 'order')).toEqual(['position'])
   })
 
+  // React gives a second identical read in one render the first one's answer, unless it has a
+  // signal of its own. A new household's badges are read, set up, then read again.
+  it('asks the database every time, so badges just set up are seen', async () => {
+    const { badges, queries } = setUp({ 'calendar.badges': { data: [] } })
+    await badges.listLive()
+    await badges.listLive()
+    const signals = queries.map((query) => argsOf(query, 'abortSignal')?.[0])
+    expect(signals).toEqual([expect.any(AbortSignal), expect.any(AbortSignal)])
+  })
+
   it('adds a badge for the household', async () => {
     const { badges, queries } = setUp()
     await badges.add(badge)

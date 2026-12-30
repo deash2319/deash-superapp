@@ -157,8 +157,6 @@ export const CalendarEventSheet = ({ opened, onClose }: CalendarEventSheetProps)
   const deleteEvents = useCalendarDelete()
   const deleteOne = useCalendarDeleteOne()
   const edit = useCalendarEdit()
-  // Read from the store, so an edit shows here at once.
-  const stored = opened ? data.events.find((item) => item.id === opened.event.id) : undefined
   const [form, setForm] = useState<EventForm | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -167,6 +165,10 @@ export const CalendarEventSheet = ({ opened, onClose }: CalendarEventSheetProps)
     setError(null)
     onClose()
   }
+  // Read from the store, so an edit shows here at once. A form stays even when the event has been
+  // deleted on the other phone meanwhile, so nothing typed is lost.
+  const stored =
+    data.events.find((item) => item.id === opened?.event.id) ?? (form ? opened?.event : undefined)
   if (!opened || !stored) return null
   // An edit can move a series off the day that was tapped; then that day has nothing to delete.
   const isOnDay = coversDay(stored, opened.day)

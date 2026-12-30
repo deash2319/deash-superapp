@@ -1,11 +1,15 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
 import { AppTheme } from '@/lib/ui/app-theme'
 import { saveTimeZoneAction } from '../../server/calendar-data.actions'
 import { createLiveCalendarBackend } from '../../server/calendar-live.backend'
-import { createMockCalendarContainer } from '../../server/calendar.container'
+import {
+  createCalendarMocks,
+  createEmptyCalendar,
+  createMockCalendarContainer,
+} from '../../server/calendar.container'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { CalendarShell } from './calendar-shell.component'
 
@@ -66,6 +70,32 @@ describe('CalendarShell', () => {
     )
     expect(await screen.findByLabelText('events')).toHaveTextContent('0')
     expect(load).not.toHaveBeenCalled()
+  })
+
+  it('reads again every 3 minutes, without opening the new-events sheet over someone’s work', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const start = createEmptyCalendar()
+      const latest = createCalendarMocks(new Date())
+      const backend = createMockCalendarContainer('empty', new Date())
+      const load = vi.spyOn(backend, 'load').mockResolvedValue({ ok: true, value: latest })
+      vi.mocked(createLiveCalendarBackend).mockReturnValueOnce(backend)
+      render(
+        <CalendarShell isLive initial={start}>
+          <EventCount />
+        </CalendarShell>,
+      )
+      fireEvent.change(await screen.findByLabelText('Add or cancel an event'), {
+        target: { value: 'dinner fri' },
+      })
+      await act(() => vi.advanceTimersByTimeAsync(180_000))
+      expect(load).toHaveBeenCalledOnce()
+      expect(screen.getByLabelText('events')).toHaveTextContent(String(latest.events.length))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByLabelText('Add or cancel an event')).toHaveValue('dinner fri')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('frames every view with the title, badges, quick add and the bottom bar', async () => {

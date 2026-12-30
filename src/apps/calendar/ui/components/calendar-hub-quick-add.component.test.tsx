@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { interpretQuickTextAction } from '../../server/calendar.actions'
@@ -32,6 +32,24 @@ describe('CalendarHubQuickAdd', () => {
     await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce())
     expect(addEvent.mock.calls[0]?.[0].draft.title).toBe('board games')
     expect(interpretQuickTextAction).not.toHaveBeenCalled()
+  })
+
+  it('reads the calendar again on return, not by itself, and keeps what is typed', async () => {
+    vi.useFakeTimers()
+    try {
+      const backend = createMockCalendarContainer('sample', now)
+      const load = vi.spyOn(backend, 'load')
+      render(<CalendarHubQuickAdd initial={createCalendarMocks(now)} backend={backend} />)
+      const box = screen.getByLabelText('Add or cancel an event')
+      fireEvent.change(box, { target: { value: 'dinner fri' } })
+      await act(() => vi.advanceTimersByTimeAsync(600_000))
+      expect(load).not.toHaveBeenCalled()
+      await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+      expect(load).toHaveBeenCalledOnce()
+      expect(box).toHaveValue('dinner fri')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('asks Calendar’s own AI about the rest, and changes nothing by itself', async () => {

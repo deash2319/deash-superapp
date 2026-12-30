@@ -1,13 +1,13 @@
 # deashcal (`calendar`)
 
 Purpose: our shared calendar.
-Status: building. Domain rules, schema and screens are written, and the screens read and save the `calendar` tables in Supabase. Without Supabase set up (a fresh clone, unit tests) they run on sample data held in the browser.
+Status: live. The screens read and save the `calendar` tables in Supabase. In progress: the guardrails of 30 Dec (`docs/handover/2026-12-30-calendar-guardrails.md`). Without Supabase set up (a fresh clone, unit tests) they run on sample data held in the browser.
 
 ## Current state (playbook step 1)
 
 Old app: Next.js 14 (JavaScript) with Tailwind and its own Supabase project. Its code is kept for reference on the unmerged branch `reference/deashcal`, folder `reference/deashcal/`.
 Screens: one page with Agenda, Week and Month tabs; a quick-add box with a live preview; an event sheet to view and edit; an am/pm check; a "new since you were last here" sheet; badges with colour pickers; light and dark.
-Row counts: not taken yet; Deon migrates the real data himself.
+Real data: imported from the old app on 2026-12-14.
 The old `supabase/schema.sql` is older than the app: it lacks `location`, `notes`, `link`, `recurrence_until`, `skip_dates`, `period` and the `event_acks` table, so the old tables here are read from `app/page.js` and `components/CalendarApp.jsx`.
 
 - Keep: quick add in plain words ("beach holiday, aug 10 to aug 15", "dinner fri 7pm for ash", "cancel dinner fri"); the am/pm check when a time is a guess; Agenda from today, Week for the next 7 days, Month grid starting Monday; repeats (daily, weekly, monthly, yearly) with an end date and "delete this one"; location, notes and link; "kiv" titles in green italics; who an event is for, by colour; the new-since-last-visit list.
@@ -22,7 +22,7 @@ User feedback: not asked yet.
 2. See what is on today and the next few days.
 3. Check a day or a month at a glance.
 
-Screens (`/calendar`, `/calendar/week`, `/calendar/month`): the header with badges (tap one to rename it or change its colour), a bottom bar with Agenda, Week and Month like the other apps, and the quick-add bar just above it with "add to" badges, a live preview, and the am/pm check. Tapping an event opens a sheet to view, edit or delete it ("Delete this one" for a single repeat). Deleting shows Undo. The "new since you were last here" sheet opens when the other person added something. The theme keeps the old paper-and-ink look and Space Grotesk headings; light and dark are `light-dark()` pairs, with soft pink main buttons in both; the sun and moon pill sits in the header row before the badges, and Settings has "Follow my phone" (ADR-0012).
+Screens (`/calendar`, `/calendar/week`, `/calendar/month`): the header with badges (tap one to rename it or change its colour), a bottom bar with Agenda, Week and Month like the other apps, and the quick-add bar just above it with "add to" badges, a live preview, and the am/pm check. Tapping an event opens a sheet to view, edit or delete it ("Delete this one" for a single repeat). The ✕ on a repeat asks first: just this one, named with its date, or the whole series; on a one-off it deletes in one tap. Every delete and every edit shows Undo. The "new since you were last here" sheet opens when the other person added something. The theme keeps the old paper-and-ink look and Space Grotesk headings; light and dark are `light-dark()` pairs, with soft pink main buttons in both; the sun and moon pill sits in the header row before the badges, and Settings has "Follow my phone" (ADR-0012).
 
 First screen (ADR-0015): the layout wraps the shell in `<Suspense>` and the shared `AppFrame`, which runs `loadCalendarStart()` (`server/calendar.queries.ts`) on the server. It takes the person and household from `getViewer()` (the sign-in token) and the phone's time zone from the `tz` cookie, reads the calendar, and hands it to the shell as `initial`, so the browser makes no load call. On a first visit with no `tz` cookie, when signed out, or if that read fails, it gives null and the store loads from the browser as below.
 
@@ -31,6 +31,8 @@ Live data: the calendar layout passes `isLive` when the Supabase settings are pr
 Sample data: `infrastructure/calendar.mocks.ts`, built around today. Without Supabase the screens go through the same use cases (`application/`) on memory repositories (ADR-0007), built by `createMockCalendarContainer` in `server/calendar.container.ts`; the footer has Reset and Start empty.
 
 How a change is saved: `ui/components/calendar-store.component.tsx` shows a tap at once (the reducer in `use-calendar-store.hook.ts`), then `saveAction` sends the same change to the backend: the use cases `addEvent`, `saveEvent`, `deleteEvents`, `restoreEvents`, `skipDay`, `unskipDay`, `saveBadge` and `markSeen`. If saving fails, the store says so and reloads what was saved. Loading reads first; only a calendar with no badges yet runs `setUpBadges`, which gives every household member a badge and adds the shared "us" badge, so opening an existing calendar writes nothing. The server's first load takes the members from the hub context, so it reads no member tables.
+
+Which day was tapped: a repeat is stored once, on its first day, so the lists pass the sheets `{ event, day }` (`EventOnDay`). "Delete this one", its message and the sheet's When use that `day`, never the event's `startsAt`. Every place that takes out one day goes through `use-calendar-delete-one.hook.ts`, whole events through `use-calendar-delete.hook.ts`, and edits through `use-calendar-edit.hook.ts`, so each gives the same Undo.
 
 Smart add: when the rules can't read a line on their own (no date or time, "move", "reschedule", "push back", "the day after tomorrow", "next weekend", a question, or a cancel that fits no event or several), the button reads Next (or Ask for a question) and the line goes to Gemini through the shared helper (`src/integrations/ai`). The server action in `server/calendar.actions.ts` checks sign-in, then sends only the typed line, today's date, the badge names and each event's title, who, dates and times from yesterday to 60 days ahead (at most 150 events; never location, notes or links). The answer is checked in `domain/` and shown on a card ("Add this?", "Move this?", "Remove just this day?") and nothing changes until you press the button; changes and removals have Undo. Lines the rules can read never leave the browser. Gemini's free tier may use what it is sent.
 

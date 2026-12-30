@@ -45,6 +45,20 @@ describe('CalendarWeekScreen', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('Burnt Ends')
   })
 
+  it('opens an all-day repeat on the day of the chip, not the first day of the series', async () => {
+    const user = userEvent.setup()
+    const data = createCalendarMocks(now)
+    const birthday = data.events.find((event) => event.id === 'mock-birthday')
+    if (!birthday) throw new Error('The sample calendar has no birthday')
+    const start = new Date(2026, 6, 15)
+    renderWeek({
+      ...data,
+      events: [{ ...birthday, recurrence: 'weekly', startsAt: start, endsAt: start }],
+    })
+    await user.click(screen.getByRole('button', { name: /mum's birthday/ }))
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Wednesday, Aug 12, all day')
+  })
+
   it('shows seven free days on an empty calendar', () => {
     renderWeek(createEmptyCalendar())
     expect(screen.getAllByText('Nothing on')).toHaveLength(7)

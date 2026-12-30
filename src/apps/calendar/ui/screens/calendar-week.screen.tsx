@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { addDays, startOfDay } from '../../domain/calendar-day.entity'
-import { eventsOnDay, isKiv, type CalendarEvent } from '../../domain/calendar-event.entity'
+import { eventsOnDay, isKiv, type EventOnDay } from '../../domain/calendar-event.entity'
 import { timeLabel } from '../../domain/calendar-label.entity'
 import { CalendarEventSheet } from '../components/calendar-event-sheet.component'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 /** The next seven days, one row each, with every event as a coloured chip. */
 export const CalendarWeekScreen = () => {
   const { data, now } = useCalendarStore()
-  const [opened, setOpened] = useState<CalendarEvent | null>(null)
+  const [opened, setOpened] = useState<EventOnDay | null>(null)
   const days = Array.from({ length: 7 }, (_, index) => addDays(startOfDay(now), index))
 
   return (
@@ -37,7 +37,7 @@ export const CalendarWeekScreen = () => {
                       <button
                         key={event.id}
                         type="button"
-                        onClick={() => setOpened(event)}
+                        onClick={() => setOpened({ event, day })}
                         className={cn(
                           'inline-flex min-h-11 items-center rounded-full bg-muted-foreground px-3 py-1 text-xs text-(--calendar-on-badge)',
                           isKiv(event.title) && 'italic',
@@ -55,7 +55,7 @@ export const CalendarWeekScreen = () => {
           )
         })}
       </ol>
-      <CalendarEventSheet occurrence={opened} onClose={() => setOpened(null)} />
+      <CalendarEventSheet opened={opened} onClose={() => setOpened(null)} />
     </>
   )
 }

@@ -75,6 +75,15 @@ describe('CalendarQuickAdd', () => {
     expect(screen.getByRole('button', { name: 'Remove' })).toBeEnabled()
     expect(screen.getByText(/^Will remove: dentist/)).toBeInTheDocument()
   })
+
+  it('says every repeat goes when the event to cancel repeats', async () => {
+    const user = userEvent.setup()
+    renderQuickAdd()
+    await user.type(screen.getByLabelText('Add or cancel an event'), 'cancel gym')
+    expect(screen.getByText('Will remove every repeat of gym (weekly)')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(screen.getByLabelText('mock-gym')).toHaveTextContent('gone')
+  })
 })
 
 const answer = (fields: Partial<IntentProposal>): IntentProposal => ({

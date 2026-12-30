@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-30 — Calendar guardrails, PR 1: delete the right day, always with Undo
+
+- Plan: `docs/handover/2026-12-30-calendar-guardrails.md`, four PRs; this one is G3, G4 and G7. No migration.
+- "Delete this one" on an all-day repeat took out the first day of the series; it now takes out the day tapped, and the sheet's When shows that day.
+- ✕ on a repeat asks: just this one (with its date), the whole series, or Cancel. "Cancel gym" says every repeat goes. "Delete this one" and saving an edit both give Undo.
+- Shared: a message's button can be pressed while a sheet is open, and the sheet stays open. Before, the page under a sheet was switched off, messages included.
+
 ## 2026-12-29 — Glass in every app
 
 - The style picked in the hub's Settings now covers all six apps too, on laptop and phone (ADR-0026, proposed). Classic looks as before. Apps keep their accents, charts and fonts; sheets stay solid; phones get plainer glass.
@@ -61,9 +68,3 @@
 - Money: rules without booking codes, card bills left out of the bank side, itemised bills keep their items, payments and pots can be removed. Calendar: a busy week's summary goes out, nights past midnight, ranges over new year, more than 1,000 events, whole days the same in every time zone.
 - Migration `20261227150000_core_add_app_time_zone` (additive): each person's time zone, and a half-hourly job, so summaries come at 7:30 AM and 9 PM where they are. The two older summary jobs go in a later cleanup (TODO).
 - Not checked here: phones and local e2e (no browser in this workspace).
-
-## 2026-12-27 — Faster opens: sign-in keys built in
-
-- Every newly started server fetched Supabase's public sign-in keys before it could answer, once in the proxy and once in the page: about 0.5 s of each open after a break (Supabase logs, 27 Dec).
-- `next.config.ts` now reads the keys once per build; `readClaims` (`src/lib/supabase/read-claims.ts`) checks tokens with them in all four places. An unknown key, or a build without them, fetches as before.
-- To do after revoking a key in Supabase: redeploy. No database change.

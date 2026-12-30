@@ -19,7 +19,9 @@ import {
   type QuickCancel,
 } from '../../domain/calendar-quick-add.entity'
 import type { DayPeriod } from '../../domain/calendar.constants'
+import { useCalendarDeleteOne } from '../hooks/use-calendar-delete-one.hook'
 import { useCalendarDelete } from '../hooks/use-calendar-delete.hook'
+import { useCalendarEdit } from '../hooks/use-calendar-edit.hook'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { interpretQuickTextAction } from '../../server/calendar.actions'
 import { CalendarAmPmSheet } from './calendar-ampm-sheet.component'
@@ -61,6 +63,7 @@ const describeCancel = (cancel: QuickCancel, now: Date) => {
   const [only] = cancel.matches
   if (cancel.matches.length === 0) return 'Nothing matches that yet'
   if (cancel.matches.length === 1 && only) {
+    if (only.recurrence) return `Will remove every repeat of ${only.title} (${only.recurrence})`
     return `Will remove: ${only.title} · ${dayHeading(only.startsAt, now)}`
   }
   return `Will remove ${cancel.matches.length} events`
@@ -73,6 +76,8 @@ const describeCancel = (cancel: QuickCancel, now: Date) => {
 export const CalendarQuickAdd = ({ className }: { className?: string }) => {
   const { data, dispatch, now } = useCalendarStore()
   const deleteEvents = useCalendarDelete()
+  const deleteOne = useCalendarDeleteOne()
+  const edit = useCalendarEdit()
   const badges = sortBadges(data.badges)
   const [selectedBadgeId, setSelectedBadgeId] = useState(
     () => badges.find((badge) => badge.memberId === data.userId)?.id ?? badges[0]?.id ?? '',
@@ -130,31 +135,15 @@ export const CalendarQuickAdd = ({ className }: { className?: string }) => {
         dispatch({ type: 'addEvent', draft: chosen.draft, now: new Date() })
         toast(`Added ${chosen.draft.title}`)
         break
-      case 'edit': {
-        const { event } = chosen
-        dispatch({ type: 'saveEvent', id: event.id, draft: chosen.draft })
-        toast(`Changed ${chosen.draft.title}`, {
-          action: {
-            label: 'Undo',
-            onClick: () => dispatch({ type: 'saveEvent', id: event.id, draft: event }),
-          },
-        })
+      case 'edit':
+        edit(chosen.event, chosen.draft, `Changed ${chosen.draft.title}`)
         break
-      }
       case 'delete':
         deleteEvents([chosen.event.id])
         break
-      case 'delete-one': {
-        const { event, day } = chosen
-        dispatch({ type: 'skipDay', id: event.id, day })
-        toast(`Removed ${event.title} on ${shortDate(day)}`, {
-          action: {
-            label: 'Undo',
-            onClick: () => dispatch({ type: 'unskipDay', id: event.id, day }),
-          },
-        })
+      case 'delete-one':
+        deleteOne(chosen.event, chosen.day)
         break
-      }
       case 'find':
       case 'unclear':
         return

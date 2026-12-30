@@ -34,6 +34,8 @@ const quietDay = () => {
   const [random = 0] = crypto.getRandomValues(new Uint16Array(1))
   const day = new Date()
   day.setDate(day.getDate() + 30 + (random % 300))
+  // Never a Sunday, so that a week has a day after it.
+  if (day.getDay() === 0) day.setDate(day.getDate() + 1)
   const key = [day.getFullYear(), day.getMonth() + 1, day.getDate()]
     .map((part) => String(part).padStart(2, '0'))
     .join('-')

@@ -31,7 +31,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - ⬜ Retro after the pilots: update standards + scaffold before porting the rest
 
 ## Phase 2 — Port the rest (playbook each)
-- 🟨 Gym (`fitness`, lift + cardio workout kinds): schema merged (ADR-0005 proposed), Today/History/Plan/Me read and write Supabase through server actions, with a bottom tab bar; AI coach for routines, form tips and calories. Phone logging being improved (30 Dec): cardio and active calories, and changing finished workouts, and bodyweight and effort per set, done; next, 3-rep-max progress, a workout for today from the coach. Left: try it on both phones after the next deploy
+- 🟨 Gym (`fitness`, lift + cardio workout kinds): schema merged (ADR-0005 proposed), Today/History/Plan/Me read and write Supabase through server actions, with a bottom tab bar; AI coach for routines, form tips and calories. Phone logging being improved (30 Dec): cardio and active calories, changing finished workouts, bodyweight and effort per set, and 3-rep-max progress done; next, a workout for today from the coach. Left: try it on both phones after the next deploy
 - 🟨 Aligner Tracker: ported on sample data (schema live in Supabase, Today/Photos/Progress/Compare/Settings, install icon, Feedback in Settings, a unit test for every file). Reads and writes Supabase (#13). Left: the real data migration
 - 🟨 Money (new, from Deon's design): Mine (private, ADR-0008), Us and Split read and write Supabase through server actions, with a bottom tab bar; receipt photos read with Gemini on Split. Left: try it on both phones after the next deploy; PDF statements
 - 🟨 Wedding Planner (new, from Deon's design): Home, Guests, Seating, Expenses, Vendors and To-do read and write Supabase through server actions, with a bottom tab bar and Settings with Feedback; guests grouped by invite (ADR-0011). Left: try it on both phones after the next deploy. Next: guest page at /rsvp with per-person codes and RSVP (plan of 20 Dec, ADR-0018 proposed); planner screens for groups, categories and templates after it. Church and dinner answered apart, dinner waitlist (ADR-0020). Desktop layouts for every screen beside a shared sidebar, from 1024 px (ADR-0021).
@@ -55,6 +55,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - Wedding: send invite messages automatically (WhatsApp Business API or Telegram bot), Phase 3; one-tap drafts for now
 - Wedding guest page: wish list, and wishes and advice box (closer to the day)
 - Hub widgets: water, calorie adder, aligner hours, shared bills, spending, month calendar, next card bill (needs statement dates in Money); own photo as a backdrop
+- Fitness: edit an exercise after adding it (name, body areas). Until then the coach skips your own exercises with no body areas while an injury is recorded
 - Desktop views for Money, then Macros and Fitness: design and plan one at a time (handover of 30 Dec). Each waits for Calendar's shared pieces and some real data
 - Shared shopping list (could be an inbox tag first)
 - Home / reno as its own app if the inbox tags outgrow it

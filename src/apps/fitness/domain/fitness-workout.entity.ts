@@ -153,7 +153,8 @@ export const topSet = (sets: readonly LiftSet[]) =>
   }, null)
 
 /** "45 s" under a minute, "1:30" from there. */
-const holdText = (seconds: number) => (seconds < 60 ? `${seconds} s` : formatDuration(seconds))
+export const holdText = (seconds: number) =>
+  seconds < 60 ? `${seconds} s` : formatDuration(seconds)
 
 export const repsText = (reps: number | string) => `${reps} ${reps === 1 ? 'rep' : 'reps'}`
 

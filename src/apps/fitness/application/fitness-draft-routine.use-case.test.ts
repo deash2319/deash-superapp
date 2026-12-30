@@ -89,18 +89,33 @@ const setup = (reply: Awaited<ReturnType<FitnessCoach['draftRoutine']>>) => {
 }
 
 describe('draftRoutine', () => {
-  it('sends the coach only library lifts, my own maxes and bare injuries', async () => {
+  it('offers my own lifts and the whole library, with my maxes and bare injuries', async () => {
     const { run, coach } = setup({ ok: true, value: DRAFT })
     await run(REQUEST)
     const ask = vi.mocked(coach.draftRoutine).mock.calls[0]?.[0]
     expect(ask?.request).toEqual(REQUEST)
-    expect(ask?.lifts.map((lift) => [lift.exerciseKey, lift.max])).toEqual([
-      ['bench_press', { reps: 3, weightKg: 75 }],
-      ['overhead_press', null],
-      ['squat', null],
+    expect(ask?.lifts.slice(0, 4).map((lift) => [lift.exerciseKey, lift.known, lift.max])).toEqual([
+      ['bench_press', true, { reps: 3, weightKg: 75 }],
+      ['overhead_press', true, null],
+      ['squat', true, null],
+      ['own_1', true, null],
     ])
+    expect(ask?.lifts).toContainEqual(
+      expect.objectContaining({ exerciseKey: 'deadlift', known: false }),
+    )
     expect(ask?.injuries).toEqual([{ area: 'knee', side: 'left', level: 'avoid' }])
     expect(JSON.stringify(ask)).not.toContain('Private note')
+  })
+
+  it('says which lifts are new to the list, so using the routine can add them', async () => {
+    const day = { name: 'Upper', exercises: [planned('bench_press'), planned('lat_pulldown')] }
+    const { run } = setup({ ok: true, value: { ...DRAFT, days: [day] } })
+    const result = await run(REQUEST)
+    if (!result.ok) throw new Error(result.error)
+    const [lift] = result.value.newLifts
+    expect(result.value.newLifts).toHaveLength(1)
+    expect(lift).toMatchObject({ libraryKey: 'lat_pulldown', name: 'Lat pulldown' })
+    expect(result.value.routine.days[0]?.exercises[1]?.exerciseId).toBe(lift?.id)
   })
 
   it('returns an unsaved preview with weights from my maxes and avoided lifts removed', async () => {
@@ -147,11 +162,26 @@ describe('draftRoutine', () => {
     expect(coach.draftRoutine).not.toHaveBeenCalled()
   })
 
-  it('says there is nothing to build from when there are no library lifts', async () => {
+  it('works for a household with no exercises yet', async () => {
     const repos = createMemoryFitnessRepositories({})
-    const coach = { draftRoutine: vi.fn(), formTips: vi.fn(), estimateCalories: vi.fn() }
-    const run = draftRoutine({ ...repos, coach, personId: 'p1', newId: () => 'x', now: () => NOW })
-    expect(await run(REQUEST)).toEqual({ ok: false, error: 'no-exercises' })
-    expect(coach.draftRoutine).not.toHaveBeenCalled()
+    const coach = {
+      draftRoutine: vi.fn(async () => ({ ok: true as const, value: DRAFT })),
+      formTips: vi.fn(),
+      estimateCalories: vi.fn(),
+    }
+    let n = 0
+    const run = draftRoutine({
+      ...repos,
+      coach,
+      personId: 'p1',
+      newId: () => `id${++n}`,
+      now: () => NOW,
+    })
+    const result = await run(REQUEST)
+    expect(result.ok && result.value.newLifts.map((lift) => lift.libraryKey)).toEqual([
+      'bench_press',
+      'overhead_press',
+      'squat',
+    ])
   })
 })

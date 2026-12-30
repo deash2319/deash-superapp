@@ -167,8 +167,14 @@ export const logBodyWeightAction = async (input: unknown) =>
 export const draftRoutineAction = async (input: unknown) =>
   run(routineRequestSchema, input, (app, request) => app.draftRoutine(request))
 
-export const saveRoutineAction = async (input: unknown) =>
-  run(routineSchema, input, (app, routine) => app.saveRoutine(routine))
+/** Library lifts a plan uses that are not on the household's list yet. */
+const newLiftsSchema = z.array(z.object({ id, libraryKey: z.string().max(60) })).max(80)
+const routineSaveSchema = z.object({ routine: routineSchema, newLifts: newLiftsSchema })
+
+export const saveRoutineAction = async (routine: unknown, newLifts: unknown = []) =>
+  run(routineSaveSchema, { routine, newLifts }, (app, valid) =>
+    app.saveRoutine(valid.routine, valid.newLifts),
+  )
 
 export const getFormTipsAction = async (exerciseId: unknown) =>
   run(id, exerciseId, (app, valid) => app.getFormTips(valid))

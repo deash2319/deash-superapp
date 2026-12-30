@@ -5,7 +5,6 @@ import {
   lastTimeText,
   sessionExercises,
   suggestionFor,
-  topSetHistory,
 } from './fitness-session.entity'
 import type { LiftSet, Workout } from './fitness-workout.entity'
 
@@ -90,12 +89,6 @@ describe('around an injury', () => {
   it('does not suggest a step up', () => {
     const [bench] = sessionExercises(workouts[2] as Workout, routine, sets, workouts)
     expect(bench && suggestionFor(bench, 2.5, true)).toEqual({ weightKg: 60, reason: 'injury' })
-  })
-})
-
-describe('topSetHistory', () => {
-  it('gives the top set per workout, oldest first', () => {
-    expect(topSetHistory('bench', sets, workouts).map((p) => p.weightKg)).toEqual([55, 60, 62.5])
   })
 })
 

@@ -8,10 +8,10 @@ import { ListRow } from '@/lib/ui/list-row'
 import { Select } from '@/lib/ui/select'
 import { EmptyState } from '@/lib/ui/states'
 import { dayLabel } from '../../domain/fitness-day.entity'
-import { isTimed } from '../../domain/fitness-exercise.entity'
-import { topSetHistory } from '../../domain/fitness-session.entity'
+import { bestLines, threeRepHistory } from '../../domain/fitness-bests.entity'
+import { isBodyweight, isTimed } from '../../domain/fitness-exercise.entity'
 import { isOpenWorkout, workoutMinutes, type Workout } from '../../domain/fitness-workout.entity'
-import { TopSetChart } from '../components/fitness-top-set-chart.component'
+import { ThreeRepChart } from '../components/fitness-three-rep-chart.component'
 import { WorkoutSheet } from '../components/fitness-workout-sheet.component'
 import { useNow } from '../hooks/use-fitness-now.hook'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
@@ -31,15 +31,16 @@ export const FitnessHistoryScreen = () => {
   const [chosenId, setChosenId] = useState<string | null>(null)
 
   const done = data.workouts.filter((workout) => !isOpenWorkout(workout))
-  // The chart is of weight, so holds (planks and the like) stay out of it.
-  const logged = data.exercises.filter(
-    (exercise) => !isTimed(exercise) && data.liftSets.some((set) => set.exerciseId === exercise.id),
+  const logged = data.exercises.filter((exercise) =>
+    data.liftSets.some((set) => set.exerciseId === exercise.id),
   )
   const loggedIds = new Set(logged.map((exercise) => exercise.id))
   const chartId =
     chosenId ??
     mostLogged(data.liftSets.map((set) => set.exerciseId).filter((id) => loggedIds.has(id)))
   const chartExercise = logged.find((exercise) => exercise.id === chartId) ?? null
+  // Added weight and time held have no 3-rep max to chart, so those are said in words.
+  const isInWords = chartExercise && (isTimed(chartExercise) || isBodyweight(chartExercise))
   const opened: Workout | null = done.find((workout) => workout.id === openId) ?? null
 
   const summary = (workout: Workout) =>
@@ -57,7 +58,7 @@ export const FitnessHistoryScreen = () => {
       {chartExercise && (
         <Card as="section" aria-label="Progress" className="flex flex-col gap-3 rounded-xl p-4">
           <label className="flex flex-col gap-1.5 type-caption">
-            Top set for
+            {isInWords ? 'Bests for' : 'Estimated 3-rep max for'}
             <Select
               value={chartExercise.id}
               onChange={(event) => setChosenId(event.target.value)}
@@ -70,10 +71,18 @@ export const FitnessHistoryScreen = () => {
               ))}
             </Select>
           </label>
-          <TopSetChart
-            name={chartExercise.name}
-            points={topSetHistory(chartExercise.id, data.liftSets, done)}
-          />
+          {isInWords ? (
+            <ul className="flex flex-col gap-1">
+              {bestLines(chartExercise, data.liftSets).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          ) : (
+            <ThreeRepChart
+              name={chartExercise.name}
+              points={threeRepHistory(chartExercise.id, data.liftSets, done)}
+            />
+          )}
         </Card>
       )}
       {done.length === 0 ? (

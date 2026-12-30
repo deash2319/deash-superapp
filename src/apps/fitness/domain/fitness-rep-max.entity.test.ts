@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   estimateOneRepMax,
+  estimateThreeRepMax,
   latestMaxes,
   repMaxDraftSchema,
   type RepMax,
@@ -23,6 +24,13 @@ describe('estimateOneRepMax', () => {
 
   it('keeps a true single as it is', () => {
     expect(estimateOneRepMax({ reps: 1, weightKg: 120 })).toBe(120)
+  })
+})
+
+describe('estimateThreeRepMax', () => {
+  it('keeps a set of three as it is, and works others out', () => {
+    expect(estimateThreeRepMax({ reps: 3, weightKg: 100 })).toBeCloseTo(100)
+    expect(estimateThreeRepMax({ reps: 8, weightKg: 65 })).toBeCloseTo(74.8, 1)
   })
 })
 

@@ -1,3 +1,4 @@
+import { connection } from 'next/server'
 import type { ReactNode } from 'react'
 import { FitnessFrame, loadFitnessStart } from '@/apps/fitness'
 
@@ -6,6 +7,8 @@ import { FitnessFrame, loadFitnessStart } from '@/apps/fitness'
  * read falls back to loading from the browser, with its own error state.
  */
 const HealthTrainingLayout = async ({ children }: { children: ReactNode }) => {
+  // Wait for a real request, as AppFrame does: the build's prerender is not a failed load.
+  await connection()
   const initial = await loadFitnessStart().catch((error: unknown) => {
     console.error('health: training load failed', error instanceof Error ? error.message : error)
     return null

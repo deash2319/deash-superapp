@@ -18,9 +18,11 @@ export const CalendarEventPanel = ({ editor }: CalendarEventPanelProps) =>
     <SidePanel
       title={editor.title}
       focusKey={`${editor.event.id} ${editor.opened.day.getTime()}`}
+      // A new event is for typing, so its title takes the focus.
+      takesFocus={!editor.isAdding}
       onClose={() => editor.leave('close')}
       closesOnEscape
-      askingAbout={editor.isAsking ? editor.event.title : null}
+      askingAbout={editor.isAsking ? editor.about : null}
       onKeepEditing={editor.keepEditing}
       onDiscard={editor.discard}
       titleClassName={PANEL_TITLE}

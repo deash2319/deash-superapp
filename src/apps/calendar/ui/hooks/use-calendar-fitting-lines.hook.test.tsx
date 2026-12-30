@@ -29,16 +29,17 @@ const stubGrid = () => {
 
 it('fits as many lines as the grid has room for, and never fewer than the least', () => {
   const { grid, setHeight } = stubGrid()
-  const { result } = renderHook(() => useCalendarFittingLines(FIT))
-  act(() => result.current.ref(grid))
+  const { result } = renderHook(() => useCalendarFittingLines({ ...FIT, grid: { current: grid } }))
   act(() => setHeight(600))
-  expect(result.current.lines).toBe(4)
+  expect(result.current).toBe(4)
   act(() => setHeight(900))
-  expect(result.current.lines).toBe(7)
+  expect(result.current).toBe(7)
   act(() => setHeight(200))
-  expect(result.current.lines).toBe(2)
+  expect(result.current).toBe(2)
 })
 
 it('starts with a usual number where nothing can be measured', () => {
-  expect(renderHook(() => useCalendarFittingLines(FIT)).result.current.lines).toBe(4)
+  expect(
+    renderHook(() => useCalendarFittingLines({ ...FIT, grid: { current: null } })).result.current,
+  ).toBe(4)
 })

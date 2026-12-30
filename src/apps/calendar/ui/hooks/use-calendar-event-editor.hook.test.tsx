@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { draftOf, type CalendarEvent, type EventOnDay } from '../../domain/calendar-event.entity'
 import { createCalendarMocks, createMockCalendarContainer } from '../../server/calendar.container'
 import { CalendarStore } from '../components/calendar-store.component'
+import { blankEvent } from '../../domain/calendar-new-event.entity'
 import { useCalendarEventEditor } from './use-calendar-event-editor.hook'
 
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }))
@@ -267,5 +268,103 @@ describe('when the other person deleted it', () => {
     await act(() => set.editor().submit())
     await act(() => set.editor().addAgain())
     expect(set.editor().clash).toMatchObject({ theirs: { title: 'theirs' } })
+  })
+})
+
+describe('a new event', () => {
+  const slot = (day: number, hour: number): EventOnDay => ({
+    event: blankEvent(
+      { startsAt: new Date(2026, 7, day, hour), endsAt: new Date(2026, 7, day, hour + 1) },
+      dinner.badgeId,
+    ),
+    day: new Date(2026, 7, day),
+  })
+  const adding = () => {
+    const set = setUp()
+    set.hook.rerender({ opened: slot(14, 19) })
+    const added = async () => {
+      const loaded = await set.backend.load()
+      return loaded.ok ? loaded.value.events.filter(({ title }) => title === 'picnic') : []
+    }
+    return { ...set, added }
+  }
+
+  it('is a form from the start, and is kept only on Save', async () => {
+    const { editor, type, added } = adding()
+    expect(editor()).toMatchObject({
+      isAdding: true,
+      isGone: false,
+      title: 'New event',
+      form: { title: '', startDate: '2026-08-14', startTime: '19:00', endTime: '20:00' },
+    })
+    type('picnic')
+    expect(await added()).toEqual([])
+    await act(() => editor().submit())
+    expect(await added()).toMatchObject([
+      { startsAt: new Date(2026, 7, 14, 19), endsAt: new Date(2026, 7, 14, 20) },
+    ])
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(toast).toHaveBeenCalledWith('Added picnic')
+  })
+
+  it('needs a title', async () => {
+    const { editor, backend } = adding()
+    const add = vi.spyOn(backend, 'addEvent')
+    await act(() => editor().submit())
+    expect(editor().error).toBe('Give it a title first.')
+    expect(add).not.toHaveBeenCalled()
+  })
+
+  it('goes to another empty spot with what was typed, and closes without asking if nothing was', () => {
+    const { editor, hook, type } = adding()
+    hook.rerender({ opened: slot(15, 10) })
+    expect(editor().form).toMatchObject({ startDate: '2026-08-15', startTime: '10:00' })
+    act(() => editor().leave('cancel'))
+    expect(onClose).toHaveBeenCalledOnce()
+
+    type('picnic')
+    hook.rerender({ opened: slot(16, 12) })
+    expect(editor()).toMatchObject({
+      isAsking: false,
+      form: { title: 'picnic', startDate: '2026-08-16', startTime: '12:00' },
+    })
+  })
+
+  it('keeps its length when the start is changed', () => {
+    const { editor } = adding()
+    act(() => editor().set('startTime', '20:30'))
+    expect(editor().form).toMatchObject({ startTime: '20:30', endTime: '21:30' })
+  })
+
+  it('asks before an event that was picked takes its place, and the other way round', () => {
+    const { editor, hook, type } = adding()
+    type('picnic')
+    hook.rerender({ opened: onDay(dinner) })
+    expect(editor()).toMatchObject({ isAsking: true, about: 'your new event', isAdding: true })
+    act(() => editor().discard())
+    expect(editor()).toMatchObject({ isAdding: false, form: null, event: { title: 'dinner date' } })
+    expect(onClose).not.toHaveBeenCalled()
+
+    act(() => editor().start())
+    type('late dinner')
+    hook.rerender({ opened: slot(14, 19) })
+    expect(editor()).toMatchObject({ isAsking: true, about: 'dinner date', isAdding: false })
+    act(() => editor().discard())
+    expect(editor()).toMatchObject({ isAdding: true, form: { title: '', startTime: '19:00' } })
+  })
+
+  it('is added once when the answer to the first try was lost', async () => {
+    const { editor, type, backend, added } = adding()
+    const { addEvent } = backend
+    vi.spyOn(backend, 'addEvent').mockImplementationOnce(async (input) => {
+      await addEvent(input)
+      throw new Error('offline')
+    })
+    type('picnic')
+    await act(() => editor().submit())
+    expect(editor().error).toBe('Could not save that. Check your connection and try again.')
+    await act(() => editor().submit())
+    expect(await added()).toHaveLength(1)
+    expect(onClose).toHaveBeenCalledOnce()
   })
 })

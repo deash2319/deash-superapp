@@ -17,10 +17,8 @@ const renderBadges = () =>
 describe('CalendarBadges', () => {
   it('shows the people first and the shared badge last', () => {
     renderBadges()
-    const names = screen
-      .getAllByRole('button', { name: /^Edit badge/ })
-      .map((button) => button.textContent)
-    expect(names).toEqual(['ash', 'deon', 'us'])
+    const names = screen.getAllByRole('listitem').map((row) => row.textContent)
+    expect(names).toEqual(['ashEdit', 'deonEdit', 'usEdit'])
   })
 
   it('renames a badge and changes its colour', async () => {
@@ -35,8 +33,8 @@ describe('CalendarBadges', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    const renamed = screen.getByRole('button', { name: 'Edit badge both' })
-    expect(renamed).toHaveStyle({ color: '#123456' })
+    const row = screen.getByRole('button', { name: 'Edit badge both' }).closest('li')
+    expect(row?.firstElementChild).toHaveStyle({ background: '#123456' })
   })
 
   it('refuses an empty name and says why', async () => {

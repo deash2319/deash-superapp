@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { sortBadges, type Badge } from '../../domain/calendar-badge.entity'
+import { ownBadgeId, sortBadges, type Badge } from '../../domain/calendar-badge.entity'
 import { dateKey } from '../../domain/calendar-day.entity'
 import {
   buildQuickTextRequest,
@@ -22,6 +22,7 @@ import { toast } from '@/lib/ui/toast'
 import { useCalendarDeleteOne } from './use-calendar-delete-one.hook'
 import { useCalendarDelete } from './use-calendar-delete.hook'
 import { useCalendarEdit } from './use-calendar-edit.hook'
+import { useCalendarFilter } from './use-calendar-filter.hook'
 import { useCalendarStore } from './use-calendar-store.hook'
 
 /** A line read by the rules, whose hour was typed without am or pm. */
@@ -73,10 +74,9 @@ export const useCalendarQuickAdd = () => {
   const deleteEvents = useCalendarDelete()
   const deleteOne = useCalendarDeleteOne()
   const { edit } = useCalendarEdit()
+  const { show } = useCalendarFilter()
   const badges = sortBadges(data.badges)
-  const [selectedBadgeId, setSelectedBadgeId] = useState(
-    () => badges.find((badge) => badge.memberId === data.userId)?.id ?? badges[0]?.id ?? '',
-  )
+  const [selectedBadgeId, setSelectedBadgeId] = useState(() => ownBadgeId(badges, data.userId))
   const [text, setText] = useState('')
   const [pending, setPending] = useState<PendingQuickAdd | null>(null)
   const [intent, setIntent] = useState<CalendarIntent | null>(null)
@@ -94,6 +94,7 @@ export const useCalendarQuickAdd = () => {
     const draft = quickAddDraft(line)
     if (!draft) return
     dispatch({ type: 'addEvent', draft, now: new Date() })
+    show(draft.badgeId)
     toast(`Added ${draft.title}`)
     setText('')
   }
@@ -128,10 +129,12 @@ export const useCalendarQuickAdd = () => {
     switch (chosen.kind) {
       case 'add':
         dispatch({ type: 'addEvent', draft: chosen.draft, now: new Date() })
+        show(chosen.draft.badgeId)
         toast(`Added ${chosen.draft.title}`)
         break
       case 'edit':
         edit(chosen.event, chosen.draft, `Changed ${chosen.draft.title}`)
+        show(chosen.draft.badgeId)
         break
       case 'delete':
         deleteEvents([chosen.event.id])
@@ -210,7 +213,16 @@ export const useCalendarQuickAdd = () => {
       !isThinking &&
       (usesAi || parsed.kind !== 'add' || Boolean(parsed.startsAt)),
     /** Null while nothing is typed, or while the AI's card is up in its place. */
-    preview: parsed && !intent ? { text: describe(parsed), colour: previewBadge?.colour } : null,
+    preview:
+      parsed && !intent
+        ? {
+            text: describe(parsed),
+            colour: previewBadge?.colour,
+            // An hour typed without am or pm is only a guess; the question after Add checks it.
+            draft:
+              parsed.kind === 'add' && !usesAi && !parsed.timeGuess ? quickAddDraft(parsed) : null,
+          }
+        : null,
     intent,
     closeIntent,
     pending,

@@ -12,6 +12,9 @@ vi.mock('./calendar-data.actions', () => {
     restoreEventsAction: vi.fn(ok),
     skipDayAction: vi.fn(ok),
     unskipDayAction: vi.fn(ok),
+    moveOccurrenceAction: vi.fn(ok),
+    putBackOccurrenceAction: vi.fn(ok),
+    moveSeriesAction: vi.fn(ok),
     saveBadgeAction: vi.fn(ok),
     markSeenAction: vi.fn(ok),
     saveViewSettingsAction: vi.fn(ok),
@@ -31,6 +34,12 @@ describe('the live backend', () => {
     await backend.restoreEvents(['e1'])
     await backend.skipDay(occurrence)
     await backend.unskipDay(occurrence)
+    const move = { ...occurrence, ...edit, copyId: 'e2' }
+    const back = { ...occurrence, copyId: 'e2', was: {} as never }
+    const series = { ...edit, skippedDates: [], wasSkipped: [] }
+    await backend.moveOccurrence(move)
+    await backend.putBackOccurrence(back)
+    await backend.moveSeries(series)
     await backend.saveBadge({ id: 'b1', change: {} })
     await backend.markSeen(['e1'])
     await backend.saveViewSettings({ laptopLayout: 'phone' })
@@ -42,6 +51,9 @@ describe('the live backend', () => {
     expect(actions.restoreEventsAction).toHaveBeenCalledWith(zone, ['e1'])
     expect(actions.skipDayAction).toHaveBeenCalledWith(zone, occurrence)
     expect(actions.unskipDayAction).toHaveBeenCalledWith(zone, occurrence)
+    expect(actions.moveOccurrenceAction).toHaveBeenCalledWith(zone, move)
+    expect(actions.putBackOccurrenceAction).toHaveBeenCalledWith(zone, back)
+    expect(actions.moveSeriesAction).toHaveBeenCalledWith(zone, series)
     expect(actions.saveBadgeAction).toHaveBeenCalledWith(zone, { id: 'b1', change: {} })
     expect(actions.markSeenAction).toHaveBeenCalledWith(zone, ['e1'])
     expect(actions.saveViewSettingsAction).toHaveBeenCalledWith(zone, { laptopLayout: 'phone' })

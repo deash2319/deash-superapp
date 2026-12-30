@@ -1,10 +1,13 @@
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, MoonIcon } from 'lucide-react'
 import { isSameDay, monthMatrix } from '../../domain/calendar-day.entity'
 import { eventsOnDay } from '../../domain/calendar-day-events.entity'
+import { holidayOn } from '../../domain/calendar-holiday.entity'
 import { dayHeading, monthHeading } from '../../domain/calendar-label.entity'
 import type { CalendarMonthState } from '../hooks/use-calendar-month.hook'
 import { Button } from '@/lib/ui/button'
 import { cn } from '@/lib/utils'
+import { CalendarAddOnDay } from './calendar-add-on-day.component'
+import { CalendarDayNotes, dayNotes } from './calendar-day-notes.component'
 import { CalendarEventList } from './calendar-event-list.component'
 import { CalendarSheets } from './calendar-sheets.component'
 
@@ -47,21 +50,42 @@ export const CalendarMonthPhone = ({ month }: { month: CalendarMonthState }) => 
             ].slice(0, 3)
             const isSelected = isSameDay(day, selected)
             const isToday = isSameDay(day, now)
+            const isFree = month.isFree(day)
             return (
               <button
                 key={day.toISOString()}
                 type="button"
                 aria-pressed={isSelected}
-                aria-label={`${dayHeading(day, now)}${onDay.length ? `, ${onDay.length} on` : ''}`}
+                aria-label={[
+                  dayHeading(day, now),
+                  onDay.length ? `, ${onDay.length} on` : '',
+                  ...dayNotes(day, isFree),
+                ].join('')}
                 onClick={() => select(day)}
                 className={cn(
-                  'flex aspect-square flex-col items-center justify-center gap-0.5 rounded-[0.625rem] border text-xs',
+                  'relative flex aspect-square flex-col items-center justify-center gap-0.5 rounded-[0.625rem] border text-xs',
                   day.getMonth() !== cursor.month && 'opacity-40',
                   isToday ? 'border-foreground' : 'border-transparent',
                   isSelected && 'bg-foreground text-background',
                 )}
               >
-                <span>{day.getDate()}</span>
+                <span
+                  className={cn(
+                    holidayOn(day) && !isSelected && 'font-semibold text-(--calendar-now)',
+                  )}
+                >
+                  {day.getDate()}
+                </span>
+                {isFree && (
+                  <MoonIcon
+                    aria-hidden
+                    data-free-evening
+                    className={cn(
+                      'absolute top-1 right-1 size-2.5',
+                      !isSelected && 'text-muted-foreground',
+                    )}
+                  />
+                )}
                 {allDay.length > 0 && (
                   <span className="flex w-3/4 flex-col gap-px">
                     {allDay.map((event) => (
@@ -89,9 +113,10 @@ export const CalendarMonthPhone = ({ month }: { month: CalendarMonthState }) => 
           })}
       </div>
       <section className="mt-4" aria-label={dayHeading(selected, now)}>
-        <h2 className="calendar-display mb-2 border-b pb-1.5 text-sm font-medium">
-          {dayHeading(selected, now)}
-        </h2>
+        <div className="mb-2 border-b pb-1.5">
+          <h2 className="calendar-display text-sm font-medium">{dayHeading(selected, now)}</h2>
+          <CalendarDayNotes day={selected} isFree={month.isFree(selected)} />
+        </div>
         <CalendarEventList
           day={selected}
           events={month.events}
@@ -99,6 +124,9 @@ export const CalendarMonthPhone = ({ month }: { month: CalendarMonthState }) => 
           onOpen={panel.onOpen}
           onDelete={panel.onDelete}
         />
+        <div className="mt-3">
+          <CalendarAddOnDay day={selected} now={now} onAdd={panel.onAdd} />
+        </div>
         <CalendarSheets panel={panel} />
       </section>
     </div>

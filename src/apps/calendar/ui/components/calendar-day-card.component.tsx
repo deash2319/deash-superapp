@@ -6,6 +6,7 @@ import { dayHeading, listedTimeLabel, shortDate } from '../../domain/calendar-la
 import type { SheetActions } from '../hooks/use-calendar-panel.hook'
 import { Card } from '@/lib/ui/card'
 import { SidePanel } from '@/lib/ui/side-panel'
+import { CalendarDayNotes } from './calendar-day-notes.component'
 import { CalendarEventCard } from './calendar-event-card.component'
 import { PANEL_PLACE, PANEL_TITLE } from './calendar-event-panel.component'
 
@@ -14,15 +15,20 @@ type CalendarDayCardProps = Pick<SheetActions, 'onOpen'> & {
   now: Date
   events: readonly ListedEvent[]
   badges: readonly Badge[]
+  isFree: boolean
   /** Under the events. */
   children?: ReactNode
 }
 
 /** "Today" says which day, but not its date. */
-const DayDate = ({ day, now }: Pick<CalendarDayCardProps, 'day' | 'now'>) =>
-  ['Today', 'Tomorrow'].includes(dayHeading(day, now)) && (
-    <p className="type-caption">{shortDate(day)}</p>
-  )
+const DayDate = ({ day, now, isFree }: Pick<CalendarDayCardProps, 'day' | 'now' | 'isFree'>) => (
+  <>
+    {['Today', 'Tomorrow'].includes(dayHeading(day, now)) && (
+      <p className="type-caption">{shortDate(day)}</p>
+    )}
+    <CalendarDayNotes day={day} isFree={isFree} className="mt-0.5" />
+  </>
+)
 
 const DayEvents = ({ day, events, badges, onOpen, children }: CalendarDayCardProps) => (
   <>

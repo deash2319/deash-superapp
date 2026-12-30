@@ -54,6 +54,26 @@ describe('design system', () => {
     expect(onRetry).toHaveBeenCalledOnce()
   })
 
+  it('lets a toast button be pressed over an open sheet, which stays open', async () => {
+    const user = userEvent.setup()
+    const onUndo = vi.fn()
+    render(
+      <>
+        <Sheet trigger={<Button>Add</Button>} title="Add item">
+          Body
+        </Sheet>
+        <Toaster />
+      </>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    act(() => {
+      toast('Changed', { action: { label: 'Undo', onClick: onUndo } })
+    })
+    await user.click(await screen.findByRole('button', { name: 'Undo', hidden: true }))
+    expect(onUndo).toHaveBeenCalledOnce()
+    expect(screen.getByRole('dialog', { name: 'Add item' })).toBeInTheDocument()
+  })
+
   it('shows a toast', async () => {
     render(<Toaster />)
     act(() => {

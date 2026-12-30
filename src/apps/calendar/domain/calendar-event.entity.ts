@@ -73,6 +73,27 @@ export const eventDraftSchema = z
   })
 export type EventDraft = z.infer<typeof eventDraftSchema>
 
+/** The part of a stored event that an edit can change, without its skipped days or who added it. */
+export const draftOf = (event: CalendarEvent): EventDraft => ({
+  title: event.title,
+  badgeId: event.badgeId,
+  isAllDay: event.isAllDay,
+  dayPeriod: event.dayPeriod,
+  startsAt: event.startsAt,
+  endsAt: event.endsAt,
+  recurrence: event.recurrence,
+  recursUntil: event.recursUntil,
+  location: event.location,
+  notes: event.notes,
+  link: event.link,
+})
+
+/**
+ * An event together with the day it was tapped on. A repeat is stored once, on its first day, so
+ * the event alone cannot say which day someone means.
+ */
+export type EventOnDay = { event: CalendarEvent; day: Date }
+
 type CoverageFields = Pick<
   CalendarEvent,
   'isAllDay' | 'startsAt' | 'endsAt' | 'recurrence' | 'recursUntil' | 'skippedDates'

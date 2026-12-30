@@ -17,6 +17,8 @@ export const Toaster = () => (
         '--normal-text': 'var(--popover-foreground)',
         '--normal-border': 'var(--border)',
         '--border-radius': 'var(--radius)',
+        // An open sheet turns the rest of the page off; a toast's Undo has to stay pressable.
+        pointerEvents: 'auto',
       } as CSSProperties
     }
   />

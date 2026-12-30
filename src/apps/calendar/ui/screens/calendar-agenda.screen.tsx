@@ -29,7 +29,7 @@ export const CalendarAgendaScreen = () => {
             <span>{dayHeading(day, now)}</span>
             <span className="font-normal text-muted-foreground">{shortDate(day)}</span>
           </h2>
-          <CalendarEventList events={events} />
+          <CalendarEventList day={day} events={events} />
         </section>
       ))}
     </div>

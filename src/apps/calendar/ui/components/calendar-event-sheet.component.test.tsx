@@ -1,9 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { createCalendarMocks } from '../../server/calendar.container'
 import { CalendarTestStore } from '../calendar-test-store.component'
+import { useCalendarStore } from '../hooks/use-calendar-store.hook'
+import { toast, Toaster } from '@/lib/ui/toast'
 import { CalendarAgendaScreen } from '../screens/calendar-agenda.screen'
+import { CalendarEventSheet } from './calendar-event-sheet.component'
 
 const now = new Date(2026, 7, 10, 12)
 
@@ -11,8 +14,20 @@ const renderAgenda = () =>
   render(
     <CalendarTestStore data={createCalendarMocks(now)} now={now}>
       <CalendarAgendaScreen />
+      <Toaster />
     </CalendarTestStore>,
   )
+
+/** The Undo button on the message that says this. */
+const undoButton = async (message: string) => {
+  const shown = (await screen.findByText(message)).closest('li')
+  if (!shown) throw new Error('That is not in a toast')
+  return within(shown).getByRole('button', { name: 'Undo', hidden: true })
+}
+
+afterEach(() => {
+  toast.dismiss()
+})
 
 describe('CalendarEventSheet', () => {
   it('shows an event and saves an edit', async () => {
@@ -74,5 +89,88 @@ describe('CalendarEventSheet', () => {
     )
     expect(screen.queryByRole('region', { name: 'Monday, Aug 24' })).not.toBeInTheDocument()
     expect(screen.getAllByText('gym').length).toBeGreaterThan(0)
+  })
+
+  it('offers Undo after an edit, and Undo works while the sheet is still open', async () => {
+    const user = userEvent.setup()
+    renderAgenda()
+    await user.click(screen.getByRole('button', { name: /^dinner date,/ }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Edit' }),
+    )
+    const title = within(screen.getByRole('dialog')).getByLabelText('Title')
+    await user.clear(title)
+    await user.type(title, 'anniversary dinner')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
+    await user.click(await undoButton('Saved anniversary dinner'))
+    expect(screen.getByRole('dialog', { name: 'dinner date' })).toBeInTheDocument()
+  })
+
+  it('puts one deleted repeat back on Undo', async () => {
+    const user = userEvent.setup()
+    renderAgenda()
+    await user.click(
+      within(screen.getByRole('region', { name: 'Monday, Aug 24' })).getByRole('button', {
+        name: /^gym,/,
+      }),
+    )
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete this one' }),
+    )
+    await user.click(await undoButton('Removed gym on Aug 24'))
+    expect(screen.getByRole('region', { name: 'Monday, Aug 24' })).toHaveTextContent('gym')
+  })
+
+  it('stops offering one day once an edit has moved the series off it', async () => {
+    const data = createCalendarMocks(now)
+    const gym = data.events.find((event) => event.id === 'mock-gym')
+    if (!gym) throw new Error('The sample calendar has no gym')
+    render(
+      <CalendarTestStore data={data} now={now}>
+        <CalendarEventSheet
+          opened={{ event: gym, day: new Date(2026, 7, 24) }}
+          onClose={() => undefined}
+        />
+      </CalendarTestStore>,
+    )
+    expect(screen.getByText('Monday, Aug 24, 7am–8am')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByLabelText('Day'), { target: { value: '2026-08-04' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Tuesday, Aug 4, 7am–8am')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete this one' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete whole series' })).toBeInTheDocument()
+  })
+})
+
+describe('CalendarEventSheet on an all-day repeat', () => {
+  const first = new Date(2026, 6, 6)
+
+  const Skipped = () => {
+    const { data } = useCalendarStore()
+    return <output aria-label="skipped">{data.events[0]?.skippedDates.join(',')}</output>
+  }
+
+  it.each([
+    ['weekly', new Date(2026, 7, 24), 'Monday, Aug 24, all day', '2026-08-24'],
+    ['monthly', new Date(2026, 8, 6), 'Sunday, Sep 6, all day', '2026-09-06'],
+    ['yearly', new Date(2027, 6, 6), 'Tuesday, Jul 6, all day', '2027-07-06'],
+  ] as const)('shows and deletes the day tapped (%s)', async (recurrence, day, when, key) => {
+    const user = userEvent.setup()
+    const mocks = createCalendarMocks(now)
+    const [some] = mocks.events
+    if (!some) throw new Error('The sample calendar is empty')
+    const event = { ...some, isAllDay: true, startsAt: first, endsAt: first, recurrence }
+    render(
+      <CalendarTestStore data={{ ...mocks, events: [event] }} now={now}>
+        <Skipped />
+        <CalendarEventSheet opened={{ event, day }} onClose={() => undefined} />
+      </CalendarTestStore>,
+    )
+    const sheet = within(screen.getByRole('dialog'))
+    expect(sheet.getByText(when)).toBeInTheDocument()
+    await user.click(sheet.getByRole('button', { name: 'Delete this one' }))
+    expect(screen.getByLabelText('skipped')).toHaveTextContent(new RegExp(`^${key}$`))
   })
 })

@@ -1,4 +1,4 @@
-import { addDays, isSameDay } from './calendar-day.entity'
+import { addDays, daysBetween, isSameDay } from './calendar-day.entity'
 import type { CalendarEvent } from './calendar-event.entity'
 
 /** "9am" or "9:30pm": lowercase, no space, as the old app wrote times. */
@@ -31,11 +31,31 @@ export const timeLabel = (
 export const shortDate = (date: Date) =>
   date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
+/** "Mon, Aug 24", to name one day of a repeating event. */
+export const weekdayDate = (date: Date) =>
+  date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+
 /** "Today", "Tomorrow", or "Friday, Aug 14". */
 export const dayHeading = (day: Date, today: Date) => {
   if (isSameDay(day, today)) return 'Today'
   if (isSameDay(day, addDays(today, 1))) return 'Tomorrow'
   return day.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
+}
+
+/**
+ * When an event is, for the day it was opened on: "Friday, Aug 14, 7pm–9pm". A repeat is stored
+ * once, on its first day, so the day has to come from what was tapped.
+ */
+export const whenLabel = (
+  event: Pick<CalendarEvent, 'isAllDay' | 'dayPeriod' | 'startsAt' | 'endsAt' | 'recurrence'>,
+  day: Date,
+  now: Date,
+) => {
+  const first = event.recurrence ? day : event.startsAt
+  const nights = event.isAllDay && event.endsAt ? daysBetween(event.startsAt, event.endsAt) : 0
+  return nights > 0
+    ? `${shortDate(first)} – ${shortDate(addDays(first, nights))}, all day`
+    : `${dayHeading(first, now)}, ${timeLabel(event)}`
 }
 
 /** "Today", "Tomorrow" or "Fri": the day part of the quick-add preview. */

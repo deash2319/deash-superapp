@@ -6,6 +6,8 @@ import {
   shortDay,
   timeLabel,
   typedHour,
+  weekdayDate,
+  whenLabel,
 } from './calendar-label.entity'
 
 const at = (day: number, hour = 0, minute = 0) => new Date(2026, 7, day, hour, minute)
@@ -59,6 +61,45 @@ describe('recurrenceLabel', () => {
     expect(recurrenceLabel({ recurrence: 'weekly', recursUntil: null })).toBe('Repeats weekly')
     expect(recurrenceLabel({ recurrence: 'daily', recursUntil: new Date(2026, 11, 31) })).toBe(
       'Repeats daily, until Dec 31, 2026',
+    )
+  })
+})
+
+describe('weekdayDate', () => {
+  it('names a day with its weekday', () => {
+    expect(weekdayDate(at(24))).toBe('Mon, Aug 24')
+  })
+})
+
+describe('whenLabel', () => {
+  const now = at(10, 12)
+  const base = {
+    isAllDay: false,
+    dayPeriod: null,
+    startsAt: at(12, 19),
+    endsAt: at(12, 21),
+    recurrence: null,
+  }
+
+  it('gives a one-off its own day and time', () => {
+    expect(whenLabel(base, at(12), now)).toBe('Wednesday, Aug 12, 7pm–9pm')
+  })
+
+  it('gives a repeat the day that was tapped, timed or all day', () => {
+    expect(whenLabel({ ...base, recurrence: 'weekly' }, at(26), now)).toBe(
+      'Wednesday, Aug 26, 7pm–9pm',
+    )
+    const birthday = { ...base, isAllDay: true, startsAt: at(12), endsAt: at(12) }
+    expect(whenLabel({ ...birthday, recurrence: 'weekly' }, at(26), now)).toBe(
+      'Wednesday, Aug 26, all day',
+    )
+  })
+
+  it('shows the whole range of a trip, moved along when the trip repeats', () => {
+    const trip = { ...base, isAllDay: true, startsAt: at(12), endsAt: at(14) }
+    expect(whenLabel(trip, at(13), now)).toBe('Aug 12 – Aug 14, all day')
+    expect(whenLabel({ ...trip, recurrence: 'weekly' }, at(19), now)).toBe(
+      'Aug 19 – Aug 21, all day',
     )
   })
 })

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   agendaDays,
   coversDay,
+  draftOf,
   eventDraftSchema,
   eventsOnDay,
   isKiv,
@@ -77,6 +78,46 @@ describe('coversDay', () => {
     expect(coversDay(gym, new Date(2026, 7, 12))).toBe(false)
     expect(coversDay(gym, new Date(2026, 7, 20))).toBe(true)
     expect(coversDay(gym, new Date(2026, 7, 21))).toBe(false)
+  })
+})
+
+describe('all-day repeats', () => {
+  const allDay = (recurrence: CalendarEvent['recurrence']) =>
+    event({
+      isAllDay: true,
+      recurrence,
+      startsAt: new Date(2026, 7, 10),
+      endsAt: new Date(2026, 7, 10),
+    })
+
+  it.each([
+    ['weekly', new Date(2026, 7, 24)],
+    ['monthly', new Date(2026, 9, 10)],
+    ['yearly', new Date(2028, 7, 10)],
+  ] as const)('takes out the day asked for and keeps the first (%s)', (recurrence, day) => {
+    const series = allDay(recurrence)
+    const skipped = { ...series, skippedDates: skipOccurrence(series, day) }
+    expect(coversDay(skipped, day)).toBe(false)
+    expect(coversDay(skipped, series.startsAt)).toBe(true)
+  })
+
+  // Not a rule anyone chose: a record of what happens today, for whoever changes it.
+  it('skips the months that have no 31st', () => {
+    const rent = event({ recurrence: 'monthly', startsAt: new Date(2026, 7, 31, 9) })
+    const september = Array.from({ length: 30 }, (_, index) => new Date(2026, 8, index + 1))
+    expect(september.some((day) => coversDay(rent, day))).toBe(false)
+    expect(coversDay(rent, new Date(2026, 9, 31))).toBe(true)
+  })
+})
+
+describe('draftOf', () => {
+  it('keeps what can be edited and leaves the rest of the row out', () => {
+    const gym = event({ recurrence: 'weekly', skippedDates: ['2026-08-17'], notes: 'towel' })
+    const draft = draftOf(gym)
+    expect(eventDraftSchema.parse(draft)).toEqual(draft)
+    expect(draft).toMatchObject({ title: 'dinner', recurrence: 'weekly', notes: 'towel' })
+    expect(Object.keys(draft)).not.toEqual(expect.arrayContaining(['skippedDates']))
+    expect(Object.keys(draft).sort()).toEqual(Object.keys(eventDraftSchema.parse(gym)).sort())
   })
 })
 

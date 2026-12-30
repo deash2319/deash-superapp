@@ -120,7 +120,11 @@ export const CalendarMonthScreen = ({ day }: MonthProps) => {
         <h2 className="calendar-display mb-2 border-b pb-1.5 text-sm font-medium">
           {dayHeading(selected, now)}
         </h2>
-        <CalendarEventList events={eventsOnDay(data.events, selected)} emptyText="Nothing yet" />
+        <CalendarEventList
+          day={selected}
+          events={eventsOnDay(data.events, selected)}
+          emptyText="Nothing yet"
+        />
       </section>
     </div>
   )

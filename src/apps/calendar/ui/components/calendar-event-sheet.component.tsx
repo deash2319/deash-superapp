@@ -4,30 +4,27 @@ import { useState, type ReactNode } from 'react'
 import { sortBadges } from '../../domain/calendar-badge.entity'
 import { addDays, dateKey, daysBetween, fromDateKey } from '../../domain/calendar-day.entity'
 import {
+  coversDay,
   eventDraftSchema,
-  occurrenceOn,
   type CalendarEvent,
+  type EventOnDay,
 } from '../../domain/calendar-event.entity'
-import {
-  dayHeading,
-  recurrenceLabel,
-  shortDate,
-  timeLabel,
-} from '../../domain/calendar-label.entity'
+import { recurrenceLabel, whenLabel } from '../../domain/calendar-label.entity'
 import {
   DAY_PERIODS,
   RECURRENCES,
   type DayPeriod,
   type Recurrence,
 } from '../../domain/calendar.constants'
+import { useCalendarDeleteOne } from '../hooks/use-calendar-delete-one.hook'
 import { useCalendarDelete } from '../hooks/use-calendar-delete.hook'
+import { useCalendarEdit } from '../hooks/use-calendar-edit.hook'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { Textarea } from '@/lib/ui/textarea'
-import { toast } from '@/lib/ui/toast'
 import { cn } from '@/lib/utils'
 
 type WhenMode = 'timed' | 'period' | 'allday'
@@ -149,16 +146,19 @@ const Detail = ({ label, children }: { label: string; children: ReactNode }) => 
 )
 
 type CalendarEventSheetProps = {
-  /** The event as it falls on the day that was tapped; null keeps the sheet closed. */
-  occurrence: CalendarEvent | null
+  /** The event and the day it was tapped on; null keeps the sheet closed. */
+  opened: EventOnDay | null
   onClose: () => void
 }
 
 /** Shows an event, edits it, or deletes it (one repeat or the whole series). */
-export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetProps) => {
-  const { data, dispatch, now } = useCalendarStore()
+export const CalendarEventSheet = ({ opened, onClose }: CalendarEventSheetProps) => {
+  const { data, now } = useCalendarStore()
   const deleteEvents = useCalendarDelete()
-  const stored = occurrence ? data.events.find((item) => item.id === occurrence.id) : undefined
+  const deleteOne = useCalendarDeleteOne()
+  const edit = useCalendarEdit()
+  // Read from the store, so an edit shows here at once.
+  const stored = opened ? data.events.find((item) => item.id === opened.event.id) : undefined
   const [form, setForm] = useState<EventForm | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -167,9 +167,9 @@ export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetPr
     setError(null)
     onClose()
   }
-  if (!occurrence || !stored) return null
-  // The saved event, on the day that was tapped, so an edit shows here at once.
-  const shown = occurrenceOn(stored, occurrence.startsAt)
+  if (!opened || !stored) return null
+  // An edit can move a series off the day that was tapped; then that day has nothing to delete.
+  const isOnDay = coversDay(stored, opened.day)
 
   const badges = sortBadges(data.badges)
   const badge = badges.find((item) => item.id === stored.badgeId)
@@ -183,15 +183,13 @@ export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetPr
       setError(parsed.error.issues[0]?.message ?? 'Check the details and try again.')
       return
     }
-    dispatch({ type: 'saveEvent', id: stored.id, draft: parsed.data })
-    toast(`Saved ${parsed.data.title}`)
+    edit(stored, parsed.data, `Saved ${parsed.data.title}`)
     setForm(null)
     setError(null)
   }
 
   const deleteThisOne = () => {
-    dispatch({ type: 'skipDay', id: stored.id, day: occurrence.startsAt })
-    toast(`Removed ${stored.title} on ${shortDate(occurrence.startsAt)}`)
+    deleteOne(stored, opened.day)
     close()
   }
 
@@ -430,11 +428,7 @@ export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetPr
               </span>
             </Detail>
             <Detail label="When">
-              {stored.isAllDay &&
-              stored.endsAt &&
-              dateKey(stored.endsAt) !== dateKey(stored.startsAt)
-                ? `${shortDate(stored.startsAt)} – ${shortDate(stored.endsAt)}, all day`
-                : `${dayHeading(shown.startsAt, now)}, ${timeLabel(shown)}`}
+              {whenLabel(stored, isOnDay ? opened.day : stored.startsAt, now)}
             </Detail>
             {stored.recurrence && <Detail label="Repeats">{recurrenceLabel(stored)}</Detail>}
             {stored.location && <Detail label="Location">{stored.location}</Detail>}
@@ -458,9 +452,15 @@ export const CalendarEventSheet = ({ occurrence, onClose }: CalendarEventSheetPr
             </Button>
             {stored.recurrence ? (
               <div className="flex gap-2">
-                <Button variant="ghost" className="flex-1 text-destructive" onClick={deleteThisOne}>
-                  Delete this one
-                </Button>
+                {isOnDay && (
+                  <Button
+                    variant="ghost"
+                    className="flex-1 text-destructive"
+                    onClick={deleteThisOne}
+                  >
+                    Delete this one
+                  </Button>
+                )}
                 <Button variant="ghost" className="flex-1 text-destructive" onClick={deleteAll}>
                   Delete whole series
                 </Button>

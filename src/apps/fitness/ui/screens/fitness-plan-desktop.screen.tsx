@@ -129,6 +129,12 @@ export const FitnessPlanDesktopScreen = () => {
           className="flex min-h-0 flex-col gap-2 px-5 pt-3.5 pb-3"
         >
           <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]">
+            {loom.days.length === 0 && (
+              <p className="pb-3 text-muted-foreground">
+                No plan yet. Say what you want above and ask the coach: the week it drafts shows
+                here, to change before you start it.
+              </p>
+            )}
             <Loom loom={loom} showsRest={showsRest} />
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">

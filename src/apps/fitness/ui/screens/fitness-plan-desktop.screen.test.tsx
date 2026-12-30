@@ -171,4 +171,14 @@ describe('FitnessPlanDesktopScreen', () => {
     await userEvent.click(check.getByRole('button', { name: 'Use it anyway, start light' }))
     expect(place(/^Goblet squat, Leg day/)).toBeInTheDocument()
   })
+
+  it('says how to begin when there is no plan yet', async () => {
+    render(
+      <FitnessStore start="empty">
+        <FitnessPlanDesktopScreen />
+      </FitnessStore>,
+    )
+    expect(await screen.findByText(/^No plan yet\./)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start this on Monday' })).toBeDisabled()
+  })
 })

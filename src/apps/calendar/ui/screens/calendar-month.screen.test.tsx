@@ -7,9 +7,9 @@ import { CalendarMonthScreen } from './calendar-month.screen'
 
 const now = new Date(2026, 7, 10, 12)
 
-const renderMonth = (day?: string) =>
+const renderMonth = (day?: string, data = createCalendarMocks(now)) =>
   render(
-    <CalendarTestStore data={createCalendarMocks(now)} now={now}>
+    <CalendarTestStore data={data} now={now}>
       <CalendarMonthScreen day={day} />
     </CalendarTestStore>,
   )
@@ -27,6 +27,18 @@ describe('CalendarMonthScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Wednesday, Aug 12, 1 on' }))
     const day = screen.getByRole('region', { name: 'Wednesday, Aug 12' })
     expect(within(day).getByText('dinner date')).toBeInTheDocument()
+  })
+
+  it('counts and lists a night on the morning it still runs', async () => {
+    const user = userEvent.setup()
+    const data = createCalendarMocks(now)
+    const events = data.events.map((event) =>
+      event.id === 'mock-dinner' ? { ...event, endsAt: new Date(2026, 7, 13, 10) } : event,
+    )
+    renderMonth(undefined, { ...data, events })
+    await user.click(screen.getByRole('button', { name: 'Thursday, Aug 13, 1 on' }))
+    const day = screen.getByRole('region', { name: 'Thursday, Aug 13' })
+    expect(within(day).getByText('until 10am')).toBeInTheDocument()
   })
 
   it('opens on the day in the address, in its own month', () => {

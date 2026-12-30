@@ -1,7 +1,6 @@
 # TODO — Phase 0
 
 ## Claude
-- [ ] Calendar guardrails: PR 4 of `docs/handover/2026-12-30-calendar-guardrails.md` (events past midnight), on Deon's go
 - [ ] Calendar: after the deploy, unschedule the old summary jobs `calendar-summary-today` and `calendar-summary-week` (`calendar-summary-due` does both)
 - [ ] Wedding: after the deploy, drop guests.rsvp, guests.check_back_on, the four-argument save_rsvp and the old keys in wedding_public.page
 - [ ] Wedding: planner screens for templates, codes and WhatsApp drafts (groups are done)
@@ -10,7 +9,7 @@
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
-- [ ] Calendar, after the next deploy: tap ✕ on a repeat, pick just this one, then Undo; edit an event and press Undo; then change something on one phone, open Calendar on the other, and see it there; then edit one event on both phones and try Use the latest and Keep mine
+- [ ] Calendar, after the next deploy: tap ✕ on a repeat, pick just this one, then Undo; edit an event and press Undo; then change something on one phone, open Calendar on the other, and see it there; then edit one event on both phones and try Use the latest and Keep mine; then add something from 10pm to 10am and see "until 10am" on the next day
 - [ ] Glass in the apps, after the next deploy: open each app on the laptop, try one form in each, and the sun and moon switch; then set Phone to Glass for a day and see if scrolling stays smooth. Accept or change ADR-0026
 - [ ] A sharper copy of the Snowy valley photo (2,400 px or wider) for `public/hub/valley.webp`; today's is 1,023 px and looks soft on a large screen
 - [ ] Money, after the next deploy: Settings → Us, set the usual split of each category (all start at 50/50); then log one bill you paid and one Ash paid. Accept or change ADR-0022

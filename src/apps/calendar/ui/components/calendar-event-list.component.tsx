@@ -1,6 +1,8 @@
 'use client'
 
-import type { CalendarEvent } from '../../domain/calendar-event.entity'
+import { dateKey } from '../../domain/calendar-day.entity'
+import type { ListedEvent } from '../../domain/calendar-day-events.entity'
+import { listedTimeLabel } from '../../domain/calendar-label.entity'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { CalendarEventRow } from './calendar-event-row.component'
 import type { SheetActions } from './calendar-sheets.component'
@@ -8,8 +10,8 @@ import type { SheetActions } from './calendar-sheets.component'
 type CalendarEventListProps = SheetActions & {
   /** The day these events are listed under. */
   day: Date
-  /** One day's events, each placed on that day (see `eventsOnDay`). */
-  events: readonly CalendarEvent[]
+  /** What that day lists (see `eventsOnDay`). */
+  events: readonly ListedEvent[]
   emptyText?: string
 }
 
@@ -33,15 +35,20 @@ export const CalendarEventList = ({
 
   return (
     <ul className="flex flex-col gap-1.5">
-      {events.map((event) => (
-        <CalendarEventRow
-          key={event.id}
-          event={event}
-          badge={data.badges.find((badge) => badge.id === event.badgeId)}
-          onOpen={() => onOpen({ event, day })}
-          onDelete={() => onDelete({ event, day })}
-        />
-      ))}
+      {events.map((listed) => {
+        // The day it starts, which for a night still running is not the day listed.
+        const tapped = { event: listed.event, day: listed.day }
+        return (
+          <CalendarEventRow
+            key={`${tapped.event.id} ${dateKey(tapped.day)}`}
+            event={tapped.event}
+            time={listedTimeLabel(listed, day)}
+            badge={data.badges.find((badge) => badge.id === tapped.event.badgeId)}
+            onOpen={() => onOpen(tapped)}
+            onDelete={() => onDelete(tapped)}
+          />
+        )
+      })}
     </ul>
   )
 }

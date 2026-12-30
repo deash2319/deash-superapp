@@ -2,7 +2,8 @@ import 'server-only'
 import type { AssistantSource } from '@/lib/assistant/assistant.types'
 import { wallClockIn } from '@/lib/time-zone/wall-clock'
 import type { Badge } from '../domain/calendar-badge.entity'
-import { shiftDayKey, summaryItems } from '../domain/calendar-summary.entity'
+import { summaryItems } from '../domain/calendar-summary.entity'
+import { shiftDayKey } from '../domain/calendar-zoned-day.entity'
 import { loadCalendarRead, type CalendarRead } from './calendar-read.queries'
 
 /** Days each read covers, counted from the asker's today. Kept small for the AI's data budget. */
@@ -91,8 +92,8 @@ export const createCalendarAssistantSource = ({ slug, name }: AppNames): Assista
         label: `${name}: next 2 weeks`,
         description:
           'Household calendar plans from today to 14 days ahead, for both people: each plan ' +
-          'with its date, weekday, time (or all day, am, pm), title and badge, plus which badge ' +
-          'is the person asking, the other person or shared. Use for today, tomorrow, this ' +
+          'with its date, weekday, time (or all day, am, pm, or "until 10am" for one still ' +
+          'running from the day before), title and badge, plus which badge is the person asking, the other person or shared. Use for today, tomorrow, this ' +
           'week, next week and "when is…" questions about the near future.',
         run: read(ASK_WINDOWS.upcoming),
       },

@@ -6,6 +6,7 @@ import {
   restoreEventsAction,
   saveBadgeAction,
   saveEventAction,
+  saveViewSettingsAction,
   skipDayAction,
   unskipDayAction,
 } from './calendar-data.actions'
@@ -28,4 +29,5 @@ export const createLiveCalendarBackend = (timeZone = browserTimeZone): CalendarB
   unskipDay: (input) => unskipDayAction(timeZone(), input),
   saveBadge: (input) => saveBadgeAction(timeZone(), input),
   markSeen: (ids) => markSeenAction(timeZone(), ids),
+  saveViewSettings: (change) => saveViewSettingsAction(timeZone(), change),
 })

@@ -13,6 +13,7 @@ describe('the live calendar', () => {
       'calendar.events': { data: [] },
       'calendar.event_seen': { data: [] },
       'core.household_members': { data: [{ user_id: 'u1' }] },
+      'core.user_app_prefs': { data: [{ laptop_layout: 'phone', shows_free_evenings: false }] },
       'core.profiles': { data: [{ id: 'u1', display_name: 'Deon' }] },
     })
     const calendar = createLiveCalendarContainer({
@@ -34,6 +35,7 @@ describe('the live calendar', () => {
         ],
         events: [],
         seenEventIds: [],
+        viewSettings: { laptopLayout: 'phone', showsFreeEvenings: false },
       },
     })
     // Everyone already has a badge, so nothing was added.

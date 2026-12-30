@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   badgeChangeSchema,
+  inkOn,
   isSharedBadge,
   sortBadges,
   tint,
@@ -31,6 +32,14 @@ describe('badges', () => {
     expect(badgeChangeSchema.safeParse({ colour: '#C9A036' }).success).toBe(true)
     expect(badgeChangeSchema.safeParse({ colour: 'gold' }).success).toBe(false)
     expect(badgeChangeSchema.safeParse({ name: '  ' }).success).toBe(false)
+  })
+
+  it('picks the text that can be read on a colour', () => {
+    expect(inkOn('#5B5FEF')).toBe('light')
+    expect(inkOn('#1F8A70')).toBe('dark')
+    expect(inkOn('#ffd3ea')).toBe('dark')
+    expect(inkOn('#ffdda2')).toBe('dark')
+    expect(inkOn('#0B2A5B')).toBe('light')
   })
 
   it('makes a see-through version of a colour', () => {

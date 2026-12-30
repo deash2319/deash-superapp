@@ -2,7 +2,7 @@
 
 import { WeddingTodoDesktop } from '../components/wedding-todo-desktop.component'
 import { WeddingTodoPhone } from '../components/wedding-todo-phone.component'
-import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
+import { useIsDesktop } from '@/lib/ui/use-is-desktop.hook'
 import { useWeddingTodos } from '../hooks/use-wedding-todos.hook'
 
 /**
@@ -11,9 +11,5 @@ import { useWeddingTodos } from '../hooks/use-wedding-todos.hook'
  */
 export const WeddingTodoScreen = () => {
   const todos = useWeddingTodos()
-  return useWeddingIsDesktop() ? (
-    <WeddingTodoDesktop todos={todos} />
-  ) : (
-    <WeddingTodoPhone todos={todos} />
-  )
+  return useIsDesktop() ? <WeddingTodoDesktop todos={todos} /> : <WeddingTodoPhone todos={todos} />
 }

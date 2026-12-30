@@ -1,59 +1,21 @@
-import type { ReactNode } from 'react'
-import { cn } from '@/lib/utils'
+import type { ComponentProps } from 'react'
+import { DesktopPage, DesktopTotals } from '@/lib/ui/desktop-page'
 
-type WeddingDesktopPageProps = {
-  title: string
-  /** Beside the title, such as totals. */
-  extra?: ReactNode
-  /** At the right end of the header, such as "+ Add expense". */
-  action?: ReactNode
-  children: ReactNode
-  className?: string
-}
-
-/**
- * A desktop screen's frame (ADR-0021): `data-desktop` on its main, so the shell gives it the full
- * width, and a header with the title, anything beside it and its action.
- */
-export const WeddingDesktopPage = ({
-  title,
-  extra,
-  action,
-  children,
-  className,
-}: WeddingDesktopPageProps) => (
-  <main
-    data-desktop
-    className={cn(
-      'flex flex-1 flex-col gap-5 px-8 pt-[calc(2.5rem+var(--theme-pill-room,0px))] pb-8',
-      className,
-    )}
-  >
-    <header className="flex flex-wrap items-center gap-x-7 gap-y-4">
-      <h1 className="wedding-display text-[40px] leading-none font-semibold">{title}</h1>
-      {extra}
-      {action && <div className="ml-auto">{action}</div>}
-    </header>
-    {children}
-  </main>
+/** A desktop screen's frame (`DesktopPage`), with the planner's own type for the title. */
+export const WeddingDesktopPage = (
+  props: Omit<ComponentProps<typeof DesktopPage>, 'titleClassName'>,
+) => (
+  <DesktopPage {...props} titleClassName="wedding-display text-[40px] leading-none font-semibold" />
 )
 
-/** Totals beside a desktop title: "$4,080 paid", "12 seated". */
-export const WeddingDesktopTotals = ({
-  label,
-  items,
-}: {
-  label: string
-  items: readonly { value: ReactNode; label: string }[]
-}) => (
-  <dl aria-label={label} className="flex gap-7">
-    {items.map((item) => (
-      <div key={item.label} className="flex flex-row-reverse items-baseline gap-1.5">
-        <dt className="text-[13px] text-muted-foreground">{item.label}</dt>
-        <dd className="wedding-display text-[26px] leading-none font-semibold">{item.value}</dd>
-      </div>
-    ))}
-  </dl>
+/** Totals beside a desktop title (`DesktopTotals`), in the planner's own type. */
+export const WeddingDesktopTotals = (
+  props: Omit<ComponentProps<typeof DesktopTotals>, 'valueClassName'>,
+) => (
+  <DesktopTotals
+    {...props}
+    valueClassName="wedding-display text-[26px] leading-none font-semibold"
+  />
 )
 
 /** The table look shared by the desktop lists. */

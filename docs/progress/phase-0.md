@@ -2,6 +2,13 @@
 
 Older entries from `PROGRESS.md`, oldest last.
 
+## 2026-12-27 — Money: Cards tab
+
+- New tab Cards (Mine, Us, Split, Cards, Settings): both people's cards with expiry, the day each month to check the bill, the day each year to ask for the fee waiver, terms (https link, notes, last checked) and MCC whitelist and blacklist; "Does a card earn here?" for a four-digit MCC.
+- Checks: To check and Coming up (30 days), Done and Undo by either person; bill days past the 28th and 29 February fall back to the month's last day; fee checks stay open 60 days; expiry opens the month before.
+- Migration `20261228100000_money_add_cards` (additive): `money.cards`, `card_mcc_rules`, `card_checks`. Both see everything; only the holder changes a card and its lists (RLS, 30 pgTAP tests). Never a card number: four digits at most, and text that looks like one is refused.
+- Not yet: phone reminders (next PR), ranking cards by caps or mile value, Hub Ask reading cards.
+
 ## 2026-12-27 — Money: collect from friends
 
 - Us has a second view, Friends (`/money/us/friends`): what friends owe each of you, with names typed in, part payments and bills that are all paid. Both of you see and change it (ADR-0024, proposed). It never counts in the balance between the two of you, and the assistant never sees it.

@@ -3,7 +3,7 @@
 import { WeddingDinnerDesktop } from '../components/wedding-dinner-desktop.component'
 import { WeddingDinnerPhone } from '../components/wedding-dinner-phone.component'
 import { useWeddingDinnerPlan } from '../hooks/use-wedding-dinner-plan.hook'
-import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
+import { useIsDesktop } from '@/lib/ui/use-is-desktop.hook'
 
 export { movedText } from '../hooks/use-wedding-dinner-plan.hook'
 
@@ -14,9 +14,5 @@ export { movedText } from '../hooks/use-wedding-dinner-plan.hook'
  */
 export const WeddingDinnerScreen = () => {
   const plan = useWeddingDinnerPlan()
-  return useWeddingIsDesktop() ? (
-    <WeddingDinnerDesktop plan={plan} />
-  ) : (
-    <WeddingDinnerPhone plan={plan} />
-  )
+  return useIsDesktop() ? <WeddingDinnerDesktop plan={plan} /> : <WeddingDinnerPhone plan={plan} />
 }

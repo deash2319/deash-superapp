@@ -2,7 +2,7 @@
 
 import { WeddingSeatingDesktop } from '../components/wedding-seating-desktop.component'
 import { WeddingSeatingPhone } from '../components/wedding-seating-phone.component'
-import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
+import { useIsDesktop } from '@/lib/ui/use-is-desktop.hook'
 import { useWeddingSeating } from '../hooks/use-wedding-seating.hook'
 
 /**
@@ -12,7 +12,7 @@ import { useWeddingSeating } from '../hooks/use-wedding-seating.hook'
  */
 export const WeddingSeatingScreen = ({ initialOpen = null }: { initialOpen?: string | null }) => {
   const seating = useWeddingSeating()
-  return useWeddingIsDesktop() ? (
+  return useIsDesktop() ? (
     <WeddingSeatingDesktop seating={seating} initialOpen={initialOpen} />
   ) : (
     <WeddingSeatingPhone seating={seating} />

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
 import { toast } from '@/lib/ui/toast'
+import { toastWithUndo } from '@/lib/ui/undo-toast'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import type { AiConfidence, EstimateSource } from '../../domain/macros.constants'
 import { toDateKey } from '../../domain/macros-day.entity'
@@ -135,12 +136,10 @@ const EntryEditor = ({ entry, onClose }: { entry: FoodEntry; onClose: () => void
     const deleted = await run((app) => app.deleteFoodEntry(entry.id))
     if (!deleted) return
     onClose()
-    toast(`Deleted ${entry.name}`, {
-      action: {
-        label: 'Undo',
-        onClick: () => void run((app) => app.restoreFoodEntry(entry.id), 'Put back'),
-      },
-    })
+    toastWithUndo(
+      `Deleted ${entry.name}`,
+      () => void run((app) => app.restoreFoodEntry(entry.id), 'Put back'),
+    )
   }
 
   const cancelPhoto = () => {

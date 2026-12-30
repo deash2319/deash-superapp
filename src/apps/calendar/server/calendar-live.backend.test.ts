@@ -14,6 +14,7 @@ vi.mock('./calendar-data.actions', () => {
     unskipDayAction: vi.fn(ok),
     saveBadgeAction: vi.fn(ok),
     markSeenAction: vi.fn(ok),
+    saveViewSettingsAction: vi.fn(ok),
   }
 })
 
@@ -32,6 +33,7 @@ describe('the live backend', () => {
     await backend.unskipDay(occurrence)
     await backend.saveBadge({ id: 'b1', change: {} })
     await backend.markSeen(['e1'])
+    await backend.saveViewSettings({ laptopLayout: 'phone' })
     const zone = 'Asia/Singapore'
     expect(actions.loadCalendarAction).toHaveBeenCalledWith(zone)
     expect(actions.addEventAction).toHaveBeenCalledWith(zone, draft)
@@ -42,6 +44,7 @@ describe('the live backend', () => {
     expect(actions.unskipDayAction).toHaveBeenCalledWith(zone, occurrence)
     expect(actions.saveBadgeAction).toHaveBeenCalledWith(zone, { id: 'b1', change: {} })
     expect(actions.markSeenAction).toHaveBeenCalledWith(zone, ['e1'])
+    expect(actions.saveViewSettingsAction).toHaveBeenCalledWith(zone, { laptopLayout: 'phone' })
   })
 
   it('reads the browser’s time zone by default', async () => {

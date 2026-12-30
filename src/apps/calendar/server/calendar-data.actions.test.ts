@@ -8,6 +8,7 @@ import {
   saveBadgeAction,
   saveEventAction,
   saveTimeZoneAction,
+  saveViewSettingsAction,
   skipDayAction,
   unskipDayAction,
 } from './calendar-data.actions'
@@ -33,6 +34,7 @@ const calendar = {
   unskipDay: vi.fn(async () => ok),
   saveBadge: vi.fn(async () => ok),
   markSeen: vi.fn(async () => ok),
+  saveViewSettings: vi.fn(async () => ok),
 }
 const client = { name: 'client' }
 
@@ -84,6 +86,7 @@ describe('the calendar’s server actions', () => {
     await unskipDayAction(SG, occurrence)
     await saveBadgeAction(SG, { id: 'b1', change: { name: 'd' } })
     await markSeenAction(SG, ['e1'])
+    await saveViewSettingsAction(SG, { laptopLayout: 'phone' })
     expect(calendar.addEvent).toHaveBeenCalledWith({ id: 'e1', draft: {} })
     expect(calendar.saveEvent).toHaveBeenCalledWith({ id: 'e1', draft: {}, was: {} })
     expect(calendar.deleteEvents).toHaveBeenCalledWith(['e1'])
@@ -92,6 +95,7 @@ describe('the calendar’s server actions', () => {
     expect(calendar.unskipDay).toHaveBeenCalledWith(occurrence)
     expect(calendar.saveBadge).toHaveBeenCalledWith({ id: 'b1', change: { name: 'd' } })
     expect(calendar.markSeen).toHaveBeenCalledWith(['e1'])
+    expect(calendar.saveViewSettings).toHaveBeenCalledWith({ laptopLayout: 'phone' })
   })
 
   it('refuse a time zone that does not exist', async () => {

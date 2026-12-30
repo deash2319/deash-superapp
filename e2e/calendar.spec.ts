@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
 
+/** From here on the calendar shows its laptop screens (ADR-0021). */
+const isLaptop = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024
+
+/** An open event: a sheet on the phone, a panel beside the list on a laptop. */
+const opened = (page: Page, name: string) =>
+  page.getByRole(isLaptop(page) ? 'region' : 'dialog', { name, exact: true })
+
 const signIn = async (page: Page) => {
   await page.goto('/calendar')
   await page.getByLabel('Email').fill('one@test.local')
@@ -61,25 +68,31 @@ test('calendar: delete one day of a repeat, undo it, and undo an edit with the s
   const row = tomorrow.getByRole('button', { name: new RegExp(`^${title}, 8pm`) })
   await expect(row).toBeVisible()
 
-  // The ✕ on a repeat asks first, and takes out only the day it was tapped on.
-  await tomorrow.getByRole('button', { name: `Delete ${title}` }).click()
-  await page.getByRole('button', { name: /^Just this one/ }).click()
+  // The ✕ on a repeat asks first, and takes out only the day it was tapped on. A laptop's rows
+  // have no ✕: the panel has the two choices.
+  if (isLaptop(page)) {
+    await row.click()
+    await opened(page, title).getByRole('button', { name: 'Delete this one' }).click()
+  } else {
+    await tomorrow.getByRole('button', { name: `Delete ${title}` }).click()
+    await page.getByRole('button', { name: /^Just this one/ }).click()
+  }
   await expect(row).toBeHidden()
   await expect(page.getByRole('button', { name: new RegExp(`^${title}, 8pm`) })).not.toHaveCount(0)
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(row).toBeVisible()
 
-  // The sheet is still open after Save, so the message's Undo has to be pressable over it.
+  // It is still open after Save, so the message's Undo has to be pressable over it.
   await row.click()
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await page.getByLabel('Title').fill(`${title} long`)
   await Promise.all([saved(page), page.getByRole('button', { name: 'Save' }).click()])
-  await expect(page.getByRole('dialog', { name: `${title} long` })).toBeVisible()
+  await expect(opened(page, `${title} long`)).toBeVisible()
   const undo = page
     .locator('[data-sonner-toast]', { hasText: `Saved ${title} long` })
     .getByRole('button', { name: 'Undo', includeHidden: true })
   await Promise.all([saved(page), undo.click()])
-  await expect(page.getByRole('dialog', { name: title, exact: true })).toBeVisible()
+  await expect(opened(page, title)).toBeVisible()
 
   // Kept, not just shown.
   await page.reload()
@@ -153,7 +166,7 @@ test('calendar: two phones on one event: nothing typed is dropped, and no edit i
   await expect(clash).toContainText(`Yours: ${title} night`)
   await page.getByLabel('Location').fill('the pub')
   await Promise.all([saved(page), clash.getByRole('button', { name: 'Keep mine' }).click()])
-  const sheet = page.getByRole('dialog', { name: `${title} night` })
+  const sheet = opened(page, `${title} night`)
   await expect(sheet).toContainText('the pub')
 
   // Deleted on the other phone while it is being edited here.
@@ -169,4 +182,35 @@ test('calendar: two phones on one event: nothing typed is dropped, and no edit i
   await page.reload()
   await expect(page.getByRole('button', { name: new RegExp(`^${title} night, 5pm`) })).toBeVisible()
   await otherPhone.close()
+})
+
+test('calendar: a laptop shows List and Month across the width, or the phone view if kept', async ({
+  page,
+}) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  test.skip(!isLaptop(page), 'the phone has no laptop screens')
+  await signIn(page)
+  const title = `kayaking ${newTag()}`
+  await page.getByLabel('Add or cancel an event').fill(`${title} tomorrow 9am`)
+  await Promise.all([saved(page), page.getByRole('button', { name: 'Add', exact: true }).click()])
+
+  const views = page.getByRole('navigation', { name: 'Calendar views' })
+  await views.getByRole('link', { name: 'Month' }).click()
+  await page
+    .getByRole('button', { name: new RegExp(`^${title}, 9am`) })
+    .first()
+    .click()
+  await expect(opened(page, title)).toContainText('Tomorrow, 9am')
+  await page.keyboard.press('Escape')
+  await expect(opened(page, title)).toBeHidden()
+
+  // A choice of this person's own, there again on the next visit.
+  await page.goto('/calendar/settings')
+  await Promise.all([saved(page), page.getByRole('radio', { name: /^Phone view/ }).check()])
+  await page.goto('/calendar')
+  await expect(page.getByRole('button', { name: `Delete ${title}` })).toBeVisible()
+  await page.goto('/calendar/settings')
+  await Promise.all([saved(page), page.getByRole('radio', { name: /^Wide/ }).check()])
+  await page.goto('/calendar')
+  await expect(page.getByRole('region', { name: 'Jump to a day' })).toBeVisible()
 })

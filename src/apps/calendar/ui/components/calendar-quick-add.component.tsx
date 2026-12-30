@@ -1,241 +1,67 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
-import { sortBadges, type Badge } from '../../domain/calendar-badge.entity'
-import { dateKey } from '../../domain/calendar-day.entity'
 import {
-  buildQuickTextRequest,
-  resolveProposal,
-  type CalendarIntent,
-  type QuickTextError,
-} from '../../domain/calendar-intent.entity'
-import { dayHeading, shortDate, shortDay, timeLabel } from '../../domain/calendar-label.entity'
-import {
-  confirmTimeGuess,
-  needsAi,
-  parseQuickText,
-  quickAddDraft,
-  type QuickAdd,
-  type QuickCancel,
-} from '../../domain/calendar-quick-add.entity'
-import type { DayPeriod } from '../../domain/calendar.constants'
-import { useCalendarDeleteOne } from '../hooks/use-calendar-delete-one.hook'
-import { useCalendarDelete } from '../hooks/use-calendar-delete.hook'
-import { useCalendarEdit } from '../hooks/use-calendar-edit.hook'
-import { useCalendarStore } from '../hooks/use-calendar-store.hook'
-import { interpretQuickTextAction } from '../../server/calendar.actions'
+  useCalendarQuickAdd,
+  type CalendarQuickAddState,
+} from '../hooks/use-calendar-quick-add.hook'
 import { CalendarAmPmSheet } from './calendar-ampm-sheet.component'
+import { onBadge } from './calendar-badge-dot.component'
 import { CalendarIntentCard } from './calendar-intent-card.component'
 import { Button } from '@/lib/ui/button'
-import { toast } from '@/lib/ui/toast'
 import { cn } from '@/lib/utils'
 
-type Pending = QuickAdd & { timeGuess: NonNullable<QuickAdd['timeGuess']> }
+type CalendarQuickAddBarProps = { quickAdd: CalendarQuickAddState; className?: string }
 
-const AI_ERRORS: Record<QuickTextError, string> = {
-  'invalid-input': "I couldn't work that out. Try saying it another way.",
-  unsure: "I couldn't work that out. Try saying it another way.",
-  'signed-out': 'Sign in again to use smart add.',
-  'not-configured': "Smart add isn't set up on this server yet.",
-  busy: 'Too many tries just now. Wait a minute and try again.',
-  failed: "Couldn't reach smart add. Try again.",
-}
-
-const isQuestion = (text: string) =>
-  /\?\s*$/.test(text) ||
-  /^\s*(what|when|where|which|who|how|any|anything|do|does|did|is|are|am|have|has)\b/i.test(text)
-
-const describeAdd = (add: QuickAdd, badge: Badge | undefined, now: Date) => {
-  if (!add.startsAt) return "No time found yet. Add one, like 'thursday 7pm'."
-  const who = badge ? ` · ${badge.name}` : ''
-  if (add.isAllDay) {
-    const days =
-      add.endsAt && dateKey(add.endsAt) !== dateKey(add.startsAt)
-        ? `${shortDate(add.startsAt)}–${shortDate(add.endsAt)}`
-        : `${shortDate(add.startsAt)}, all day`
-    return `${add.title} · ${days}${who}`
-  }
-  const repeats = add.recurrence ? ` · repeats ${add.recurrence}` : ''
-  return `${add.title} · ${shortDay(add.startsAt, now)} ${timeLabel({ ...add, startsAt: add.startsAt })}${who}${repeats}`
-}
-
-const describeCancel = (cancel: QuickCancel, now: Date) => {
-  const [only] = cancel.matches
-  if (cancel.matches.length === 0) return 'Nothing matches that yet'
-  if (cancel.matches.length === 1 && only) {
-    if (only.recurrence) return `Will remove every repeat of ${only.title} (${only.recurrence})`
-    return `Will remove: ${only.title} · ${dayHeading(only.startsAt, now)}`
-  }
-  return `Will remove ${cancel.matches.length} events`
-}
-
-/**
- * The one-line way to add ("dinner fri 7pm for us") or remove ("cancel dinner fri").
- * Sits just above the bottom bar, within reach of a thumb.
- */
-export const CalendarQuickAdd = ({ className }: { className?: string }) => {
-  const { data, dispatch, now } = useCalendarStore()
-  const deleteEvents = useCalendarDelete()
-  const deleteOne = useCalendarDeleteOne()
-  const { edit } = useCalendarEdit()
-  const badges = sortBadges(data.badges)
-  const [selectedBadgeId, setSelectedBadgeId] = useState(
-    () => badges.find((badge) => badge.memberId === data.userId)?.id ?? badges[0]?.id ?? '',
+/** The preview's words, with a dot in the badge's colour. */
+export const CalendarQuickAddPreview = ({
+  quickAdd: { preview, isCancel },
+  className,
+}: CalendarQuickAddBarProps) =>
+  preview && (
+    <p
+      aria-live="polite"
+      className={cn(
+        'flex min-h-4 items-center gap-2 text-xs',
+        isCancel ? 'text-destructive' : 'text-muted-foreground',
+        className,
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          'size-1.5 shrink-0 rounded-full',
+          isCancel ? 'bg-destructive' : 'bg-muted-foreground',
+        )}
+        style={preview.colour ? { background: preview.colour } : undefined}
+      />
+      <span className="truncate">{preview.text}</span>
+    </p>
   )
-  const [text, setText] = useState('')
-  const [pending, setPending] = useState<Pending | null>(null)
-  const [intent, setIntent] = useState<CalendarIntent | null>(null)
-  const [isThinking, setIsThinking] = useState(false)
 
-  const parsed = text.trim()
-    ? parseQuickText(text, { now, selectedBadgeId, badges, events: data.events })
-    : null
-  const usesAi = parsed !== null && needsAi(text, parsed)
-  const isCancel = parsed?.kind === 'cancel' && !usesAi
-  const previewBadge =
-    parsed?.kind === 'add' ? badges.find((badge) => badge.id === parsed.badgeId) : undefined
-
-  const add = (line: QuickAdd) => {
-    const draft = quickAddDraft(line)
-    if (!draft) return
-    dispatch({ type: 'addEvent', draft, now: new Date() })
-    toast(`Added ${draft.title}`)
-    setText('')
-  }
-
-  const ask = async () => {
-    setIsThinking(true)
-    const request = buildQuickTextRequest(text, {
-      now,
-      events: data.events,
-      badges,
-      selectedBadgeId,
-    })
-    const result = await interpretQuickTextAction(request)
-    setIsThinking(false)
-    if (!result.ok) {
-      toast(AI_ERRORS[result.error])
-      return
-    }
-    const resolved = resolveProposal(result.value, {
-      events: data.events,
-      badges,
-      selectedBadgeId,
-    })
-    if (!resolved.ok) {
-      toast(AI_ERRORS.unsure)
-      return
-    }
-    setIntent(resolved.value)
-  }
-
-  const apply = (chosen: CalendarIntent) => {
-    switch (chosen.kind) {
-      case 'add':
-        dispatch({ type: 'addEvent', draft: chosen.draft, now: new Date() })
-        toast(`Added ${chosen.draft.title}`)
-        break
-      case 'edit':
-        edit(chosen.event, chosen.draft, `Changed ${chosen.draft.title}`)
-        break
-      case 'delete':
-        deleteEvents([chosen.event.id])
-        break
-      case 'delete-one':
-        deleteOne(chosen.event, chosen.day)
-        break
-      case 'find':
-      case 'unclear':
-        return
-    }
-    setText('')
-  }
-
-  const closeIntent = (confirmed: boolean) => {
-    if (intent && confirmed) apply(intent)
-    if (intent?.kind === 'find') setText('')
-    setIntent(null)
-  }
-
-  const submit = (submitEvent: FormEvent) => {
-    submitEvent.preventDefault()
-    if (!parsed || isThinking) return
-    if (usesAi) {
-      void ask()
-      return
-    }
-    if (parsed.kind === 'cancel') {
-      deleteEvents(parsed.matches.map((match) => match.id))
-      setText('')
-      return
-    }
-    if (!parsed.startsAt) return
-    if (parsed.timeGuess) {
-      setPending({ ...parsed, timeGuess: parsed.timeGuess })
-      return
-    }
-    add(parsed)
-  }
-
-  const confirm = (first: DayPeriod, second: DayPeriod | null) => {
-    if (pending) add(confirmTimeGuess(pending, first, second))
-    setPending(null)
-  }
-
-  const buttonLabel = isThinking
-    ? 'Thinking…'
-    : usesAi
-      ? isQuestion(text)
-        ? 'Ask'
-        : 'Next'
-      : isCancel
-        ? 'Remove'
-        : 'Add'
-
+/** The phone's bar: the preview or the AI's card above the box, the badges under it. */
+export const CalendarQuickAddBar = ({ quickAdd, className }: CalendarQuickAddBarProps) => {
+  const { badges, intent, pending, selectedBadgeId } = quickAdd
   return (
     <div className={cn('px-5 pt-3 pb-3', className)}>
       {intent && (
         <CalendarIntentCard
           intent={intent}
           badges={badges}
-          now={now}
-          onConfirm={() => closeIntent(true)}
-          onCancel={() => closeIntent(false)}
+          now={quickAdd.now}
+          onConfirm={() => quickAdd.closeIntent(true)}
+          onCancel={() => quickAdd.closeIntent(false)}
+          className="mb-3"
         />
       )}
-      {parsed && !intent && (
-        <p
-          aria-live="polite"
-          className={cn(
-            'mb-2 flex min-h-4 items-center gap-2 text-xs',
-            isCancel ? 'text-destructive' : 'text-muted-foreground',
-          )}
-        >
-          <span
-            aria-hidden
-            className={cn(
-              'size-1.5 shrink-0 rounded-full',
-              isCancel ? 'bg-destructive' : 'bg-muted-foreground',
-            )}
-            style={previewBadge ? { background: previewBadge.colour } : undefined}
-          />
-          <span className="truncate">
-            {usesAi
-              ? "I'll work this out and check with you before anything changes"
-              : parsed.kind === 'cancel'
-                ? describeCancel(parsed, now)
-                : describeAdd(parsed, previewBadge, now)}
-          </span>
-        </p>
-      )}
-      <form onSubmit={submit} className="flex gap-2">
+      <CalendarQuickAddPreview quickAdd={quickAdd} className="mb-2" />
+      <form onSubmit={quickAdd.submit} className="flex gap-2">
         <label htmlFor="calendar-quick-add" className="sr-only">
           Add or cancel an event
         </label>
         <input
           id="calendar-quick-add"
-          value={text}
-          onChange={(change) => setText(change.target.value)}
+          value={quickAdd.text}
+          onChange={(change) => quickAdd.setText(change.target.value)}
           placeholder="beach holiday, aug 10 to aug 15"
           autoComplete="off"
           enterKeyHint="done"
@@ -243,12 +69,12 @@ export const CalendarQuickAdd = ({ className }: { className?: string }) => {
         />
         <Button
           type="submit"
-          variant={isCancel ? 'destructive' : 'primary'}
+          variant={quickAdd.isCancel ? 'destructive' : 'primary'}
           className="h-12"
-          aria-busy={isThinking}
-          disabled={!parsed || isThinking || (!usesAi && parsed.kind === 'add' && !parsed.startsAt)}
+          aria-busy={quickAdd.isThinking}
+          disabled={!quickAdd.canSubmit}
         >
-          {buttonLabel}
+          {quickAdd.buttonLabel}
         </Button>
       </form>
       <div role="radiogroup" aria-label="Add to" className="mt-2 flex gap-1.5">
@@ -260,16 +86,12 @@ export const CalendarQuickAdd = ({ className }: { className?: string }) => {
               type="button"
               role="radio"
               aria-checked={isSelected}
-              onClick={() => setSelectedBadgeId(badge.id)}
+              onClick={() => quickAdd.setSelectedBadgeId(badge.id)}
               className={cn(
                 'h-11 flex-1 truncate rounded-md border-[1.5px] bg-card px-2 text-xs font-medium',
                 isSelected ? 'border-transparent' : 'text-muted-foreground',
               )}
-              style={
-                isSelected
-                  ? { background: badge.colour, color: 'var(--calendar-on-badge)' }
-                  : undefined
-              }
+              style={isSelected ? onBadge(badge.colour) : undefined}
             >
               add to {badge.name}
             </button>
@@ -280,10 +102,18 @@ export const CalendarQuickAdd = ({ className }: { className?: string }) => {
         <CalendarAmPmSheet
           pending={pending}
           colour={badges.find((badge) => badge.id === pending.badgeId)?.colour}
-          onConfirm={confirm}
-          onCancel={() => setPending(null)}
+          onConfirm={quickAdd.confirm}
+          onCancel={quickAdd.cancelPending}
         />
       )}
     </div>
   )
 }
+
+/**
+ * The one-line way to add ("dinner fri 7pm for us") or remove ("cancel dinner fri").
+ * Sits just above the bottom bar, within reach of a thumb.
+ */
+export const CalendarQuickAdd = ({ className }: { className?: string }) => (
+  <CalendarQuickAddBar quickAdd={useCalendarQuickAdd()} className={className} />
+)

@@ -9,6 +9,7 @@
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
+- [ ] Calendar on a laptop, after the next deploy: open List and Month, click an event, edit it, and jump to a day from the small month; then Settings → Calendar on a laptop → Phone view, and back to Wide. Accept or change ADR-0027
 - [ ] Calendar, after the next deploy: tap ✕ on a repeat, pick just this one, then Undo; edit an event and press Undo; then change something on one phone, open Calendar on the other, and see it there; then edit one event on both phones and try Use the latest and Keep mine; then add something from 10pm to 10am and see "until 10am" on the next day
 - [ ] Glass in the apps, after the next deploy: open each app on the laptop, try one form in each, and the sun and moon switch; then set Phone to Glass for a day and see if scrolling stays smooth. Accept or change ADR-0026
 - [ ] A sharper copy of the Snowy valley photo (2,400 px or wider) for `public/hub/valley.webp`; today's is 1,023 px and looks soft on a large screen
@@ -32,7 +33,6 @@
 - [ ] After the next deploy: Edit note and remarks on open notes in Feedback, and Settings without the Appearance card; then close the 22 Dec notes
 - [ ] Fitness: after the next deploy, try a Plank or Side plank from the library (timed, in seconds) and the Add exercise headings. The old custom "Side planks" stays as reps
 - [ ] Macros: after the next deploy, try the new estimate on a few meals against ChatGPT, and Add several photos; send any meal that is still far off (photo + both answers)
-- [ ] Accept or change ADR-0021 (desktop layouts and the shared sidebar)
 - [ ] Accept or change the proposed ADRs: 0005 (Fitness data model), 0006 (UI primitives), 0007 (memory repositories), 0013 (who sees whose data), 0014 (private Ask history), 0015 (server loads, household in the token), 0016 (Fitness local-first sets, rest alerts), 0017 (activity burns in core)
 - [ ] Delete the Supabase secret key that was pasted into chat, if still active
 - [ ] Approve the Settings and Integrations wireframes (then Claude builds them)

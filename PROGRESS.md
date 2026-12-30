@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-30 — Calendar on a laptop, PR 1: List and Month
+
+- From 1024 px Calendar's List and Month use the whole width, in Classic and Glass; an event opens in a side panel. Each person can keep the phone view (Settings → Calendar on a laptop). Agenda is called List everywhere.
+- Shared for the next apps: `DesktopPage`, `SidePanel`, `useIsDesktop`, `useMinWidth` and `toastWithUndo` in `src/lib/ui`, taken from Wedding, which looks the same.
+- Migration `20261230100000_calendar_add_view_settings` (additive): `laptop_layout` and `shows_free_evenings` on `core.user_app_prefs`. It has to run before the app that reads them is live.
+- Text on a badge's colour is black or white by contrast, on the phone too. ADR-0021 accepted; ADR-0027 proposed. Not checked: Safari, a real laptop, phones.
+
 ## 2026-12-30 — Calendar guardrails, PR 4: events past midnight
 
 - A timed event also shows on a later day when it still runs after 6am there, as "until 10am" (G6): Agenda, Week, Month, the phone summaries, Ask and the hub's Next 14 days. A 2am ending stays on its own night. On a day it runs right through it says "until Sun 10am". No migration.
@@ -60,10 +67,3 @@
 - Both people get a reminder on their Money phones at 9 AM where each is, on a check's day and 3 days later if nobody ticked it off; ticked checks never come up. Late runs still send until 9 PM. Each names whose card it is; one notification a day.
 - Migration `20261228110000_money_add_card_reminders` (additive): `money.card_reminder_sends` (one live send per person, check and round; 9 pgTAP tests) and the half-hourly `money-card-reminders` job calling `/api/cron/money-card-reminders`.
 - Money saves the phone's time zone on its `core.user_app_prefs` row as it opens; the sender falls back to the Calendar zone, then Singapore. Settings has Reminders with Send a test.
-
-## 2026-12-27 — Money: Cards tab
-
-- New tab Cards (Mine, Us, Split, Cards, Settings): both people's cards with expiry, the day each month to check the bill, the day each year to ask for the fee waiver, terms (https link, notes, last checked) and MCC whitelist and blacklist; "Does a card earn here?" for a four-digit MCC.
-- Checks: To check and Coming up (30 days), Done and Undo by either person; bill days past the 28th and 29 February fall back to the month's last day; fee checks stay open 60 days; expiry opens the month before.
-- Migration `20261228100000_money_add_cards` (additive): `money.cards`, `card_mcc_rules`, `card_checks`. Both see everything; only the holder changes a card and its lists (RLS, 30 pgTAP tests). Never a card number: four digits at most, and text that looks like one is refused.
-- Not yet: phone reminders (next PR), ranking cards by caps or mile value, Hub Ask reading cards.

@@ -94,6 +94,14 @@ describe('calendarReducer', () => {
     const data = calendarReducer(start(), { type: 'markSeen', ids: ['mock-gym', 'mock-offsite'] })
     expect(data.seenEventIds).toEqual(['mock-gym', 'mock-offsite'])
   })
+
+  it('changes one view setting and keeps the other', () => {
+    const data = calendarReducer(start(), {
+      type: 'saveViewSettings',
+      change: { laptopLayout: 'phone' },
+    })
+    expect(data.viewSettings).toEqual({ laptopLayout: 'phone', showsFreeEvenings: false })
+  })
 })
 
 describe('withEventId', () => {
@@ -126,6 +134,7 @@ describe('saveAction', () => {
       unskipDay: vi.spyOn(app, 'unskipDay'),
       saveBadge: vi.spyOn(app, 'saveBadge'),
       markSeen: vi.spyOn(app, 'markSeen'),
+      saveViewSettings: vi.spyOn(app, 'saveViewSettings'),
     }
     return { app, calls }
   }
@@ -144,6 +153,7 @@ describe('saveAction', () => {
     await saveAction(app, { type: 'unskipDay', id: 'mock-gym', day })
     await saveAction(app, { type: 'saveBadge', id: 'badge-us', change: { name: 'both' } })
     await saveAction(app, { type: 'markSeen', ids: ['mock-gym'] })
+    await saveAction(app, { type: 'saveViewSettings', change: { laptopLayout: 'phone' } })
 
     expect(calls.addEvent).toHaveBeenCalledWith({ id: 'new-id', draft })
     expect(calls.saveEvent).toHaveBeenCalledWith({ id: 'mock-dinner', draft, was })
@@ -154,6 +164,7 @@ describe('saveAction', () => {
     expect(calls.unskipDay).toHaveBeenCalledWith({ id: 'mock-gym', day: dateKey(day) })
     expect(calls.saveBadge).toHaveBeenCalledWith({ id: 'badge-us', change: { name: 'both' } })
     expect(calls.markSeen).toHaveBeenCalledWith(['mock-gym'])
+    expect(calls.saveViewSettings).toHaveBeenCalledWith({ laptopLayout: 'phone' })
   })
 
   it('saves nothing for a sample reset', async () => {

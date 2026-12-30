@@ -9,7 +9,7 @@ import { EmptyState } from '@/lib/ui/states'
 import { cn } from '@/lib/utils'
 import { guestsAt, seatsLabel } from '../../domain/wedding-table.entity'
 import type { WeddingSeating } from '../hooks/use-wedding-seating.hook'
-import { useWeddingSidePanel } from '../hooks/use-wedding-side-panel.hook'
+import { useSidePanel } from '@/lib/ui/use-side-panel.hook'
 import { WeddingAddButton } from './wedding-add-button.component'
 import { WeddingDesktopPage, WeddingDesktopTotals } from './wedding-desktop-page.component'
 import { WeddingMissing } from './wedding-form-parts.component'
@@ -34,7 +34,7 @@ export const WeddingSeatingDesktop = ({
 }) => {
   const router = useRouter()
   const { data, seating: picked, setSeating, counts, unseated, seat } = state
-  const panel = useWeddingSidePanel({
+  const panel = useSidePanel({
     initialOpen,
     onClosed: initialOpen ? () => router.replace(BACK) : undefined,
   })

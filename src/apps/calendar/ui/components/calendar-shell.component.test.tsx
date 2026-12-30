@@ -1,8 +1,11 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { stubDesktopWindow } from '../../../../../test/desktop-window'
 import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
 import { AppTheme } from '@/lib/ui/app-theme'
+import { DEFAULT_VIEW_SETTINGS } from '../../domain/calendar-view-settings.entity'
+import type { LaptopLayout } from '../../domain/calendar.constants'
 import { saveTimeZoneAction } from '../../server/calendar-data.actions'
 import { createLiveCalendarBackend } from '../../server/calendar-live.backend'
 import {
@@ -11,6 +14,7 @@ import {
   createMockCalendarContainer,
 } from '../../server/calendar.container'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
+import { CalendarListScreen } from '../screens/calendar-list.screen'
 import { CalendarShell } from './calendar-shell.component'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/calendar' }))
@@ -59,6 +63,7 @@ describe('CalendarShell', () => {
       badges: [{ id: 'b1', memberId: 'u1', name: 'deon', colour: '#5B5FEF', position: 0 }],
       events: [],
       seenEventIds: [],
+      viewSettings: DEFAULT_VIEW_SETTINGS,
     }
     const backend = createMockCalendarContainer('empty', new Date())
     const load = vi.spyOn(backend, 'load')
@@ -165,4 +170,51 @@ it('puts the sun and moon pill in the header row, before the badges and Settings
   const settings = screen.getByRole('link', { name: 'Settings', hidden: true })
   expect(pill.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(screen.getAllByRole('switch', { name: 'Dark mode', hidden: true })).toHaveLength(1)
+})
+
+describe('CalendarShell on a laptop', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const renderLive = (laptopLayout: LaptopLayout = 'wide') => {
+    const start = createCalendarMocks(new Date())
+    const initial = {
+      ...start,
+      seenEventIds: start.events.map((event) => event.id),
+      viewSettings: { ...start.viewSettings, laptopLayout },
+    }
+    return render(
+      <CalendarShell isLive initial={initial}>
+        <CalendarListScreen />
+      </CalendarShell>,
+    )
+  }
+
+  it('takes the whole window, with no bottom bar', async () => {
+    stubDesktopWindow()
+    renderLive()
+    expect(await screen.findByRole('main')).toHaveAttribute('data-desktop')
+    // The one switch is the view's own.
+    expect(screen.getAllByRole('navigation', { name: 'Calendar views' })).toHaveLength(1)
+    expect(document.querySelector('[data-bottom-bar]')).toBeNull()
+  })
+
+  it('keeps the phone’s screens for someone who asked for them', async () => {
+    stubDesktopWindow()
+    renderLive('phone')
+    expect(await screen.findByRole('main')).not.toHaveAttribute('data-desktop')
+    expect(document.querySelector('[data-bottom-bar]')).not.toBeNull()
+  })
+
+  it('keeps an open form and a typed line when the window is made narrow', async () => {
+    const window = stubDesktopWindow()
+    const user = userEvent.setup()
+    renderLive()
+    await user.type(await screen.findByLabelText('Add or cancel an event'), 'picnic')
+    await user.click(screen.getByRole('button', { name: /^dinner date,/ }))
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.type(screen.getByLabelText('Title'), '!')
+    act(() => window.resize(false))
+    expect(within(screen.getByRole('dialog')).getByLabelText('Title')).toHaveValue('dinner date!')
+    expect(screen.getByLabelText('Add or cancel an event')).toHaveValue('picnic')
+  })
 })

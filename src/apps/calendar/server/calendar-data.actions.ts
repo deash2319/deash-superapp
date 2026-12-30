@@ -3,6 +3,7 @@
 import { getViewer } from '@/lib/auth/viewer'
 import type { Result } from '@/lib/result'
 import { timeZoneSchema } from '../domain/calendar-day.entity'
+import type { ViewSettingsChange } from '../domain/calendar-view-settings.entity'
 import type { CalendarError } from '../domain/calendar.constants'
 import { createSupabaseTimeZoneRepository } from '../infrastructure/calendar-time-zone.supabase-repository'
 import { createLiveCalendarContainer } from './calendar-live.container'
@@ -76,3 +77,6 @@ export const saveBadgeAction = async (timeZone: string, input: SaveBadgeInput) =
 
 export const markSeenAction = async (timeZone: string, ids: readonly string[]) =>
   withCalendar(timeZone, (c) => c.markSeen(ids))
+
+export const saveViewSettingsAction = async (timeZone: string, change: ViewSettingsChange) =>
+  withCalendar(timeZone, (c) => c.saveViewSettings(change))

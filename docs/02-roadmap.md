@@ -34,8 +34,8 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - 🟨 Gym (`fitness`, lift + cardio workout kinds): schema merged (ADR-0005 proposed), Today/History/Plan/Me read and write Supabase through server actions, with a bottom tab bar; AI coach for routines, form tips and calories. Left: try it on both phones after the next deploy
 - 🟨 Aligner Tracker: ported on sample data (schema live in Supabase, Today/Photos/Progress/Compare/Settings, install icon, Feedback in Settings, a unit test for every file). Reads and writes Supabase (#13). Left: the real data migration
 - 🟨 Money (new, from Deon's design): Mine (private, ADR-0008), Us and Split read and write Supabase through server actions, with a bottom tab bar; receipt photos read with Gemini on Split. Left: try it on both phones after the next deploy; PDF statements
-- 🟨 Wedding Planner (new, from Deon's design): Home, Guests, Seating, Expenses, Vendors and To-do read and write Supabase through server actions, with a bottom tab bar and Settings with Feedback; guests grouped by invite (ADR-0011). Left: try it on both phones after the next deploy. Next: guest page at /rsvp with per-person codes and RSVP (plan of 20 Dec, ADR-0018 proposed); planner screens for groups, categories and templates after it. Church and dinner answered apart, dinner waitlist (ADR-0020). Desktop layouts for every screen beside a shared sidebar, from 1024 px (ADR-0021, proposed).
-- 🟨 Calendar: ported; reads and writes Supabase through server actions (schema live in Supabase, agenda/week/month screens, quick add, bottom bar, Settings with Feedback, unit tests for every file, smart add with Gemini). Old events imported (14 Dec). Guardrails built (30 Dec). Left: desktop layouts (ADR-0027)
+- 🟨 Wedding Planner (new, from Deon's design): Home, Guests, Seating, Expenses, Vendors and To-do read and write Supabase through server actions, with a bottom tab bar and Settings with Feedback; guests grouped by invite (ADR-0011). Left: try it on both phones after the next deploy. Next: guest page at /rsvp with per-person codes and RSVP (plan of 20 Dec, ADR-0018 proposed); planner screens for groups, categories and templates after it. Church and dinner answered apart, dinner waitlist (ADR-0020). Desktop layouts for every screen beside a shared sidebar, from 1024 px (ADR-0021).
+- 🟨 Calendar: ported; reads and writes Supabase through server actions (schema live in Supabase, list/week/month screens, quick add, bottom bar, Settings with Feedback, unit tests for every file, smart add with Gemini). Old events imported (14 Dec). Guardrails built (30 Dec). Desktop List, Week and Month, clash hint, badge filter, free evenings, public holidays (ADR-0027)
 - ⬜ sleepyloops
 - ⬜ Pins, including visits/dishes (food diary) and links to trips
 - ⬜ **Telegram backfill:** dry run → review counts → import into inbox / travel / pins / calendar
@@ -55,6 +55,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - Wedding: send invite messages automatically (WhatsApp Business API or Telegram bot), Phase 3; one-tap drafts for now
 - Wedding guest page: wish list, and wishes and advice box (closer to the day)
 - Hub widgets: water, calorie adder, aligner hours, shared bills, spending, month calendar, next card bill (needs statement dates in Money); own photo as a backdrop
+- Desktop views for Money, then Macros and Fitness: design and plan one at a time (handover of 30 Dec). Each waits for Calendar's shared pieces and some real data
 - Shared shopping list (could be an inbox tag first)
 - Home / reno as its own app if the inbox tags outgrow it
 - `/port-app` skill built from `05-porting-playbook.md` (after the Phase 1 retro)

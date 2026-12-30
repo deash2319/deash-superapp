@@ -156,6 +156,8 @@ export const useCalendarEventEditor = ({ opened, onClose, onReopen }: EditorOpti
     /** That event as it is now, or as the form knew it once it is deleted; null shows no sheet. */
     event: opened && event,
     form: editing?.form ?? null,
+    /** What the sheet or the panel around it is headed. */
+    title: editing ? 'Edit event' : (event?.title ?? ''),
     error,
     isBusy,
     /** True while "You have unsaved changes" waits for an answer. */
@@ -179,3 +181,5 @@ export const useCalendarEventEditor = ({ opened, onClose, onReopen }: EditorOpti
     addAgain,
   }
 }
+
+export type CalendarEventEditor = ReturnType<typeof useCalendarEventEditor>

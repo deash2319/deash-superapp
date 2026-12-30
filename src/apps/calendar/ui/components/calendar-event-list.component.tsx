@@ -5,7 +5,7 @@ import type { ListedEvent } from '../../domain/calendar-day-events.entity'
 import { listedTimeLabel } from '../../domain/calendar-label.entity'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { CalendarEventRow } from './calendar-event-row.component'
-import type { SheetActions } from './calendar-sheets.component'
+import type { SheetActions } from '../hooks/use-calendar-panel.hook'
 
 type CalendarEventListProps = SheetActions & {
   /** The day these events are listed under. */

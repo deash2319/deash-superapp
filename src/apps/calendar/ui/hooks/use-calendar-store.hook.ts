@@ -6,6 +6,7 @@ import {
   type CalendarEvent,
   type EventDraft,
 } from '../../domain/calendar-event.entity'
+import type { ViewSettingsChange } from '../../domain/calendar-view-settings.entity'
 import type { Result } from '@/lib/result'
 import type { CalendarError } from '../../domain/calendar.constants'
 import type {
@@ -26,6 +27,7 @@ export type CalendarAction =
   | { type: 'unskipDay'; id: string; day: Date }
   | { type: 'saveBadge'; id: string; change: BadgeChange }
   | { type: 'markSeen'; ids: readonly string[] }
+  | { type: 'saveViewSettings'; change: ViewSettingsChange }
 
 const newId = () => crypto.randomUUID()
 
@@ -98,6 +100,8 @@ export const calendarReducer = (data: CalendarData, action: CalendarAction): Cal
         ...data,
         seenEventIds: Array.from(new Set([...data.seenEventIds, ...action.ids])),
       }
+    case 'saveViewSettings':
+      return { ...data, viewSettings: { ...data.viewSettings, ...action.change } }
   }
 }
 
@@ -131,6 +135,8 @@ export const saveAction = (
       return backend.saveBadge({ id: action.id, change: action.change })
     case 'markSeen':
       return backend.markSeen(action.ids)
+    case 'saveViewSettings':
+      return backend.saveViewSettings(action.change)
   }
 }
 

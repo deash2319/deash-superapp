@@ -97,10 +97,10 @@ const lastDayOf = (event: CalendarEvent) => {
 }
 
 /**
- * Days the agenda lists, starting today: at least `minDays`, and long enough to reach the
+ * Days the list shows, starting today: at least `minDays`, and long enough to reach the
  * furthest one-off event. Repeats are not counted, or a daily event would stretch it forever.
  */
-export const agendaDays = (events: readonly CalendarEvent[], today: Date, minDays: number) => {
+export const listDays = (events: readonly CalendarEvent[], today: Date, minDays: number) => {
   const first = startOfDay(today)
   const furthest = events.reduce(
     (count, event) =>

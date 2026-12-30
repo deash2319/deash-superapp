@@ -9,7 +9,7 @@ import { CATEGORIES, CATEGORY_LABELS } from '../../domain/wedding.constants'
 import { formatMoney } from '../../domain/wedding-amount.entity'
 import { paymentStatus, paymentStatusLabel } from '../../domain/wedding-expense.entity'
 import type { WeddingExpenses } from '../hooks/use-wedding-expenses.hook'
-import { useWeddingSidePanel } from '../hooks/use-wedding-side-panel.hook'
+import { useSidePanel } from '@/lib/ui/use-side-panel.hook'
 import { WeddingAddButton } from './wedding-add-button.component'
 import { WeddingChoice } from './wedding-choice.component'
 import {
@@ -37,7 +37,7 @@ export const WeddingExpensesDesktop = ({
 }) => {
   const router = useRouter()
   const { data, today, filter, setFilter, budget, soon, next, shown } = expenses
-  const panel = useWeddingSidePanel({
+  const panel = useSidePanel({
     initialOpen,
     onClosed: initialOpen ? () => router.replace(BACK) : undefined,
   })

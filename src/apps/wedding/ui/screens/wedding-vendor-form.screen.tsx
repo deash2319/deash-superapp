@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { WeddingBackHeader, WeddingMissing } from '../components/wedding-form-parts.component'
 import { WeddingVendorForm } from '../components/wedding-vendor-form.component'
-import { useWeddingIsDesktop } from '../hooks/use-wedding-is-desktop.hook'
+import { useIsDesktop } from '@/lib/ui/use-is-desktop.hook'
 import { useWeddingStore } from '../hooks/use-wedding-store.hook'
 import { WeddingVendorsScreen } from './wedding-vendors.screen'
 
@@ -15,7 +15,7 @@ const BACK = '/wedding/vendors'
 export const WeddingVendorFormScreen = ({ vendorId }: { vendorId: string | null }) => {
   const router = useRouter()
   const { data } = useWeddingStore()
-  const isDesktop = useWeddingIsDesktop()
+  const isDesktop = useIsDesktop()
   if (isDesktop) return <WeddingVendorsScreen initialOpen={vendorId ?? 'new'} />
 
   const vendor = vendorId ? (data.vendors.find((each) => each.id === vendorId) ?? null) : null

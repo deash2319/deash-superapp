@@ -18,7 +18,7 @@ export const calendarWidgets: readonly HubWidget[] = [
 export { loadCalendarStart } from './server/calendar.queries'
 export { runCalendarSummary } from './server/calendar.summaries'
 export { CalendarShell } from './ui/components/calendar-shell.component'
-export { CalendarAgendaScreen } from './ui/screens/calendar-agenda.screen'
+export { CalendarListScreen } from './ui/screens/calendar-list.screen'
 export { CalendarMonthScreen } from './ui/screens/calendar-month.screen'
 export { CalendarSettingsScreen } from './ui/screens/calendar-settings.screen'
 export { CalendarWeekScreen } from './ui/screens/calendar-week.screen'

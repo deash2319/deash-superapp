@@ -32,8 +32,11 @@
   --app-link: var(--foreground);
   /* Titles with "kiv" (keep in view), shown in italics. */
   --calendar-kiv: light-dark(#3d7f57, #7cc496);
-  /* Text on a badge's own colour (badge colours are chosen by us, so they stay as they are). */
+  /* Text on a badge's own colour: badge colours are chosen by us, pale ones too (`inkOn`). */
   --calendar-on-badge: #ffffff;
+  --calendar-dark-on-badge: #000000;
+  /* How much of a badge's colour a laptop's event cards take; their words stay the normal ink. */
+  --calendar-tint: 28%;
   /* The sun and moon pill: darker than the page in light, lighter in dark. */
   --theme-pill-track: light-dark(#cfd2cc, #4a4d4f);
   --theme-pill-ring: light-dark(#b8bcb4, transparent);
@@ -46,9 +49,11 @@
 /* In Glass (ADR-0026) the "kiv" green is a little darker, because the picture shows through. */
 :root[data-hub-style='glass'] [data-app='calendar'] {
   --calendar-kiv: light-dark(#2f6a46, #7cc496);
+  --calendar-tint: 34%;
 }
 
 /* The hub's quick add uses the hub's own colours, but its badges are still coloured in. */
 .calendar-on-hub {
   --calendar-on-badge: #ffffff;
+  --calendar-dark-on-badge: #000000;
 }

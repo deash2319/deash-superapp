@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-30 — Calendar on a laptop, PR 2: Week and click to add
+
+- Week on a laptop is seven columns of hours, Monday first, opening at 9am or an hour before the week's first event; what has no hour sits in a row above, and Coming up is on the right. A 2am ending goes on in the next column. No migration.
+- Click an empty spot (or drag over it) and the event form opens there; nothing is saved until Save. On the phone, and with a keyboard, Month has Add on this day.
+- The week is in the address (`?week=`), and the phone's Week has arrows too.
+- Not checked: Safari, a real laptop, phones.
+
 ## 2026-12-30 — Calendar on a laptop, PR 1: List and Month
 
 - From 1024 px Calendar's List and Month use the whole width, in Classic and Glass; an event opens in a side panel. Each person can keep the phone view (Settings → Calendar on a laptop). Agenda is called List everywhere.
@@ -61,9 +68,3 @@
 
 - Calendar's half-hourly summary job stopped at 05:00 and 05:30 UTC with "JWT issued at future". It started once Money's card reminders ran in the same second: of the two first requests, one was refused.
 - `createAdminClient` now uses `freshTokenFetch`, as the signed-in client has since #95, so every scheduled job waits a second and asks once more. No migration.
-
-## 2026-12-27 — Money: card reminders for both of you
-
-- Both people get a reminder on their Money phones at 9 AM where each is, on a check's day and 3 days later if nobody ticked it off; ticked checks never come up. Late runs still send until 9 PM. Each names whose card it is; one notification a day.
-- Migration `20261228110000_money_add_card_reminders` (additive): `money.card_reminder_sends` (one live send per person, check and round; 9 pgTAP tests) and the half-hourly `money-card-reminders` job calling `/api/cron/money-card-reminders`.
-- Money saves the phone's time zone on its `core.user_app_prefs` row as it opens; the sender falls back to the Calendar zone, then Singapore. Settings has Reminders with Send a test.

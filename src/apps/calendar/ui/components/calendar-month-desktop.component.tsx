@@ -13,6 +13,7 @@ import { useCalendarFittingLines } from '../hooks/use-calendar-fitting-lines.hoo
 import type { CalendarMonthState } from '../hooks/use-calendar-month.hook'
 import { Button } from '@/lib/ui/button'
 import { cn } from '@/lib/utils'
+import { CalendarAddOnDay } from './calendar-add-on-day.component'
 import { CalendarArrows } from './calendar-arrows.component'
 import { CalendarBadgeDot, onBadge } from './calendar-badge-dot.component'
 import { CalendarDayCard, CalendarDayPanel } from './calendar-day-card.component'
@@ -159,7 +160,14 @@ export const CalendarMonthDesktop = ({ month }: { month: CalendarMonthState }) =
     min: 2,
   })
   const badgeOf = (id: string) => data.badges.find((badge) => badge.id === id)
-  const dayCard = { day: selected, now, events, badges: data.badges, onOpen: panel.onOpen }
+  const dayCard = {
+    day: selected,
+    now,
+    events,
+    badges: data.badges,
+    onOpen: panel.onOpen,
+    children: <CalendarAddOnDay day={selected} now={now} onAdd={panel.onAdd} />,
+  }
 
   return (
     <CalendarDesktopView

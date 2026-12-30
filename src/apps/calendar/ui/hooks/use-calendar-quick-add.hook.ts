@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { sortBadges, type Badge } from '../../domain/calendar-badge.entity'
+import { ownBadgeId, sortBadges, type Badge } from '../../domain/calendar-badge.entity'
 import { dateKey } from '../../domain/calendar-day.entity'
 import {
   buildQuickTextRequest,
@@ -74,9 +74,7 @@ export const useCalendarQuickAdd = () => {
   const deleteOne = useCalendarDeleteOne()
   const { edit } = useCalendarEdit()
   const badges = sortBadges(data.badges)
-  const [selectedBadgeId, setSelectedBadgeId] = useState(
-    () => badges.find((badge) => badge.memberId === data.userId)?.id ?? badges[0]?.id ?? '',
-  )
+  const [selectedBadgeId, setSelectedBadgeId] = useState(() => ownBadgeId(badges, data.userId))
   const [text, setText] = useState('')
   const [pending, setPending] = useState<PendingQuickAdd | null>(null)
   const [intent, setIntent] = useState<CalendarIntent | null>(null)

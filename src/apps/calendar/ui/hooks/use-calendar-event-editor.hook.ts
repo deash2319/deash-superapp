@@ -12,6 +12,7 @@ import {
   type EventDraft,
   type EventOnDay,
 } from '../../domain/calendar-event.entity'
+import { isNewEvent, withSlot, withStart } from '../../domain/calendar-new-event.entity'
 import type { Result } from '@/lib/result'
 import { toast } from '@/lib/ui/toast'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
@@ -27,7 +28,7 @@ type Editing = {
   form: EventForm
 }
 
-/** `close` puts the sheet away; `cancel` goes back from the form to the event. */
+/** `close` puts the sheet away; `cancel` goes back from the form to the event, if there is one. */
 type Leaving = 'close' | 'cancel'
 
 type EditorOptions = {
@@ -37,15 +38,34 @@ type EditorOptions = {
   onReopen: (event: EventOnDay) => void
 }
 
+/** There is one new event at a time: another empty spot is the same one on another time. */
 const isSamePick = (a: EventOnDay, b: EventOnDay) =>
-  a.event.id === b.event.id && isSameDay(a.day, b.day)
+  a.event.id === b.event.id && (isNewEvent(a.event) || isSameDay(a.day, b.day))
+
+const editingFrom = (from: EventOnDay, event: CalendarEvent): Editing => {
+  const form = formFromEvent(event)
+  return { from, event, start: form, form }
+}
+
+/** Another empty spot was picked: the form goes there with what was typed so far. */
+const movedTo = (editing: Editing, to: EventOnDay): Editing => {
+  const { startsAt, endsAt } = to.event
+  const slot = { startsAt, endsAt: endsAt ?? startsAt }
+  return {
+    from: to,
+    event: to.event,
+    start: withSlot(editing.start, slot),
+    form: withSlot(editing.form, slot),
+  }
+}
 
 /**
  * The event sheet's form: what is typed, saving it, and the questions that come up on the way.
  * Nothing typed goes without a question, and nothing the other person did is written over unseen.
+ * A new event (`blankEvent`) is only ever its form: there is nothing to show without one.
  */
 export const useCalendarEventEditor = ({ opened, onClose, onReopen }: EditorOptions) => {
-  const { data, save } = useCalendarStore()
+  const { data, save, now } = useCalendarStore()
   const { saveEdit } = useCalendarEdit()
   const { isBusy, once } = useOneAtATime()
   const [editing, setEditing] = useState<Editing | null>(null)
@@ -54,18 +74,26 @@ export const useCalendarEventEditor = ({ opened, onClose, onReopen }: EditorOpti
   const [error, setError] = useState<string | null>(null)
   // Tells an answer that comes back whether its form is still the one on the screen.
   const formNumber = useRef(0)
+  // One id for as long as a new event is being saved, so trying again cannot add it twice.
+  const newId = useRef<string | null>(null)
 
   const isChanged = editing !== null && isFormChanged(editing.start, editing.form)
   const isElsewhere = editing !== null && opened !== null && !isSamePick(editing.from, opened)
+  if (opened && isNewEvent(opened.event) && !(isElsewhere && isChanged)) {
+    if (!editing || isElsewhere) setEditing(editingFrom(opened, opened.event))
+    else if (editing.from.event !== opened.event) setEditing(movedTo(editing, opened))
+  }
   // Another event was picked and nothing was typed: the form has nothing to stay for.
-  if (isElsewhere && !isChanged) setEditing(null)
+  else if (isElsewhere && !isChanged) setEditing(null)
 
   const shown = isElsewhere && isChanged ? editing.from : opened
   const found = data.events.find((event) => event.id === shown?.event.id)
   const event = found ?? editing?.event ?? null
+  const isAdding = editing !== null && isNewEvent(editing.event)
 
   const endForm = () => {
     formNumber.current += 1
+    newId.current = null
     setEditing(null)
     setLeaving(null)
     setHasClashed(false)
@@ -75,16 +103,25 @@ export const useCalendarEventEditor = ({ opened, onClose, onReopen }: EditorOpti
   const start = () => {
     if (!shown || !found) return
     endForm()
-    const form = formFromEvent(found)
-    setEditing({ from: shown, event: found, start: form, form })
+    setEditing(editingFrom(shown, found))
   }
 
   const set = <K extends keyof EventForm>(field: K, value: EventForm[K]) =>
-    setEditing((current) => current && { ...current, form: { ...current.form, [field]: value } })
+    setEditing(
+      (current) =>
+        current && {
+          ...current,
+          form:
+            field === 'startTime' && isNewEvent(current.event)
+              ? withStart(current.form, String(value))
+              : { ...current.form, [field]: value },
+        },
+    )
 
   const leaveNow = (how: Leaving) => {
     endForm()
-    if (how === 'close') onClose()
+    // Without its form a new event is nothing, unless another event is waiting to be shown.
+    if (how === 'close' || (isAdding && !isElsewhere)) onClose()
   }
 
   const leave = (how: Leaving) => (isChanged ? setLeaving(how) : leaveNow(how))
@@ -114,7 +151,7 @@ export const useCalendarEventEditor = ({ opened, onClose, onReopen }: EditorOpti
       if (formNumber.current !== number) {
         // They dropped the form while it was being saved, so there is nowhere else to say it.
         if (!result.ok) toast.error(SAVE_COPY[result.error])
-      } else if (result.ok) endForm()
+      } else if (result.ok) leaveNow('cancel')
       else if (result.error === 'changed-meanwhile') setHasClashed(true)
       else setError(SAVE_COPY[result.error])
     }).then(() => undefined)
@@ -122,12 +159,30 @@ export const useCalendarEventEditor = ({ opened, onClose, onReopen }: EditorOpti
   const saveOver = (before: CalendarEvent) =>
     send((draft) => saveEdit(before, draft, `Saved ${draft.title}`))
 
-  const isGone = editing !== null && !found
+  /** Adds the new event. Once an earlier try turns out to have got through, that one is changed. */
+  const add = async () => {
+    if (!editing?.form.title.trim()) {
+      setError('Give it a title first.')
+      return
+    }
+    const id = (newId.current ??= crypto.randomUUID())
+    const kept = data.events.find((item) => item.id === id)
+    await send(async (draft) => {
+      const result = kept
+        ? await save({ type: 'saveEvent', id, draft, was: draftOf(kept) })
+        : await save({ type: 'addEvent', id, draft, now })
+      if (result.ok) toast(`Added ${draft.title}`)
+      return result
+    })
+  }
+
+  const isGone = editing !== null && !found && !isAdding
   const isClash = hasClashed && !isGone
 
   const submit = async () => {
     // While there is something to choose, Enter must not choose it.
-    if (editing && !isClash && !isGone) await saveOver(editing.event)
+    if (isAdding) await add()
+    else if (editing && !isClash && !isGone) await saveOver(editing.event)
   }
 
   const keepMine = async () => {
@@ -157,7 +212,11 @@ export const useCalendarEventEditor = ({ opened, onClose, onReopen }: EditorOpti
     event: opened && event,
     form: editing?.form ?? null,
     /** What the sheet or the panel around it is headed. */
-    title: editing ? 'Edit event' : (event?.title ?? ''),
+    title: isAdding ? 'New event' : editing ? 'Edit event' : (event?.title ?? ''),
+    /** True while the form is for an event that isn't there yet. */
+    isAdding,
+    /** What the question over unsaved changes calls it. */
+    about: isAdding ? 'your new event' : (event?.title ?? ''),
     error,
     isBusy,
     /** True while "You have unsaved changes" waits for an answer. */

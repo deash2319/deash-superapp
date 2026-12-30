@@ -9,7 +9,7 @@
 - [ ] Money: read PDF statements with the AI helper
 
 ## Deon (in this order)
-- [ ] Calendar on a laptop, after the next deploy: open List and Month, click an event, edit it, and jump to a day from the small month; then Settings → Calendar on a laptop → Phone view, and back to Wide. Accept or change ADR-0027
+- [ ] Calendar on a laptop, after the next deploy: open List and Month, click an event, edit it, and jump to a day from the small month; in Week, go forward and back, click an empty spot and add something, then drag over two hours; on the phone, try Week's arrows and Month's Add on this day; then Settings → Calendar on a laptop → Phone view, and back to Wide. Accept or change ADR-0027
 - [ ] Calendar, after the next deploy: tap ✕ on a repeat, pick just this one, then Undo; edit an event and press Undo; then change something on one phone, open Calendar on the other, and see it there; then edit one event on both phones and try Use the latest and Keep mine; then add something from 10pm to 10am and see "until 10am" on the next day
 - [ ] Glass in the apps, after the next deploy: open each app on the laptop, try one form in each, and the sun and moon switch; then set Phone to Glass for a day and see if scrolling stays smooth. Accept or change ADR-0026
 - [ ] A sharper copy of the Snowy valley photo (2,400 px or wider) for `public/hub/valley.webp`; today's is 1,023 px and looks soft on a large screen

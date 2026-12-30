@@ -71,3 +71,9 @@ export const WIDE_LIST_MIN_DAYS = 60
 
 /** From this many pixels a laptop's views have a column on their right (in Wide). */
 export const SIDE_COLUMN_MIN_WIDTH = 1240
+
+/** A press that moves less than this is still a click. */
+export const DRAG_STARTS_AFTER_PX = 5
+
+/** The laptop's Week lists this many days after it, under Coming up. */
+export const COMING_UP_DAYS = 30

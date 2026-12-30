@@ -3,6 +3,7 @@ import {
   badgeChangeSchema,
   inkOn,
   isSharedBadge,
+  ownBadgeId,
   sortBadges,
   tint,
   type Badge,
@@ -26,6 +27,17 @@ describe('badges', () => {
   it('sorts by position', () => {
     const sorted = sortBadges([badge({ id: 'b', position: 2 }), badge({ id: 'a', position: 1 })])
     expect(sorted.map((b) => b.id)).toEqual(['a', 'b'])
+  })
+
+  it('knows whose badge is whose, and falls back to the first', () => {
+    const badges = [
+      badge({ id: 'us', memberId: null, position: 2 }),
+      badge({ id: 'mine', memberId: 'me', position: 1 }),
+      badge({ id: 'theirs', memberId: 'them', position: 0 }),
+    ]
+    expect(ownBadgeId(badges, 'me')).toBe('mine')
+    expect(ownBadgeId(badges, 'someone else')).toBe('theirs')
+    expect(ownBadgeId([], 'me')).toBe('')
   })
 
   it('accepts six-digit colours only', () => {

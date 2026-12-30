@@ -26,6 +26,12 @@ export const isSharedBadge = (badge: Pick<Badge, 'memberId'>) => badge.memberId 
 export const sortBadges = (badges: readonly Badge[]) =>
   [...badges].sort((a, b) => a.position - b.position)
 
+/** The person's own badge, which what they add goes on unless they say otherwise. */
+export const ownBadgeId = (badges: readonly Badge[], userId: string) => {
+  const inOrder = sortBadges(badges)
+  return (inOrder.find((badge) => badge.memberId === userId) ?? inOrder[0])?.id ?? ''
+}
+
 const channel = (part: string) => {
   const value = Number.parseInt(part, 16) / 255
   return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4

@@ -217,3 +217,33 @@ test('calendar: a laptop shows List and Month across the width, or the phone vie
   await page.goto('/calendar')
   await expect(page.getByRole('region', { name: 'Jump to a day' })).toBeVisible()
 })
+
+test('calendar: add with the form, from a day in Month or an empty spot in Week', async ({
+  page,
+}) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  await signIn(page)
+  const title = `sketching ${newTag()}`
+  const views = page.getByRole('navigation', { name: 'Calendar views' })
+
+  if (isLaptop(page)) {
+    await views.getByRole('link', { name: 'Week' }).click()
+    await page.getByRole('button', { name: 'Next week' }).click()
+    await expect(page).toHaveURL(/\/calendar\/week\?week=/)
+    // The first day of next week, at half past three in the morning: 44 px an hour from midnight.
+    await page
+      .locator('[data-day]')
+      .first()
+      .click({ position: { x: 30, y: 3.6 * 44 } })
+    await expect(opened(page, 'New event').getByLabel('Starts at')).toHaveValue('03:30')
+  } else {
+    await views.getByRole('link', { name: 'Month' }).click()
+    await page.getByRole('button', { name: 'Add on this day' }).click()
+  }
+  await opened(page, 'New event').getByLabel('Title').fill(title)
+  await Promise.all([saved(page), page.getByRole('button', { name: 'Save' }).click()])
+  await expect(opened(page, 'New event')).toBeHidden()
+
+  await page.reload()
+  await expect(page.getByRole('button', { name: new RegExp(title) }).first()).toBeVisible()
+})

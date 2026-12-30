@@ -1,7 +1,12 @@
 import { useRef, useState } from 'react'
+import { ownBadgeId } from '../../domain/calendar-badge.entity'
+import { startOfDay } from '../../domain/calendar-day.entity'
 import type { EventOnDay } from '../../domain/calendar-event.entity'
+import { blankEvent } from '../../domain/calendar-new-event.entity'
+import type { Slot } from '../../domain/calendar-week-layout.entity'
 import { useCalendarDelete } from './use-calendar-delete.hook'
 import { useCalendarEventEditor } from './use-calendar-event-editor.hook'
+import { useCalendarStore } from './use-calendar-store.hook'
 
 /** What a list on the screen calls when an event, or its ✕, is tapped. */
 export type SheetActions = {
@@ -16,6 +21,7 @@ export type SheetActions = {
  * last event does, and a window can be made narrow, and neither may take an open form with it.
  */
 export const useCalendarPanel = () => {
+  const { data } = useCalendarStore()
   const deleteEvents = useCalendarDelete()
   const [opened, setOpened] = useState<EventOnDay | null>(null)
   const [asked, setAsked] = useState<EventOnDay | null>(null)
@@ -39,7 +45,16 @@ export const useCalendarPanel = () => {
       tapped.event.recurrence ? setAsked(tapped) : deleteEvents([tapped.event.id]),
   }
 
-  return { ...actions, editor, asked, stopAsking: () => setAsked(null) }
+  /** Opens the form for a new event of this person's, on a time picked in the grid or on a day. */
+  const onAdd = (slot: Slot, from?: HTMLElement) => {
+    openedFrom.current = from
+    setOpened({
+      event: blankEvent(slot, ownBadgeId(data.badges, data.userId)),
+      day: startOfDay(slot.startsAt),
+    })
+  }
+
+  return { ...actions, onAdd, editor, asked, stopAsking: () => setAsked(null) }
 }
 
 export type CalendarPanelState = ReturnType<typeof useCalendarPanel>

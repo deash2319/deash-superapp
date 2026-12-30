@@ -5,6 +5,7 @@ import { dayHeading, monthHeading } from '../../domain/calendar-label.entity'
 import type { CalendarMonthState } from '../hooks/use-calendar-month.hook'
 import { Button } from '@/lib/ui/button'
 import { cn } from '@/lib/utils'
+import { CalendarAddOnDay } from './calendar-add-on-day.component'
 import { CalendarEventList } from './calendar-event-list.component'
 import { CalendarSheets } from './calendar-sheets.component'
 
@@ -99,6 +100,9 @@ export const CalendarMonthPhone = ({ month }: { month: CalendarMonthState }) => 
           onOpen={panel.onOpen}
           onDelete={panel.onDelete}
         />
+        <div className="mt-3">
+          <CalendarAddOnDay day={selected} now={now} onAdd={panel.onAdd} />
+        </div>
         <CalendarSheets panel={panel} />
       </section>
     </div>

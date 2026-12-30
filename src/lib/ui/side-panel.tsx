@@ -10,6 +10,8 @@ type SidePanelProps = {
   title: string
   /** Changes when the panel holds another row, so focus moves to the new heading. */
   focusKey: string
+  /** False when something inside takes the focus instead of the heading. */
+  takesFocus?: boolean
   onClose: () => void
   /** The name with unsaved changes, while asking whether to drop them; null otherwise. */
   askingAbout: string | null
@@ -32,6 +34,7 @@ type SidePanelProps = {
 export const SidePanel = ({
   title,
   focusKey,
+  takesFocus = true,
   onClose,
   askingAbout,
   onKeepEditing,
@@ -44,7 +47,9 @@ export const SidePanel = ({
 }: SidePanelProps) => {
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => heading.current?.focus(), [focusKey])
+  useEffect(() => {
+    if (takesFocus) heading.current?.focus()
+  }, [takesFocus, focusKey])
 
   const closeOnEscape = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== 'Escape' || event.defaultPrevented) return

@@ -206,7 +206,9 @@ const OpenWorkout = ({ workout, onFinished }: OpenWorkoutProps) => {
     const isDone = await run(
       (app) => app.finishWorkout(workout.id, at),
       (finished) =>
-        finished.calories ? `Workout saved · ${finished.calories.kcal} kcal` : 'Workout saved',
+        finished.calories
+          ? `Workout saved · ${finished.calories.kcal} active kcal`
+          : 'Workout saved',
     )
     if (isDone) {
       skipRest()

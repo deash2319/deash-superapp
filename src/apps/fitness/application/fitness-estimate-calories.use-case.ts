@@ -1,6 +1,6 @@
 import type { Result } from '@/lib/result'
 import type { FitnessError } from '../domain/fitness.constants'
-import { latestBodyWeight } from '../domain/fitness-body-weight.entity'
+import { bodyWeightNear } from '../domain/fitness-body-weight.entity'
 import { calorieAsk, calorieEstimateSchema } from '../domain/fitness-coach.entity'
 import type { Workout } from '../domain/fitness-workout.entity'
 import type { CoachDeps } from './fitness.ports'
@@ -9,7 +9,7 @@ import type { CoachDeps } from './fitness.ports'
 export type CalorieResult = { workout: Workout; note: string }
 
 /**
- * Asks the coach for calories burnt from what was actually done, and saves the figure marked as
+ * Asks the coach for active calories burnt from what was actually done, and saves the figure marked as
  * the coach's. The person can still type over it.
  */
 export const estimateCalories =
@@ -33,7 +33,10 @@ export const estimateCalories =
       exercises.list(),
       bodyWeights.list(),
     ])
-    const weight = latestBodyWeight(weights.filter((w) => w.personId === personId))
+    const weight = bodyWeightNear(
+      weights.filter((w) => w.personId === personId),
+      workout.endedAt ?? now(),
+    )
     const ask = calorieAsk({
       workout,
       sets: sets.filter((set) => set.workoutId === workoutId),

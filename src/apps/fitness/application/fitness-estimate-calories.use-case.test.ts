@@ -36,6 +36,7 @@ const setup = (reply: Awaited<ReturnType<FitnessCoach['estimateCalories']>>) => 
     liftSets: [set('s1', 'w1', 8, 60), set('s2', 'w1', 6, 62.5), set('s3', 'w2', 5, 100)],
     bodyWeights: [
       { id: 'b1', personId: 'p1', weightKg: 72.4, measuredOn: '2026-12-12' },
+      { id: 'b3', personId: 'p1', weightKg: 65, measuredOn: '2027-02-01' },
       { id: 'b2', personId: 'p2', weightKg: 90, measuredOn: '2026-12-12' },
     ],
   })

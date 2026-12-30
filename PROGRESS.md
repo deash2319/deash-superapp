@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-30 — Fitness: better cardio, and active calories
+
+- Log cardio: a past day, fields that fit the activity, intensity, and Dance with its type and the share of time spent dancing. The calories show after saving, with the coach one tap away.
+- Calories now leave out what the body burns at rest, by formula and by the coach (ADR-0005 amendment, proposed). Lifting used MET 5 where its Compendium code says 3.5. Older workouts keep their figures.
+- The coach's calorie prompt gets speed, intensity and dance share, with guidance for each activity done.
+- Migration (additive): `20261230170000_fitness_cardio_details` (8 pgTAP tests). Checked in Chrome at phone size, light and dark, on sample data; not on a real phone or in Glass.
+
 ## 2026-12-30 — Calendar on a laptop, PR 5: public holidays and free evenings
 
 - Singapore's 2027 public holidays, checked against MOM, are named on their day in List, Week and Month, on both the phone and the laptop. They are labels, not events: no clash, count or summary. Settings says how far the list goes; someone adds 2028 when it is announced.

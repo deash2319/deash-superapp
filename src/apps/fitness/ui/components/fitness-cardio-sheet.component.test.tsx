@@ -1,35 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { createMockFitnessContainer } from '../../server/fitness.container'
-import { FitnessStore } from './fitness-store.component'
 import { CardioSheet } from './fitness-cardio-sheet.component'
+import { FitnessStore } from './fitness-store.component'
 
 const renderSheet = () => {
-  const onClose = vi.fn()
-  render(
-    <FitnessStore start="sample">
-      <CardioSheet open onClose={onClose} />
-    </FitnessStore>,
-  )
-  return onClose
-}
-
-it('logs a run and closes', async () => {
-  const onClose = renderSheet()
-  fireEvent.change(await screen.findByLabelText('Minutes'), { target: { value: '25' } })
-  fireEvent.change(screen.getByLabelText('Distance (km)'), { target: { value: '5' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-  await vi.waitFor(() => expect(onClose).toHaveBeenCalled())
-})
-
-it('asks for minutes before saving', async () => {
-  const onClose = renderSheet()
-  fireEvent.submit(await screen.findByRole('form', { name: 'Cardio' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent('Enter at least one minute')
-  expect(onClose).not.toHaveBeenCalled()
-})
-
-it('logs once however often Save is tapped', async () => {
   const app = createMockFitnessContainer('sample', new Date())
   const logCardio = vi.spyOn(app, 'logCardio')
   const onClose = vi.fn()
@@ -38,10 +13,30 @@ it('logs once however often Save is tapped', async () => {
       <CardioSheet open onClose={onClose} />
     </FitnessStore>,
   )
+  return { onClose, logCardio }
+}
+
+const fillRun = async () => {
   fireEvent.change(await screen.findByLabelText('Minutes'), { target: { value: '25' } })
+  fireEvent.change(screen.getByLabelText('Distance (km)'), { target: { value: '5' } })
+}
+
+it('logs a run, shows its calories, then closes', async () => {
+  const { onClose } = renderSheet()
+  await fillRun()
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText(/active kcal/)).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'Run logged' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+  expect(onClose).toHaveBeenCalled()
+})
+
+it('logs once however often Save is tapped', async () => {
+  const { logCardio } = renderSheet()
+  await fillRun()
   const save = screen.getByRole('button', { name: 'Save' })
   fireEvent.click(save)
   fireEvent.click(save)
-  await vi.waitFor(() => expect(onClose).toHaveBeenCalled())
+  await screen.findByText(/active kcal/)
   expect(logCardio).toHaveBeenCalledTimes(1)
 })

@@ -1,12 +1,20 @@
 import { z } from 'zod'
 import {
   CALORIE_SOURCES,
+  CARDIO_ACTIVITIES,
   CARDIO_ACTIVITY_KEYS,
+  CARDIO_INTENSITIES,
+  CARDIO_INTENSITY_LABELS,
+  DANCE_STYLE_KEYS,
+  DANCE_STYLES,
   MAX_HOLD_SECONDS,
   MAX_WORKOUT_KCAL,
+  MIN_ACTIVE_PERCENT,
   NOTE_MAX_LENGTH,
   type CalorieSource,
   type CardioActivity,
+  type CardioIntensity,
+  type DanceStyle,
   type WorkoutKind,
 } from './fitness.constants'
 
@@ -47,6 +55,11 @@ export type CardioEntry = {
   /** Null for activities with no distance, such as HIIT. */
   distanceMeters: number | null
   avgHeartRate: number | null
+  /** How hard it was; left out for entries from before 30 Dec 2026. */
+  intensity?: CardioIntensity | null
+  /** For a dance: what kind of session, and the share of it (10 to 100) spent dancing. */
+  danceStyle?: DanceStyle | null
+  activePercent?: number | null
 }
 
 export const liftSetInputSchema = z.object({
@@ -57,17 +70,37 @@ export const liftSetInputSchema = z.object({
 })
 export type LiftSetInput = z.infer<typeof liftSetInputSchema>
 
-export const cardioInputSchema = z.object({
-  activity: z.enum(CARDIO_ACTIVITY_KEYS as [CardioActivity, ...CardioActivity[]]),
-  durationSeconds: z
-    .number()
-    .int()
-    .min(60)
-    .max(24 * 60 * 60),
-  distanceMeters: z.number().int().positive().max(500_000).nullable(),
-  avgHeartRate: z.number().int().min(30).max(240).nullable(),
-  note: z.string().trim().max(NOTE_MAX_LENGTH),
-})
+/** A session to log. Each activity takes only what it is measured in. */
+export const cardioInputSchema = z
+  .object({
+    activity: z.enum(CARDIO_ACTIVITY_KEYS as [CardioActivity, ...CardioActivity[]]),
+    durationSeconds: z
+      .number()
+      .int()
+      .min(60)
+      .max(24 * 60 * 60),
+    distanceMeters: z.number().int().positive().max(500_000).nullable(),
+    avgHeartRate: z.number().int().min(30).max(240).nullable(),
+    intensity: z.enum(CARDIO_INTENSITIES),
+    danceStyle: z
+      .enum(DANCE_STYLE_KEYS as [DanceStyle, ...DanceStyle[]])
+      .nullable()
+      .optional(),
+    activePercent: z.number().int().min(MIN_ACTIVE_PERCENT).max(100).nullable().optional(),
+    note: z.string().trim().max(NOTE_MAX_LENGTH),
+    /** When it finished, for a session logged later; now when left out. */
+    endedAt: z.date().optional(),
+  })
+  .refine(
+    ({ activity, distanceMeters }) =>
+      (CARDIO_ACTIVITIES[activity].distanceUnit !== null) === (distanceMeters !== null),
+    { path: ['distanceMeters'] },
+  )
+  .refine(
+    ({ activity, danceStyle, activePercent }) =>
+      activity === 'dance' ? danceStyle && activePercent : !danceStyle && !activePercent,
+    { path: ['activePercent'] },
+  )
 export type CardioInput = z.infer<typeof cardioInputSchema>
 
 export const caloriesSchema = z.object({
@@ -119,6 +152,42 @@ export const setText = (set: Pick<LiftSet, 'weightKg' | 'reps' | 'durationSecond
 /** Seconds per kilometre, or null when the distance is unknown. */
 export const paceSecondsPerKm = (entry: Pick<CardioEntry, 'durationSeconds' | 'distanceMeters'>) =>
   entry.distanceMeters ? Math.round(entry.durationSeconds / (entry.distanceMeters / 1000)) : null
+
+/** Average speed, or null when the distance is unknown. */
+export const kmPerHour = (entry: Pick<CardioEntry, 'durationSeconds' | 'distanceMeters'>) =>
+  entry.distanceMeters ? entry.distanceMeters / 1000 / (entry.durationSeconds / 3600) : null
+
+/** "Dance: cypher" for a dance with a type, otherwise the activity, such as "Run". */
+export const cardioName = ({
+  activity,
+  danceStyle,
+}: Pick<CardioEntry, 'activity' | 'danceStyle'>) => {
+  const { label } = CARDIO_ACTIVITIES[activity]
+  return danceStyle && danceStyle !== 'other'
+    ? `${label}: ${DANCE_STYLES[danceStyle].label.toLowerCase()}`
+    : label
+}
+
+/** Distance and pace as the sport says them: "3 km · 6:43 /km", or "1,200 m · 2:30 /100 m". */
+const distanceTexts = (entry: CardioEntry) => {
+  const pace = paceSecondsPerKm(entry)
+  if (!entry.distanceMeters || pace === null) return []
+  return CARDIO_ACTIVITIES[entry.activity].distanceUnit === 'm'
+    ? [`${entry.distanceMeters.toLocaleString('en-SG')} m`, `${formatDuration(pace / 10)} /100 m`]
+    : [`${entry.distanceMeters / 1000} km`, `${formatDuration(pace)} /km`]
+}
+
+/** "20:10 · 3 km · 6:43 /km · Hard · 158 bpm": a session in one line. */
+export const describeCardio = (entry: CardioEntry) =>
+  [
+    formatDuration(entry.durationSeconds),
+    ...distanceTexts(entry),
+    entry.intensity ? CARDIO_INTENSITY_LABELS[entry.intensity] : null,
+    entry.activePercent ? `dancing ${entry.activePercent}%` : null,
+    entry.avgHeartRate ? `${entry.avgHeartRate} bpm` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
 /** "6:43" for minutes and seconds, "1:02:05" past an hour. */
 export const formatDuration = (totalSeconds: number) => {

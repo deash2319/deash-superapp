@@ -260,6 +260,17 @@ describe('calorieAsk', () => {
           distanceMeters: 3000,
           avgHeartRate: 158,
         },
+        {
+          id: 'c2',
+          workoutId: 'w1',
+          activity: 'dance',
+          durationSeconds: 3600,
+          distanceMeters: null,
+          avgHeartRate: null,
+          intensity: 'hard',
+          danceStyle: 'cypher',
+          activePercent: 30,
+        },
       ],
       exercises,
       bodyWeightKg: null,
@@ -267,7 +278,26 @@ describe('calorieAsk', () => {
     })
     expect(ask.minutes).toBe(1)
     expect(ask.cardio).toEqual([
-      { activity: 'run', durationSeconds: 1210, distanceMeters: 3000, avgHeartRate: 158 },
+      {
+        activity: 'run',
+        durationSeconds: 1210,
+        distanceMeters: 3000,
+        kmPerHour: 8.9,
+        avgHeartRate: 158,
+        intensity: null,
+        danceStyle: null,
+        dancingPercent: null,
+      },
+      {
+        activity: 'dance',
+        durationSeconds: 3600,
+        distanceMeters: null,
+        kmPerHour: null,
+        avgHeartRate: null,
+        intensity: 'hard',
+        danceStyle: 'cypher',
+        dancingPercent: 30,
+      },
     ])
     expect(JSON.stringify(ask)).not.toContain('felt slow')
     expect(calorieAskSchema.safeParse(ask).success).toBe(true)

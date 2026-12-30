@@ -32,24 +32,17 @@ import {
 } from '../../domain/fitness.constants'
 import type { NewExercise } from '../../server/fitness.container'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
+import { ChoiceChips } from './fitness-choice-chips.component'
 import { FIELD, readNumber, readText } from './fitness-form'
 import { InjuryChip } from './fitness-injury-chip.component'
 
 type Filter<T extends string> = T | 'all'
 
-const chip =
-  'flex h-11 shrink-0 cursor-pointer items-center rounded-full border px-4 text-sm font-medium has-checked:border-transparent has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50'
-
-/**
- * A row of one-pick chips that scrolls sideways, for filtering a long list one-handed, under its
- * name ("Muscle group", "Equipment") so it is clear what each row filters (feedback, 17 Dec).
- */
+/** One filter of the exercise list, with All first (feedback, 17 Dec). */
 const ChipFilter = <T extends string>({
-  label,
-  value,
   options,
   labels,
-  onChange,
+  ...rest
 }: {
   label: string
   value: Filter<T>
@@ -57,23 +50,11 @@ const ChipFilter = <T extends string>({
   labels: Record<T, string>
   onChange: (value: Filter<T>) => void
 }) => (
-  <fieldset className="flex flex-col gap-1.5">
-    <legend className="mb-1.5 text-sm font-medium">{label}</legend>
-    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-      {(['all', ...options] as Filter<T>[]).map((option) => (
-        <label key={option} className={chip}>
-          <input
-            type="radio"
-            name={label}
-            className="sr-only"
-            checked={value === option}
-            onChange={() => onChange(option)}
-          />
-          {option === 'all' ? 'All' : labels[option as T]}
-        </label>
-      ))}
-    </div>
-  </fieldset>
+  <ChoiceChips<Filter<T>>
+    {...rest}
+    options={['all', ...options]}
+    labels={{ ...labels, all: 'All' } as Record<Filter<T>, string>}
+  />
 )
 
 type Choice = { muscleGroup: MuscleGroup; equipment: Equipment }

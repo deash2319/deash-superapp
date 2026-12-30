@@ -4,7 +4,11 @@ import { getViewer } from '@/lib/auth/viewer'
 import { getHubContext } from '@/lib/hub-context/hub-context.queries'
 import { wallClockIn } from '@/lib/time-zone/wall-clock'
 import { getOverview, type FitnessOverview } from '../application/fitness-get-overview.use-case'
-import { CARDIO_ACTIVITIES, ROUTINE_GOALS } from '../domain/fitness.constants'
+import {
+  CARDIO_ACTIVITIES,
+  CARDIO_INTENSITY_LABELS,
+  ROUTINE_GOALS,
+} from '../domain/fitness.constants'
 import { latestBodyWeight } from '../domain/fitness-body-weight.entity'
 import { isActiveInjury } from '../domain/fitness-injury.entity'
 import { describeSets } from '../domain/fitness-progression.entity'
@@ -107,6 +111,7 @@ export const summariseRecent = (overview: FitnessOverview, { now, timeZone }: As
           activity: CARDIO_ACTIVITIES[entry.activity].label,
           minutes: Math.round(entry.durationSeconds / 60),
           km: entry.distanceMeters === null ? null : Math.round(entry.distanceMeters / 100) / 10,
+          intensity: entry.intensity ? CARDIO_INTENSITY_LABELS[entry.intensity] : null,
         })),
       }
     }),
@@ -186,7 +191,7 @@ export const createFitnessAssistantSource = ({ slug, name }: AppNames): Assistan
         'Workouts from the last 14 days for the person asking and for the other person in the ' +
         'household, each labelled: how many workouts in the last 7 and 14 days, the last ' +
         'workout date, and each workout with its date, name, minutes, calories, the sets of ' +
-        'each exercise (kg × reps) and any cardio (activity, minutes, km).',
+        'each exercise (kg × reps) and any cardio (activity, minutes, km, intensity).',
       run: async (context) =>
         forBoth(await loadBoth(), (overview) => summariseRecent(overview, context)),
     },

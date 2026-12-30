@@ -2,11 +2,12 @@ import { z } from 'zod'
 import { generateObject, type AiError } from '@/integrations/ai/ai'
 import type { Result } from '@/lib/result'
 import type { CoachError, FitnessCoach } from '../application/fitness.ports'
-import { NOTE_MAX_LENGTH } from '../domain/fitness.constants'
+import { NOTE_MAX_LENGTH, type CardioActivity } from '../domain/fitness.constants'
 import {
   calorieEstimateSchema,
   formTipsSchema,
   routineDraftSchema,
+  type CalorieAsk,
   type CalorieEstimate,
   type FormTips,
   type RoutineDraft,
@@ -44,13 +45,42 @@ gentler variation), or to skip it if the level is "avoid". Empty when no injurie
 Keep every line under 25 words and in plain words.
 ${NOT_MEDICAL}`
 
-export const CALORIES_SYSTEM = `You estimate the calories (kcal) one person burnt in one workout.
+export const CALORIES_SYSTEM = `You estimate the ACTIVE calories (kcal) one person burnt in one workout: what the
+workout added on top of the calories their body burns at rest in the same time. They add your figure
+to a daily food target that already covers rest, so including rest would count it twice.
 You get the kind of workout, its length in minutes, their body weight in kg (null if unknown), the
-lifts done (sets, total reps and top weight for each) and any cardio (activity, seconds, metres and
-average heart rate when known).
-Work it out from MET values: resistance training is about 3.5 to 6 MET depending on how hard and how
-much rest; cardio depends on the activity, speed and heart rate. If body weight is null, assume 75 kg
-and say so. Give kcal as a whole number. note is one short sentence on what drove the figure.`
+lifts done (sets, total reps and top weight for each) and any cardio (activity, seconds, metres,
+speed, average heart rate, and intensity as they felt it: easy, moderate or hard).
+Work it out as (MET - 1) x body weight in kg x hours. Resistance training over a whole session,
+pauses between sets included, is about 3.5 MET, up to 6 when it was hard with little rest. For
+cardio pick the MET from the activity and what is known about it: speed first, then heart rate, then
+intensity. If body weight is null, assume 75 kg and say so. Give kcal as a whole number. note is one
+short sentence on what drove the figure.`
+
+/** What to weigh for each cardio activity; only the ones in the workout are sent. */
+const CARDIO_GUIDANCE: Record<CardioActivity, string> = {
+  run: 'run: go by speed, about 1 MET per km/h from 8 to 13 km/h.',
+  walk: 'walk: go by speed, about 3 MET at 4 km/h, 3.8 at 5 and 5.5 at 6.5.',
+  cycle: 'cycle: go by speed, about 6.8 MET at 17 km/h, 8 at 20 and 10 at 24.',
+  row: 'row: go by intensity and pace, about 5 MET when moderate and 7.5 or more when hard.',
+  swim:
+    'swim: go by intensity and pace together, about 5.8 MET for slow laps, 8 for medium and 9.8 ' +
+    'for fast ones.',
+  dance:
+    'dance: dancingPercent is the share of the session spent dancing; the rest was standing and ' +
+    'watching at about 1.3 MET. intensity is how hard it was while dancing, about 4.5 MET when ' +
+    'easy, 6.8 when moderate and 9.8 when hard. Weigh the two by dancingPercent once; do not ' +
+    'also use a lower class or rehearsal average, which already has the pauses in it.',
+  elliptical: 'elliptical: go by intensity, about 5 MET when moderate and 9 when hard.',
+  hiit: 'hiit: go by intensity, about 7 MET when moderate and 11 when hard, pauses included.',
+  other: 'other: go by intensity and heart rate, about 4 to 8 MET.',
+}
+
+/** The calorie prompt, with a line for each activity that was done. */
+const caloriesSystem = (input: CalorieAsk) => {
+  const done = new Set(input.cardio.map((entry) => entry.activity))
+  return [CALORIES_SYSTEM, ...[...done].map((activity) => CARDIO_GUIDANCE[activity])].join('\n')
+}
 
 const aiRoutineSchema = z.object({
   name: z.string(),
@@ -191,7 +221,7 @@ export const geminiCoach: FitnessCoach = {
   estimateCalories: (input) =>
     ask({
       task: 'fitness-calories',
-      system: CALORIES_SYSTEM,
+      system: caloriesSystem(input),
       intro: 'Estimate the calories for this workout:',
       input,
       loose: aiCaloriesSchema,

@@ -1,6 +1,6 @@
 import type { createClient } from '@/lib/supabase/server'
 import type { FitnessRepositories } from '../application/fitness.ports'
-import type { RowRepository } from '../application/fitness-rows.repository'
+import type { RestorableRows, RowRepository } from '../application/fitness-rows.repository'
 import type { Routine } from '../domain/fitness-routine.entity'
 import {
   fromBodyWeight,
@@ -76,6 +76,26 @@ const listRows = async (
   }
 }
 
+/** One row of the household by its id, live or soft-deleted; null when there is none. */
+const findRow = async (
+  client: FitnessSupabase,
+  table: string,
+  householdId: string,
+  id: string,
+  isDeleted: boolean,
+): Promise<unknown> => {
+  const { data, error } = await client
+    .schema('fitness')
+    .from(table)
+    .select('*')
+    .eq('household_id', householdId)
+    .eq('id', id)
+    .eq('is_deleted', isDeleted)
+    .maybeSingle()
+  if (error) throw fail(table, 'find', error)
+  return data
+}
+
 /** Soft delete (ADR-0003): the rows stay, marked deleted, with when and by whom. */
 const softDelete = async (
   client: FitnessSupabase,
@@ -115,25 +135,30 @@ export const createSupabaseRows = <T extends { id: string }>(
   client: FitnessSupabase,
   context: FitnessDbContext,
   { table, toEntity, toRow, isPersonal = false }: Mapper<T>,
-): RowRepository<T> => ({
+): RestorableRows<T> => ({
   list: async () =>
     (
       await listRows(client, table, context.householdId, isPersonal ? context.userId : undefined)
     ).map(toEntity),
   findById: async (id) => {
-    const { data, error } = await client
-      .schema('fitness')
-      .from(table)
-      .select('*')
-      .eq('household_id', context.householdId)
-      .eq('id', id)
-      .eq('is_deleted', false)
-      .maybeSingle()
-    if (error) throw fail(table, 'find', error)
-    return data ? toEntity(data) : null
+    const row = await findRow(client, table, context.householdId, id, false)
+    return row ? toEntity(row) : null
   },
   save: async (entity) => upsertRows(client, table, [toRow(entity, context.householdId)]),
   remove: async (id) => softDelete(client, table, [id], context),
+  findDeleted: async (id) => {
+    const row = await findRow(client, table, context.householdId, id, true)
+    return row ? toEntity(row) : null
+  },
+  restore: async (id) => {
+    const { error } = await client
+      .schema('fitness')
+      .from(table)
+      .update({ is_deleted: false, deleted_at: null, deleted_by: null })
+      .eq('household_id', context.householdId)
+      .eq('id', id)
+    if (error) throw fail(table, 'restore', error)
+  },
 })
 
 const idsOf = (rows: unknown[]) => rows.map((row) => (row as { id: string }).id)

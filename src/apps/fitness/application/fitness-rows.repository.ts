@@ -11,3 +11,11 @@ export type RowRepository<T extends { id: string }> = {
   /** Marks the row deleted; it is never erased (ADR-0003). */
   remove: (id: string) => Promise<void>
 }
+
+/** Rows whose delete can be undone. */
+export type RestorableRows<T extends { id: string }> = RowRepository<T> & {
+  /** A row marked deleted, to check before bringing it back; null when it is live or unknown. */
+  findDeleted: (id: string) => Promise<T | null>
+  /** Takes the delete back. */
+  restore: (id: string) => Promise<void>
+}

@@ -1,10 +1,10 @@
 import type { FitnessRepositories } from './fitness.ports'
-import type { RowRepository } from './fitness-rows.repository'
+import type { RestorableRows } from './fitness-rows.repository'
 
 /** Rows held in memory: the fake for use-case tests and the store behind the sample data. */
 export const createMemoryRows = <T extends { id: string }>(
   seed: readonly T[] = [],
-): RowRepository<T> => {
+): RestorableRows<T> => {
   const rows = new Map(seed.map((row) => [row.id, { row, isDeleted: false }]))
   const live = (id: string) => {
     const entry = rows.get(id)
@@ -19,6 +19,14 @@ export const createMemoryRows = <T extends { id: string }>(
     remove: async (id) => {
       const entry = rows.get(id)
       if (entry) rows.set(id, { ...entry, isDeleted: true })
+    },
+    findDeleted: async (id) => {
+      const entry = rows.get(id)
+      return entry?.isDeleted ? entry.row : null
+    },
+    restore: async (id) => {
+      const entry = rows.get(id)
+      if (entry) rows.set(id, { ...entry, isDeleted: false })
     },
   }
 }

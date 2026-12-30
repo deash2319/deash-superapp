@@ -1,5 +1,5 @@
 import type { Result } from '@/lib/result'
-import type { FitnessError } from '../domain/fitness.constants'
+import { CLOCK_SLACK_MS, type FitnessError } from '../domain/fitness.constants'
 import { bodyWeightNear } from '../domain/fitness-body-weight.entity'
 import { cardioCalories } from '../domain/fitness-calories.entity'
 import {
@@ -10,9 +10,6 @@ import {
   type Workout,
 } from '../domain/fitness-workout.entity'
 import type { FitnessDeps } from './fitness.ports'
-
-/** How far ahead of the server's clock a phone's time may be before it is not believed. */
-const CLOCK_SLACK_MS = 5 * 60 * 1000
 
 /**
  * Logs a cardio session that just ended, or one from earlier when `endedAt` is given, with active

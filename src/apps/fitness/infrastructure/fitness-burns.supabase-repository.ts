@@ -1,4 +1,4 @@
-import type { RowRepository } from '../application/fitness-rows.repository'
+import type { RestorableRows } from '../application/fitness-rows.repository'
 import type { Workout } from '../domain/fitness-workout.entity'
 import type { FitnessDbContext, FitnessSupabase } from './fitness-rows.supabase-repository'
 
@@ -22,10 +22,10 @@ export const burnOf = (workout: Workout) =>
  * write is logged, not thrown: the workout itself is saved, and the next save writes it again.
  */
 export const withPublishedBurns = (
-  workouts: RowRepository<Workout>,
+  workouts: RestorableRows<Workout>,
   client: FitnessSupabase,
   { householdId, userId, now = () => new Date() }: FitnessDbContext,
-): RowRepository<Workout> => {
+): RestorableRows<Workout> => {
   const table = () => client.schema('core').from('activity_burns')
 
   const withdraw = async (workoutId: string) => {
@@ -68,6 +68,11 @@ export const withPublishedBurns = (
     remove: async (id) => {
       await workouts.remove(id)
       await withdraw(id)
+    },
+    restore: async (id) => {
+      await workouts.restore(id)
+      const workout = await workouts.findById(id)
+      if (workout) await publish(workout)
     },
   }
 }

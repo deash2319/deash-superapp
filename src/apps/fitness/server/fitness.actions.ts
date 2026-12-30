@@ -7,6 +7,7 @@ import { bodyWeightDraftSchema } from '../domain/fitness-body-weight.entity'
 import { exerciseDraftSchema } from '../domain/fitness-exercise.entity'
 import { injuryDraftSchema } from '../domain/fitness-injury.entity'
 import { repMaxDraftSchema } from '../domain/fitness-rep-max.entity'
+import { liftRevisionSchema } from '../domain/fitness-revision.entity'
 import { routineRequestSchema, routineSchema } from '../domain/fitness-routine.entity'
 import {
   caloriesSchema,
@@ -114,6 +115,32 @@ export const setCaloriesAction = async (input: unknown) =>
 
 export const deleteWorkoutAction = async (workoutId: unknown) =>
   run(id, workoutId, (app, valid) => app.deleteWorkout(valid))
+
+// ----- changing a finished workout -----
+
+const liftRevisionActionSchema = liftRevisionSchema.extend({
+  workoutId: id,
+  startedAt: z.coerce.date<Date | string>(),
+  endedAt: z.coerce.date<Date | string>(),
+  sets: z.array(liftSetInputSchema.extend({ id, exerciseId: id })).max(200),
+  removedSetIds: z.array(id).max(200),
+})
+const cardioRevisionSchema = z.object({ workoutId: id, cardio: cardioInputSchema })
+const deletedWorkoutSchema = z.object({
+  workoutId: id,
+  setIds: z.array(id).max(1000),
+  entryIds: z.array(id).max(1000),
+})
+
+export const reviseLiftingAction = async (input: unknown) =>
+  run(liftRevisionActionSchema, input, (app, revision) => app.reviseLifting(revision))
+
+export const reviseCardioAction = async (input: unknown) =>
+  run(cardioRevisionSchema, input, (app, revision) => app.reviseCardio(revision))
+
+/** Undoes a delete, with what `deleteWorkoutAction` said had gone. */
+export const restoreWorkoutAction = async (input: unknown) =>
+  run(deletedWorkoutSchema, input, (app, deleted) => app.restoreWorkout(deleted))
 
 // ----- exercises, maxes, injuries and body weight -----
 

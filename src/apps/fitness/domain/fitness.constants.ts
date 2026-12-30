@@ -204,6 +204,9 @@ export const NOTE_MAX_LENGTH = 200
 /** The most calories one workout can hold; the database refuses more. */
 export const MAX_WORKOUT_KCAL = 5000
 
+/** How far ahead of the server's clock a phone's time may be before it is not believed. */
+export const CLOCK_SLACK_MS = 5 * 60 * 1000
+
 /** Open longer than this, a workout was probably forgotten, so Finish asks when it ended. */
 export const LONG_WORKOUT_MINUTES = 4 * 60
 

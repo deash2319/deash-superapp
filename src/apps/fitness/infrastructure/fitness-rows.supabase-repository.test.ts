@@ -136,6 +136,22 @@ describe('createSupabaseRows', () => {
     expect(await repo.findById('w1')).toEqual(WEIGHT)
   })
 
+  it('finds a deleted row and brings it back', async () => {
+    const db = createFakeSupabase()
+    const repo = bodyWeights(db.client)
+    await repo.save(WEIGHT)
+    expect(await repo.findDeleted('w1')).toBeNull()
+    await repo.remove('w1')
+    expect(await repo.findDeleted('w1')).toEqual(WEIGHT)
+    await repo.restore('w1')
+    expect(await repo.findById('w1')).toEqual(WEIGHT)
+    expect(db.rows('fitness.body_weights')[0]).toMatchObject({
+      is_deleted: false,
+      deleted_at: null,
+      deleted_by: null,
+    })
+  })
+
   it('replaces a row with the same id instead of adding a second one', async () => {
     const db = createFakeSupabase()
     const repo = bodyWeights(db.client)

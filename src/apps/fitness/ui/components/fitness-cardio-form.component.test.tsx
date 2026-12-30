@@ -5,10 +5,7 @@ import { CardioForm } from './fitness-cardio-form.component'
 
 const onSave = vi.fn()
 
-beforeEach(() => {
-  onSave.mockClear()
-  render(<CardioForm initialActivity="run" isBusy={false} onSave={onSave} />)
-})
+beforeEach(() => onSave.mockClear())
 
 const pick = (activity: string) =>
   fireEvent.change(screen.getByLabelText('Activity'), { target: { value: activity } })
@@ -17,6 +14,10 @@ const type = (label: string, value: string) =>
 const save = () => fireEvent.submit(screen.getByRole('form', { name: 'Cardio' }))
 
 describe('CardioForm', () => {
+  beforeEach(() => {
+    render(<CardioForm initialActivity="run" isBusy={false} onSave={onSave} />)
+  })
+
   it('asks for what the activity is measured in', () => {
     expect(screen.getByLabelText('Distance (km)')).toBeInTheDocument()
     expect(screen.queryByText(/Time spent dancing/)).not.toBeInTheDocument()
@@ -105,5 +106,45 @@ describe('CardioForm', () => {
     save()
     expect(await screen.findByRole('alert')).toHaveTextContent('Enter the distance')
     expect(onSave).not.toHaveBeenCalled()
+  })
+})
+
+it('opens on a session to change, keeping its exact finish until that is touched', () => {
+  const endedAt = new Date(2026, 0, 5, 19, 5, 40)
+  const onChange = vi.fn()
+  render(
+    <CardioForm
+      initialActivity="dance"
+      initial={{
+        activity: 'dance',
+        durationSeconds: 5400,
+        distanceMeters: null,
+        avgHeartRate: 140,
+        intensity: 'hard',
+        danceStyle: 'cypher',
+        activePercent: 40,
+        note: 'Friday',
+        endedAt,
+      }}
+      saveLabel="Save changes"
+      isBusy={false}
+      onSave={onSave}
+      onChange={onChange}
+    />,
+  )
+  expect(screen.getByLabelText('Minutes')).toHaveValue('90')
+  expect(screen.getByRole('radio', { name: 'Cypher' })).toBeChecked()
+  expect(screen.getByLabelText('Time spent dancing (%)')).toHaveValue('40')
+  expect(onChange).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('radio', { name: 'Easy' }))
+  expect(onChange).toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+  expect(onSave.mock.calls[0]?.[0]).toMatchObject({
+    durationSeconds: 5400,
+    avgHeartRate: 140,
+    intensity: 'easy',
+    activePercent: 40,
+    note: 'Friday',
+    endedAt,
   })
 })

@@ -36,7 +36,7 @@ describe('deleteWorkout', () => {
       newId: () => 'x',
       now: () => new Date(),
     })('w1')
-    expect(result).toEqual({ ok: true, value: null })
+    expect(result).toEqual({ ok: true, value: { workoutId: 'w1', setIds: ['s1'], entryIds: [] } })
     expect(await repos.workouts.list()).toEqual([])
     expect(await repos.liftSets.list()).toEqual([])
   })

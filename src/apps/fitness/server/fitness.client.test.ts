@@ -13,6 +13,9 @@ vi.mock('./fitness.actions', () => {
     logCardioAction: answer,
     setCaloriesAction: answer,
     deleteWorkoutAction: answer,
+    restoreWorkoutAction: answer,
+    reviseLiftingAction: answer,
+    reviseCardioAction: answer,
     addExerciseAction: answer,
     saveRepMaxAction: answer,
     deleteRepMaxAction: answer,
@@ -57,6 +60,9 @@ describe('liveFitness', () => {
       liveFitness.logCardio({} as never),
       liveFitness.setCalories({ workoutId: 'w', calories: null }),
       liveFitness.deleteWorkout('w'),
+      liveFitness.restoreWorkout({} as never),
+      liveFitness.reviseLifting({} as never),
+      liveFitness.reviseCardio({} as never),
       liveFitness.addExercise({ libraryKey: 'squat' }),
       liveFitness.saveRepMax({} as never),
       liveFitness.deleteRepMax('m'),
@@ -66,7 +72,7 @@ describe('liveFitness', () => {
       liveFitness.saveRoutine({} as never),
       liveFitness.estimateCalories('w'),
     ]
-    expect(await Promise.all(calls)).toHaveLength(14)
+    expect(await Promise.all(calls)).toHaveLength(17)
     expect(actions.estimateCaloriesAction).toHaveBeenCalledWith('w')
   })
 })

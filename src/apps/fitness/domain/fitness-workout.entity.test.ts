@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   cardioInputSchema,
+  cardioName,
+  describeCardio,
   formatDuration,
   isThisWeek,
   likelyEnd,
@@ -89,11 +91,78 @@ describe('cardio', () => {
       durationSeconds: 1210,
       distanceMeters: 3000,
       avgHeartRate: null,
+      intensity: 'moderate',
       note: '',
     }
     expect(cardioInputSchema.safeParse(entry).success).toBe(true)
+    expect(cardioInputSchema.safeParse({ ...entry, intensity: 'brutal' }).success).toBe(false)
     expect(cardioInputSchema.safeParse({ ...entry, activity: 'teleport' }).success).toBe(false)
     expect(cardioInputSchema.safeParse({ ...entry, durationSeconds: 10 }).success).toBe(false)
+  })
+
+  const accepts = (entry: object) =>
+    cardioInputSchema.safeParse({
+      durationSeconds: 1800,
+      distanceMeters: null,
+      avgHeartRate: null,
+      intensity: 'easy',
+      note: '',
+      ...entry,
+    }).success
+
+  it('takes a distance for the activities that have one, and only those', () => {
+    expect(accepts({ activity: 'swim', distanceMeters: 1200 })).toBe(true)
+    expect(accepts({ activity: 'swim' })).toBe(false)
+    expect(accepts({ activity: 'hiit' })).toBe(true)
+    expect(accepts({ activity: 'hiit', distanceMeters: 1200 })).toBe(false)
+  })
+
+  it('asks a dance session what it was and how much of it was dancing', () => {
+    expect(accepts({ activity: 'dance', danceStyle: 'class', activePercent: 60 })).toBe(true)
+    expect(accepts({ activity: 'dance' })).toBe(false)
+    expect(accepts({ activity: 'dance', danceStyle: 'class', activePercent: 0 })).toBe(false)
+    expect(accepts({ activity: 'hiit', danceStyle: 'class', activePercent: 60 })).toBe(false)
+  })
+
+  it('names a dance by its type and everything else by its activity', () => {
+    expect(cardioName({ activity: 'dance', danceStyle: 'choreography' })).toBe(
+      'Dance: choreography',
+    )
+    expect(cardioName({ activity: 'dance', danceStyle: 'other' })).toBe('Dance')
+    expect(cardioName({ activity: 'run' })).toBe('Run')
+  })
+
+  it('describes a session in the units it is done in', () => {
+    const entry = { id: 'c', workoutId: 'w', avgHeartRate: null }
+    expect(
+      describeCardio({
+        ...entry,
+        activity: 'run',
+        durationSeconds: 1210,
+        distanceMeters: 3000,
+        avgHeartRate: 158,
+        intensity: 'hard',
+      }),
+    ).toBe('20:10 · 3 km · 6:43 /km · Hard · 158 bpm')
+    expect(
+      describeCardio({
+        ...entry,
+        activity: 'swim',
+        durationSeconds: 1800,
+        distanceMeters: 1200,
+      }),
+    ).toBe('30:00 · 1,200 m · 2:30 /100 m')
+    expect(
+      describeCardio({
+        ...entry,
+        activity: 'dance',
+        durationSeconds: 3600,
+        distanceMeters: null,
+        intensity: 'moderate',
+        danceStyle: 'class',
+        activePercent: 60,
+      }),
+    ).toBe('1:00:00 · Moderate · dancing 60%')
   })
 })
 

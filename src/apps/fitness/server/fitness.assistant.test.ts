@@ -180,12 +180,13 @@ describe('summariseRecent', () => {
           durationSeconds: 1800,
           distanceMeters: 5230,
           avgHeartRate: null,
+          intensity: 'easy',
         },
       ],
     }
     expect(summariseRecent(run, context).workouts[0]).toMatchObject({
       inProgress: true,
-      cardio: [{ activity: 'Run', minutes: 30, km: 5.2 }],
+      cardio: [{ activity: 'Run', minutes: 30, km: 5.2, intensity: 'Easy' }],
     })
   })
 

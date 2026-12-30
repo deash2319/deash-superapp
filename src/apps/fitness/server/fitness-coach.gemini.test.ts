@@ -155,6 +155,36 @@ describe('geminiCoach', () => {
     ])
   })
 
+  it('asks for active calories, with guidance only for the cardio that was done', async () => {
+    vi.mocked(generateObject).mockResolvedValue({
+      ok: true,
+      value: { kcal: 170, note: '' },
+    } as never)
+    await geminiCoach.estimateCalories({
+      kind: 'cardio',
+      minutes: 60,
+      bodyWeightKg: 60,
+      lifts: [],
+      cardio: [
+        {
+          activity: 'dance',
+          durationSeconds: 3600,
+          distanceMeters: null,
+          kmPerHour: null,
+          avgHeartRate: null,
+          intensity: 'hard',
+          danceStyle: 'cypher',
+          dancingPercent: 30,
+        },
+      ],
+    })
+    const request = vi.mocked(generateObject).mock.calls[0]?.[0]
+    expect(CALORIES_SYSTEM).toContain('ACTIVE calories')
+    expect(request?.system).toContain('dancingPercent')
+    expect(request?.system).not.toContain('swim')
+    expect(request?.messages[0]?.text).toContain('"dancingPercent":30')
+  })
+
   it.each([
     ['not-configured', 'coach-unavailable'],
     ['rate-limited', 'coach-busy'],

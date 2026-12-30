@@ -36,6 +36,7 @@ Tests build the same container on memory repositories (`createMockFitnessContain
 
 Bottom tab bar like Aligner's: Today, History, Plan, Me.
 - Today: routine week, this week's workouts, sets and kcal, then either the workout in progress or the next routine day to start. Log cardio is always there.
+  - Log cardio opens on the activity logged last and asks only what it needs: km and minutes for a run, walk, ride or row, metres for a swim, minutes for the rest. Every session has an intensity (Easy, Moderate, Hard, by how easily you could talk). Dance also asks what kind (cypher, class, choreography, other), which sets a starting share of time spent dancing (30, 60, 80 or 60%) to change. Date and Finished at start at now; an earlier day uses the body weight nearest it. After saving, the sheet shows the active calories and offers the coach.
   - In a workout, one exercise is open at a time (the one last logged, or tapped); the others fold to one line ("2 sets · best 62.5 × 8", or what is planned) and open when tapped. Moving on never "ends" an exercise.
   - The open card shows last time's sets, a suggested weight, an injury warning, set chips, weight and reps steppers that start from the set just done, Log set (starts the rest timer) and Undo. Tapping a done set opens it to change its weight or reps, or delete it.
   - Sets are saved on the phone first and sent in the background (ADR-0016): nothing waits for the network. A line under the workout says when changes are still saving, or kept on the phone with no signal; Finish waits until they are saved. Signed out, sets wait on the phone for the next sign-in. A set the server keeps failing on (three times) lets the others go first and stays, to be changed, deleted or tried again; nothing is dropped unless it can never be saved, such as a set for a workout already finished.
@@ -54,7 +55,7 @@ The design's "Fuel today, from Macros" card is left out: apps never import each 
 
 ## Domain
 
-Rules in `domain/`: library exercises and the body areas they load, Epley 1-rep max from a 3-rep max, active injuries and the limit they put on a lift, double-progression weight suggestions, MET calories, routine week and next day, and checks on an AI routine (unknown lifts and `avoid` areas removed, `careful` lifts capped at 70%).
+Rules in `domain/`: library exercises and the body areas they load, Epley 1-rep max from a 3-rep max, active injuries and the limit they put on a lift, double-progression weight suggestions, active calories from MET values, routine week and next day, and checks on an AI routine (unknown lifts and `avoid` areas removed, `careful` lifts capped at 70%).
 
 ## Data model
 
@@ -68,7 +69,7 @@ Schema `fitness` (ADR-0005). All tables have the household columns and soft dele
 | `routine_exercises` | sets, rep range, starting weight and rest for each lift on a day |
 | `workouts` | one person's session: lift or cardio, start and end (one open at a time), calories and where they came from |
 | `lift_sets` | sets logged in a workout: reps and weight, or `duration_seconds` for a hold |
-| `cardio_entries` | activity, duration, distance and heart rate in a workout |
+| `cardio_entries` | activity, duration, distance, heart rate and intensity in a workout; for a dance, its type and `active_percent`, the share spent dancing |
 | `rep_maxes` | heaviest weight for a number of reps (3 by default) and when |
 | `injuries` | body area, side, `avoid` or `careful`, note, start and healed dates |
 | `body_weights` | weight by date, used for calories |
@@ -78,7 +79,7 @@ Schema `fitness` (ADR-0005). All tables have the household columns and soft dele
 
 Calls go through the shared Gemini helper (`src/integrations/ai`) from `server/` only: the coach use cases run inside the server actions (`server/fitness.actions.ts`), which check the caller is signed in, so the key never leaves the server.
 
-- What is sent is built in `domain/fitness-coach.entity.ts` (`routineAsk`, `formTipsAsk`, `calorieAsk`) and checked again by zod on the server, which drops any field it does not list: lift names and the body areas they load, maxes, injury area, side and level (never the note), body weight, session length and a summary of sets or cardio.
+- What is sent is built in `domain/fitness-coach.entity.ts` (`routineAsk`, `formTipsAsk`, `calorieAsk`) and checked again by zod on the server, which drops any field it does not list: lift names and the body areas they load, maxes, injury area, side and level (never the note), body weight, session length and a summary of sets or cardio (with speed, intensity and, for a dance, its type and share of dancing). The calorie prompt asks for active calories and adds one line of guidance for each cardio activity done.
 - Gemini's replies are tidied into range (`server/fitness-coach.gemini.ts`), then the domain decides: lifts not in the person's list and lifts that load an `avoid` area are removed, `careful` lifts are capped at 70%, and starting weights come from the person's own maxes.
 - Tasks for the per-task rate guard: `fitness-routine`, `fitness-form`, `fitness-calories`.
 - The app says the coach is not medical advice, and that on the free Gemini plan Google may keep what is sent.
@@ -90,7 +91,7 @@ Ask on Our Hub reads Fitness through `server/fitness.assistant.ts` (ADR-0013: bo
 
 | Read | Holds |
 | --- | --- |
-| `fitness.recent` | workouts in the last 14 days (up to 12 each): date, name, minutes, calories, sets per exercise (kg × reps), cardio (minutes, km); counts for 7 and 14 days |
+| `fitness.recent` | workouts in the last 14 days (up to 12 each): date, name, minutes, calories, sets per exercise (kg × reps), cardio (minutes, km, intensity); counts for 7 and 14 days |
 | `fitness.progress` | active routine and its days, heaviest set per exercise, tested maxes with an estimated one-rep max, body weight (latest and first logged), current injuries (area, side, level; never the note) |
 
 No ids or notes are sent, and asking writes nothing.
@@ -100,7 +101,8 @@ No ids or notes are sent, and asking writes nothing.
 - ADR-0005: data model.
 - ADR-0016: sets saved on the phone first; rest alerts by push every 10 seconds.
 - ADR-0017: a finished workout's calories are shared with Macros through `core.activity_burns` (the workouts repository writes them).
-- Calories: worked out from MET values at once; the coach can refine them; always editable.
+- Calories are **active** calories: what a workout added above resting, `(MET − 1) × kg × hours`, because Macros adds them to a target that already covers rest (ADR-0005 amendment, 30 Dec). Worked out at once; the coach can refine them; always editable. Workouts from before keep their old, higher figures.
+- MET values come from the 2024 Compendium of Physical Activities (https://pacompendium.com), with their codes in `domain/fitness.constants.ts` and `domain/fitness-calories.entity.ts`. Runs, walks and rides with a distance go by speed; everything else by intensity. The part of a dance session not spent dancing counts as standing (1.3 MET).
 
 ## Hub widgets
 What Fitness offers the hub's home (ADR-0025), in `ui/widgets/`:

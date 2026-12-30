@@ -3,6 +3,8 @@ import {
   BODY_AREAS,
   CALORIE_SOURCES,
   CARDIO_ACTIVITY_KEYS,
+  CARDIO_INTENSITIES,
+  DANCE_STYLE_KEYS,
   EQUIPMENT,
   EXERCISE_CATEGORIES,
   EXERCISE_MEASURES,
@@ -13,6 +15,7 @@ import {
   ROUTINE_GOAL_KEYS,
   WORKOUT_KINDS,
   type CardioActivity,
+  type DanceStyle,
   type RoutineGoal,
 } from '../domain/fitness.constants'
 import type { BodyWeight } from '../domain/fitness-body-weight.entity'
@@ -192,6 +195,9 @@ export const cardioEntryRowSchema = z.object({
   duration_seconds: num,
   distance_meters: nullableNum,
   avg_heart_rate: nullableNum,
+  intensity: z.enum(CARDIO_INTENSITIES).nullable(),
+  dance_style: z.enum(DANCE_STYLE_KEYS as [DanceStyle, ...DanceStyle[]]).nullable(),
+  active_percent: nullableNum,
 })
 export type CardioEntryRow = z.infer<typeof cardioEntryRowSchema>
 
@@ -204,6 +210,9 @@ export const toCardioEntry = (input: unknown): CardioEntry => {
     durationSeconds: row.duration_seconds,
     distanceMeters: row.distance_meters,
     avgHeartRate: row.avg_heart_rate,
+    ...(row.intensity && { intensity: row.intensity }),
+    ...(row.dance_style && { danceStyle: row.dance_style }),
+    ...(row.active_percent && { activePercent: row.active_percent }),
   }
 }
 
@@ -218,6 +227,9 @@ export const fromCardioEntry = (
   duration_seconds: entry.durationSeconds,
   distance_meters: entry.distanceMeters,
   avg_heart_rate: entry.avgHeartRate,
+  intensity: entry.intensity ?? null,
+  dance_style: entry.danceStyle ?? null,
+  active_percent: entry.activePercent ?? null,
 })
 
 // ----- rep maxes -----

@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-30 — Fitness: better cardio, and active calories
+
+- Log cardio: a past day, fields that fit the activity, intensity, and Dance with its type and the share of time spent dancing. The calories show after saving, with the coach one tap away.
+- Calories now leave out what the body burns at rest, by formula and by the coach (ADR-0005 amendment, proposed). Lifting used MET 5 where its Compendium code says 3.5. Older workouts keep their figures.
+- The coach's calorie prompt gets speed, intensity and dance share, with guidance for each activity done.
+- Migration (additive): `20261230170000_fitness_cardio_details` (8 pgTAP tests). Checked in Chrome at phone size, light and dark, on sample data; not on a real phone or in Glass.
+
 ## 2026-12-30 — Calendar guardrails, PR 3: no edit written over, nothing typed lost
 
 - A save sends the event as it was opened; if the other person changed it since, nothing is written (G2). The sheet stays open, lists theirs and yours, and offers Use the latest or Keep mine. Deleted meanwhile: Add it again or Close. Taking out one day can no longer undo the other person's edit. No migration.

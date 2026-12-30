@@ -60,6 +60,21 @@ describe('fitness mappers', () => {
     expect(toExercise(viaJson(olderExercise))).not.toHaveProperty('measure')
   })
 
+  it('keep how a cardio session went, and read older rows without it', () => {
+    const base = mocks.cardioEntries![0]!
+    const dance = {
+      ...base,
+      activity: 'dance' as const,
+      distanceMeters: null,
+      intensity: 'hard' as const,
+      danceStyle: 'class' as const,
+      activePercent: 60,
+    }
+    expect(toCardioEntry(viaJson(fromCardioEntry(dance, HOUSEHOLD)))).toEqual(dance)
+    const older = { ...fromCardioEntry(base, HOUSEHOLD), intensity: null }
+    expect(toCardioEntry(viaJson(older))).not.toHaveProperty('intensity')
+  })
+
   it('stamp every row with the household', () => {
     const [exercise] = mocks.exercises ?? []
     expect(exercise && fromExercise(exercise, HOUSEHOLD)).toMatchObject({

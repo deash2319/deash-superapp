@@ -4,6 +4,8 @@ import {
   BODY_AREAS,
   CAREFUL_MAX_PERCENT,
   CARDIO_ACTIVITY_KEYS,
+  CARDIO_INTENSITIES,
+  DANCE_STYLE_KEYS,
   INJURY_LEVELS,
   INJURY_SIDES,
   MAX_REPS_FOR_MAX,
@@ -11,6 +13,7 @@ import {
   WORKOUT_KINDS,
   type BodyArea,
   type CardioActivity,
+  type DanceStyle,
 } from './fitness.constants'
 import { roundToStep, type Exercise } from './fitness-exercise.entity'
 import { injuryLimitFor, isActiveInjury, type Injury } from './fitness-injury.entity'
@@ -22,6 +25,7 @@ import {
   type RoutineRequest,
 } from './fitness-routine.entity'
 import {
+  kmPerHour,
   workoutMinutes,
   type CardioEntry,
   type LiftSet,
@@ -218,7 +222,12 @@ export const calorieAskSchema = z.object({
         activity: z.enum(CARDIO_ACTIVITY_KEYS as [CardioActivity, ...CardioActivity[]]),
         durationSeconds: z.number().int().min(60).max(86_400),
         distanceMeters: z.number().int().positive().max(500_000).nullable(),
+        kmPerHour: z.number().min(0).nullable(),
         avgHeartRate: z.number().int().min(30).max(240).nullable(),
+        intensity: z.enum(CARDIO_INTENSITIES).nullable(),
+        danceStyle: z.enum(DANCE_STYLE_KEYS as [DanceStyle, ...DanceStyle[]]).nullable(),
+        /** Share of a dance session spent dancing, 10 to 100. */
+        dancingPercent: z.number().int().min(1).max(100).nullable(),
       }),
     )
     .max(10),
@@ -300,11 +309,18 @@ export const calorieAsk = ({
     minutes: Math.max(1, workoutMinutes(workout, now)),
     bodyWeightKg,
     lifts: [...lifts.values()],
-    cardio: cardio.map(({ activity, durationSeconds, distanceMeters, avgHeartRate }) => ({
-      activity,
-      durationSeconds,
-      distanceMeters,
-      avgHeartRate,
-    })),
+    cardio: cardio.map((entry) => {
+      const speed = kmPerHour(entry)
+      return {
+        activity: entry.activity,
+        durationSeconds: entry.durationSeconds,
+        distanceMeters: entry.distanceMeters,
+        kmPerHour: speed === null ? null : Math.round(speed * 10) / 10,
+        avgHeartRate: entry.avgHeartRate,
+        intensity: entry.intensity ?? null,
+        danceStyle: entry.danceStyle ?? null,
+        dancingPercent: entry.activePercent ?? null,
+      }
+    }),
   }
 }

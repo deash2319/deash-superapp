@@ -1,6 +1,6 @@
 import { describeSets, suggestWeight, type WeightSuggestion } from './fitness-progression.entity'
 import { findRoutineDay, type Routine, type RoutineExercise } from './fitness-routine.entity'
-import { topSet, type LiftSet, type Workout } from './fitness-workout.entity'
+import { topSet, type CardioEntry, type LiftSet, type Workout } from './fitness-workout.entity'
 
 /** One exercise in a workout: what the routine plans, what is done, and last time's sets. */
 export type SessionExercise = {
@@ -85,3 +85,14 @@ export const topSetHistory = (
         : []
     })
     .slice(-count)
+
+/** The activity logged last, which the cardio form opens on; null when there is none yet. */
+export const lastCardioActivity = (
+  entries: readonly CardioEntry[],
+  workouts: readonly Workout[],
+) => {
+  const startOf = new Map(workouts.map((workout) => [workout.id, workout.startedAt.getTime()]))
+  const byNewest = (a: CardioEntry, b: CardioEntry) =>
+    (startOf.get(b.workoutId) ?? 0) - (startOf.get(a.workoutId) ?? 0)
+  return entries.toSorted(byNewest)[0]?.activity ?? null
+}

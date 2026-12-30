@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Routine } from './fitness-routine.entity'
 import {
+  lastCardioActivity,
   lastTimeText,
   sessionExercises,
   suggestionFor,
@@ -88,5 +89,21 @@ describe('sessionExercises', () => {
 describe('topSetHistory', () => {
   it('gives the top set per workout, oldest first', () => {
     expect(topSetHistory('bench', sets, workouts).map((p) => p.weightKg)).toEqual([55, 60, 62.5])
+  })
+})
+
+describe('lastCardioActivity', () => {
+  it('is the activity of the newest cardio workout, or null with none', () => {
+    const entry = (workoutId: string, activity: 'run' | 'dance') => ({
+      id: `${workoutId}-entry`,
+      workoutId,
+      activity,
+      durationSeconds: 1800,
+      distanceMeters: null,
+      avgHeartRate: null,
+    })
+    const entries = [entry('last', 'dance'), entry('old', 'run')]
+    expect(lastCardioActivity(entries, workouts)).toBe('dance')
+    expect(lastCardioActivity([], workouts)).toBeNull()
   })
 })

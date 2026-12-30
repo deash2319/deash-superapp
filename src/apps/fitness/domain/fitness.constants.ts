@@ -108,25 +108,77 @@ export const EQUIPMENT_LABELS: Record<Equipment, string> = {
   other: 'Other',
 }
 
+/** How hard cardio was, by how easily you could talk; dancing means while dancing. */
+export const CARDIO_INTENSITIES = ['easy', 'moderate', 'hard'] as const
+export type CardioIntensity = (typeof CARDIO_INTENSITIES)[number]
+
+export const CARDIO_INTENSITY_LABELS: Record<CardioIntensity, string> = {
+  easy: 'Easy',
+  moderate: 'Moderate',
+  hard: 'Hard',
+}
+
+export const CARDIO_INTENSITY_HINTS: Record<CardioIntensity, string> = {
+  easy: 'You could chat the whole time.',
+  moderate: 'You could only say short sentences.',
+  hard: 'You could barely talk.',
+}
+
 /**
- * Cardio activities with their MET value (energy use as a multiple of rest) from the Compendium
- * of Physical Activities. Running uses its speed instead, so its value is only the fallback.
+ * Cardio activities: what each is measured in besides time, and its MET value (energy use as a
+ * multiple of rest) at each intensity, from the 2024 Compendium of Physical Activities. A walk,
+ * run or ride with a distance goes by its speed instead (`fitness-calories.entity.ts`). The
+ * Compendium has no light rowing, elliptical or intervals, and no "other": those are our own
+ * guesses, set below its moderate values.
  */
 export const CARDIO_ACTIVITIES = {
-  run: { label: 'Run', met: 9.8 },
-  walk: { label: 'Walk', met: 3.5 },
-  cycle: { label: 'Cycle', met: 7.5 },
-  row: { label: 'Row', met: 7 },
-  swim: { label: 'Swim', met: 7 },
-  elliptical: { label: 'Elliptical', met: 5 },
-  hiit: { label: 'HIIT', met: 8 },
-  other: { label: 'Other', met: 6 },
-} as const
+  // 12020, 12050, 12070
+  run: { label: 'Run', distanceUnit: 'km', met: { easy: 7.5, moderate: 9.3, hard: 11 } },
+  // 17152, 17190, 17200
+  walk: { label: 'Walk', distanceUnit: 'km', met: { easy: 2.8, moderate: 3.8, hard: 4.8 } },
+  // 01015, 01016, 01017
+  cycle: { label: 'Cycle', distanceUnit: 'km', met: { easy: 4.3, moderate: 7, hard: 9 } },
+  // our own, 02071, 02072
+  row: { label: 'Row', distanceUnit: 'km', met: { easy: 4, moderate: 5, hard: 7.5 } },
+  // 18240, 18290, 18230
+  swim: { label: 'Swim', distanceUnit: 'm', met: { easy: 5.8, moderate: 8, hard: 9.8 } },
+  // 03078, 03012, 03031: while dancing, without the pauses a class or cypher has
+  dance: { label: 'Dance', distanceUnit: null, met: { easy: 4.5, moderate: 6.8, hard: 9.8 } },
+  // our own, 02048, 02049
+  elliptical: { label: 'Elliptical', distanceUnit: null, met: { easy: 4, moderate: 5, hard: 9 } },
+  // our own, 02210, 02214
+  hiit: { label: 'HIIT', distanceUnit: null, met: { easy: 5, moderate: 7, hard: 11 } },
+  other: { label: 'Other', distanceUnit: null, met: { easy: 4, moderate: 6, hard: 8 } },
+} as const satisfies Record<
+  string,
+  { label: string; distanceUnit: 'km' | 'm' | null; met: Record<CardioIntensity, number> }
+>
 export type CardioActivity = keyof typeof CARDIO_ACTIVITIES
 export const CARDIO_ACTIVITY_KEYS = Object.keys(CARDIO_ACTIVITIES) as CardioActivity[]
 
+/**
+ * Kinds of dance session, with the share of it usually spent dancing: a starting point to change,
+ * since a cypher is mostly watching others and choreography is danced nearly throughout.
+ */
+export const DANCE_STYLES = {
+  cypher: { label: 'Cypher', activePercent: 30 },
+  class: { label: 'Class', activePercent: 60 },
+  choreography: { label: 'Choreography', activePercent: 80 },
+  other: { label: 'Other', activePercent: 60 },
+} as const
+export type DanceStyle = keyof typeof DANCE_STYLES
+export const DANCE_STYLE_KEYS = Object.keys(DANCE_STYLES) as DanceStyle[]
+
+export const MIN_ACTIVE_PERCENT = 10
+
+/** MET of resting, taken off every figure so only active calories count. */
+export const RESTING_MET = 1
+
+/** MET of standing quietly: the time in a dance session not spent dancing. */
+export const STANDING_MET = 1.3
+
 /** MET for resistance training across a whole session, rests included (Compendium 02054). */
-export const LIFTING_MET = 5
+export const LIFTING_MET = 3.5
 
 /** Where a calorie figure came from. Every figure stays editable. */
 export const CALORIE_SOURCES = ['manual', 'formula', 'ai'] as const

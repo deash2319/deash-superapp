@@ -6,13 +6,9 @@ import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
 import { dayLabel, timeLabel } from '../../domain/fitness-day.entity'
 import { describeSets } from '../../domain/fitness-progression.entity'
-import {
-  formatDuration,
-  paceSecondsPerKm,
-  workoutMinutes,
-  type Workout,
-} from '../../domain/fitness-workout.entity'
+import { describeCardio, workoutMinutes, type Workout } from '../../domain/fitness-workout.entity'
 import { CARDIO_ACTIVITIES } from '../../domain/fitness.constants'
+import { useCoachEstimate } from '../hooks/use-fitness-coach-estimate.hook'
 import { useNow } from '../hooks/use-fitness-now.hook'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 import { CoachPrivacy } from './fitness-coach-privacy.component'
@@ -28,25 +24,15 @@ type WorkoutSheetProps = { workout: Workout | null; onClose: () => void }
 
 /** Everything done in one workout, with its calories to correct and a way to delete it. */
 export const WorkoutSheet = ({ workout, onClose }: WorkoutSheetProps) => {
-  const { data, run, ask } = useFitnessStore()
+  const { data, run } = useFitnessStore()
   const now = useNow()
   const [error, setError] = useState('')
-  const [coachNote, setCoachNote] = useState('')
-  const [isEstimating, setIsEstimating] = useState(false)
+  const coach = useCoachEstimate()
 
   const close = () => {
     setError('')
-    setCoachNote('')
+    coach.clear()
     onClose()
-  }
-
-  const estimate = async () => {
-    if (!workout) return
-    const id = workout.id
-    setIsEstimating(true)
-    const answer = await ask((app) => app.estimateCalories(id))
-    setIsEstimating(false)
-    setCoachNote(answer?.note ?? '')
   }
 
   const sets = workout ? data.liftSets.filter((set) => set.workoutId === workout.id) : []
@@ -107,21 +93,12 @@ export const WorkoutSheet = ({ workout, onClose }: WorkoutSheetProps) => {
               ))}
             </ul>
           )}
-          {entries.map((entry) => {
-            const pace = paceSecondsPerKm(entry)
-            const details = [
-              formatDuration(entry.durationSeconds),
-              entry.distanceMeters ? `${entry.distanceMeters / 1000} km` : null,
-              pace ? `${formatDuration(pace)} /km` : null,
-              entry.avgHeartRate ? `${entry.avgHeartRate} bpm` : null,
-            ].filter(Boolean)
-            return (
-              <p key={entry.id}>
-                <span className="font-medium">{CARDIO_ACTIVITIES[entry.activity].label}</span>{' '}
-                <span className="type-caption">{details.join(' · ')}</span>
-              </p>
-            )
-          })}
+          {entries.map((entry) => (
+            <p key={entry.id}>
+              <span className="font-medium">{CARDIO_ACTIVITIES[entry.activity].label}</span>{' '}
+              <span className="type-caption">{describeCardio(entry)}</span>
+            </p>
+          ))}
           {exerciseIds.length === 0 && entries.length === 0 && (
             <p className="type-caption">Nothing was logged in this workout.</p>
           )}
@@ -146,15 +123,23 @@ export const WorkoutSheet = ({ workout, onClose }: WorkoutSheetProps) => {
               Save
             </Button>
           </form>
+          <p className="type-caption">
+            Enter active calories, without rest: Macros adds them to your target.
+          </p>
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
           )}
-          <Button variant="secondary" size="block" onClick={estimate} disabled={isEstimating}>
-            {isEstimating ? 'Asking the coach…' : 'Estimate with the coach'}
+          <Button
+            variant="secondary"
+            size="block"
+            onClick={() => void coach.estimate(workout.id)}
+            disabled={coach.isEstimating}
+          >
+            {coach.isEstimating ? 'Asking the coach…' : 'Estimate with the coach'}
           </Button>
-          {coachNote && <p className="type-caption">Coach: {coachNote}</p>}
+          {coach.note && <p className="type-caption">Coach: {coach.note}</p>}
           <CoachPrivacy />
           <Button variant="destructive" size="block" onClick={remove}>
             Delete workout

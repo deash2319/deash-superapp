@@ -30,7 +30,7 @@ describe('finishWorkout', () => {
   it('ends the workout with calories from its length and body weight', async () => {
     expect(await run([weight])).toEqual({
       ok: true,
-      value: { ...open, endedAt: NOW, calories: { kcal: 350, source: 'formula' } },
+      value: { ...open, endedAt: NOW, calories: { kcal: 175, source: 'formula' } },
     })
   })
 
@@ -38,7 +38,7 @@ describe('finishWorkout', () => {
     const at = new Date(2026, 11, 12, 18, 30)
     expect(await run([weight], at)).toEqual({
       ok: true,
-      value: { ...open, endedAt: at, calories: { kcal: 175, source: 'formula' } },
+      value: { ...open, endedAt: at, calories: { kcal: 88, source: 'formula' } },
     })
   })
 

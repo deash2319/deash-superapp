@@ -1,5 +1,15 @@
 import { z } from 'zod'
-import { AI_CONFIDENCES, FOOD_NAME_MAX_LENGTH, type AiConfidence } from './macros.constants'
+import {
+  AI_CONFIDENCES,
+  FOOD_KINDS,
+  FOOD_NAME_MAX_LENGTH,
+  FOOD_PARTS_MAX,
+  SERVED_IN,
+  type AiConfidence,
+  type FoodKind,
+  type ServedIn,
+} from './macros.constants'
+import type { FoodPart } from './macros-food-part.entity'
 import type { FoodBox } from './macros-thumbnail.entity'
 import { nutritionSchema, scaleNutrition, type Nutrition } from './macros-nutrition.entity'
 
@@ -16,7 +26,13 @@ export type MealEstimate = {
    * What the AI thinks is on the plate, so a wrong guess is easy to spot. `grams` is its guess at
    * each part's weight (feedback of 16 Dec: closer to ChatGPT); left out when it gave none.
    */
-  items: { name: string; calories: number; grams?: number }[]
+  items: {
+    name: string
+    calories: number
+    grams?: number
+    kind?: FoodKind
+    servedIn?: ServedIn
+  }[]
   nutrition: Nutrition
   caloriesLow: number
   caloriesHigh: number
@@ -39,9 +55,11 @@ export const mealEstimateSchema = z.object({
         name: z.string().trim().min(1).max(FOOD_NAME_MAX_LENGTH),
         calories,
         grams: z.number().min(0).max(5000).optional(),
+        kind: z.enum(FOOD_KINDS).optional(),
+        servedIn: z.enum(SERVED_IN).optional(),
       }),
     )
-    .max(12),
+    .max(FOOD_PARTS_MAX),
   nutrition: nutritionSchema,
   caloriesLow: calories,
   caloriesHigh: calories,
@@ -94,6 +112,16 @@ export const estimateForEaten = (estimate: MealEstimate, eatenPercent: number) =
     caloriesHigh: Math.round(estimate.caloriesHigh * factor),
   }
 }
+
+/** The estimate's items as the parts an entry keeps. */
+export const partsOf = (estimate: Pick<MealEstimate, 'items'>): FoodPart[] =>
+  estimate.items.map(({ name, calories: kcal, grams, kind, servedIn }) => ({
+    name,
+    kind: kind ?? 'plain',
+    servedIn: servedIn ?? 'plate',
+    grams: grams ?? null,
+    calories: kcal,
+  }))
 
 /** How the "how much did you eat" slider reads: "All of it", or "About 60%". */
 export const eatenLabel = (eatenPercent: number) =>

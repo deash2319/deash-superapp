@@ -78,6 +78,7 @@ const DayList = ({ dateKey }: { dateKey: string }) => {
           <li key={entry.id}>
             {`${entry.name} · ${entry.nutrition.calories} · ${entry.estimateSource}`}
             {entry.photoPath && ' · with photo'}
+            {entry.parts?.map((part) => ` · ${part.name}: ${part.kind}`)}
           </li>
         ))}
     </ul>
@@ -132,10 +133,28 @@ it("shows each part's weight and calories when the AI gives several", async () =
     target: { value: 'mee goreng with egg' },
   })
   fireEvent.click(screen.getByRole('button', { name: 'Count it with AI' }))
-  expect(
-    await screen.findByText(/Fried noodles \(about 300 g\): about 520 kcal/),
-  ).toBeInTheDocument()
-  expect(screen.getByText(/Fried egg: about 130 kcal/)).toBeInTheDocument()
+  const parts = await screen.findByRole('list', { name: 'What it was made of' })
+  expect(parts).toHaveTextContent(/Fried noodles.*about 300 g.*520 kcal/)
+  expect(parts).toHaveTextContent(/Fried egg.*130 kcal/)
+})
+
+it('saves what the meal was made of, with a kind the person corrected', async () => {
+  vi.mocked(estimateMealAction).mockResolvedValue({
+    ok: true,
+    value: {
+      ...ESTIMATE,
+      items: [{ name: 'Kaya', grams: 20, calories: 60, kind: 'dairy', servedIn: 'plate' }],
+    },
+  })
+  renderSheet()
+  fireEvent.change(await screen.findByLabelText('What did you eat?'), {
+    target: { value: 'kaya toast' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Count it with AI' }))
+  fireEvent.click(await screen.findByRole('button', { name: /Kaya/ }))
+  fireEvent.click(screen.getByRole('radio', { name: 'Sweets, pastries, sauces' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText(/Kaya: sweets/)).toBeInTheDocument()
 })
 
 it('waits for the photo to be read before counting', async () => {
@@ -190,7 +209,7 @@ it('logs an AI estimate on the day being viewed, then closes', async () => {
   })
   fireEvent.click(screen.getByRole('button', { name: 'Count it with AI' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
-  expect(await screen.findByText('Mee goreng · 650 · ai')).toBeInTheDocument()
+  expect(await screen.findByText(/^Mee goreng · 650 · ai/)).toBeInTheDocument()
   expect(toast).toHaveBeenCalledWith('Logged Mee goreng')
   expect(onOpenChange).toHaveBeenCalledWith(false)
 })

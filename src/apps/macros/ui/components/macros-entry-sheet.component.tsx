@@ -10,12 +10,19 @@ import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import type { AiConfidence, EstimateSource } from '../../domain/macros.constants'
 import { toDateKey } from '../../domain/macros-day.entity'
 import { mealForTime, type FoodEntry } from '../../domain/macros-food-entry.entity'
+import {
+  partsForName,
+  withRememberedKinds,
+  type FoodPart,
+} from '../../domain/macros-food-part.entity'
+import { partsOf } from '../../domain/macros-meal-estimate.entity'
 import { scaleNutrition, type Nutrition } from '../../domain/macros-nutrition.entity'
 import { estimateMealAction } from '../../server/macros.actions'
 import { useMacrosPhoto } from '../hooks/use-macros-photo.hook'
 import { MACROS_ERROR_COPY, useMacrosStore } from '../hooks/use-macros-store.hook'
 import { MacrosEatenSlider } from './macros-eaten-slider.component'
 import { MacrosEntryForm, type EntryFormValues } from './macros-entry-form.component'
+import { arePickedKinds, MacrosFoodKinds, MacrosFoodParts } from './macros-food-parts.component'
 import { MacrosPhotoPicker } from './macros-photo-picker.component'
 import { MacrosThumbnailCrop } from './macros-thumbnail-crop.component'
 
@@ -48,10 +55,11 @@ const countedFrom = (entry: FoodEntry): Counted => ({
 })
 
 const EntryEditor = ({ entry, onClose }: { entry: FoodEntry; onClose: () => void }) => {
-  const { run } = useMacrosStore()
+  const { data, run } = useMacrosStore()
   const { isBusy, once } = useOneAtATime()
   const photo = useMacrosPhoto()
   const [counted, setCounted] = useState(() => countedFrom(entry))
+  const [parts, setParts] = useState<FoodPart[]>(() => [...(entry.parts ?? [])])
   const [isCounting, setIsCounting] = useState(false)
   const [isChangingPhoto, setIsChangingPhoto] = useState(false)
   const nutrition =
@@ -68,6 +76,7 @@ const EntryEditor = ({ entry, onClose }: { entry: FoodEntry; onClose: () => void
         return
       }
       photo.frameFood(result.value.foodBox)
+      setParts(withRememberedKinds(partsOf(result.value), partsForName(data.entries, entry.name)))
       setCounted((current) => ({
         full: result.value.nutrition,
         eatenPercent: 100,
@@ -100,6 +109,7 @@ const EntryEditor = ({ entry, onClose }: { entry: FoodEntry; onClose: () => void
             estimateSource,
             aiConfidence,
             photoPath,
+            parts: entry.parts ?? null,
           },
         }),
       `Logged ${name} again today`,
@@ -121,6 +131,7 @@ const EntryEditor = ({ entry, onClose }: { entry: FoodEntry; onClose: () => void
             estimateSource,
             aiConfidence,
             photoPath,
+            parts: parts.length > 0 ? parts : null,
             ...values,
             note: values.note || null,
           },
@@ -202,6 +213,15 @@ const EntryEditor = ({ entry, onClose }: { entry: FoodEntry; onClose: () => void
         <MacrosEatenSlider
           value={counted.eatenPercent}
           onChange={(eatenPercent) => setCounted((current) => ({ ...current, eatenPercent }))}
+        />
+      )}
+      {arePickedKinds(parts) ? (
+        <MacrosFoodKinds parts={parts} onChange={setParts} />
+      ) : (
+        <MacrosFoodParts
+          parts={parts}
+          onChange={setParts}
+          factor={(counted.eatenPercent ?? 100) / 100}
         />
       )}
       <MacrosEntryForm

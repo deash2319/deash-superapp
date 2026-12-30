@@ -37,8 +37,8 @@ const AI_ANSWER = {
   isFood: true,
   name: '  Chicken rice  ',
   items: [
-    { name: 'Rice', grams: 250.4, calories: 310.4 },
-    { name: ' ', grams: 0, calories: 10 },
+    { name: 'Rice', grams: 250.4, calories: 310.4, kind: 'carbs', servedIn: 'plate' },
+    { name: ' ', grams: 0, calories: 10, kind: 'plain', servedIn: 'plate' },
   ],
   calories: 610.4,
   proteinG: 30.04,
@@ -66,7 +66,7 @@ describe('estimateMealAction', () => {
       value: {
         isFood: true,
         name: 'Chicken rice',
-        items: [{ name: 'Rice', calories: 310, grams: 250 }],
+        items: [{ name: 'Rice', calories: 310, grams: 250, kind: 'carbs', servedIn: 'plate' }],
         nutrition: { calories: 610, proteinG: 30, carbsG: 72.3, fatG: 22 },
         caloriesLow: 520,
         caloriesHigh: 701,
@@ -87,6 +87,21 @@ describe('estimateMealAction', () => {
     expect(system).toContain('weight in grams')
     expect(system).toContain('hidden calories')
     expect(system).toContain('sum of the items')
+  })
+
+  it('asks for each part’s kind from the fixed list, and never for a colour', async () => {
+    vi.mocked(generateObject).mockResolvedValue({ ok: true, value: AI_ANSWER } as never)
+    await estimateMealAction({ text: 'chicken rice', photo: null })
+    const request = vi.mocked(generateObject).mock.calls[0]?.[0]
+    for (const kind of ['carbs', 'protein', 'vegetables', 'fruit', 'dairy', 'sweets', 'plain'])
+      expect(request?.system).toContain(kind)
+    expect(request?.system).not.toMatch(/colou?r/i)
+    const withKind = (kind: string) => ({
+      ...AI_ANSWER,
+      items: [{ ...AI_ANSWER.items[0], kind }],
+    })
+    expect(request?.schema.safeParse(withKind('fruit')).success).toBe(true)
+    expect(request?.schema.safeParse(withKind('grain')).success).toBe(false)
   })
 
   it('leaves out a weight the model did not give', async () => {

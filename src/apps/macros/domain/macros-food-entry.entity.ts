@@ -11,6 +11,7 @@ import {
   type Meal,
 } from './macros.constants'
 import { isDateKey, type DateKey } from './macros-day.entity'
+import { foodPartsSchema, type FoodPart } from './macros-food-part.entity'
 import { nutritionSchema, type Nutrition } from './macros-nutrition.entity'
 
 /** One food someone ate, with its numbers. */
@@ -30,6 +31,8 @@ export type FoodEntry = {
   estimateSource: EstimateSource
   aiConfidence: AiConfidence | null
   note: string | null
+  /** What the meal was made of; null or left out when nobody said, as for older entries. */
+  parts?: FoodPart[] | null
   /** The meal's thumbnail, `<yyyy>/<file>.jpg` inside the household's folder; null without one. */
   photoPath: string | null
   /** A short-lived address to show the thumbnail, filled in when entries are read. */
@@ -73,6 +76,8 @@ export const foodEntryDraftSchema = z
       .max(NOTE_MAX_LENGTH)
       .nullable()
       .transform((note) => note || null),
+    // Left out by a caller that knows nothing about parts: an edit then keeps what was there.
+    parts: foodPartsSchema.nullable().optional(),
     // An entry logged again from the gallery points at the photo it was logged from.
     photoPath: z.string().regex(PHOTO_PATH_PATTERN).nullable().default(null),
   })
@@ -98,7 +103,7 @@ export const byNewest = (a: FoodEntry, b: FoodEntry) => b.eatenAt.getTime() - a.
 /** A food eaten before, offered for a one-tap re-add. */
 export type RecentFood = Pick<
   FoodEntry,
-  'name' | 'eatenPercent' | 'nutrition' | 'estimateSource' | 'aiConfidence'
+  'name' | 'eatenPercent' | 'nutrition' | 'estimateSource' | 'aiConfidence' | 'parts'
 >
 
 /** The latest version of each differently named food, newest first. */
@@ -109,8 +114,8 @@ export const recentFoods = (entries: readonly FoodEntry[], limit: number): Recen
     const key = entry.name.trim().toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
-    const { name, eatenPercent, nutrition, estimateSource, aiConfidence } = entry
-    recent.push({ name, eatenPercent, nutrition, estimateSource, aiConfidence })
+    const { name, eatenPercent, nutrition, estimateSource, aiConfidence, parts } = entry
+    recent.push({ name, eatenPercent, nutrition, estimateSource, aiConfidence, parts })
     if (recent.length === limit) break
   }
   return recent

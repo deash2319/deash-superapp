@@ -26,6 +26,16 @@ describe('food entry mappers', () => {
     expect(toFoodEntry(row)).toEqual(ENTRY)
   })
 
+  it('keeps the parts of a meal, and still shows a meal whose parts it cannot read', () => {
+    const parts = [
+      { name: 'Rice', kind: 'carbs', servedIn: 'plate', grams: 250, calories: 330 } as const,
+    ]
+    const row = fromFoodEntry({ ...ENTRY, parts })
+    expect(row.parts).toEqual(parts)
+    expect(toFoodEntry(row).parts).toEqual(parts)
+    expect(toFoodEntry({ ...row, parts: [{ name: 'Rice', kind: 'grain' }] })).toEqual(ENTRY)
+  })
+
   it('reads numbers that the database sends as text', () => {
     const row = { ...fromFoodEntry(ENTRY), protein_g: '30.0', carbs_g: '72.3' }
     expect(toFoodEntry(row).nutrition).toEqual(ENTRY.nutrition)

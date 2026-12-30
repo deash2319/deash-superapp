@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-30 — Macros: what each meal was made of
+
+- The AI now gives every part of a meal a kind of food from a fixed list and what it came in (plate, bowl or drink), and both are saved. A wrong one is fixed by tapping it, and remembered for the next meal of that name. Typed-in foods can say what was in them, optionally.
+- Drawn by the new `src/lib/food` (plate, bowl, cup, fixed colours), for Health's History. Second of six PRs for Health on a laptop.
+- Migration (additive): `20261231090000_macros_food_parts` (8 pgTAP tests). The new prompt has not been tried with Gemini.
+
 ## 2026-12-30 — Glass: an app's pages sit in the sidebar
 
 - In Glass on a laptop, the open app's pages show in the slim sidebar under its icon, always, in place of the panel beside it. Screens get that room back. First of six PRs for Health on a laptop.

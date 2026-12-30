@@ -64,6 +64,18 @@
   --border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
   --input: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%));
   --ring: light-dark(oklch(0.708 0 0), oklch(0.556 0 0));
+  /* Kinds of food, the same in every app (src/lib/food). They sit on a pale dish in light and dark, so
+     one set does for both. Checked to stay apart for colour-blind eyes. */
+  --food-carbs: #f2c85a;
+  --food-protein: #a83a2a;
+  --food-vegetables: #56a84a;
+  --food-fruit: #e58cc4;
+  --food-dairy: #2f6fd0;
+  --food-sweets: #3f2a20;
+  --food-plain: #dfe9ee;
+  --food-dish: light-dark(#ffffff, #eef2f7);
+  --food-dish-edge: light-dark(#8e98a3, #7d8b9d);
+  --food-ink: #59636f;
   /* The desktop sidebar beside every app and the hub (ADR-0021). Here, not under
      [data-app='shell'], because that selector also colours the whole page. */
   --hub-sidebar: light-dark(#2b2230, #120f16);

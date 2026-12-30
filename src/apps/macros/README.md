@@ -34,11 +34,19 @@ Tables in schema `macros` (household-owned, soft delete, `source` and `source_re
 | Table | Holds |
 |---|---|
 | `targets` | one live row per person: daily calories, protein, carbs and fat |
-| `food_entries` | one row per food eaten: local day, time, meal, name, how much was eaten (`eaten_percent`, AI entries), the four numbers, where they came from (`estimate_source` `manual` or `ai`, with `ai_confidence`), note, and the thumbnail (`photo_path`). The old `portion` column stays for older rows and is no longer written. |
+| `food_entries` | one row per food eaten: local day, time, meal, name, how much was eaten (`eaten_percent`, AI entries), the four numbers, where they came from (`estimate_source` `manual` or `ai`, with `ai_confidence`), note, the thumbnail (`photo_path`), and what the meal was made of (`parts`, see "What a meal was made of"). The old `portion` column stays for older rows and is no longer written. |
 
 Both of us can see both people's rows; `person_id` must be in the household. The day is stored as a plain date (`eaten_on`) so a late-night snack stays on the day the phone showed.
 
 Photos are sent to the AI at 1024 px for the estimate and not kept at that size. A 480 px square thumbnail is kept in the private `macros-photos` bucket at `<household_id>/<yyyy>/<photo id>.jpg` (a fresh id per photo, so a changed photo never overwrites the old file), written once (no update or delete policy). An entry logged again from the gallery shares its photo. Reading entries signs every photo in one call (`getOverview`).
+
+### What a meal was made of
+
+The estimate gives each part a kind of food from a fixed list (`FOOD_KINDS`: carbs, protein, vegetables, fruit, dairy, sweets, plain) and what it came in (`SERVED_IN`: plate, bowl, cup for anything drunk). The AI picks a word, never a colour: colours are the `--food-*` tokens, drawn by `src/lib/food`, so the same food looks the same every time. `parts` holds the whole portion, before "How much did you eat?".
+
+- A wrong kind is fixed by tapping the part in the log or edit sheet. The next food with the same name starts from the corrected kinds (`withRememberedKinds`).
+- A food typed in by hand can say what was in it, optionally; left alone, it takes the parts of an earlier food with that name, or none.
+- Meals saved before 30 Dec 2026 have no parts. "Count again with AI" fills them in; nothing does so in bulk.
 
 ## Screens (step 4)
 
@@ -65,7 +73,7 @@ The memory repositories (`application/`) run the same use cases for the tests an
 
 `estimateMeal` (application) asks an `EstimateMealPort` for an estimate of what the photo shows (or the words describe); the sheet scales it to how much was eaten. The real port is in `server/macros.actions.ts`: a server action that checks someone is signed in, then calls Gemini through `src/integrations/ai`, so the key never reaches the phone. Tests use a fake. AI-filled numbers stay editable and are saved with `estimate_source = 'ai'`.
 
-The prompt (`SYSTEM` in `server/macros.actions.ts`, version of 22 Dec, from the "not as accurate as ChatGPT" feedback) has the model work item by item: name each part, estimate its weight in grams from the hand, plate and cutlery, work out its calories as eaten, add the hidden calories (frying oil, oily rice, gravy, coconut milk, sauces, drink sugar), then add the parts up. Each item comes back with its `grams`, shown in the sheet as "Fried noodles (about 300 g): about 520 kcal". Same free Gemini models.
+The prompt (`SYSTEM` in `server/macros.actions.ts`, version of 22 Dec, from the "not as accurate as ChatGPT" feedback) has the model work item by item: name each part, estimate its weight in grams from the hand, plate and cutlery, work out its calories as eaten, add the hidden calories (frying oil, oily rice, gravy, coconut milk, sauces, drink sugar), then add the parts up. Each item comes back with its `grams`, listed in the sheet with its kind of food (below). Same free Gemini models.
 
 Several photos at once (feedback of 21 Dec): "Add several photos" on the log sheet opens `MacrosBatchSheet`. Up to 10 photos are picked from the phone's photos; `useMacrosPhotoBatch` reads and counts them one at a time (the free tier allows a few calls a minute), and each gets its name, numbers and a meal from the time it was taken (`photoBatchDay`: on the day it was taken if the app shows that day, else on the day opened). Each row has a meal picker, More (the usual form, to change the numbers) and Remove; a failed one has Try again. Save all logs the ready ones as AI entries with their square thumbnails, framed on the food. Logging one photo is unchanged.
 

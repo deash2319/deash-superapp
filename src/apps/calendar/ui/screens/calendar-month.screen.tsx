@@ -12,6 +12,7 @@ import {
 import { coversDay, eventsOnDay } from '../../domain/calendar-event.entity'
 import { dayHeading, monthHeading } from '../../domain/calendar-label.entity'
 import { CalendarEventList } from '../components/calendar-event-list.component'
+import { CalendarSheets } from '../components/calendar-sheets.component'
 import { useCalendarStore } from '../hooks/use-calendar-store.hook'
 import { Button } from '@/lib/ui/button'
 import { cn } from '@/lib/utils'
@@ -120,11 +121,16 @@ export const CalendarMonthScreen = ({ day }: MonthProps) => {
         <h2 className="calendar-display mb-2 border-b pb-1.5 text-sm font-medium">
           {dayHeading(selected, now)}
         </h2>
-        <CalendarEventList
-          day={selected}
-          events={eventsOnDay(data.events, selected)}
-          emptyText="Nothing yet"
-        />
+        <CalendarSheets>
+          {(sheets) => (
+            <CalendarEventList
+              day={selected}
+              events={eventsOnDay(data.events, selected)}
+              emptyText="Nothing yet"
+              {...sheets}
+            />
+          )}
+        </CalendarSheets>
       </section>
     </div>
   )

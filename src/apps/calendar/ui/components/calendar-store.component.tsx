@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ErrorState, LoadingState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
+import { useRefreshOnReturn } from '@/lib/ui/use-refresh-on-return.hook'
 import type { CalendarError } from '../../domain/calendar.constants'
 import {
   createMockCalendarContainer,
@@ -35,15 +36,23 @@ type CalendarStoreProps = {
   initial?: CalendarData | null
   /** Told each time a change has been kept, for a page that shows the calendar elsewhere too. */
   onSaved?: () => void
+  /** Read again this often while the page is shown; left out, only on coming back to it. */
+  refreshEveryMs?: number
   children: ReactNode
 }
 
 /**
  * Holds the calendar for every view. A tap changes the screen at once and is then saved in the
  * background; if saving fails, the screen reloads the saved calendar so nothing is shown that
- * was not kept.
+ * was not kept. An open calendar is read again on return, so it shows what the other person did.
  */
-export const CalendarStore = ({ live, initial, onSaved, children }: CalendarStoreProps) => {
+export const CalendarStore = ({
+  live,
+  initial,
+  onSaved,
+  refreshEveryMs,
+  children,
+}: CalendarStoreProps) => {
   const now = useCalendarNow()
   const [backend, setBackend] = useState<CalendarBackend>(
     () => live ?? createMockCalendarContainer('sample', new Date()),
@@ -70,7 +79,8 @@ export const CalendarStore = ({ live, initial, onSaved, children }: CalendarStor
     void backend.load().then(
       (result) => {
         if (!isCurrent) return
-        if (result.ok) setData(result.value)
+        // Coming back to the app can have brought a newer calendar while this one was on its way.
+        if (result.ok) setData((current) => current ?? result.value)
         else setLoadError(ERROR_COPY[result.error])
       },
       () => {
@@ -82,26 +92,36 @@ export const CalendarStore = ({ live, initial, onSaved, children }: CalendarStor
     }
   }, [backend, initial, live])
 
+  const read = useCallback(async () => {
+    const result = await backend.load()
+    return result.ok ? result.value : null
+  }, [backend])
+  const show = useCallback((latest: CalendarData) => {
+    setData(latest)
+    setLoadError(null)
+  }, [])
+  const { track, readAgain } = useRefreshOnReturn({ read, show, everyMs: refreshEveryMs })
+
   const dispatch = useCallback(
     (raw: CalendarAction) => {
       const action = withEventId(raw)
       setData((current) => current && calendarReducer(current, action))
-      void saveAction(backend, action).then(
+      void track(() => saveAction(backend, action)).then(
         (result) => {
           if (result.ok) {
             onSaved?.()
             return
           }
           toast.error(ERROR_COPY[result.error])
-          void reload()
+          readAgain()
         },
         () => {
           toast.error(COULD_NOT_SAVE)
-          void reload()
+          readAgain()
         },
       )
     },
-    [backend, reload, onSaved],
+    [backend, track, readAgain, onSaved],
   )
 
   const store = useMemo(() => {

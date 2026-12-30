@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-30 — Calendar guardrails, PR 2: an open calendar stays fresh
+
+- Calendar reads again when you come back to it, when the connection returns, and every 3 minutes while it is on screen (G1); the hub's quick add on return. A change made here is never undone by a read, and a failed read says nothing. No migration.
+- Shared `useRefreshOnReturn` (`src/lib/ui`), ready for Money, Macros and Fitness.
+- The event sheet now belongs to the screen, not to a day's list, so an open form stays when that day empties; after moving an event to another day, the sheet stays open too.
+- Fixed on the way: a new household's very first open showed no badges until a reload (React reused the read from before they were made). It made one end-to-end test fail its first try on every run.
+
 ## 2026-12-30 — Calendar guardrails, PR 1: delete the right day, always with Undo
 
 - Plan: `docs/handover/2026-12-30-calendar-guardrails.md`, four PRs; this one is G3, G4 and G7. No migration.
@@ -60,11 +67,3 @@
 - "All for whoever paid" is now "All for you" and "All for Ash", which keep their meaning when the payer changes; "All for Ash" used to read wrong when Ash had paid.
 - Migration `20261228090000_money_add_percent_splits` (additive): the new columns, and Food and Transport in the shared categories.
 - Not checked here: phones (no browser in this workspace).
-
-## 2026-12-27 — Release review: 18 bugs fixed across five apps
-
-- Shell: `useOneAtATime` (a second tap on a save button does nothing) and `useToday` (the day moves on after midnight in an app left open), used by Aligner, Fitness, Macros, Money and Wedding.
-- Aligner saves the real time of a tap, and Ask uses the wearer's day. Wedding matches people by id and keeps answers given meanwhile. Fitness can finish an old workout, says when it is offline and keeps every set.
-- Money: rules without booking codes, card bills left out of the bank side, itemised bills keep their items, payments and pots can be removed. Calendar: a busy week's summary goes out, nights past midnight, ranges over new year, more than 1,000 events, whole days the same in every time zone.
-- Migration `20261227150000_core_add_app_time_zone` (additive): each person's time zone, and a half-hourly job, so summaries come at 7:30 AM and 9 PM where they are. The two older summary jobs go in a later cleanup (TODO).
-- Not checked here: phones and local e2e (no browser in this workspace).

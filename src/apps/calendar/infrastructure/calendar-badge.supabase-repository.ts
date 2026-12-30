@@ -19,6 +19,9 @@ export const createSupabaseBadgeRepository = ({
         .eq('household_id', householdId)
         .eq('is_deleted', false)
         .order('position')
+        // With a signal of its own, React does not answer this from an identical read earlier in the
+        // same render: a new household's badges are read, set up, then read again.
+        .abortSignal(new AbortController().signal)
       if (error) throw calendarDbError('list badges', error)
       return data.map(toBadge)
     },

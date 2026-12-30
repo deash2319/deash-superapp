@@ -85,3 +85,35 @@ test('calendar: delete one day of a repeat, undo it, and undo an edit with the s
   await page.reload()
   await expect(row).toBeVisible()
 })
+
+test('calendar: an open calendar shows what was changed on the other phone, and keeps what is typed', async ({
+  page,
+  browser,
+}) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  // The clock can be moved on, as reads are at least 15 seconds apart.
+  await page.clock.install()
+  await signIn(page)
+  const title = `picnic ${newTag()}`
+  await page.getByLabel('Add or cancel an event').fill(`${title} tomorrow 4pm`)
+  await Promise.all([saved(page), page.getByRole('button', { name: 'Add', exact: true }).click()])
+  await expect(page.getByRole('button', { name: new RegExp(`^${title}, 4pm`) })).toBeVisible()
+  await page.getByLabel('Add or cancel an event').fill('half a line')
+
+  const otherPhone = await browser.newContext()
+  const other = await otherPhone.newPage()
+  await signIn(other)
+  await other.getByRole('button', { name: new RegExp(`^${title}, 4pm`) }).click()
+  await other.getByRole('button', { name: 'Edit', exact: true }).click()
+  await other.getByLabel('Title').fill(`${title} by the sea`)
+  await Promise.all([saved(other), other.getByRole('button', { name: 'Save' }).click()])
+  await otherPhone.close()
+
+  // Still the old title, until this phone comes back to the app.
+  const changed = page.getByRole('button', { name: new RegExp(`^${title} by the sea, 4pm`) })
+  await expect(changed).toBeHidden()
+  await page.clock.fastForward(20_000)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(changed).toBeVisible()
+  await expect(page.getByLabel('Add or cancel an event')).toHaveValue('half a line')
+})

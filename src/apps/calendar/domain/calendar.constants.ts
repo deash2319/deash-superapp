@@ -13,6 +13,9 @@ export type CalendarView = (typeof CALENDAR_VIEWS)[number]
 /** The agenda always shows at least this many days, starting today. */
 export const AGENDA_MIN_DAYS = 7
 
+/** An open Calendar reads what the other person changed this often. */
+export const REFRESH_EVERY_MS = 3 * 60_000
+
 /** A timed event with no time typed starts at 9 am, as in the old app. */
 export const DEFAULT_START_HOUR = 9
 

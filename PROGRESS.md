@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-31 — Health: workouts by week say the whole week
+
+- History's Fitness tab names each row "14–20 Dec" or "28 Dec – 3 Jan", not only its Monday, which read like one day (Deon's note of 31 Dec). The column is wider, so the hills start further right.
+- Second of five PRs for the notes of 31 Dec. No migration.
+
 ## 2026-12-31 — Calendar: the arrows stay put
 
 - On a laptop, Month and Week have their arrows and the way back to today before the title, so a longer month name no longer moves them and you can click through quickly (Deon's note of 31 Dec). The small month and the phone already kept theirs in place.

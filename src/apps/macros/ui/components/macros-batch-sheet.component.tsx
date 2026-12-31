@@ -1,7 +1,7 @@
 'use client'
 
 import { ImagesIcon, RotateCcwIcon, XIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Card } from '@/lib/ui/card'
 import { PhotoFileInput } from '@/lib/ui/photo-file-input'
@@ -28,20 +28,29 @@ type BatchSheetProps = {
   onOpenChange: (open: boolean) => void
   /** The day a photo goes on when it doesn't say when it was taken. */
   dateKey: DateKey
+  /** Photos picked on the log sheet; counting starts as soon as this sheet has them. */
+  photos?: File[]
 }
 
 /**
- * Several meal photos at once (feedback of 21 Dec): pick them from the phone's photos, the AI
- * counts each and fills in its name, meal and numbers, More opens one to change it, and Save all
+ * Several meal photos at once (feedback of 21 Dec), picked on the log sheet: the AI counts each and fills in its name, meal and numbers, More opens one to change it, and Save all
  * logs the ready ones. Logging one photo stays on the usual sheet.
  */
-export const MacrosBatchSheet = ({ open, onOpenChange, dateKey }: BatchSheetProps) => {
+export const MacrosBatchSheet = ({ open, onOpenChange, dateKey, photos }: BatchSheetProps) => {
   const { run } = useMacrosStore()
   const today = useMacrosToday()
   const oldest = addDaysToKey(today, -(DAYS_LOADED - 1))
   const batch = useMacrosPhotoBatch({ openedFor: dateKey, today, oldest })
   const library = useRef<HTMLInputElement>(null)
   const [editing, setEditing] = useState<string | null>(null)
+  // Remembered, so the same pick is never counted twice.
+  const added = useRef<File[] | undefined>(undefined)
+  const { add } = batch
+  useEffect(() => {
+    if (!photos?.length || added.current === photos) return
+    added.current = photos
+    add(photos)
+  }, [photos, add])
   const [isSaving, setIsSaving] = useState(false)
 
   const close = (next: boolean) => {
@@ -109,7 +118,7 @@ export const MacrosBatchSheet = ({ open, onOpenChange, dateKey }: BatchSheetProp
     <Sheet
       open={open}
       onOpenChange={close}
-      title="Add several photos"
+      title="Check your meals"
       description={`The AI counts each photo. Check them, then save them all. Up to ${BATCH_PHOTOS_MAX} at a time.`}
     >
       {picker}

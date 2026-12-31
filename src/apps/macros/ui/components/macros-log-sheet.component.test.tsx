@@ -237,12 +237,39 @@ const withPhoto = (takenAt: Date | null) => {
   photo.thumbnail.mockReturnValue({ mimeType: 'image/jpeg', base64: 'dGh1bWI=' })
 }
 
-it('offers the camera or the photo library for a meal photo', async () => {
+it('has one button for photos, which takes a single one where several have nowhere to go', async () => {
   renderSheet()
-  expect(await screen.findByRole('button', { name: 'Take photo' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Choose photo' })).toBeInTheDocument()
-  expect(screen.getByLabelText('Meal photo')).toHaveAttribute('capture', 'environment')
-  expect(screen.getByLabelText('Meal photo from your photos')).not.toHaveAttribute('capture')
+  expect(await screen.findByRole('button', { name: 'Photo' })).toBeInTheDocument()
+  const input = screen.getByLabelText('Meal photo')
+  expect(input).not.toHaveAttribute('multiple')
+  const file = new File(['a'], 'a.jpg')
+  fireEvent.change(input, { target: { files: [file] } })
+  expect(photo.pick).toHaveBeenCalledWith(file)
+})
+
+it('hands several photos over, keeps one here, and keeps the words typed', async () => {
+  const onOpenChange = vi.fn()
+  const onPickSeveral = vi.fn()
+  render(
+    <MacrosStore start="empty">
+      <MacrosLogSheet
+        open
+        onOpenChange={onOpenChange}
+        dateKey="2026-12-12"
+        onPickSeveral={onPickSeveral}
+      />
+    </MacrosStore>,
+  )
+  const words = await screen.findByLabelText('What did you eat?')
+  fireEvent.change(words, { target: { value: 'laksa' } })
+  const files = [new File(['a'], 'a.jpg'), new File(['b'], 'b.jpg')]
+  fireEvent.change(screen.getByLabelText('Meal photo'), { target: { files: [files[0]] } })
+  expect(photo.pick).toHaveBeenCalledWith(files[0])
+  expect(onPickSeveral).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('Meal photo'), { target: { files } })
+  expect(onPickSeveral).toHaveBeenCalledWith(files)
+  expect(onOpenChange).toHaveBeenCalledWith(false)
+  expect(words).toHaveValue('laksa')
 })
 
 it('keeps the meal photo with the entry, for the gallery', async () => {

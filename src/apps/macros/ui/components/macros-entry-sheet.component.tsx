@@ -61,7 +61,6 @@ const EntryEditor = ({ entry, onClose }: { entry: FoodEntry; onClose: () => void
   const [counted, setCounted] = useState(() => countedFrom(entry))
   const [parts, setParts] = useState<FoodPart[]>(() => [...(entry.parts ?? [])])
   const [isCounting, setIsCounting] = useState(false)
-  const [isChangingPhoto, setIsChangingPhoto] = useState(false)
   const nutrition =
     counted.eatenPercent === null
       ? counted.full
@@ -153,11 +152,6 @@ const EntryEditor = ({ entry, onClose }: { entry: FoodEntry; onClose: () => void
     )
   }
 
-  const cancelPhoto = () => {
-    photo.clear()
-    setIsChangingPhoto(false)
-  }
-
   return (
     <>
       {photo.preview ? (
@@ -166,7 +160,7 @@ const EntryEditor = ({ entry, onClose }: { entry: FoodEntry; onClose: () => void
             Reading the photo…
           </p>
         ) : (
-          <MacrosThumbnailCrop photo={photo} onRemove={cancelPhoto} />
+          <MacrosThumbnailCrop photo={photo} onRemove={photo.clear} />
         )
       ) : (
         <div className="flex items-center gap-3">
@@ -179,15 +173,11 @@ const EntryEditor = ({ entry, onClose }: { entry: FoodEntry; onClose: () => void
               className="aspect-square w-28 shrink-0 rounded-lg object-cover"
             />
           )}
-          {!isChangingPhoto && (
-            <Button type="button" variant="secondary" onClick={() => setIsChangingPhoto(true)}>
-              {entry.photoPath ? 'Change photo' : 'Add a photo'}
-            </Button>
-          )}
+          <MacrosPhotoPicker
+            label={entry.photoPath ? 'Change photo' : 'Add a photo'}
+            onPick={(file) => void photo.pick(file)}
+          />
         </div>
-      )}
-      {isChangingPhoto && !photo.preview && (
-        <MacrosPhotoPicker onPick={(file) => void photo.pick(file)} />
       )}
       {photo.error && (
         <p role="alert" className="text-sm text-destructive">

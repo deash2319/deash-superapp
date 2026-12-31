@@ -1,40 +1,53 @@
 'use client'
 
-import { CameraIcon, ImagesIcon } from 'lucide-react'
+import { CameraIcon } from 'lucide-react'
 import { useRef } from 'react'
 import { Button } from '@/lib/ui/button'
 import { PhotoFileInput } from '@/lib/ui/photo-file-input'
 
 type PhotoPickerProps = {
-  onPick: (file: File | undefined) => void
-  /** Button words: "Take photo" and "Choose photo" by default. */
-  takeLabel?: string
-  chooseLabel?: string
+  onPick: (file: File) => void
+  /** With it, more than one photo can be picked; two or more go here instead of to `onPick`. */
+  onPickMany?: (files: File[]) => void
+  /** The button's words. */
+  label?: string
+  className?: string
 }
 
 /**
- * Take a meal photo with the camera, or choose one from the phone's photos. The second input
- * has no `capture`, so the phone offers its photo library instead of the camera.
+ * The one way to add a meal photo (feedback of 31 Dec). The input has no `capture`, so the phone
+ * shows its own menu: take a photo, or pick from the library. Our own camera and library buttons
+ * only repeated that menu.
  */
 export const MacrosPhotoPicker = ({
   onPick,
-  takeLabel = 'Take photo',
-  chooseLabel = 'Choose photo',
+  onPickMany,
+  label = 'Photo',
+  className,
 }: PhotoPickerProps) => {
-  const camera = useRef<HTMLInputElement>(null)
-  const library = useRef<HTMLInputElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const pickAll = (files: File[]) => {
+    const [first] = files
+    if (files.length > 1) onPickMany?.(files)
+    else if (first) onPick(first)
+  }
   return (
-    <div className="grid grid-cols-2 gap-2">
-      <PhotoFileInput ref={camera} label="Meal photo" capture="environment" onPick={onPick} />
-      <PhotoFileInput ref={library} label="Meal photo from your photos" onPick={onPick} />
-      <Button type="button" variant="secondary" onClick={() => camera.current?.click()}>
+    <>
+      <PhotoFileInput
+        ref={input}
+        label="Meal photo"
+        onPick={(file) => file && onPick(file)}
+        onPickMany={onPickMany ? pickAll : undefined}
+      />
+      <Button
+        type="button"
+        variant="secondary"
+        className={className}
+        onClick={() => input.current?.click()}
+      >
         <CameraIcon aria-hidden />
-        {takeLabel}
+        {label}
       </Button>
-      <Button type="button" variant="secondary" onClick={() => library.current?.click()}>
-        <ImagesIcon aria-hidden />
-        {chooseLabel}
-      </Button>
-    </div>
+    </>
   )
 }

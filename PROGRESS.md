@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-31 — Macros: one button for photos
+
+- Log food has one Photo button inside the words box instead of Take photo, Choose photo and Add several photos. The phone's own menu asks camera or library.
+- Pick one photo and it stays on the sheet; pick several and Check your meals opens with them already counting. Change photo on a logged meal opens the same menu straight away.
+- No migration.
+
 ## 2026-12-30 — Health: Plan and Body, and into the sidebar
 
 - Plan: your lifts on the left, next week on the right, and a thread from each lift to its day. The coach drafts; drag a thread to another lift, or click, and the weight is worked out again. Naming a sore spot that isn't recorded asks whether to protect it first. The new plan starts on Monday and your plan now stays until then (ADR-0005 amendment, proposed).

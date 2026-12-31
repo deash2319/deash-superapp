@@ -2,38 +2,46 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { MacrosPhotoPicker } from './macros-photo-picker.component'
 
-const photo = () => new File(['meal'], 'meal.jpg', { type: 'image/jpeg' })
+const photo = (name = 'meal.jpg') => new File(['meal'], name, { type: 'image/jpeg' })
+const pick = (files: File[]) =>
+  fireEvent.change(screen.getByLabelText('Meal photo'), { target: { files } })
 
-it('opens the camera with Take photo', () => {
+it('is one button that leaves the camera or library choice to the phone', () => {
   render(<MacrosPhotoPicker onPick={vi.fn()} />)
-  const camera = screen.getByLabelText('Meal photo')
-  const click = vi.spyOn(camera, 'click')
-  fireEvent.click(screen.getByRole('button', { name: 'Take photo' }))
+  const input = screen.getByLabelText('Meal photo')
+  const click = vi.spyOn(input, 'click')
+  expect(screen.getAllByRole('button')).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Photo' }))
   expect(click).toHaveBeenCalled()
-  expect(camera).toHaveAttribute('capture', 'environment')
+  expect(input).not.toHaveAttribute('capture')
+  expect(input).not.toHaveAttribute('multiple')
 })
 
-it('opens the phone’s photos with Choose photo', () => {
-  render(<MacrosPhotoPicker onPick={vi.fn()} />)
-  const library = screen.getByLabelText('Meal photo from your photos')
-  const click = vi.spyOn(library, 'click')
-  fireEvent.click(screen.getByRole('button', { name: 'Choose photo' }))
-  expect(click).toHaveBeenCalled()
-  expect(library).not.toHaveAttribute('capture')
-})
-
-it('passes on a photo from either input', () => {
+it('passes on one photo, and nothing when the menu is closed', () => {
   const onPick = vi.fn()
   render(<MacrosPhotoPicker onPick={onPick} />)
+  pick([])
+  expect(onPick).not.toHaveBeenCalled()
   const file = photo()
-  fireEvent.change(screen.getByLabelText('Meal photo from your photos'), {
-    target: { files: [file] },
-  })
+  pick([file])
   expect(onPick).toHaveBeenCalledWith(file)
 })
 
+it('sends one photo one way and several the other', () => {
+  const onPick = vi.fn()
+  const onPickMany = vi.fn()
+  render(<MacrosPhotoPicker onPick={onPick} onPickMany={onPickMany} />)
+  expect(screen.getByLabelText('Meal photo')).toHaveAttribute('multiple')
+  pick([])
+  const files = [photo('a.jpg'), photo('b.jpg')]
+  pick(files)
+  expect(onPick).not.toHaveBeenCalled()
+  expect(onPickMany).toHaveBeenCalledExactlyOnceWith(files)
+  pick([files[0]!])
+  expect(onPick).toHaveBeenCalledExactlyOnceWith(files[0])
+})
+
 it('takes other button words', () => {
-  render(<MacrosPhotoPicker onPick={vi.fn()} takeLabel="Retake" chooseLabel="Pick another" />)
-  expect(screen.getByRole('button', { name: 'Retake' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Pick another' })).toBeInTheDocument()
+  render(<MacrosPhotoPicker onPick={vi.fn()} label="Change photo" />)
+  expect(screen.getByRole('button', { name: 'Change photo' })).toBeInTheDocument()
 })

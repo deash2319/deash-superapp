@@ -51,6 +51,7 @@ export const MacrosTodayScreen = ({ day }: TodayProps) => {
   const [picked, setPicked] = useState<DateKey | null>(() => dayFromAddress(day, { today, oldest }))
   const [isLogging, setIsLogging] = useState(false)
   const [isBatching, setIsBatching] = useState(false)
+  const [photos, setPhotos] = useState<File[]>([])
   const [editing, setEditing] = useState<FoodEntry | null>(null)
 
   const dateKey = picked ?? today
@@ -171,9 +172,17 @@ export const MacrosTodayScreen = ({ day }: TodayProps) => {
         open={isLogging}
         onOpenChange={setIsLogging}
         dateKey={dateKey}
-        onAddSeveral={() => setIsBatching(true)}
+        onPickSeveral={(files) => {
+          setPhotos(files)
+          setIsBatching(true)
+        }}
       />
-      <MacrosBatchSheet open={isBatching} onOpenChange={setIsBatching} dateKey={dateKey} />
+      <MacrosBatchSheet
+        open={isBatching}
+        onOpenChange={setIsBatching}
+        dateKey={dateKey}
+        photos={photos}
+      />
       <MacrosEntrySheet entry={editing} onClose={() => setEditing(null)} />
     </main>
   )

@@ -3,7 +3,10 @@ import type { FoodEntryRepository } from '../application/macros-food-entry.repos
 import { createMemoryFoodEntryRepository } from '../application/macros-food-entry.memory-repository'
 import { createMemoryBurnRepository } from '../application/macros-burn.memory-repository'
 import type { BurnRepository } from '../application/macros-burn.repository'
+import { createMemoryDayMarkRepository } from '../application/macros-day-mark.memory-repository'
+import type { DayMarkRepository } from '../application/macros-day-mark.repository'
 import { getOverview } from '../application/macros-get-overview.use-case'
+import { markDay } from '../application/macros-mark-day.use-case'
 import type { MealPhotoRepository, NewId } from '../application/macros.ports'
 import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-repository'
 import { createSupabasePhotoBucket } from '@/lib/photo/photo-bucket.supabase-repository'
@@ -16,12 +19,14 @@ import {
   type MacrosSupabaseContext,
 } from '../infrastructure/macros-food-entry.supabase-repository'
 import { createSupabaseBurnRepository } from '../infrastructure/macros-burn.supabase-repository'
+import { createSupabaseDayMarkRepository } from '../infrastructure/macros-day-mark.supabase-repository'
 import { createSupabaseTargetRepository } from '../infrastructure/macros-target.supabase-repository'
 import { createMacrosMocks, MOCK_PERSON_ID } from '../infrastructure/macros.mocks'
 
 export type { MacrosOverview } from '../application/macros-get-overview.use-case'
 export type { FoodEntryInput } from '../application/macros-save-food-entry.use-case'
 export type { MealDescription, MealThumbnail } from '../application/macros.ports'
+export type { DayMarkInput } from '../domain/macros-day-mark.entity'
 export type { MealEstimate } from '../domain/macros-meal-estimate.entity'
 
 export type MacrosRepositories = {
@@ -29,6 +34,7 @@ export type MacrosRepositories = {
   targets: TargetRepository
   photos: MealPhotoRepository
   burns: BurnRepository
+  marks: DayMarkRepository
 }
 
 /** The private bucket meal thumbnails are kept in (01-architecture, Storage). */
@@ -44,12 +50,13 @@ export const createMacrosContainer = (
   repositories: MacrosRepositories,
   { personId, newId = () => crypto.randomUUID() }: MacrosContainerOptions,
 ) => {
-  const { entries, targets, photos, burns } = repositories
+  const { entries, targets, photos, burns, marks } = repositories
   return {
-    getOverview: getOverview({ entries, targets, photos, burns, personId }),
+    getOverview: getOverview({ entries, targets, photos, burns, marks, personId }),
     saveFoodEntry: saveFoodEntry({ entries, photos, newId, personId }),
     deleteFoodEntry: deleteFoodEntry({ entries }),
     restoreFoodEntry: restoreFoodEntry({ entries }),
+    markDay: markDay({ marks, personId }),
     saveTargets: saveTargets({ targets, personId }),
   }
 }
@@ -70,6 +77,7 @@ export const createMockMacrosContainer = (start: MacrosMockStart, now: Date) =>
       targets: createMemoryTargetRepository(),
       photos: createMemoryPhotoBucket(),
       burns: createMemoryBurnRepository(),
+      marks: createMemoryDayMarkRepository(),
     },
     { personId: MOCK_PERSON_ID },
   )
@@ -90,6 +98,7 @@ export const createSupabaseMacrosContainer = (context: MacrosSupabaseContext) =>
         owner: 'macros',
       }),
       burns: createSupabaseBurnRepository(context),
+      marks: createSupabaseDayMarkRepository(context),
     },
     { personId: context.userId },
   )

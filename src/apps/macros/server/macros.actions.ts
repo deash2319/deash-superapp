@@ -20,6 +20,7 @@ import {
   type MacrosError,
 } from '../domain/macros.constants'
 import { isDateKey } from '../domain/macros-day.entity'
+import { dayMarkInputSchema, type DayMarkInput } from '../domain/macros-day-mark.entity'
 import { foodEntryDraftSchema, type FoodEntry } from '../domain/macros-food-entry.entity'
 import type { MealEstimate } from '../domain/macros-meal-estimate.entity'
 import { targetsSchema, type Targets, type TargetsInput } from '../domain/macros-target.entity'
@@ -218,6 +219,14 @@ export const restoreFoodEntryAction = async (id: string): Promise<Result<void, M
   const app = await openMacros()
   if (!app.ok) return app
   return app.value.restoreFoodEntry(id)
+}
+
+/** Marks a meal of the signed-in person skipped, or a day left out or complete, or takes it back. */
+export const markDayAction = async (input: DayMarkInput): Promise<Result<void, MacrosError>> => {
+  if (!dayMarkInputSchema.safeParse(input).success) return { ok: false, error: 'invalid-input' }
+  const app = await openMacros()
+  if (!app.ok) return app
+  return app.value.markDay(input)
 }
 
 /** Sets the signed-in person's daily calories and macros. */

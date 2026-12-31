@@ -37,6 +37,7 @@ const log = (entries: FoodEntry[], burnt = 0): MacrosLog => ({
   burns: burnt
     ? [{ id: 'b1', appSlug: 'fitness', burnedAt: new Date('2026-12-28T03:00:00Z'), kcal: burnt }]
     : [],
+  marks: [],
 })
 const logs = (own: MacrosLog, other: BothLogs['other'] = null): BothLogs => ({ own, other })
 

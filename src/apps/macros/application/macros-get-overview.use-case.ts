@@ -1,10 +1,12 @@
 import { DEFAULT_TARGETS } from '../domain/macros.constants'
 import type { Burn } from '../domain/macros-burn.entity'
 import { addDaysToKey, fromDateKey, type DateKey } from '../domain/macros-day.entity'
+import type { DayMark } from '../domain/macros-day-mark.entity'
 import type { FoodEntry } from '../domain/macros-food-entry.entity'
 import type { Nutrition } from '../domain/macros-nutrition.entity'
 import type { MealPhotoRepository } from './macros.ports'
 import type { BurnRepository } from './macros-burn.repository'
+import type { DayMarkRepository } from './macros-day-mark.repository'
 import type { FoodEntryRepository } from './macros-food-entry.repository'
 import type { TargetRepository } from './macros-target.repository'
 
@@ -16,6 +18,8 @@ export type MacrosOverview = {
   entries: FoodEntry[]
   /** Calories burnt by exercise in the same days, from Gym through core (ADR-0017). */
   burns: Burn[]
+  /** Meals skipped, and days left out or said to be complete, in the same days. */
+  marks: DayMark[]
 }
 
 type GetOverviewDeps = {
@@ -23,6 +27,7 @@ type GetOverviewDeps = {
   targets: TargetRepository
   photos: MealPhotoRepository
   burns: BurnRepository
+  marks: DayMarkRepository
   personId: string
 }
 
@@ -38,14 +43,15 @@ const withPhotoUrls = async (photos: MealPhotoRepository, entries: FoodEntry[]) 
 
 /** Reads the person's targets and the foods they logged since `since`, with their photos. */
 export const getOverview =
-  ({ entries, targets, photos, burns, personId }: GetOverviewDeps) =>
+  ({ entries, targets, photos, burns, marks, personId }: GetOverviewDeps) =>
   async (since: DateKey): Promise<MacrosOverview> => {
     // A day early, as the server's midnight may come before the phone's; extra burns do no harm.
     const burnsSince = fromDateKey(addDaysToKey(since, -1))
-    const [listed, saved, burnt] = await Promise.all([
+    const [listed, saved, burnt, said] = await Promise.all([
       entries.listForPerson(personId, since),
       targets.findForPerson(personId),
       burns.listForPerson(personId, burnsSince),
+      marks.listForPerson(personId, since),
     ])
     const found = await withPhotoUrls(photos, listed)
     if (!saved) {
@@ -54,6 +60,7 @@ export const getOverview =
         usesDefaultTargets: true,
         entries: found,
         burns: burnt,
+        marks: said,
       }
     }
     const { calories, proteinG, carbsG, fatG } = saved
@@ -62,5 +69,6 @@ export const getOverview =
       usesDefaultTargets: false,
       entries: found,
       burns: burnt,
+      marks: said,
     }
   }

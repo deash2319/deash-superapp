@@ -4,6 +4,7 @@ import { wallClockIn } from '@/lib/time-zone/wall-clock'
 import { MEAL_LABELS } from '../domain/macros.constants'
 import type { Burn } from '../domain/macros-burn.entity'
 import { formatWeekday, type DateKey } from '../domain/macros-day.entity'
+import { skippedOn } from '../domain/macros-day-mark.entity'
 import { summarizeDay, summarizeWeek } from '../domain/macros-summary.entity'
 import { loadBothLogs, type BothLogs, type MacrosLog } from './macros-logs.queries'
 
@@ -45,24 +46,27 @@ export const summariseToday = (log: MacrosLog, today: DateKey, timeZone: string)
         proteinG: entry.nutrition.proteinG,
       })),
     })),
+    skippedMeals: skippedOn(log.marks, today).map((meal) => MEAL_LABELS[meal]),
   }
 }
 
-/** The last 7 days' totals, averages over logged days and days near the calorie target. */
+/** The last 7 days' totals, averages over the days not left out, and days near the target. */
 export const summariseWeek = (log: MacrosLog, today: DateKey, timeZone: string) => {
-  const week = summarizeWeek(log.entries, today, log.targets)
+  const week = summarizeWeek(log.entries, today, log.targets, log.marks)
   return {
     targets: log.targets,
     usesDefaultTargets: log.usesDefaultTargets,
-    days: week.days.map(({ dateKey, totals, logged }) => ({
+    days: week.days.map(({ dateKey, totals, logged, isLeftOut }) => ({
       date: dateKey,
       weekday: formatWeekday(dateKey),
       logged,
+      isLeftOut,
       ...totals,
       burnedKcal: burnedOnDay(log.burns, dateKey, timeZone),
     })),
     daysLogged: week.daysLogged,
-    averageOnLoggedDays: week.average,
+    daysCounted: week.daysCounted,
+    averageOnCountedDays: week.average,
     daysNearCalorieTarget: week.daysNearTarget,
   }
 }
@@ -82,7 +86,7 @@ export const createMacrosAssistantSource = ({ slug, name }: AppNames): Assistant
       description:
         "Today's food log for the person asking and for the other person in the household, " +
         'each labelled: daily targets, calories, protein, carbs and fat eaten, calories left, ' +
-        'calories burnt by exercise, and each meal with its foods and their calories.',
+        'calories burnt by exercise, and each meal with its foods and their calories, and meals skipped.',
       run: async (context) => {
         const today = todayIn(context)
         return forBoth(await loadBothLogs(today), (log) =>
@@ -95,7 +99,7 @@ export const createMacrosAssistantSource = ({ slug, name }: AppNames): Assistant
       label: `${name}: last 7 days`,
       description:
         'Food totals for each of the last 7 days (calories, protein, carbs, fat, exercise ' +
-        'burnt), days logged, averages over logged days and days near the calorie target, ' +
+        'burnt), days logged, days left out, averages over the days counted and days near the target, ' +
         'for the person asking and for the other person, each labelled with their targets.',
       run: async (context) => {
         const today = todayIn(context)

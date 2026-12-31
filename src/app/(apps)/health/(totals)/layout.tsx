@@ -1,7 +1,7 @@
 import { connection } from 'next/server'
 import type { ReactNode } from 'react'
 import { HealthStoreProvider } from '@/apps/health'
-import { loadHealthAction } from '@/apps/health-actions'
+import { answerDayAction, loadHealthAction } from '@/apps/health-actions'
 import { loadHealthStart } from '@/apps/health-sources'
 import { MacrosAddFood } from '@/apps/macros'
 
@@ -17,7 +17,12 @@ const HealthTotalsLayout = async ({ children }: { children: ReactNode }) => {
     return null
   })
   return (
-    <HealthStoreProvider initial={initial} load={loadHealthAction} AddFood={MacrosAddFood}>
+    <HealthStoreProvider
+      initial={initial}
+      load={loadHealthAction}
+      save={answerDayAction}
+      AddFood={MacrosAddFood}
+    >
       {children}
     </HealthStoreProvider>
   )

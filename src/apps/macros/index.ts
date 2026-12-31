@@ -9,6 +9,7 @@ export const macrosAssistantSource = createMacrosAssistantSource(macrosManifest)
 /** What Macros offers the hub's home page (ADR-0025). */
 export const macrosWidgets: readonly HubWidget[] = [macrosCaloriesLeftWidget, macrosWeekWidget]
 export { loadFoodHistories } from './server/macros-history.queries'
+export { markDayAction } from './server/macros.actions'
 export { loadMacrosStart } from './server/macros.queries'
 export { MacrosAddFood } from './ui/components/macros-add-food.component'
 export { MacrosShell } from './ui/components/macros-shell.component'

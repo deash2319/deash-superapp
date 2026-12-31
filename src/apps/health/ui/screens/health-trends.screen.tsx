@@ -10,11 +10,13 @@ import {
   finishedDays,
   loggedOn,
   netOf,
+  paceOf,
   runningTotal,
+  statusOf,
   type Ledger,
 } from '../../domain/health-log.entity'
 import { rangeDays, type HealthRange } from '../../domain/health-range.entity'
-import { rangeRecap } from '../../domain/health-words.entity'
+import { againstADay, rangeRecap } from '../../domain/health-words.entity'
 import { HealthBigNumber } from '../components/health-big-number.component'
 import { HealthBlanket } from '../components/health-blanket.component'
 import { HealthLineSwitch } from '../components/health-line-switch.component'
@@ -91,7 +93,7 @@ export const HealthTrendsScreen = () => {
             isSmall
             kcal={mine.at(-1)?.total ?? 0}
             when={`since ${shortDay(since)}`}
-            detail={`${counted.length} finished ${counted.length === 1 ? 'day' : 'days'} counted`}
+            detail={`${counted.length > 0 ? `${againstADay(paceOf(own, days).average)}, ` : ''}${counted.length} finished ${counted.length === 1 ? 'day' : 'days'} counted`}
           >
             {chart === 'blanket' && (
               <p className="ml-auto flex items-center gap-2 text-[13px] text-muted-foreground">
@@ -116,7 +118,9 @@ export const HealthTrendsScreen = () => {
               ]}
               days={days}
               onPickDay={(day) =>
-                netOf(own, day) === null ? addFood(day) : router.push(`/health/history?day=${day}`)
+                netOf(own, day) === null && !['left-out', 'skipped'].includes(statusOf(own, day))
+                  ? addFood(day)
+                  : router.push(`/health/history?day=${day}`)
               }
             />
           ) : (

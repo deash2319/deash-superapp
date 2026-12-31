@@ -218,7 +218,11 @@ const Drawing = ({
               fill={net === null ? 'var(--muted-foreground)' : 'var(--foreground)'}
               className={net === null ? '' : 'font-semibold'}
             >
-              {net === null ? 'not counted' : `${amount(total)}${total > 0 ? ' over' : ''}`}
+              {net === null
+                ? statusOf(ledger, day) === 'left-out'
+                  ? 'left out'
+                  : 'not counted'
+                : `${amount(total)}${total > 0 ? ' over' : ''}`}
             </text>
           </g>
         )
@@ -259,7 +263,7 @@ type DayColumnProps = {
 /** A day's food, protein and training under the ridge. A day up to today opens to add food. */
 const DayColumn = ({ ledger, day, x, y, width, onPickDay }: DayColumnProps) => {
   const status = statusOf(ledger, day)
-  const { kcal, proteinG, foods, burnt, workouts } = loggedOn(ledger, day)
+  const { kcal, proteinG, foods, skipped, burnt, workouts } = loggedOn(ledger, day)
   const isToday = status === 'today'
   const name = isToday ? 'Today' : WEEKDAYS[weekdayOf(day)]
   const middle = x + width / 2
@@ -272,7 +276,7 @@ const DayColumn = ({ ledger, day, x, y, width, onPickDay }: DayColumnProps) => {
       {...(canAdd && {
         role: 'button',
         tabIndex: 0,
-        'aria-label': `${name} ${dayOfMonth(day)}: ${foods > 0 ? `${amount(kcal)} kcal, ${Math.round(proteinG)} g protein` : 'nothing logged'}. Add food`,
+        'aria-label': `${name} ${dayOfMonth(day)}: ${foods > 0 ? `${amount(kcal)} kcal, ${Math.round(proteinG)} g protein` : status === 'skipped' ? 'only skipped meals' : 'nothing logged'}. Add food`,
         onClick: () => onPickDay(day),
         onKeyDown: (event) => {
           if (event.key !== 'Enter' && event.key !== ' ') return
@@ -296,7 +300,7 @@ const DayColumn = ({ ledger, day, x, y, width, onPickDay }: DayColumnProps) => {
           {dayOfMonth(day)}
         </tspan>
       </text>
-      {foods > 0 ? (
+      {foods > 0 || status === 'counted' ? (
         <text x={middle} y={y + 47} textAnchor="middle" fill="var(--foreground)">
           <tspan className="text-base font-medium">{amount(kcal)}</tspan>
           <tspan dx={6} fill="var(--muted-foreground)">
@@ -305,7 +309,13 @@ const DayColumn = ({ ledger, day, x, y, width, onPickDay }: DayColumnProps) => {
         </text>
       ) : (
         <text x={middle} y={y + 47} textAnchor="middle" fill="var(--muted-foreground)">
-          {status === 'future' ? '–' : status === 'before' ? '' : 'Nothing logged'}
+          {status === 'future'
+            ? '–'
+            : status === 'before'
+              ? ''
+              : skipped.length > 0
+                ? 'Skipped'
+                : 'Nothing logged'}
         </text>
       )}
       {shown && (

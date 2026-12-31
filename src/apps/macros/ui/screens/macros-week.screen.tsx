@@ -23,7 +23,7 @@ const kcal = (value: number) => Math.round(value).toLocaleString('en-SG')
 const HEADROOM = 1.25
 
 /**
- * Seven days of calories against the target, with averages over the days logged. Tapping a day
+ * Seven days of calories against the target, with averages over the days logged and not left out. Tapping a day
  * opens it on Today, to see and add what was eaten that day.
  */
 export const MacrosWeekScreen = () => {
@@ -32,7 +32,7 @@ export const MacrosWeekScreen = () => {
   const [picked, setPicked] = useState<DateKey | null>(null)
   const lastKey = picked ?? today
   const oldest = addDaysToKey(today, -(DAYS_LOADED - 1))
-  const week = summarizeWeek(data.entries, lastKey, data.targets)
+  const week = summarizeWeek(data.entries, lastKey, data.targets, data.marks)
   const target = data.targets.calories
   const top = Math.max(target * HEADROOM, ...week.days.map((day) => day.totals.calories))
   const firstKey = week.days[0]?.dateKey ?? lastKey
@@ -70,6 +70,7 @@ export const MacrosWeekScreen = () => {
                   style={{
                     height: `${(day.totals.calories / top) * 100}%`,
                     background: isOver ? 'var(--macros-over)' : 'var(--primary)',
+                    opacity: day.isLeftOut ? 0.35 : 1,
                   }}
                 />
               </div>
@@ -81,7 +82,7 @@ export const MacrosWeekScreen = () => {
             <li key={day.dateKey} className="flex flex-1">
               <Link
                 href={dayHref(day.dateKey, today)}
-                aria-label={`${formatWeekday(day.dateKey)}: ${day.logged ? `${kcal(day.totals.calories)} kcal` : 'nothing logged'}. Open the day`}
+                aria-label={`${formatWeekday(day.dateKey)}: ${day.logged ? `${kcal(day.totals.calories)} kcal` : 'nothing logged'}${day.isLeftOut ? ', left out' : ''}. Open the day`}
                 className="flex min-h-11 flex-1 flex-col items-center justify-center rounded-md text-xs outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <span className="font-medium">{formatWeekday(day.dateKey)}</span>
@@ -94,11 +95,14 @@ export const MacrosWeekScreen = () => {
         </ol>
         <p className="mt-3 type-caption">
           Dashed line: your target of {kcal(target)} kcal. Tap a day to open it.
+          {week.days.some((day) => day.isLeftOut) && ' Pale days were left out of the averages.'}
         </p>
       </Card>
 
-      {week.daysLogged === 0 ? (
-        <p className="type-caption">Nothing logged this week.</p>
+      {week.daysCounted === 0 ? (
+        <p className="type-caption">
+          {week.daysLogged === 0 ? 'Nothing logged this week.' : 'No day counts this week.'}
+        </p>
       ) : (
         <dl className="grid grid-cols-2 gap-3">
           {(
@@ -109,7 +113,7 @@ export const MacrosWeekScreen = () => {
                 `${kcal(week.average.proteinG)} of ${kcal(data.targets.proteinG)} g`,
               ],
               ['Days logged', `${week.daysLogged} of 7`],
-              ['Near target', `${week.daysNearTarget} of ${week.daysLogged} days`],
+              ['Near target', `${week.daysNearTarget} of ${week.daysCounted} days`],
             ] as const
           ).map(([label, value]) => (
             <StatTile key={label} label={label} value={value} valueClassName="tabular-nums" />

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { MacrosStore } from '../components/macros-store.component'
+import { MacrosStoreContext } from '../hooks/use-macros-store.hook'
+import { createMockMacrosContainer } from '../../server/macros.container'
 import { MacrosWeekScreen } from './macros-week.screen'
 
 vi.mock('../../server/macros.actions', () => ({ estimateMealAction: vi.fn() }))
@@ -49,4 +51,25 @@ it('links each day to that day on Today, and today to Today itself', async () =>
 it('says when nothing was logged', async () => {
   renderWeek('empty')
   expect(await screen.findByText('Nothing logged this week.')).toBeInTheDocument()
+})
+
+it('shows a day left out as such, and keeps it off the averages', async () => {
+  const overview = await createMockMacrosContainer('sample', new Date()).getOverview('2026-11-01')
+  const day = '2026-12-11'
+  render(
+    <MacrosStoreContext
+      value={{
+        data: { ...overview, marks: [{ personId: 'mock', day, said: 'out', meal: null }] },
+        run: vi.fn(),
+        restart: null,
+      }}
+    >
+      <MacrosWeekScreen />
+    </MacrosStoreContext>,
+  )
+  expect(
+    screen.getByRole('link', { name: /^Fri: [\d,]+ kcal, left out\. Open the day$/ }),
+  ).toBeInTheDocument()
+  expect(screen.getByText('6 of 7')).toBeInTheDocument()
+  expect(screen.getByText(/of 5 days/)).toBeInTheDocument()
 })

@@ -2,14 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { addDays } from './health-day.entity'
 import { ledgerOf, type HealthLog } from './health-log.entity'
 import { rangeDays } from './health-range.entity'
-import { against, rangeRecap, signed, weekRecap } from './health-words.entity'
+import { against, paceWords, rangeRecap, signed, weekRecap } from './health-words.entity'
 
 const TODAY = '2026-12-30'
 const logOf = (foods: [string, number][], burns: HealthLog['burns'] = []): HealthLog => ({
   name: 'You',
   target: { kcal: 2000, proteinG: 100 },
-  foods: foods.map(([day, kcal]) => ({ day, kcal, proteinG: 0 })),
+  foods: foods.map(([day, kcal]) => ({ day, kcal, proteinG: 0, meal: 'lunch' })),
   burns,
+  skips: [],
+  answers: {},
 })
 
 it('says under and over in words and signs', () => {
@@ -19,6 +21,13 @@ it('says under and over in words and signs', () => {
     'on target',
   ])
   expect([signed(-340), signed(120), signed(0)]).toEqual(['−340', '+120', '0'])
+})
+
+it('tells a week by its average day and how many days that is', () => {
+  const pace = { total: -300, counted: 3, of: 7, average: -100 }
+  expect(paceWords(pace)).toBe('100 under a day, 3 of 7 days')
+  expect(paceWords({ ...pace, total: 0, average: 0 })).toBe('on target, 3 of 7 days')
+  expect(paceWords({ ...pace, total: 0, counted: 0, average: 0 })).toBe('0 of 7 days')
 })
 
 describe('weekRecap', () => {
@@ -40,7 +49,9 @@ describe('weekRecap', () => {
 
   it('says how last week ended before a day of this one is over', () => {
     const ledger = ledgerOf(logOf([['2026-12-22', 1700]]), '2026-12-28')
-    expect(weekRecap(ledger)).toMatch(/^Last week ended 300 under\. Nothing is counted/)
+    expect(weekRecap(ledger)).toMatch(
+      /^Last week was 300 under a day, 1 of 7 days\. Nothing is counted/,
+    )
     expect(weekRecap(ledgerOf(logOf([]), TODAY))).toMatch(/^Nothing is counted/)
   })
 })

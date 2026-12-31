@@ -5,9 +5,11 @@ import { getHubContext } from '@/lib/hub-context/hub-context.queries'
 import { DEFAULT_TARGETS } from '../domain/macros.constants'
 import type { Burn } from '../domain/macros-burn.entity'
 import { addDaysToKey, fromDateKey, type DateKey } from '../domain/macros-day.entity'
+import type { DayMark } from '../domain/macros-day-mark.entity'
 import type { FoodEntry } from '../domain/macros-food-entry.entity'
 import type { Nutrition } from '../domain/macros-nutrition.entity'
 import { createSupabaseBurnRepository } from '../infrastructure/macros-burn.supabase-repository'
+import { createSupabaseDayMarkRepository } from '../infrastructure/macros-day-mark.supabase-repository'
 import { createSupabaseFoodEntryRepository } from '../infrastructure/macros-food-entry.supabase-repository'
 import { createSupabaseTargetRepository } from '../infrastructure/macros-target.supabase-repository'
 
@@ -17,6 +19,7 @@ export type MacrosLog = {
   usesDefaultTargets: boolean
   entries: FoodEntry[]
   burns: Burn[]
+  marks: DayMark[]
 }
 
 /** The reader's log and the other person's, each with their name; null without a partner. */
@@ -34,14 +37,16 @@ export const loadBothLogs = cache(async (today: DateKey): Promise<BothLogs> => {
   const entries = createSupabaseFoodEntryRepository(context)
   const targets = createSupabaseTargetRepository(context)
   const burns = createSupabaseBurnRepository(context)
+  const marks = createSupabaseDayMarkRepository(context)
   const since = addDaysToKey(today, -6)
   // A day early, as the server's midnight may come before the phone's; extra burns do no harm.
   const burnsSince = fromDateKey(addDaysToKey(since, -1))
   const logOf = async (personId: string): Promise<MacrosLog> => {
-    const [listed, saved, burnt] = await Promise.all([
+    const [listed, saved, burnt, said] = await Promise.all([
       entries.listForPerson(personId, since),
       targets.findForPerson(personId),
       burns.listForPerson(personId, burnsSince),
+      marks.listForPerson(personId, since),
     ])
     return {
       targets: saved
@@ -55,6 +60,7 @@ export const loadBothLogs = cache(async (today: DateKey): Promise<BothLogs> => {
       usesDefaultTargets: !saved,
       entries: listed,
       burns: burnt,
+      marks: said,
     }
   }
   const hub = await getHubContext()

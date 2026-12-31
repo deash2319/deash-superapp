@@ -49,7 +49,8 @@ describe('trailWeeks', () => {
     expect(tuesday).toMatchObject({ from: -400, to: -300, proteinG: 40 })
     expect(tuesday?.entries.map(({ eatenAt }) => eatenAt.getHours())).toEqual([8, 19])
     expect(today).toMatchObject({ from: -300, to: -300, isCounted: false })
-    expect(weeks[0]?.total).toBe(-300)
+    expect(weeks[0]).toMatchObject({ total: -300, counted: 2, average: -150 })
+    expect(weeks[1]).toMatchObject({ total: 0, counted: 0, average: 0 })
   })
 })
 

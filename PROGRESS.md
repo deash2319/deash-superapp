@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-31 — Calendar: the arrows stay put
+
+- On a laptop, Month and Week have their arrows and the way back to today before the title, so a longer month name no longer moves them and you can click through quickly (Deon's note of 31 Dec). The small month and the phone already kept theirs in place.
+- First of five PRs for the notes of 31 Dec. No migration.
+
 ## 2026-12-30 — Health: Plan and Body, and into the sidebar
 
 - Plan: your lifts on the left, next week on the right, and a thread from each lift to its day. The coach drafts; drag a thread to another lift, or click, and the weight is worked out again. Naming a sore spot that isn't recorded asks whether to protect it first. The new plan starts on Monday and your plan now stays until then (ADR-0005 amendment, proposed).

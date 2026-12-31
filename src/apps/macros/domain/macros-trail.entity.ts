@@ -1,4 +1,4 @@
-import type { FoodKind } from './macros.constants'
+import { MEALS, type FoodKind, type Meal } from './macros.constants'
 import { addDaysToKey, fromDateKey, type DateKey } from './macros-day.entity'
 import { sumNutrition } from './macros-nutrition.entity'
 import type { FoodEntry } from './macros-food-entry.entity'
@@ -82,36 +82,36 @@ export const matchesTrail = (entry: FoodEntry, { search, kind }: TrailFilter) =>
   return isNamed && (kind === null || (entry.parts ?? []).some((part) => part.kind === kind))
 }
 
-const FIRST_HOUR = 6
-const HOURS = 18
-
-/** Where a meal sits between 6 am and midnight, 0 to 1. A meal in the small hours sits at 0. */
-export const timeShare = (time: Date) =>
-  Math.min(1, Math.max(0, (time.getHours() + time.getMinutes() / 60 - FIRST_HOUR) / HOURS))
-
 /** A plate's size by its calories, so its area, not its width, follows them. */
 export const plateRadius = (calories: number) =>
   Math.round(Math.min(24, Math.max(11, Math.sqrt(calories) * 0.86)) * 10) / 10
 
-/** Moves meals close in time apart, left to right, keeping them inside `width`. */
-export const spreadMeals = <T extends { x: number; r: number }>(
-  meals: readonly T[],
-  width: number,
-): T[] => {
-  const gap = 5
-  const placed: T[] = []
-  for (const meal of meals.toSorted((a, b) => a.x - b.x)) {
-    const before = placed.at(-1)
-    const least = before ? before.x + before.r + gap + meal.r : meal.r + 1
-    placed.push({ ...meal, x: Math.max(meal.x, least) })
+/** Between two foods of a meal, and between them and the edge of their column. */
+const FOOD_GAP = 5
+const COLUMN_EDGE = 3
+
+/** A drawing of radius `r` that reaches `reach` radii to its right (more with a glass beside it). */
+type Drawn = { meal: Meal; r: number; reach: number }
+
+/**
+ * Puts foods in four columns of the same width: breakfast, lunch, dinner, snacks. Foods of one meal
+ * stand side by side in the order given, in the middle of their column, and get smaller together
+ * when there are too many for it.
+ */
+export const placeMeals = <T extends Drawn>(foods: readonly T[], width: number) => {
+  const column = width / MEALS.length
+  const nextIn = new Map<Meal, { x: number; scale: number }>()
+  for (const [index, meal] of MEALS.entries()) {
+    const same = foods.filter((food) => food.meal === meal)
+    const needed =
+      same.reduce((sum, { r, reach }) => sum + r * (1 + reach), 0) + FOOD_GAP * (same.length - 1)
+    const scale = Math.min(1, (column - 2 * COLUMN_EDGE) / Math.max(1, needed))
+    nextIn.set(meal, { x: (index + 0.5) * column - (needed * scale) / 2, scale })
   }
-  let limit = width - 1
-  return placed
-    .reverse()
-    .map((meal) => {
-      const x = Math.min(meal.x, limit - meal.r)
-      limit = x - meal.r - gap
-      return { ...meal, x }
-    })
-    .reverse()
+  return foods.map((food) => {
+    const { x: left, scale } = nextIn.get(food.meal) ?? { x: 0, scale: 1 }
+    const r = food.r * scale
+    nextIn.set(food.meal, { x: left + r * (1 + food.reach) + FOOD_GAP * scale, scale })
+    return { ...food, r, x: left + r }
+  })
 }

@@ -44,6 +44,25 @@ describe('MacrosTrailScreen', () => {
     expect(screen.getByRole('region', { name: 'Picked day' })).toHaveTextContent('Today')
   })
 
+  it('gives each meal a column, with no times, and tells only food from drink', async () => {
+    renderTrail('2026-12-29')
+    const week = within(await screen.findByRole('region', { name: 'Week of 28 Dec' }))
+    expect(week.getByText('Breakfast')).toBeInTheDocument()
+    expect(week.getByText('Snack')).toBeInTheDocument()
+    expect(week.queryByText(/\d ?[ap]m/i)).not.toBeInTheDocument()
+    const day = within(screen.getByRole('region', { name: 'Picked day' }))
+    expect(day.getAllByRole('heading', { level: 3 }).map((title) => title.textContent)).toEqual([
+      'Breakfast',
+      'Lunch',
+      'Dinner',
+      'Snack',
+    ])
+    expect(day.queryByText(/\d ?[ap]m/i)).not.toBeInTheDocument()
+    expect(screen.getByText('Food')).toBeInTheDocument()
+    expect(screen.getByText('Drink')).toBeInTheDocument()
+    expect(screen.queryByText('Bowl')).not.toBeInTheDocument()
+  })
+
   it('opens a day, and a meal of it to fix', async () => {
     const onChanged = renderTrail('2026-12-29')
     const day = within(await screen.findByRole('region', { name: 'Picked day' }))

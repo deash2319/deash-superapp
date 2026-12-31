@@ -80,9 +80,9 @@ const PARTS: Record<string, FoodPart[]> = {
     part('Pearls and sugar', 'sweets', 80, 'cup'),
   ],
   'Overnight oats': [
-    part('Oats', 'carbs', 90, 'bowl'),
-    part('Milk', 'dairy', 110, 'bowl'),
-    part('Banana', 'fruit', 60, 'bowl'),
+    part('Oats', 'carbs', 90),
+    part('Milk', 'dairy', 110),
+    part('Banana', 'fruit', 60),
   ],
   'Salmon, rice and greens': [
     part('Salmon', 'protein', 150),

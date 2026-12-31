@@ -1,7 +1,7 @@
 # Health (`health`)
 
 Purpose: look back on food and training together, and plan ahead, on a laptop. The phone keeps Macros and Fitness for logging.
-Status: building. Design: `claude/handover/2026-12-30-health-desktop-design.md` in the project's docs. How it reads other apps: ADR-0028.
+Status: beta. In the laptop sidebar in place of Macros and Fitness (`laptop` in the manifests); not on the hub or on phones. Design: `claude/handover/2026-12-30-health-desktop-design.md` in the project's docs. How it reads other apps: ADR-0028.
 
 ## Pages
 
@@ -9,8 +9,10 @@ Status: building. Design: `claude/handover/2026-12-30-health-desktop-design.md` 
 | --- | --- | --- |
 | `/health` | This week: the running total against target | Health |
 | `/health/trends` | Every day as a knitted patch, or one long running total; usual week, weight, protein, workouts, a recap | Health |
+| `/health/plan` | Next week: your bank of lifts, threads to each day, drafted by the coach and changed by dragging | Fitness (`FitnessPlanDesktopScreen`) |
 | `/health/history` | History, Macros tab: every day as a trail of plates, newest first. `?day=` opens one | Macros (`MacrosTrailScreen`) |
 | `/health/history/training` | History, Fitness tab: every workout as hills in the order logged | Fitness (`FitnessHillsScreen`) |
+| `/health/body` | Body: what you trained beside how it feels, what stands out, and injuries over 12 weeks | Fitness (`FitnessBodyDesktopScreen`) |
 
 A screen of another app gets what is Health's as props: the switch between the two histories, the dates, and which days count.
 

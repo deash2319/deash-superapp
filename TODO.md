@@ -1,6 +1,7 @@
 # TODO — Phase 0
 
 ## Claude
+- [ ] Health, if wanted later: keep half-logged-day answers in a table so both laptops agree; a short recap by the AI; a history of targets; "felt unworked twice" suggesting another lift; one AI pass to give old meals their kinds of food (needs Deon's yes: it sends their names to Google)
 - [ ] Calendar: after the deploy, unschedule the old summary jobs `calendar-summary-today` and `calendar-summary-week` (`calendar-summary-due` does both)
 - [ ] Wedding: after the deploy, drop guests.rsvp, guests.check_back_on, the four-argument save_rsvp and the old keys in wedding_public.page
 - [ ] Wedding: planner screens for templates, codes and WhatsApp drafts (groups are done)
@@ -10,6 +11,7 @@
 - [ ] Calendar: add Singapore's 2028 public holidays to `calendar-holiday.entity.ts` once MOM announces them (around June 2027)
 
 ## Deon (in this order)
+- [ ] Health, after the next deploy: on the laptop, open each of its five pages on your real data. In This week, answer a half-logged day; in Plan, ask the coach, drag a thread, start it, then Undo; in Body, mark a few parts and save. On the phone, use How your body feels in Fitness, and log a meal in Macros to see whether its kinds of food are right. Accept or change ADR-0028 and the ADR-0005 and ADR-0021 amendments
 - [ ] Calendar on a laptop, after the next deploy: open List and Month, click an event, edit it, and jump to a day from the small month; in Week, go forward and back, click an empty spot and add something, then drag over two hours; on the phone, try Week's arrows and Month's Add on this day; tap a badge to hide its events, then Show all; type something at the same time as a plan and see "You have …"; in Week, drag a plan to another day and press Undo, drag one's bottom edge, and drag one of a repeat and pick Just this one; see New Year's Day on 1 January, and tick Settings → Show free evenings; then Settings → Calendar on a laptop → Phone view, and back to Wide. Accept or change ADR-0027
 - [ ] Calendar, after the next deploy: tap ✕ on a repeat, pick just this one, then Undo; edit an event and press Undo; then change something on one phone, open Calendar on the other, and see it there; then edit one event on both phones and try Use the latest and Keep mine; then add something from 10pm to 10am and see "until 10am" on the next day
 - [ ] Glass in the apps, after the next deploy: open each app on the laptop, try one form in each, and the sun and moon switch; then set Phone to Glass for a day and see if scrolling stays smooth. Accept or change ADR-0026

@@ -10,6 +10,7 @@ import type {
   RoutineDraft,
 } from '../domain/fitness-coach.entity'
 import type { TodayAsk } from '../domain/fitness-coach-today.entity'
+import { toDayKey } from '../domain/fitness-day.entity'
 import type { Exercise } from '../domain/fitness-exercise.entity'
 import type { Injury } from '../domain/fitness-injury.entity'
 import type { RepMax } from '../domain/fitness-rep-max.entity'
@@ -37,7 +38,17 @@ export type FitnessRepositories = {
 }
 
 /** What every use case runs with: the repositories, whose training it is, ids and the time. */
-export type FitnessDeps = FitnessRepositories & { personId: string; newId: NewId; now: Now }
+export type FitnessDeps = FitnessRepositories & {
+  personId: string
+  newId: NewId
+  now: Now
+  /** The person's own day, YYYY-MM-DD: the server's clock can be a day behind. */
+  today?: () => string
+}
+
+/** The person's day, or the server's when theirs is not known. */
+export const todayFor = ({ today, now }: Pick<FitnessDeps, 'today' | 'now'>) =>
+  today?.() ?? toDayKey(now())
 
 /** Why the coach gave no answer, in terms the screens can put into words. */
 export type CoachError = Extract<FitnessError, 'coach-unavailable' | 'coach-busy' | 'coach-failed'>

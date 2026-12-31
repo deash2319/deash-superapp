@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { installIconPath } from '@/lib/web-manifest'
@@ -22,7 +22,11 @@ describe('appRegistry', () => {
   })
 
   it.each(appRegistry.map((app) => app.slug))('%s has a route and its own theme', (slug) => {
-    expect(existsSync(file('app', '(apps)', slug, 'page.tsx'))).toBe(true)
+    // The first page may sit in a route group, which is not part of its address.
+    const route = file('app', '(apps)', slug)
+    const groups = readdirSync(route).filter((name) => name.startsWith('('))
+    const pages = ['', ...groups].map((group) => join(route, group, 'page.tsx'))
+    expect(pages.filter((page) => existsSync(page))).toHaveLength(1)
     const theme = readFileSync(file('apps', slug, `${slug}.theme.css`), 'utf8')
     expect(theme).toContain(`[data-app='${slug}']`)
     expect(theme).toContain('--app-tile:')

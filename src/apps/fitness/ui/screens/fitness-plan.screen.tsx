@@ -4,6 +4,7 @@ import { CalendarRangeIcon, SparklesIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { EmptyState } from '@/lib/ui/states'
+import { dayWithWeekday } from '../../domain/fitness-day.entity'
 import { routineWeek } from '../../domain/fitness-routine.entity'
 import { ROUTINE_GOALS } from '../../domain/fitness.constants'
 import { NotMedicalAdvice } from '../components/fitness-not-medical.component'
@@ -58,6 +59,12 @@ export const FitnessPlanScreen = () => {
           {routine.madeBy === 'ai' && ' · built by the coach'}
         </p>
       </header>
+      {data.upcomingRoutine && (
+        <p role="status">
+          {data.upcomingRoutine.name} takes over on {dayWithWeekday(data.upcomingRoutine.startedOn)}
+          .
+        </p>
+      )}
       {routine.summary && <p>{routine.summary}</p>}
       <RoutineDays days={routine.days} exercises={data.exercises} injuries={data.injuries} />
       {coach}

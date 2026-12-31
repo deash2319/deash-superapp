@@ -90,6 +90,7 @@
   --body-good: #2f9e74;
   --body-sore: #ffc861;
   --body-hurt: #c92a2a;
+  --body-worked: light-dark(#2f6fd0, #7fb4ff);
 
   /* The desktop sidebar beside every app and the hub (ADR-0021). Here, not under
      [data-app='shell'], because that selector also colours the whole page. */

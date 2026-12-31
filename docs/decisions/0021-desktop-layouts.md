@@ -20,3 +20,5 @@ Amendment (Deon, 2026-12-29): in Glass, the slim rail replaces the sidebar in th
 Amendment (Deon, 2026-12-30): Calendar gets desktop layouts next. A person can keep the phone layout on a laptop. Layout never depends on Classic or Glass. A quicker way to do something with a mouse (dragging, clicking a slot) is allowed when the phone can do the same job another way.
 
 Amendment (Deon, 2026-12-30): in Glass, the open app's tabs sit in the slim rail itself, under its icon, and always show. The panel beside it and its fold button are gone; the rail keeps its width.
+
+Amendment (Deon, 2026-12-30): one app is for the laptop alone. Health looks back and plans over Macros and Fitness, so its pages need no phone layout, and it takes the two apps' place in the sidebar (ADR-0028). Anything recorded there can be recorded on the phone too, in Macros or Fitness.

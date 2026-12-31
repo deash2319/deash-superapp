@@ -25,6 +25,12 @@ export type AppManifest = {
    * marked only on its exact address.
    */
   tabs?: readonly AppTab[]
+  /**
+   * `only`: made for a laptop, so it is left off the hub and listed in the sidebar alone.
+   * `hidden`: a phone app whose screens another app shows on a laptop, so the sidebar leaves it
+   * out (ADR-0028). Its hub tile and its address work everywhere.
+   */
+  laptop?: 'only' | 'hidden'
   integrations: readonly string[]
   status: 'active' | 'beta' | 'archived'
 }

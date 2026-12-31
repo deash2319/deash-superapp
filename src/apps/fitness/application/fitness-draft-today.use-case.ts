@@ -7,10 +7,9 @@ import {
   todayRequestSchema,
   type TodayRequest,
 } from '../domain/fitness-coach-today.entity'
-import { toDayKey } from '../domain/fitness-day.entity'
 import { lastSetsFor } from '../domain/fitness-session.entity'
 import { previewFrom, readForCoach, type RoutinePreview } from './fitness-draft-routine.use-case'
-import type { CoachDeps } from './fitness.ports'
+import { todayFor, type CoachDeps } from './fitness.ports'
 
 /**
  * Asks the coach for one workout for today, around the last two weeks of training. Nothing is
@@ -30,7 +29,7 @@ export const draftToday =
     ])
     const { sendFeelings = true, ...asked } = parsed.data
     const recent = recentTraining({ ...mine, cardio, now: deps.now() })
-    const body = bodyAsk({ ...mine, today: toDayKey(deps.now()), sendFeelings })
+    const body = bodyAsk({ ...mine, today: todayFor(deps), sendFeelings })
     const reply = await deps.coach.planToday(todayAsk({ ...mine, request: asked, recent, body }))
     if (!reply.ok) return reply
     const draft = routineDraftSchema.safeParse(reply.value)

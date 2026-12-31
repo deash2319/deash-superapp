@@ -67,6 +67,8 @@ The design's "Fuel today, from Macros" card is left out: apps never import each 
 `FitnessFrame` holds the store for Fitness's laptop screens, which Health shows (ADR-0028). They use the phone's use cases and sheets, opened on the right.
 
 - `FitnessHillsScreen`, Health's Fitness history: a row a week, a hill for each exercise in the order done, a peak for each set, its height against the best ever. Bodyweight lifts are measured in reps and holds in seconds until weight is added. Threads follow a lift to the next time (thick heavier, thin same, dashed lighter); cardio has none. One lift can be picked and shown alone.
+- `FitnessPlanDesktopScreen`, Health's Plan: the bank of lifts (usual ones first, the rest folded), next week, and a thread from each lift to its place in the same thread kinds. Drag a thread's bank end to swap the lift; a click does the same, adds or removes. Every weight comes from the app's rule (`fitness-loom.entity.ts`), never from the coach, and is worked out again on each swap. Lifts an injury rules out are dimmed and asked about first. Nothing is saved until Start this on Monday; the plan now stays until that day (`routinesOn`), and Undo brings it back.
+- `FitnessBodyDesktopScreen`, Health's Body: the same check-in as the phone, on a front and back body, beside what the last seven days trained and a guess at how sore that leaves you. What stands out is plain rules (`fitness-body-findings.entity.ts`), most serious first; no AI. Below, each injury's bar over 12 weeks, with a dot for each workout that loaded it, cardio too.
 
 ## Domain
 

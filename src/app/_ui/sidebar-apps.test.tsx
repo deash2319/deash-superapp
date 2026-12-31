@@ -8,12 +8,15 @@ import { sidebarApps } from './sidebar-apps'
 vi.mock('next/navigation', () => ({ usePathname: () => '/wedding/guests' }))
 vi.mock('@/lib/supabase/env', () => ({ supabaseEnv: () => null }))
 
-it('lists every app that is not archived, in the registry order, with its tabs', () => {
+it('lists the apps in the registry order with their tabs, Health in place of its two', () => {
   const apps = sidebarApps()
 
-  expect(apps.map((app) => app.slug)).toEqual(
-    appRegistry.filter((app) => app.status !== 'archived').map((app) => app.slug),
-  )
+  const slugs = apps.map((app) => app.slug)
+  const inOrder = appRegistry.map((app) => app.slug).filter((slug) => slugs.includes(slug))
+  expect(slugs).toEqual(inOrder)
+  expect(slugs).toEqual(expect.arrayContaining(['aligner', 'calendar', 'health', 'money']))
+  expect(slugs).not.toContain('macros')
+  expect(slugs).not.toContain('fitness')
   expect(apps.find((app) => app.slug === 'wedding')?.tabs?.at(-1)).toEqual({
     href: '/wedding/settings',
     label: 'Settings',

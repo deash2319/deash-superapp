@@ -6,6 +6,7 @@ import {
   routineSchema,
   routineWeek,
   type Routine,
+  routinesOn,
 } from './fitness-routine.entity'
 import type { Workout } from './fitness-workout.entity'
 
@@ -112,5 +113,42 @@ describe('routineSchema', () => {
     expect(routineSchema.safeParse({ ...saved, id: 'r1' }).success).toBe(false)
     const backwards = { ...day, exercises: [{ ...lift, repsLow: 10, repsHigh: 8 }] }
     expect(routineSchema.safeParse({ ...saved, days: [backwards] }).success).toBe(false)
+  })
+})
+
+describe('routinesOn', () => {
+  const plan = (id: string, startedOn: string, isActive: boolean, days = 3): Routine => ({
+    id,
+    personId: 'p1',
+    name: id,
+    goal: 'muscle',
+    daysPerWeek: days,
+    startedOn,
+    madeBy: 'ai',
+    summary: '',
+    isActive,
+    days: Array.from({ length: days }, (_, index) => ({
+      id: `${id}-${index}`,
+      name: `Day ${index}`,
+      exercises: [],
+    })),
+  })
+  const all = [
+    plan('older', '2026-11-01', false),
+    plan('old', '2026-12-01', false),
+    plan('one-off', '2026-12-29', false, 1),
+    plan('new', '2027-01-04', true),
+  ]
+
+  it('keeps the plan being replaced until the new one starts', () => {
+    const before = routinesOn(all, '2027-01-03')
+    expect([before.current?.id, before.upcoming?.id]).toEqual(['old', 'new'])
+    const after = routinesOn(all, '2027-01-04')
+    expect([after.current?.id, after.upcoming]).toEqual(['new', null])
+  })
+
+  it('starts at once when there is nothing to carry on with', () => {
+    expect(routinesOn([plan('new', '2027-01-04', true)], '2026-12-30').current?.id).toBe('new')
+    expect(routinesOn([], '2026-12-30')).toEqual({ current: null, upcoming: null })
   })
 })

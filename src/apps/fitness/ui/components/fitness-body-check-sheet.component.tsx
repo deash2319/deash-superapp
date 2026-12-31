@@ -18,12 +18,10 @@ import type { BodyView } from '@/lib/body/body-shapes'
 import type { BodyCheck, HurtChoice } from '@/lib/body/use-body-check.hook'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
-import { toastWithUndo } from '@/lib/ui/undo-toast'
-import { dayLabel, toDayKey } from '../../domain/fitness-day.entity'
-import { injuryName, isOpenOn, type Injury } from '../../domain/fitness-injury.entity'
-import { bodyPartOf } from '../../domain/fitness-muscle.entity'
+import { dayLabel } from '../../domain/fitness-day.entity'
+import { injuryName } from '../../domain/fitness-injury.entity'
 import { useNow } from '../hooks/use-fitness-now.hook'
-import { useFitnessStore } from '../hooks/use-fitness-store.hook'
+import { useBodyFeels } from '../hooks/use-fitness-body-feels.hook'
 import { NotMedicalAdvice } from './fitness-not-medical.component'
 import { Segments } from './fitness-segments.component'
 
@@ -51,22 +49,13 @@ type BodyCheckSheetProps = { check: BodyCheck; open: boolean; onClose: () => voi
  * Save. What it means for training is worked out on the laptop, in Health.
  */
 export const BodyCheckSheet = ({ check, open, onClose }: BodyCheckSheetProps) => {
-  const { data, run } = useFitnessStore()
   const now = useNow()
   const [view, setView] = useState<BodyView>('front')
   const [sides, setSides] = useState<MarkSide>('both')
   const [feeling, setFeeling] = useState<BodyFeeling>('good_sore')
   const [said, setSaid] = useState('')
 
-  const injuries = data.injuries.filter((injury) => isOpenOn(injury, check.day))
-  const injuryAt = (part: BodyPart, side: MarkSide) =>
-    injuries.find(
-      (injury) =>
-        bodyPartOf(injury.area) === part &&
-        (injury.side === 'both' || side === 'both' || injury.side === side),
-    )
-  const feels = (part: BodyPart, side: BodySide) =>
-    feelingOf(check.marks, part, side) ?? (injuryAt(part, side) ? 'hurts' : null)
+  const { injuries, injuryAt, feels, heal } = useBodyFeels(check)
 
   const pick = (part: BodyPart, tapped: BodySide) => {
     // A joint hurts on one side; both only when that is asked for.
@@ -82,14 +71,6 @@ export const BodyCheckSheet = ({ check, open, onClose }: BodyCheckSheetProps) =>
     setSaid(
       `${partName(part, side)}: ${isSame ? 'normal' : BODY_FEELING_LABELS[feeling].toLowerCase()}`,
     )
-  }
-
-  const heal = async (injury: Injury) => {
-    const save = (healedOn: string | null) =>
-      run((app) => app.saveInjury({ id: injury.id, draft: { ...injury, healedOn } }))
-    if (await save(toDayKey(now))) {
-      toastWithUndo(`${injuryName(injury)} has healed`, () => void save(null))
-    }
   }
 
   const newHurts = check.marks.filter(

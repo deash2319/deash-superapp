@@ -52,17 +52,16 @@ test('glass: set on the hub, it stays on in the apps from the first paint', asyn
     await dark.click()
     await expect(html).toHaveAttribute('data-theme', 'light')
 
-    // An app with a list of pages shows them beside the rail, and folds them away.
+    // An app with a list of pages shows them in the rail while it is open.
+    const pages = rail.getByRole('navigation', { name: 'Wedding Planner pages' })
+    await expect(pages).toBeHidden()
     await rail.getByRole('link', { name: 'Wedding' }).click()
-    const pages = page.getByRole('navigation', { name: 'Wedding Planner pages' })
-    await page.getByRole('button', { name: /(Show|Hide) Wedding Planner pages/ }).waitFor()
-    if (!(await pages.isVisible())) {
-      await page.getByRole('button', { name: 'Show Wedding Planner pages' }).click()
-    }
     await pages.getByRole('link', { name: 'Vendors' }).click()
     await expect(page).toHaveURL('/wedding/vendors')
-    await page.getByRole('button', { name: 'Hide Wedding Planner pages' }).click()
-    await expect(pages).toBeHidden()
+    await expect(pages.getByRole('link', { name: 'Vendors' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
   }
 
   await page.goto('/settings')

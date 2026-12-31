@@ -11,7 +11,7 @@ Options:
 Decision: B.
 - `src/lib/glass/glass.css` restyles the shared tokens, `Card`, bars and sheets of every screen inside `AppSidebarFrame`. Sign-in and the guest page have no frame, so they never change.
 - The backdrop and what falls are mounted once, in the root layout, above the hub and the apps.
-- From 1024 px the slim rail replaces the sidebar (ADR-0021). An app with tabs in its manifest shows them in a panel beside it, which folds.
+- From 1024 px the slim rail replaces the sidebar (ADR-0021). An app with tabs in its manifest shows them in the rail, under its icon, while it is open.
 - One light or dark choice, the hub's, covers every app while in Glass. Classic keeps one per app (ADR-0012), still there after switching back.
 - Pages, tab bars, cards and form fields the apps each had a copy of are now shared (`src/lib/ui`), because Glass has to reach all of them.
 - Phones get thicker, plainer glass.

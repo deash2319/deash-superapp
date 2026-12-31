@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { APP_RAIL_TABS_KEY, APP_SIDEBAR_KEY, useAppSidebarFold } from './use-app-sidebar-fold.hook'
+import { APP_SIDEBAR_KEY, useAppSidebarFold } from './use-app-sidebar-fold.hook'
 
 type Listener = () => void
 
@@ -57,14 +57,6 @@ describe('useAppSidebarFold', () => {
 
     window1280(false)
     localStorage.setItem(APP_SIDEBAR_KEY, 'open')
-    expect(renderHook(() => useAppSidebarFold()).result.current.fold).toBe('open')
-  })
-
-  it('keeps the pages beside the slim rail apart from the sidebar', () => {
-    window1280(true)
-    const { result } = renderHook(() => useAppSidebarFold(APP_RAIL_TABS_KEY))
-    act(() => result.current.toggle())
-    expect(localStorage.getItem(APP_RAIL_TABS_KEY)).toBe('folded')
     expect(renderHook(() => useAppSidebarFold()).result.current.fold).toBe('open')
   })
 

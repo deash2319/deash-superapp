@@ -8,7 +8,7 @@ import { canBendGlass, createLensFilter } from './glass-lens'
  * list (`dense`), which would cost too much to bend, nor anything inside another card or a sheet.
  */
 const LENSES =
-  ':is(.hub-surface, [data-surface="card"], .app-rail, .app-rail-tabs, [data-bottom-bar]):not(.hub-surface *, [data-surface] *, [role="dialog"] *)'
+  ':is(.hub-surface, [data-surface="card"], .app-rail, [data-bottom-bar]):not(.hub-surface *, [data-surface] *, [role="dialog"] *)'
 
 type Lens = { key: string; filter: Element }
 

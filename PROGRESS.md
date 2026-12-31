@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-30 — Glass: an app's pages sit in the sidebar
+
+- In Glass on a laptop, the open app's pages show in the slim sidebar under its icon, always, in place of the panel beside it. Screens get that room back. First of six PRs for Health on a laptop.
+
 ## 2026-12-30 — Fitness: a workout for today from the coach
 
 - Today → Ask the coach for today: what to train (or let it pick), minutes, a note. It sees the last two weeks, cardio and dancing included; nothing is saved until Start.

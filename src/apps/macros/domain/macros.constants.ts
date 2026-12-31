@@ -29,6 +29,29 @@ export const DEFAULT_TARGETS = { calories: 2200, proteinG: 130, carbsG: 250, fat
 /** Energy per gram, used to check that typed-in macros and calories roughly agree. */
 export const KCAL_PER_GRAM = { proteinG: 4, carbsG: 4, fatG: 9 } as const
 
+/**
+ * What kind of food a part of a meal mainly is (Deon, 30 Dec). A fixed list: the AI picks a word
+ * from it and never a colour, so the same food is always drawn the same. `plain` is water, tea,
+ * coffee and clear soup, which a drawing doesn't count.
+ */
+export const FOOD_KINDS = [
+  'carbs',
+  'protein',
+  'vegetables',
+  'fruit',
+  'dairy',
+  'sweets',
+  'plain',
+] as const
+export type FoodKind = (typeof FOOD_KINDS)[number]
+
+/** What a part came in. A cup is anything you drink. */
+export const SERVED_IN = ['plate', 'bowl', 'cup'] as const
+export type ServedIn = (typeof SERVED_IN)[number]
+
+/** Most parts one meal keeps; the estimate gives no more either. */
+export const FOOD_PARTS_MAX = 12
+
 export const FOOD_NAME_MAX_LENGTH = 120
 export const NOTE_MAX_LENGTH = 300
 /** What a person may type to describe a meal for the estimate. */

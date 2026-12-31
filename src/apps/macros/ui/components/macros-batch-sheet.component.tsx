@@ -80,6 +80,7 @@ export const MacrosBatchSheet = ({ open, onOpenChange, dateKey }: BatchSheetProp
               nutrition: values.nutrition,
               note: values.note || null,
               photoPath: null,
+              parts: row.parts,
             },
             photo: batch.thumbnail(row.key),
           }),

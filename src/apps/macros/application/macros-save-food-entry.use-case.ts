@@ -60,6 +60,7 @@ export const saveFoodEntry =
       personId: existing?.personId ?? personId,
       photoPath,
       photoUrl: null,
+      parts: parsed.data.parts === undefined ? existing?.parts : parsed.data.parts,
     }
     await entries.save(entry)
     return { ok: true, value: entry }

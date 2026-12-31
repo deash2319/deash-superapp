@@ -13,14 +13,20 @@ import {
   type EstimateMealPort,
   type MealDescription,
 } from '../application/macros.ports'
-import { AI_CONFIDENCES, type MacrosError } from '../domain/macros.constants'
+import {
+  AI_CONFIDENCES,
+  FOOD_KINDS,
+  FOOD_PARTS_MAX,
+  SERVED_IN,
+  type MacrosError,
+} from '../domain/macros.constants'
 import { isDateKey } from '../domain/macros-day.entity'
 import { foodEntryDraftSchema, type FoodEntry } from '../domain/macros-food-entry.entity'
 import type { MealEstimate } from '../domain/macros-meal-estimate.entity'
 import { targetsSchema, type Targets, type TargetsInput } from '../domain/macros-target.entity'
 import { openMacros } from './macros.queries'
 
-/** The estimate prompt (version 2026-12-22): item by item, with weights and hidden calories. */
+/** The estimate prompt (version 2026-12-30): item by item, with weights, hidden calories and kinds. */
 const SYSTEM = `You estimate the calories and macros of food for a food log in Singapore.
 You get a description, a photo, or both. Estimate the amount actually shown in the photo or described,
 not a standard serving, and work it out step by step:
@@ -43,7 +49,13 @@ If a size, weight or count is given, use it. If the photo or words show no food 
 Give calories in kcal and protein, carbs and fat in grams. Make the numbers agree: calories should be close to
 4 x protein + 4 x carbs + 9 x fat. Give a likely low and high for calories, and your confidence.
 name is a short everyday name for the meal, like "Chicken rice" or "Kaya toast, kopi".
-items lists each part from step 1 with its grams and calories.
+items lists each part from step 1 with its grams and calories, and:
+- kind, what the part mainly is: carbs (rice, noodles, bread, potato, cereal), protein (meat, fish,
+  egg, tofu, beans, nuts, soya milk, protein powder), vegetables, fruit, dairy (milk, condensed milk,
+  cheese, yoghurt), sweets (sugar, kaya, cake, pastry, chips, gravy, sauces, oil) or plain (water,
+  tea, coffee, clear soup). Go by what it is, not how it is cooked: fried chicken is protein.
+- servedIn: cup for anything you drink, bowl for soup, soupy noodles, cereal and rice bowls, plate
+  for everything else. Give a kopi's milk and sugar their own parts, in the cup.
 checkTip is one short question about what would change
 the estimate most and that the photo cannot answer, like "Was there oil or gravy under the rice?".
 Do not ask about the portion size when the photo shows it.
@@ -57,7 +69,17 @@ const number = z.number().min(0).max(10_000)
 const aiEstimateSchema = z.object({
   isFood: z.boolean(),
   name: z.string().max(200),
-  items: z.array(z.object({ name: z.string().max(200), grams: number, calories: number })).max(12),
+  items: z
+    .array(
+      z.object({
+        name: z.string().max(200),
+        grams: number,
+        calories: number,
+        kind: z.enum(FOOD_KINDS),
+        servedIn: z.enum(SERVED_IN),
+      }),
+    )
+    .max(FOOD_PARTS_MAX),
   calories: number,
   proteinG: number,
   carbsG: number,
@@ -79,6 +101,8 @@ const toEstimate = (ai: z.output<typeof aiEstimateSchema>): MealEstimate => ({
     .map((item) => ({
       name: clip(item.name, 120),
       calories: Math.round(item.calories),
+      kind: item.kind,
+      servedIn: item.servedIn,
       // Zero means the model gave no weight, so it is left out rather than shown as 0 g.
       ...(item.grams > 0 ? { grams: Math.round(item.grams) } : {}),
     }))

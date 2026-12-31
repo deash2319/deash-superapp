@@ -6,13 +6,14 @@
 import { z } from 'zod'
 import { AI_CONFIDENCES, ESTIMATE_SOURCES, MEALS } from '../domain/macros.constants'
 import type { FoodEntry } from '../domain/macros-food-entry.entity'
+import { foodPartsSchema } from '../domain/macros-food-part.entity'
 import type { Targets } from '../domain/macros-target.entity'
 
 // Postgres `numeric` can come back as text, so numbers are coerced.
 const amount = z.coerce.number()
 
 export const FOOD_ENTRY_COLUMNS =
-  'id, person_id, eaten_on, eaten_at, meal, name, eaten_percent, calories, protein_g, carbs_g, fat_g, estimate_source, ai_confidence, note, photo_path'
+  'id, person_id, eaten_on, eaten_at, meal, name, eaten_percent, calories, protein_g, carbs_g, fat_g, estimate_source, ai_confidence, note, photo_path, parts'
 
 export const foodEntryRowSchema = z.object({
   id: z.string(),
@@ -31,6 +32,8 @@ export const foodEntryRowSchema = z.object({
   ai_confidence: z.enum(AI_CONFIDENCES).nullable(),
   note: z.string().nullable(),
   photo_path: z.string().nullable().default(null),
+  // Parts an old version of the app cannot read are dropped, so the meal itself still shows.
+  parts: foodPartsSchema.nullable().catch(null).default(null),
 })
 
 export type FoodEntryRow = z.input<typeof foodEntryRowSchema>
@@ -57,6 +60,7 @@ export const toFoodEntry = (row: unknown): FoodEntry => {
     note: parsed.note,
     photoPath: parsed.photo_path,
     photoUrl: null,
+    ...(parsed.parts ? { parts: parsed.parts } : {}),
   }
 }
 
@@ -80,6 +84,7 @@ export const fromFoodEntry = (entry: FoodEntry): FoodEntryRow => ({
   ai_confidence: entry.aiConfidence,
   note: entry.note,
   photo_path: entry.photoPath,
+  parts: entry.parts ?? null,
 })
 
 export const TARGET_COLUMNS = 'person_id, calories, protein_g, carbs_g, fat_g'

@@ -2,6 +2,7 @@
 
 import { ImagesIcon, PencilIcon, SparklesIcon } from 'lucide-react'
 import { useId, useState } from 'react'
+import { FoodIcon } from '@/lib/food/food-plate'
 import { Button } from '@/lib/ui/button'
 import { Sheet } from '@/lib/ui/sheet'
 import { Textarea } from '@/lib/ui/textarea'
@@ -12,7 +13,16 @@ import {
   RECENT_FOODS_LIMIT,
 } from '../../domain/macros.constants'
 import { mealForTime, recentFoods, type RecentFood } from '../../domain/macros-food-entry.entity'
-import { estimateForEaten, type MealEstimate } from '../../domain/macros-meal-estimate.entity'
+import {
+  partsForName,
+  withRememberedKinds,
+  type FoodPart,
+} from '../../domain/macros-food-part.entity'
+import {
+  estimateForEaten,
+  partsOf,
+  type MealEstimate,
+} from '../../domain/macros-meal-estimate.entity'
 import { ZERO_NUTRITION } from '../../domain/macros-nutrition.entity'
 import {
   addDaysToKey,
@@ -26,6 +36,7 @@ import { useMacrosPhoto } from '../hooks/use-macros-photo.hook'
 import { MACROS_ERROR_COPY, useMacrosStore } from '../hooks/use-macros-store.hook'
 import { MacrosEatenSlider } from './macros-eaten-slider.component'
 import { MacrosEntryForm, type EntryFormValues } from './macros-entry-form.component'
+import { MacrosFoodKinds, MacrosFoodParts } from './macros-food-parts.component'
 import { MacrosPhotoDate } from './macros-photo-date.component'
 import { MacrosPhotoPicker } from './macros-photo-picker.component'
 import { MacrosThumbnailCrop } from './macros-thumbnail-crop.component'
@@ -54,33 +65,28 @@ type EstimateCardProps = {
   estimate: MealEstimate
   eatenPercent: number
   onEaten: (eatenPercent: number) => void
+  parts: FoodPart[]
+  onParts: (parts: FoodPart[]) => void
 }
 
-const EstimateCard = ({ estimate, eatenPercent, onEaten }: EstimateCardProps) => {
+const EstimateCard = ({ estimate, eatenPercent, onEaten, parts, onParts }: EstimateCardProps) => {
   const scaled = estimateForEaten(estimate, eatenPercent)
   const factor = eatenPercent / 100
   return (
     <section aria-label="AI estimate" className="flex flex-col gap-3 rounded-lg bg-secondary p-4">
-      <p className="font-semibold">
-        {estimate.name} · about {kcal(scaled.nutrition.calories)} kcal
-      </p>
+      <div className="flex items-center gap-3">
+        <FoodIcon parts={parts} size={44} />
+        <p className="font-semibold">
+          {estimate.name} · about {kcal(scaled.nutrition.calories)} kcal
+        </p>
+      </div>
       <p className="text-sm text-muted-foreground">
         Likely {kcal(scaled.caloriesLow)} to {kcal(scaled.caloriesHigh)}
         {eatenPercent < EATEN_PERCENT.max && ` for the ${eatenPercent}% you ate`}.
         {estimate.checkTip && ` ${estimate.checkTip}`}
       </p>
       <MacrosEatenSlider value={eatenPercent} onChange={onEaten} />
-      {estimate.items.length > 1 && (
-        <ul className="type-caption">
-          {estimate.items.map((item) => (
-            <li key={item.name}>
-              {item.name}
-              {item.grams ? ` (about ${Math.round(item.grams * factor)} g)` : ''}: about{' '}
-              {kcal(Math.round(item.calories * factor))} kcal
-            </li>
-          ))}
-        </ul>
-      )}
+      <MacrosFoodParts parts={parts} onChange={onParts} factor={factor} />
       {estimate.confidence === 'low' && (
         <p className="type-caption">The AI is not sure about this one. Check the numbers below.</p>
       )}
@@ -116,6 +122,8 @@ export const MacrosLogSheet = ({
   const id = useId()
   const [text, setText] = useState('')
   const [review, setReview] = useState<Review | null>(null)
+  /** What the meal was made of; null until the AI or the person says. */
+  const [parts, setParts] = useState<FoodPart[] | null>(null)
   const [isEstimating, setIsEstimating] = useState(false)
   const [photoDay, setPhotoDay] = useState<PhotoDay>('ask')
   const photo = useMacrosPhoto()
@@ -133,6 +141,7 @@ export const MacrosLogSheet = ({
   const reset = () => {
     setText('')
     setReview(null)
+    setParts(null)
     setPhotoDay('ask')
     photo.clear()
   }
@@ -151,6 +160,9 @@ export const MacrosLogSheet = ({
       const result = await estimateMealAction({ text, photo: photo.photo })
       if (result.ok) {
         setReview({ kind: 'ai', estimate: result.value, eatenPercent: EATEN_PERCENT.max })
+        setParts(
+          withRememberedKinds(partsOf(result.value), partsForName(data.entries, result.value.name)),
+        )
         photo.frameFood(result.value.foodBox)
       } else toast.error(MACROS_ERROR_COPY[result.error])
     } catch {
@@ -204,6 +216,8 @@ export const MacrosLogSheet = ({
             nutrition: values.nutrition,
             note: values.note || null,
             photoPath: null,
+            // Nothing picked: a food logged before by this name is drawn as it was then.
+            parts: parts ?? partsForName(data.entries, values.name),
           },
           // The gallery keeps the photo's square whichever way the numbers were filled in.
           photo: photo.thumbnail(),
@@ -306,7 +320,10 @@ export const MacrosLogSheet = ({
                   <button
                     key={food.name}
                     type="button"
-                    onClick={() => setReview({ kind: 'recent', food })}
+                    onClick={() => {
+                      setReview({ kind: 'recent', food })
+                      setParts(food.parts ? [...food.parts] : null)
+                    }}
                     className="rounded-full border bg-card px-3 py-1.5 text-sm"
                   >
                     {food.name} · {kcal(food.nutrition.calories)}
@@ -325,8 +342,11 @@ export const MacrosLogSheet = ({
               estimate={review.estimate}
               eatenPercent={review.eatenPercent}
               onEaten={(eatenPercent) => setReview({ ...review, eatenPercent })}
+              parts={parts ?? []}
+              onParts={setParts}
             />
           )}
+          {review.kind === 'manual' && <MacrosFoodKinds parts={parts ?? []} onChange={setParts} />}
           {dateKey !== today && (
             <p className="type-caption">Logging on {formatDay(dateKey, today)}.</p>
           )}
@@ -337,7 +357,15 @@ export const MacrosLogSheet = ({
             submitLabel="Save"
             onSubmit={save}
           >
-            <Button type="button" variant="ghost" size="block" onClick={() => setReview(null)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="block"
+              onClick={() => {
+                setReview(null)
+                setParts(null)
+              }}
+            >
               Back
             </Button>
           </MacrosEntryForm>

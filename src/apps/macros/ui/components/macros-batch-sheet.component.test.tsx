@@ -36,6 +36,7 @@ const readyRow = (key: string, name: string, eatenOn = '2026-12-12'): BatchRow =
   eatenOn,
   eatenAt: new Date(2026, 11, 12, 12, 30),
   confidence: 'medium',
+  parts: null,
   error: null,
 })
 

@@ -3,6 +3,8 @@ import { loadImage, shrinkImage, squareJpeg } from '@/lib/photo/photo-shrink'
 import { readPhotoTakenAt } from '@/lib/photo/photo-taken-at'
 import type { AiConfidence } from '../../domain/macros.constants'
 import type { DateKey } from '../../domain/macros-day.entity'
+import type { FoodPart } from '../../domain/macros-food-part.entity'
+import { partsOf } from '../../domain/macros-meal-estimate.entity'
 import { mealForTime } from '../../domain/macros-food-entry.entity'
 import { BATCH_PHOTOS_MAX, photoBatchDay } from '../../domain/macros-photo-batch.entity'
 import {
@@ -34,6 +36,8 @@ export type BatchRow = {
   eatenOn: DateKey | null
   eatenAt: Date | null
   confidence: AiConfidence | null
+  /** What the AI saw the meal was made of. */
+  parts: FoodPart[] | null
   error: string | null
 }
 
@@ -104,6 +108,7 @@ export const useMacrosPhotoBatch = ({ openedFor, today, oldest }: BatchOptions) 
           eatenOn: day.eatenOn,
           eatenAt: day.eatenAt,
           confidence: result.value.confidence,
+          parts: partsOf(result.value),
         })
       } catch {
         update(key, { status: 'failed', error: READ_ERROR })
@@ -137,6 +142,7 @@ export const useMacrosPhotoBatch = ({ openedFor, today, oldest }: BatchOptions) 
           eatenOn: null,
           eatenAt: null,
           confidence: null,
+          parts: null,
           error: null,
         }
       })

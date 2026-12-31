@@ -12,6 +12,7 @@ import {
   MIN_ACTIVE_PERCENT,
   NOTE_MAX_LENGTH,
   SET_EFFORTS,
+  shareOf,
   type CalorieSource,
   type CardioActivity,
   type CardioIntensity,
@@ -62,8 +63,9 @@ export type CardioEntry = {
   avgHeartRate: number | null
   /** How hard it was; left out for entries from before 30 Dec 2026. */
   intensity?: CardioIntensity | null
-  /** For a dance: what kind of session, and the share of it (10 to 100) spent dancing. */
+  /** For a dance: what kind of session. */
   danceStyle?: DanceStyle | null
+  /** For what stops and starts (`shareOf`): the share of it, 10 to 100, spent dancing or moving. */
   activePercent?: number | null
 }
 
@@ -104,7 +106,9 @@ export const cardioInputSchema = z
   )
   .refine(
     ({ activity, danceStyle, activePercent }) =>
-      activity === 'dance' ? danceStyle && activePercent : !danceStyle && !activePercent,
+      activity === 'dance'
+        ? danceStyle && activePercent
+        : !danceStyle && (shareOf(activity) !== null || !activePercent),
     { path: ['activePercent'] },
   )
 export type CardioInput = z.infer<typeof cardioInputSchema>
@@ -202,13 +206,19 @@ const distanceTexts = (entry: CardioEntry) => {
     : [`${entry.distanceMeters / 1000} km`, `${formatDuration(pace)} /km`]
 }
 
+/** "dancing 60%" or "moving 60%"; nothing for a session that never stopped. */
+const shareText = ({ activity, activePercent }: CardioEntry) => {
+  const share = shareOf(activity)
+  return share && activePercent && activePercent < 100 ? `${share.verb} ${activePercent}%` : null
+}
+
 /** "20:10 · 3 km · 6:43 /km · Hard · 158 bpm": a session in one line. */
 export const describeCardio = (entry: CardioEntry) =>
   [
     formatDuration(entry.durationSeconds),
     ...distanceTexts(entry),
     entry.intensity ? CARDIO_INTENSITY_LABELS[entry.intensity] : null,
-    entry.activePercent ? `dancing ${entry.activePercent}%` : null,
+    shareText(entry),
     entry.avgHeartRate ? `${entry.avgHeartRate} bpm` : null,
   ]
     .filter(Boolean)

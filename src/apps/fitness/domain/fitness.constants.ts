@@ -217,6 +217,10 @@ export const SET_EFFORT_HINTS: Record<SetEffort, string> = {
  * run or ride with a distance goes by its speed instead (`fitness-calories.entity.ts`). The
  * Compendium has no light rowing, elliptical or intervals, and no "other": those are our own
  * guesses, set below its moderate values.
+ *
+ * `share` is for a session that stops and starts: what the person calls the time they were not
+ * standing about, and how much of it there usually is, as a starting point to change. For a dance
+ * that depends on its type (`DANCE_STYLES`).
  */
 export const CARDIO_ACTIVITIES = {
   // 12020, 12050, 12070
@@ -230,17 +234,45 @@ export const CARDIO_ACTIVITIES = {
   // 18240, 18290, 18230
   swim: { label: 'Swim', distanceUnit: 'm', met: { easy: 5.8, moderate: 8, hard: 9.8 } },
   // 03078, 03012, 03031: while dancing, without the pauses a class or cypher has
-  dance: { label: 'Dance', distanceUnit: null, met: { easy: 4.5, moderate: 6.8, hard: 9.8 } },
+  dance: {
+    label: 'Dance',
+    distanceUnit: null,
+    met: { easy: 4.5, moderate: 6.8, hard: 9.8 },
+    share: { verb: 'dancing', percent: 60 },
+  },
+  // 15050, 15055, 15040: a game counts as hard
+  basketball: {
+    label: 'Basketball',
+    distanceUnit: null,
+    met: { easy: 6, moderate: 7.5, hard: 8 },
+    share: { verb: 'moving', percent: 60 },
+  },
   // our own, 02048, 02049
   elliptical: { label: 'Elliptical', distanceUnit: null, met: { easy: 4, moderate: 5, hard: 9 } },
   // our own, 02210, 02214
   hiit: { label: 'HIIT', distanceUnit: null, met: { easy: 5, moderate: 7, hard: 11 } },
-  other: { label: 'Other', distanceUnit: null, met: { easy: 4, moderate: 6, hard: 8 } },
+  other: {
+    label: 'Other',
+    distanceUnit: null,
+    met: { easy: 4, moderate: 6, hard: 8 },
+    share: { verb: 'moving', percent: 100 },
+  },
 } as const satisfies Record<
   string,
-  { label: string; distanceUnit: 'km' | 'm' | null; met: Record<CardioIntensity, number> }
+  {
+    label: string
+    distanceUnit: 'km' | 'm' | null
+    met: Record<CardioIntensity, number>
+    share?: { verb: string; percent: number }
+  }
 >
 export type CardioActivity = keyof typeof CARDIO_ACTIVITIES
+
+/** The share of its time an activity is asked about, or null when it is not. */
+export const shareOf = (activity: CardioActivity) => {
+  const kind = CARDIO_ACTIVITIES[activity]
+  return 'share' in kind ? kind.share : null
+}
 export const CARDIO_ACTIVITY_KEYS = Object.keys(CARDIO_ACTIVITIES) as CardioActivity[]
 
 /**
@@ -261,7 +293,7 @@ export const MIN_ACTIVE_PERCENT = 10
 /** MET of resting, taken off every figure so only active calories count. */
 export const RESTING_MET = 1
 
-/** MET of standing quietly: the time in a dance session not spent dancing. */
+/** MET of standing quietly: the time in a dance or a game not spent dancing or moving. */
 export const STANDING_MET = 1.3
 
 /**

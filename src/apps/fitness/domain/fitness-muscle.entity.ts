@@ -149,6 +149,7 @@ export const CARDIO_LOADS: Record<CardioActivity, readonly InjuryArea[]> = {
   row: ['shoulder', 'upper_back', 'lower_back', 'wrist'],
   swim: ['shoulder', 'upper_back'],
   dance: ['hip', 'knee', 'ankle', 'calves'],
+  basketball: ['knee', 'ankle', 'quads', 'calves'],
   elliptical: ['knee', 'quads'],
   hiit: ['knee', 'ankle', 'quads'],
   other: [],

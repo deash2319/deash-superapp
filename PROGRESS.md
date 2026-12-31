@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-31 — Fitness: basketball, and the coach on hold
+
+- Basketball is a cardio activity, with the time spent moving (starts at 60%) and the rest counted as standing, as dance does. Other asks for it too, starting at 100%. A session with a name of its own keeps it when it is changed.
+- Four hours of a hard game at 60% comes to about 1,037 kcal at 60 kg, not 1,680 (MET 6, 7.5 and 8 from the 2024 Compendium).
+- No new Gemini coach features until Claude can connect to the app; the roadmap says what that connection starts with.
+- Fourth of five PRs for the notes of 31 Dec. Migration (additive): `20261231110000_fitness_basketball` (7 pgTAP tests). ADR-0005 amendment (proposed).
+
 ## 2026-12-31 — Macros and Health: meals in columns, and only food or drink
 
 - Health's History has a fixed column each for breakfast, lunch, dinner and snacks in place of 6am, 12pm and 6pm, and the picked day lists its foods under the same names, without times (two of Deon's notes of 31 Dec).

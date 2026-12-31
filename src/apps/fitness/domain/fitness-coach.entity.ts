@@ -314,8 +314,8 @@ export const calorieAskSchema = z.object({
         avgHeartRate: z.number().int().min(30).max(240).nullable(),
         intensity: z.enum(CARDIO_INTENSITIES).nullable(),
         danceStyle: z.enum(DANCE_STYLE_KEYS as [DanceStyle, ...DanceStyle[]]).nullable(),
-        /** Share of a dance session spent dancing, 10 to 100. */
-        dancingPercent: z.number().int().min(1).max(100).nullable(),
+        /** Share of a session that stops and starts spent dancing or moving, 10 to 100. */
+        activePercent: z.number().int().min(1).max(100).nullable(),
       }),
     )
     .max(10),
@@ -456,7 +456,7 @@ export const calorieAsk = ({
         avgHeartRate: entry.avgHeartRate,
         intensity: entry.intensity ?? null,
         danceStyle: entry.danceStyle ?? null,
-        dancingPercent: entry.activePercent ?? null,
+        activePercent: entry.activePercent ?? null,
       }
     }),
   }

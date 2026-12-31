@@ -116,13 +116,19 @@ const CARDIO_GUIDANCE: Record<CardioActivity, string> = {
     'swim: go by intensity and pace together, about 5.8 MET for slow laps, 8 for medium and 9.8 ' +
     'for fast ones.',
   dance:
-    'dance: dancingPercent is the share of the session spent dancing; the rest was standing and ' +
+    'dance: activePercent is the share of the session spent dancing; the rest was standing and ' +
     'watching at about 1.3 MET. intensity is how hard it was while dancing, about 4.5 MET when ' +
-    'easy, 6.8 when moderate and 9.8 when hard. Weigh the two by dancingPercent once; do not ' +
+    'easy, 6.8 when moderate and 9.8 when hard. Weigh the two by activePercent once; do not ' +
     'also use a lower class or rehearsal average, which already has the pauses in it.',
+  basketball:
+    'basketball: activePercent is the share of the session spent moving; the rest was standing at ' +
+    'about 1.3 MET. intensity is how hard it was while moving, about 6 MET when easy, 7.5 when ' +
+    'moderate and 8 in a hard game. Weigh the two by activePercent once.',
   elliptical: 'elliptical: go by intensity, about 5 MET when moderate and 9 when hard.',
   hiit: 'hiit: go by intensity, about 7 MET when moderate and 11 when hard, pauses included.',
-  other: 'other: go by intensity and heart rate, about 4 to 8 MET.',
+  other:
+    'other: go by intensity and heart rate, about 4 to 8 MET while moving. activePercent, when ' +
+    'known, is the share of the session spent moving; count the rest at about 1.3 MET.',
 }
 
 /** The calorie prompt, with a line for each activity that was done. */

@@ -56,7 +56,8 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - Wedding guest page: wish list, and wishes and advice box (closer to the day)
 - Hub widgets: water, calorie adder, aligner hours, shared bills, spending, month calendar, next card bill (needs statement dates in Money); own photo as a backdrop
 - Fitness: edit an exercise after adding it (name, body areas). Until then the coach skips your own exercises with no body areas while an injury is recorded
-- Desktop views for Money, then Macros and Fitness: design and plan one at a time (handover of 30 Dec). Each waits for Calendar's shared pieces and some real data
+- 🟨 Health on a laptop, over Macros and Fitness (ADR-0028): six PRs, in review. Left: try it on real data after the deploy
+- Desktop views for Money: design and plan (handover of 30 Dec)
 - Shared shopping list (could be an inbox tag first)
 - Home / reno as its own app if the inbox tags outgrow it
 - `/port-app` skill built from `05-porting-playbook.md` (after the Phase 1 retro)

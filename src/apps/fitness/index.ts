@@ -7,6 +7,7 @@ export { fitnessManifest }
 export const fitnessAssistantSource = createFitnessAssistantSource(fitnessManifest)
 /** What Fitness offers the hub's home page (ADR-0025). */
 export const fitnessWidgets: readonly HubWidget[] = [fitnessWeekWidget]
+export { loadTrainingSummary } from './server/fitness-summary.queries'
 export { loadFitnessStart } from './server/fitness.queries'
 export { runFitnessRestAlerts } from './server/fitness.rest-alerts'
 export { FitnessShell } from './ui/components/fitness-shell.component'

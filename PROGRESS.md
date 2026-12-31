@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-30 — Health: This week and Trends
+
+- A new laptop page set over Macros and Fitness, with no data of its own (ADR-0028, proposed). This week is a running total against your calorie target, with last week behind it, and lets you try food and workouts for the days left. Trends shows every day as a knitted patch or one long line.
+- Days with nothing logged, or under half the usual, are left out and asked about. Your answers stay in that browser.
+- Macros lends its own form for adding food, as a panel on the right.
+- Not in the sidebar yet: that comes with the last of the six PRs. No migration.
+
 ## 2026-12-30 — Fitness: how your body feels
 
 - Today asks how your body feels: All normal in one tap, or mark muscles on a body map as good sore, too sore, unworked or hurting. One entry a day, saved only when you press Save; injuries stay until you mark them healed. Private: your partner can't see it.

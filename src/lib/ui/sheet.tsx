@@ -2,7 +2,8 @@
 
 import { XIcon } from 'lucide-react'
 import { Dialog } from 'radix-ui'
-import type { ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 import { useThemeRoot } from './app-theme'
 import { Button } from './button'
 
@@ -22,9 +23,27 @@ const keepOpenForToast = (event: Event) => {
   }
 }
 
+const SheetPlacement = createContext<'bottom' | 'right'>('bottom')
+
+/**
+ * Opens every sheet inside as a panel down the right side, for a laptop page that borrows a
+ * phone form (ADR-0028). The sheet itself needs no change.
+ */
+export const SheetsOnTheRight = ({ children }: { children: ReactNode }) => (
+  <SheetPlacement value="right">{children}</SheetPlacement>
+)
+
+const PLACES = {
+  bottom:
+    'right-0 left-(--sidebar-room,0px) mx-auto max-h-[85dvh] w-full max-w-lg rounded-t-xl border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
+  right:
+    'top-0 right-0 w-[27rem] max-w-full border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
+}
+
 /** Panel that slides up from the bottom, within reach of a thumb. */
 export const Sheet = ({ trigger, title, description, children, ...state }: SheetProps) => {
   const themeRoot = useThemeRoot()
+  const place = useContext(SheetPlacement)
   return (
     <Dialog.Root {...state}>
       {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
@@ -34,7 +53,11 @@ export const Sheet = ({ trigger, title, description, children, ...state }: Sheet
           // Radix warns unless a missing description is stated.
           {...(description ? {} : { 'aria-describedby': undefined })}
           onInteractOutside={keepOpenForToast}
-          className="fixed right-0 left-(--sidebar-room,0px) bottom-0 z-50 mx-auto flex max-h-[85dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-xl border-t bg-popover p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-popover-foreground data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom"
+          data-placement={place}
+          className={cn(
+            'fixed bottom-0 z-50 flex flex-col gap-4 overflow-y-auto bg-popover p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-popover-foreground data-[state=closed]:animate-out data-[state=open]:animate-in',
+            PLACES[place],
+          )}
         >
           <div className="flex items-center justify-between gap-2">
             <Dialog.Title className="type-heading">{title}</Dialog.Title>

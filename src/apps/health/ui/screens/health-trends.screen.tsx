@@ -1,11 +1,18 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { AppThemePill } from '@/lib/ui/app-theme'
 import { Card } from '@/lib/ui/card'
 import { DesktopPage } from '@/lib/ui/desktop-page'
 import { shortDay } from '../../domain/health-day.entity'
-import { finishedDays, loggedOn, runningTotal, type Ledger } from '../../domain/health-log.entity'
+import {
+  finishedDays,
+  loggedOn,
+  netOf,
+  runningTotal,
+  type Ledger,
+} from '../../domain/health-log.entity'
 import { rangeDays, type HealthRange } from '../../domain/health-range.entity'
 import { rangeRecap } from '../../domain/health-words.entity'
 import { HealthBigNumber } from '../components/health-big-number.component'
@@ -37,6 +44,7 @@ const Count = ({ value, of, label }: { value: number; of?: number; label: string
 /** A longer look back: every day as a patch or one long running total, and what goes with it. */
 export const HealthTrendsScreen = () => {
   const { own, other, today, start, addFood } = useHealthStore()
+  const router = useRouter()
   const [chart, setChart] = useState<Chart>('blanket')
   const [range, setRange] = useState<HealthRange>({ weeks: 4 })
   const [showsOther, setShowsOther] = useState(false)
@@ -107,7 +115,9 @@ export const HealthTrendsScreen = () => {
                   : []),
               ]}
               days={days}
-              onPickDay={addFood}
+              onPickDay={(day) =>
+                netOf(own, day) === null ? addFood(day) : router.push(`/health/history?day=${day}`)
+              }
             />
           ) : (
             <HealthLongRidge days={days} mine={mine} other={theirs} />

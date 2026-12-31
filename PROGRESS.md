@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-30 — Health: History
+
+- Macros tab: a trail of days, newest first, with every meal drawn as a plate, bowl or glass in fixed colours by kind of food. Search, pick a kind, or see only the days that need a look; fix or add a meal on the right.
+- Fitness tab: every workout as hills in the order you logged them, with threads to the next time you did each lift. Four weeks, twelve, or your own dates, or one lift alone.
+- Meals from before today have no kinds yet, so they show a question mark until counted again. Fifth of six PRs. No migration.
+
 ## 2026-12-30 — Health: This week and Trends
 
 - A new laptop page set over Macros and Fitness, with no data of its own (ADR-0028, proposed). This week is a running total against your calorie target, with last week behind it, and lets you try food and workouts for the days left. Trends shows every day as a knitted patch or one long line.

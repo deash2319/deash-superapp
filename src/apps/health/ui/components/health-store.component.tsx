@@ -60,9 +60,10 @@ export const HealthStoreProvider = ({
         },
         answer,
         addFood: setAdding,
+        refresh: () => void refresh(),
       },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `answer` only changes with `answers`
-    [start, today, answers],
+    [start, today, answers, refresh],
   )
 
   if (!store) {

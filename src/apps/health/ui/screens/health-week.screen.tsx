@@ -8,7 +8,6 @@ import { Card } from '@/lib/ui/card'
 import { DesktopPage } from '@/lib/ui/desktop-page'
 import {
   addDays,
-  dayWithWeekday,
   mondayOf,
   shortDay,
   weekdayName,
@@ -19,16 +18,15 @@ import {
   dayToAskAbout,
   finishedDays,
   leftToday,
-  loggedOn,
   projectWeek,
   runningTotal,
-  statusOf,
   usualWeek,
   type DayPlan,
   type Ledger,
 } from '../../domain/health-log.entity'
-import { against, amount, weekRecap } from '../../domain/health-words.entity'
+import { against, weekRecap } from '../../domain/health-words.entity'
 import { HealthBigNumber } from '../components/health-big-number.component'
+import { HealthDayQuestion } from '../components/health-day-question.component'
 import { HealthLineSwitch } from '../components/health-line-switch.component'
 import { HealthRidge, type RidgeLine } from '../components/health-ridge.component'
 import { HealthUsualWeek } from '../components/health-usual-week.component'
@@ -37,39 +35,6 @@ import { useHealthStore } from '../hooks/use-health-store.hook'
 
 const finishedTotals = (ledger: Ledger, week: readonly DayKey[]) =>
   runningTotal(ledger, week).filter(({ day }) => finishedDays(ledger, [day]).length > 0)
-
-/** Asks about a finished day with little or no food, since the total leaves it out. */
-const DayQuestion = ({ day }: { day: DayKey }) => {
-  const { own, answer, addFood } = useHealthStore()
-  const isEmpty = statusOf(own, day) === 'empty'
-  return (
-    <Card role="status" className="flex flex-wrap items-center gap-2.5 py-2.5 pr-3 pl-4.5">
-      <p className="mr-auto">
-        <strong className="font-semibold">
-          {isEmpty
-            ? `Nothing is logged for ${dayWithWeekday(day)}.`
-            : `${dayWithWeekday(day)} has only ${amount(loggedOn(own, day).kcal)} kcal.`}
-        </strong>{' '}
-        {isEmpty ? 'It isn’t counted.' : 'It isn’t counted yet. Was that everything?'}
-      </p>
-      <Button className="h-9 px-3.5 text-sm" onClick={() => addFood(day)}>
-        Add food
-      </Button>
-      {!isEmpty && (
-        <Button
-          variant="secondary"
-          className="h-9 px-3.5 text-sm"
-          onClick={() => answer(day, 'all')}
-        >
-          Yes, count it
-        </Button>
-      )}
-      <Button variant="secondary" className="h-9 px-3.5 text-sm" onClick={() => answer(day, 'out')}>
-        Leave it out
-      </Button>
-    </Card>
-  )
-}
 
 /** This week against target: how far under or over in total, and where it is heading. */
 export const HealthWeekScreen = () => {
@@ -184,7 +149,7 @@ export const HealthWeekScreen = () => {
         </div>
       }
     >
-      {ask && <DayQuestion day={ask} />}
+      {ask && <HealthDayQuestion day={ask} />}
       <div className="flex flex-wrap items-center justify-between gap-4">
         {finished.length > 0 || !isNow ? (
           <HealthBigNumber

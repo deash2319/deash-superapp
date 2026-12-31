@@ -2,9 +2,10 @@
  * Sample data the app runs on in the browser while the screens are reviewed. It stands in for
  * the database, so it lives with the other outside-world code.
  */
-import type { Meal } from '../domain/macros.constants'
+import type { FoodKind, Meal, ServedIn } from '../domain/macros.constants'
 import { addDaysToKey, toDateKey } from '../domain/macros-day.entity'
 import type { FoodEntry } from '../domain/macros-food-entry.entity'
+import type { FoodPart } from '../domain/macros-food-part.entity'
 import type { Nutrition } from '../domain/macros-nutrition.entity'
 
 /** The person the sample data belongs to, until sign-in gives the real one. */
@@ -52,6 +53,49 @@ const DAYS: SampleFood[][] = [
   ],
 ]
 
+const part = (
+  name: string,
+  kind: FoodKind,
+  grams: number,
+  servedIn: ServedIn = 'plate',
+): FoodPart => ({ name, kind, servedIn, grams, calories: null })
+
+/** What some of the meals were made of; the rest have none, as older entries do. */
+const PARTS: Record<string, FoodPart[]> = {
+  'Kaya toast, kopi': [
+    part('Toast', 'carbs', 70),
+    part('Eggs', 'protein', 100),
+    part('Kaya', 'sweets', 30),
+    part('Coffee', 'plain', 150, 'cup'),
+    part('Condensed milk', 'dairy', 25, 'cup'),
+  ],
+  'Chicken rice': [
+    part('Rice', 'carbs', 250),
+    part('Chicken', 'protein', 120),
+    part('Cucumber', 'vegetables', 40),
+  ],
+  'Bubble tea': [
+    part('Tea', 'plain', 300, 'cup'),
+    part('Milk', 'dairy', 100, 'cup'),
+    part('Pearls and sugar', 'sweets', 80, 'cup'),
+  ],
+  'Overnight oats': [
+    part('Oats', 'carbs', 90, 'bowl'),
+    part('Milk', 'dairy', 110, 'bowl'),
+    part('Banana', 'fruit', 60, 'bowl'),
+  ],
+  'Salmon, rice and greens': [
+    part('Salmon', 'protein', 150),
+    part('Rice', 'carbs', 180),
+    part('Greens', 'vegetables', 120),
+  ],
+  Banana: [part('Banana', 'fruit', 118)],
+  'Protein shake': [
+    part('Protein powder', 'protein', 40, 'cup'),
+    part('Milk', 'dairy', 250, 'cup'),
+  ],
+}
+
 const at = (dateKey: string, hour: number) => {
   const [year = 0, month = 1, day = 1] = dateKey.split('-').map(Number)
   return new Date(year, month - 1, day, hour)
@@ -73,6 +117,7 @@ const toEntries = (dateKey: string, foods: SampleFood[], now: Date): FoodEntry[]
       note: null,
       photoPath: null,
       photoUrl: null,
+      parts: PARTS[name] ?? null,
     }))
     // Nothing later than now, so today never shows dinner before it happens.
     .filter((entry) => entry.eatenAt <= now)

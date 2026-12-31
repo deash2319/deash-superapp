@@ -26,3 +26,13 @@ export const dayLabel = (date: Date, now: Date) => {
 /** "7:05 pm" in the phone's own clock style. */
 export const timeLabel = (date: Date) =>
   date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+
+const SHORT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
+const LONG = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+const noonOf = (key: string) => new Date(`${key}T12:00`)
+
+/** "28 Dec" for a YYYY-MM-DD. */
+export const shortDay = (key: string) => SHORT.format(noonOf(key))
+
+/** "Mon 28 Dec" for a YYYY-MM-DD. */
+export const dayWithWeekday = (key: string) => LONG.format(noonOf(key))

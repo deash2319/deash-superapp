@@ -182,9 +182,14 @@ it('logs the food again once, however often it is tapped', async () => {
     </MacrosStore>,
   )
   const again = await screen.findByRole('button', { name: 'Log again today' })
-  const before = screen.getAllByRole('listitem', { hidden: true }).length
+  // Foods logged, not the parts listed in the sheet.
+  const logged = () =>
+    screen
+      .getAllByRole('listitem', { hidden: true })
+      .filter((item) => !item.closest('[role="dialog"]'))
+  const before = logged().length
   fireEvent.click(again)
   fireEvent.click(again)
   await vi.waitFor(() => expect(toast).toHaveBeenCalled())
-  expect(screen.getAllByRole('listitem', { hidden: true })).toHaveLength(before + 1)
+  expect(logged()).toHaveLength(before + 1)
 })

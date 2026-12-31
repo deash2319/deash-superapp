@@ -30,7 +30,7 @@ import {
 /** How far back the screens can look. */
 export const DAYS_LOADED = MACROS_DAYS_LOADED
 
-const since = () => addDaysToKey(readToday(), -(DAYS_LOADED - 1))
+const since = (days: number) => addDaysToKey(readToday(), -(days - 1))
 
 /** Where the data comes from: the real database, or sample data kept in the browser. */
 export type MacrosStart = 'database' | MacrosMockStart
@@ -76,10 +76,12 @@ type MacrosStoreProps = {
    * Given: the store opens on it with no load from the browser. Null or left out: it loads.
    */
   initial?: MacrosOverview | null
+  /** How many days back to load; more are read when it grows, with what is there kept on screen. */
+  days?: number
 }
 
 /** Holds the app's data for every screen and runs the use cases that change it. */
-export const MacrosStore = ({ start, children, initial }: MacrosStoreProps) => {
+export const MacrosStore = ({ start, children, initial, days = DAYS_LOADED }: MacrosStoreProps) => {
   const [app, setApp] = useState(() => clientFor(start))
   // Only the database reads on the server, and only its first value counts.
   const [served] = useState(() => (start === 'database' ? (initial ?? null) : null))
@@ -88,15 +90,18 @@ export const MacrosStore = ({ start, children, initial }: MacrosStoreProps) => {
   // Bumped by "Try again", so the same client loads once more.
   const [tries, setTries] = useState(0)
 
-  const load = useCallback(async (client: MacrosClient) => {
-    const result = await attempt(() => client.getOverview(since()))
-    if (!result.ok) return { error: copyFor(result.error) }
-    return { data: result.value }
-  }, [])
+  const load = useCallback(
+    async (client: MacrosClient) => {
+      const result = await attempt(() => client.getOverview(since(days)))
+      if (!result.ok) return { error: copyFor(result.error) }
+      return { data: result.value }
+    },
+    [days],
+  )
 
   useEffect(() => {
     // The server already read the first screen; "Try again" (tries > 0) always reads again.
-    if (served && tries === 0) return
+    if (served && tries === 0 && days === DAYS_LOADED) return
     let isCurrent = true
     void load(app).then((loaded) => {
       if (!isCurrent) return
@@ -106,7 +111,7 @@ export const MacrosStore = ({ start, children, initial }: MacrosStoreProps) => {
     return () => {
       isCurrent = false
     }
-  }, [app, load, served, tries])
+  }, [app, days, load, served, tries])
 
   const store = useMemo(() => {
     if (!data) return null

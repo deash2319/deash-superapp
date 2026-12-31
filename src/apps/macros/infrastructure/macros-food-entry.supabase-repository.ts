@@ -1,6 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { FoodEntryRepository } from '../application/macros-food-entry.repository'
+import type { FoodEntry } from '../domain/macros-food-entry.entity'
 import { FOOD_ENTRY_COLUMNS, fromFoodEntry, toFoodEntry } from './macros.mappers'
+
+/** Rows read at a time. */
+export const ENTRIES_PAGE_SIZE = 1000
 
 /** Who is asking, so rows are written to the right household and deletes say who did them. */
 export type MacrosSupabaseContext = {
@@ -27,14 +31,21 @@ export const createSupabaseFoodEntryRepository = ({
 
   return {
     listForPerson: async (personId, since) => {
-      const { data, error } = await table()
-        .select(FOOD_ENTRY_COLUMNS)
-        .eq('household_id', householdId)
-        .eq('person_id', personId)
-        .eq('is_deleted', false)
-        .gte('eaten_on', since)
-      throwIfFailed(error)
-      return (data ?? []).map(toFoodEntry)
+      const entries: FoodEntry[] = []
+      // PostgREST returns at most 1,000 rows, which a long look back can pass.
+      for (let from = 0; ; from += ENTRIES_PAGE_SIZE) {
+        const { data, error } = await table()
+          .select(FOOD_ENTRY_COLUMNS)
+          .eq('household_id', householdId)
+          .eq('person_id', personId)
+          .eq('is_deleted', false)
+          .gte('eaten_on', since)
+          .order('id')
+          .range(from, from + ENTRIES_PAGE_SIZE - 1)
+        throwIfFailed(error)
+        entries.push(...(data ?? []).map(toFoodEntry))
+        if (!data || data.length < ENTRIES_PAGE_SIZE) return entries
+      }
     },
 
     findById: async (id) => {

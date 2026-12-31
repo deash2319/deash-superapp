@@ -1,9 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { testLog, testStart } from '../health-test-start'
 import { HealthTestStore } from '../health-test-store.component'
 import { HealthTrendsScreen } from './health-trends.screen'
+
+const router = { push: vi.fn() }
+vi.mock('next/navigation', () => ({ useRouter: () => router }))
 
 const renderTrends = (start = testStart()) =>
   render(
@@ -53,6 +56,12 @@ describe('HealthTrendsScreen', () => {
     expect(counts.getByText('of 23')).toBeInTheDocument()
     expect(counts.getByText('workout')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Weight' })).toHaveTextContent('70.0 kg, down 0.6')
+  })
+
+  it('opens a counted day in History', async () => {
+    renderTrends()
+    await userEvent.click(screen.getByRole('button', { name: 'Mon 28 Dec, 400 under' }))
+    expect(router.push).toHaveBeenCalledWith('/health/history?day=2026-12-28')
   })
 
   it('opens the form from a day with nothing logged', async () => {

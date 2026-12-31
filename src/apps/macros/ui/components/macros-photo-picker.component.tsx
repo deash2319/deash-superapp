@@ -9,9 +9,9 @@ type PhotoPickerProps = {
   onPick: (file: File) => void
   /** With it, more than one photo can be picked; two or more go here instead of to `onPick`. */
   onPickMany?: (files: File[]) => void
-  /** The button's words. */
+  /** The button's words, or only its name for screen readers when it is just the icon. */
   label?: string
-  className?: string
+  isIconOnly?: boolean
 }
 
 /**
@@ -22,8 +22,8 @@ type PhotoPickerProps = {
 export const MacrosPhotoPicker = ({
   onPick,
   onPickMany,
-  label = 'Photo',
-  className,
+  label = 'Add photo',
+  isIconOnly = false,
 }: PhotoPickerProps) => {
   const input = useRef<HTMLInputElement>(null)
   const pickAll = (files: File[]) => {
@@ -42,11 +42,12 @@ export const MacrosPhotoPicker = ({
       <Button
         type="button"
         variant="secondary"
-        className={className}
+        size={isIconOnly ? 'icon' : 'default'}
+        aria-label={isIconOnly ? label : undefined}
         onClick={() => input.current?.click()}
       >
         <CameraIcon aria-hidden />
-        {label}
+        {!isIconOnly && label}
       </Button>
     </>
   )

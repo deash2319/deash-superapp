@@ -11,7 +11,7 @@ it('is one button that leaves the camera or library choice to the phone', () => 
   const input = screen.getByLabelText('Meal photo')
   const click = vi.spyOn(input, 'click')
   expect(screen.getAllByRole('button')).toHaveLength(1)
-  fireEvent.click(screen.getByRole('button', { name: 'Photo' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add photo' }))
   expect(click).toHaveBeenCalled()
   expect(input).not.toHaveAttribute('capture')
   expect(input).not.toHaveAttribute('multiple')
@@ -39,6 +39,12 @@ it('sends one photo one way and several the other', () => {
   expect(onPickMany).toHaveBeenCalledExactlyOnceWith(files)
   pick([files[0]!])
   expect(onPick).toHaveBeenCalledExactlyOnceWith(files[0])
+})
+
+it('can be just the icon, still named for screen readers', () => {
+  render(<MacrosPhotoPicker onPick={vi.fn()} isIconOnly />)
+  const button = screen.getByRole('button', { name: 'Add photo' })
+  expect(button).toHaveTextContent('')
 })
 
 it('takes other button words', () => {

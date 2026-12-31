@@ -255,62 +255,72 @@ export const MacrosLogSheet = ({
                 placeholder="Chicken rice, extra rice, no skin"
                 className="block min-h-16 resize-none border-0 bg-transparent focus-visible:ring-0"
               />
-              {!photo.preview && (
-                <div className="flex items-center gap-3 p-2">
+              {(photo.preview || photo.error) && (
+                <div className="flex flex-col gap-3 px-3 pt-2">
+                  {photo.preview &&
+                    (photo.isReading ? (
+                      <p role="status" className="type-caption">
+                        Reading the photo…
+                      </p>
+                    ) : (
+                      <MacrosThumbnailCrop photo={photo} onRemove={photo.clear} />
+                    ))}
+                  {photo.preview && (
+                    <p className="type-caption">
+                      Tip: keep your hand in the photo, next to the plate. It helps the AI judge the
+                      size.
+                    </p>
+                  )}
+                  {otherDay && photo.takenAt && photoDay === 'ask' && (
+                    <MacrosPhotoDate
+                      takenAt={photo.takenAt}
+                      takenOn={otherDay}
+                      dateKey={openedFor}
+                      today={today}
+                      onUse={() => setPhotoDay('use')}
+                      onKeep={() => setPhotoDay('keep')}
+                    />
+                  )}
+                  {otherDay && photoDay === 'use' && (
+                    <p className="type-caption">Logging on {formatDay(otherDay, today)}.</p>
+                  )}
+                  {photo.error && (
+                    <p role="alert" className="text-sm text-destructive">
+                      {photo.error}
+                    </p>
+                  )}
+                </div>
+              )}
+              {/* Every way to log, in one row: the photo and by hand, then the main button. */}
+              <div className="flex items-center gap-1 p-2">
+                {!photo.preview && (
                   <MacrosPhotoPicker
+                    isIconOnly
+                    label={onPickSeveral ? 'Add photos' : 'Add photo'}
                     onPick={pickPhoto}
                     onPickMany={onPickSeveral ? handOver : undefined}
                   />
-                  {onPickSeveral && <p className="type-caption">One meal, or several at once</p>}
-                </div>
-              )}
+                )}
+                <Button
+                  variant="ghost"
+                  className="px-3"
+                  aria-label="Enter by hand"
+                  onClick={() => setReview({ kind: 'manual' })}
+                >
+                  <PencilIcon aria-hidden />
+                  By hand
+                </Button>
+                <Button
+                  className="ml-auto px-3.5"
+                  disabled={!canEstimate || isEstimating}
+                  onClick={() => void estimate()}
+                >
+                  <SparklesIcon aria-hidden />
+                  {isEstimating ? 'Counting…' : 'Count with AI'}
+                </Button>
+              </div>
             </div>
           </div>
-
-          {photo.preview &&
-            (photo.isReading ? (
-              <p role="status" className="type-caption">
-                Reading the photo…
-              </p>
-            ) : (
-              <MacrosThumbnailCrop photo={photo} onRemove={photo.clear} />
-            ))}
-          {photo.preview && (
-            <p className="type-caption">
-              Tip: keep your hand in the photo, next to the plate. It helps the AI judge the size.
-            </p>
-          )}
-          {otherDay && photo.takenAt && photoDay === 'ask' && (
-            <MacrosPhotoDate
-              takenAt={photo.takenAt}
-              takenOn={otherDay}
-              dateKey={openedFor}
-              today={today}
-              onUse={() => setPhotoDay('use')}
-              onKeep={() => setPhotoDay('keep')}
-            />
-          )}
-          {otherDay && photoDay === 'use' && (
-            <p className="type-caption">Logging on {formatDay(otherDay, today)}.</p>
-          )}
-          {photo.error && (
-            <p role="alert" className="text-sm text-destructive">
-              {photo.error}
-            </p>
-          )}
-
-          <Button
-            size="block"
-            disabled={!canEstimate || isEstimating}
-            onClick={() => void estimate()}
-          >
-            <SparklesIcon aria-hidden />
-            {isEstimating ? 'Counting…' : 'Count it with AI'}
-          </Button>
-          <Button variant="ghost" size="block" onClick={() => setReview({ kind: 'manual' })}>
-            <PencilIcon aria-hidden />
-            Enter by hand
-          </Button>
 
           {recents.length > 0 && (
             <section aria-label="Eaten recently" className="flex flex-col gap-2">

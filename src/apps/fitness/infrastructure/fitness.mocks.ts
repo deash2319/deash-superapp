@@ -244,6 +244,18 @@ export const createFitnessMocks = (now: Date): FitnessSeed => {
         healedOn: null,
       },
     ],
+    // Made up, three days ago; today has none yet.
+    bodyEntries: [
+      {
+        id: 'body-3',
+        personId: MOCK_PERSON_ID,
+        feltOn: isoDay(addDays(now, -3)),
+        marks: [
+          { part: 'quads', side: 'both', feeling: 'good_sore' },
+          { part: 'lower_back', side: 'both', feeling: 'too_sore' },
+        ],
+      },
+    ],
     bodyWeights: [14, 7, 0].map((daysAgo, index) => ({
       id: `weight-${daysAgo}`,
       personId: MOCK_PERSON_ID,

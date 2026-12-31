@@ -20,6 +20,7 @@ import {
   type Workout,
 } from '../../domain/fitness-workout.entity'
 import { AddExerciseSheet } from '../components/fitness-add-exercise-sheet.component'
+import { BodyCheckCard } from '../components/fitness-body-check-card.component'
 import { CardioSheet } from '../components/fitness-cardio-sheet.component'
 import { CoachTodaySheet } from '../components/fitness-coach-today-sheet.component'
 import { ExerciseCard } from '../components/fitness-exercise-card.component'
@@ -335,6 +336,7 @@ export const FitnessTodayScreen = () => {
         />
       ) : (
         <>
+          <BodyCheckCard />
           {next && <NextDay day={next} />}
           <Button variant="secondary" size="block" onClick={() => setIsAskingCoach(true)}>
             <SparklesIcon />

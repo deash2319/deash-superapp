@@ -1,6 +1,9 @@
+import type { BodyEntry } from './fitness-body-entry.entity'
+import type { LiftSet, Workout } from './fitness-workout.entity'
 import { describe, expect, it } from 'vitest'
 import {
   applyRoutineDraft,
+  bodyAsk,
   calorieAsk,
   calorieAskSchema,
   coachInjuries,
@@ -160,6 +163,8 @@ describe('coachInjuries', () => {
   })
 })
 
+const NO_BODY = { trained: [], feelings: null }
+
 describe('routineAsk', () => {
   it('lists library lifts with their newest max and leaves notes behind', () => {
     const ask = routineAsk(
@@ -168,6 +173,7 @@ describe('routineAsk', () => {
       maxes,
       [knee],
       new Set(['bench']),
+      NO_BODY,
     )
     expect(ask.lifts.filter((lift) => lift.known).map((lift) => lift.exerciseKey)).toEqual([
       'bench_press',
@@ -189,10 +195,61 @@ describe('routineAsk', () => {
       new Map(),
       [],
       new Set(),
+      NO_BODY,
     )
     const sneaky = { ...ask, injuries: [{ ...knee }] }
     const parsed = routineAskSchema.parse(sneaky)
     expect(parsed.injuries).toEqual([{ area: 'knee', side: 'right', level: 'avoid' }])
+  })
+})
+
+describe('bodyAsk', () => {
+  const workout = (id: string, day: number): Workout => ({
+    id,
+    personId: 'p1',
+    kind: 'lift',
+    name: 'Gym',
+    routineDayId: null,
+    startedAt: new Date(2026, 11, day, 18),
+    endedAt: new Date(2026, 11, day, 19),
+    note: '',
+    calories: null,
+  })
+  const set = (workoutId: string, weightKg: number, setNo: number): LiftSet => ({
+    id: `${workoutId}-${setNo}`,
+    workoutId,
+    exerciseId: 'bench',
+    setNo,
+    reps: 8,
+    weightKg,
+    doneAt: new Date(2026, 11, 29, 18, setNo),
+  })
+  const entry: BodyEntry = {
+    id: 'e1',
+    personId: 'p1',
+    feltOn: '2026-12-29',
+    marks: [{ part: 'chest', side: 'both', feeling: 'too_sore' }],
+  }
+  const ask = (sendFeelings: boolean, feltOn = entry.feltOn) =>
+    bodyAsk({
+      workouts: [workout('w1', 20), workout('w2', 29)],
+      sets: [set('w1', 60, 1), set('w2', 62.5, 1), set('w2', 62.5, 2)],
+      exercises,
+      today: '2026-12-30',
+      bodyEntries: [{ ...entry, feltOn }],
+      sendFeelings,
+    })
+
+  it('sends sets of the last week by main muscle, and the latest check-in', () => {
+    expect(ask(true)).toEqual({
+      trained: [{ muscle: 'chest', sets: 2, weightWentUp: true }],
+      feelings: { daysAgo: 1, marks: entry.marks },
+    })
+  })
+
+  it('leaves feelings out when kept back, or more than three days old', () => {
+    expect(ask(false).feelings).toBeNull()
+    expect(ask(true, '2026-12-26').feelings).toBeNull()
   })
 })
 

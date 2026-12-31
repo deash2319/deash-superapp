@@ -292,7 +292,8 @@ describe('createSupabaseFitnessRepositories', () => {
       userId: MOCK_PERSON_ID,
     })
     // Save every sample row through the Supabase repositories, as the app would.
-    for (const [key, rows] of Object.entries(mocks)) {
+    // Check-ins save through a database function, which pgTAP covers.
+    for (const [key, rows] of Object.entries(mocks).filter(([one]) => one !== 'bodyEntries')) {
       const repo = live[key as keyof typeof live] as { save: (row: unknown) => Promise<void> }
       for (const row of rows ?? []) await repo.save(row)
     }
@@ -314,7 +315,9 @@ describe('createSupabaseFitnessRepositories', () => {
       )
     }
     const fromDb = await overviewOf(live)
-    const fromMemory = await overviewOf(createMemoryFitnessRepositories(mocks))
+    const fromMemory = await overviewOf(
+      createMemoryFitnessRepositories({ ...mocks, bodyEntries: [] }),
+    )
     expect(fromDb).toEqual(fromMemory)
   })
 })

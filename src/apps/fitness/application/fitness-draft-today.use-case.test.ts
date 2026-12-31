@@ -109,6 +109,23 @@ describe('draftToday', () => {
     })
   })
 
+  it('keeps the weight of a lift whose muscle is too sore, and can keep feelings back', async () => {
+    const { run, planToday, repos } = setup(draftOf(planned('bench_press')))
+    await repos.bodyEntries.save({
+      id: 'e1',
+      personId: 'p1',
+      feltOn: '2026-12-30',
+      marks: [{ part: 'chest', side: 'both', feeling: 'too_sore' }],
+    })
+    const result = await run(REQUEST)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.value.routine.days[0]?.exercises[0]?.targetKg).toBe(60)
+    expect(planToday.mock.calls[0]?.[0].body.feelings?.marks).toHaveLength(1)
+    await run({ ...REQUEST, sendFeelings: false })
+    expect(planToday.mock.calls[1]?.[0].body.feelings).toBeNull()
+    expect(planToday.mock.calls[1]?.[0].request).toEqual(REQUEST)
+  })
+
   it('leaves out what an avoided area rules out, and fails when nothing is left', async () => {
     const { run } = setup(draftOf(planned('bench_press')), [{ ...careful, level: 'avoid' }])
     expect(await run(REQUEST)).toEqual({ ok: false, error: 'coach-failed' })

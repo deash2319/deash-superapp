@@ -9,6 +9,7 @@ import {
   EXERCISE_CATEGORIES,
   EXERCISE_MEASURES,
   MUSCLE_GROUPS,
+  INJURY_AREAS,
   INJURY_LEVELS,
   INJURY_SIDES,
   ROUTINE_AUTHORS,
@@ -275,7 +276,7 @@ export const fromRepMax = (max: RepMax, householdId: string): RepMaxRow & Owned 
 export const injuryRowSchema = z.object({
   id,
   person_id: id,
-  area: z.enum(BODY_AREAS),
+  area: z.enum(INJURY_AREAS),
   side: z.enum(INJURY_SIDES),
   level: z.enum(INJURY_LEVELS),
   note: z.string(),

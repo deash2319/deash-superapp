@@ -2,11 +2,13 @@ import type { Result } from '@/lib/result'
 import type { FitnessError } from '../domain/fitness.constants'
 import {
   applyRoutineDraft,
+  bodyAsk,
   routineAsk,
   routineDraftSchema,
   type RemovedExercise,
   type RoutineDraft,
 } from '../domain/fitness-coach.entity'
+import { tooSoreMuscles } from '../domain/fitness-body-entry.entity'
 import { threeRepMaxes } from '../domain/fitness-bests.entity'
 import { coachLifts } from '../domain/fitness-coach-lifts.entity'
 import { toDayKey } from '../domain/fitness-day.entity'
@@ -54,16 +56,20 @@ export const readForCoach = async ({
   liftSets,
   repMaxes,
   injuries,
+  bodyEntries,
   personId,
   newId,
 }: CoachDeps) => {
-  const [allExercises, allWorkouts, allSets, allMaxes, allInjuries] = await Promise.all([
-    exercises.list(),
-    workouts.list(),
-    liftSets.list(),
-    repMaxes.list(),
-    injuries.list(),
-  ])
+  const [allExercises, allWorkouts, allSets, allMaxes, allInjuries, allEntries] = await Promise.all(
+    [
+      exercises.list(),
+      workouts.list(),
+      liftSets.list(),
+      repMaxes.list(),
+      injuries.list(),
+      bodyEntries.list(),
+    ],
+  )
   const mine = <Row extends { personId: string }>(rows: readonly Row[]) =>
     rows.filter((row) => row.personId === personId)
   const myWorkouts = mine(allWorkouts)
@@ -74,6 +80,7 @@ export const readForCoach = async ({
     workouts: myWorkouts,
     sets,
     injuries: myInjuries,
+    bodyEntries: mine(allEntries),
     maxes: threeRepMaxes(allExercises, sets, mine(allMaxes)),
     knownIds: new Set(allExercises.map((exercise) => exercise.id)),
     ...coachLifts(allExercises, myInjuries, newId),
@@ -88,7 +95,14 @@ type PlanOptions = Pick<Routine, 'goal' | 'daysPerWeek'> & {
 /** Applies the app's rules to a draft: weights, injuries, and which lifts are new to the list. */
 export const previewFrom = (
   { personId, newId, now }: CoachDeps,
-  { lifts, unchecked, maxes, injuries, knownIds }: Awaited<ReturnType<typeof readForCoach>>,
+  {
+    lifts,
+    unchecked,
+    maxes,
+    injuries,
+    bodyEntries,
+    knownIds,
+  }: Awaited<ReturnType<typeof readForCoach>>,
   draft: RoutineDraft,
   { goal, daysPerWeek, lastSets }: PlanOptions,
 ): Result<RoutinePreview, FitnessError> => {
@@ -98,6 +112,7 @@ export const previewFrom = (
     injuries,
     newId,
     lastSets,
+    tooSore: tooSoreMuscles(bodyEntries, toDayKey(now())),
   })
   if (days.length === 0) return { ok: false, error: 'coach-failed' }
   const routine: Routine = {
@@ -132,9 +147,11 @@ export const draftRoutine =
   async (request: RoutineRequest): Promise<Result<RoutinePreview, FitnessError>> => {
     const parsed = routineRequestSchema.safeParse(request)
     if (!parsed.success) return { ok: false, error: 'invalid-input' }
+    const { sendFeelings = true, ...asked } = parsed.data
     const mine = await readForCoach(deps)
+    const body = bodyAsk({ ...mine, today: toDayKey(deps.now()), sendFeelings })
     const reply = await deps.coach.draftRoutine(
-      routineAsk(parsed.data, mine.lifts, mine.maxes, mine.injuries, mine.knownIds),
+      routineAsk(asked, mine.lifts, mine.maxes, mine.injuries, mine.knownIds, body),
     )
     if (!reply.ok) return reply
     const draft = routineDraftSchema.safeParse(reply.value)

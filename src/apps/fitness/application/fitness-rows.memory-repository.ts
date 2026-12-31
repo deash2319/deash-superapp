@@ -1,3 +1,4 @@
+import { createMemoryBodyEntries } from './fitness-body-entry.memory-repository'
 import type { FitnessRepositories } from './fitness.ports'
 import type { RestorableRows } from './fitness-rows.repository'
 
@@ -36,13 +37,17 @@ export type FitnessSeed = {
 }
 
 /** Every fitness table in memory, optionally seeded: tests and the sample data both use this. */
-export const createMemoryFitnessRepositories = (seed: FitnessSeed = {}): FitnessRepositories => ({
-  exercises: createMemoryRows(seed.exercises),
-  workouts: createMemoryRows(seed.workouts),
-  liftSets: createMemoryRows(seed.liftSets),
-  cardioEntries: createMemoryRows(seed.cardioEntries),
-  routines: createMemoryRows(seed.routines),
-  repMaxes: createMemoryRows(seed.repMaxes),
-  injuries: createMemoryRows(seed.injuries),
-  bodyWeights: createMemoryRows(seed.bodyWeights),
-})
+export const createMemoryFitnessRepositories = (seed: FitnessSeed = {}): FitnessRepositories => {
+  const injuries = createMemoryRows(seed.injuries)
+  return {
+    exercises: createMemoryRows(seed.exercises),
+    workouts: createMemoryRows(seed.workouts),
+    liftSets: createMemoryRows(seed.liftSets),
+    cardioEntries: createMemoryRows(seed.cardioEntries),
+    routines: createMemoryRows(seed.routines),
+    repMaxes: createMemoryRows(seed.repMaxes),
+    injuries,
+    bodyWeights: createMemoryRows(seed.bodyWeights),
+    bodyEntries: createMemoryBodyEntries(seed.bodyEntries ?? [], injuries),
+  }
+}

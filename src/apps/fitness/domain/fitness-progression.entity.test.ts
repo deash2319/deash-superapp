@@ -49,7 +49,7 @@ describe('suggestWeight for many more reps than last time', () => {
       weightKg: 72.5,
       reason: 'more-reps',
     })
-    expect(suggestWeight([set(1, 90, 3)], tens, 2.5, true).weightKg).toBe(72.5)
+    expect(suggestWeight([set(1, 90, 3)], tens, 2.5, 'injury').weightKg).toBe(72.5)
   })
 
   it('keeps the weight when the reps are close, or nothing was planned', () => {
@@ -61,8 +61,9 @@ describe('suggestWeight for many more reps than last time', () => {
 describe('suggestWeight around an injury', () => {
   const earned = [set(1, 60, 8), set(2, 60, 8), set(3, 60, 8)]
   it('never says to go up on a lift that loads an injured area', () => {
-    expect(suggestWeight(earned, plan, 2.5, true)).toEqual({ weightKg: 60, reason: 'injury' })
-    expect(suggestWeight([], plan, 2.5, true)).toEqual({ weightKg: 55, reason: 'first' })
+    expect(suggestWeight(earned, plan, 2.5, 'injury')).toEqual({ weightKg: 60, reason: 'injury' })
+    expect(suggestWeight(earned, plan, 2.5, 'sore')).toEqual({ weightKg: 60, reason: 'sore' })
+    expect(suggestWeight([], plan, 2.5, 'injury')).toEqual({ weightKg: 55, reason: 'first' })
   })
 })
 

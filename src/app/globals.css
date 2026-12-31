@@ -76,6 +76,14 @@
   --food-dish: light-dark(#ffffff, #eef2f7);
   --food-dish-edge: light-dark(#8e98a3, #7d8b9d);
   --food-ink: #59636f;
+  /* The body map (src/lib/body), the same in every app. */
+  --body-base: light-dark(#c3cad3, #5a6677);
+  --body-joint: light-dark(#9aa4b0, #8492a5);
+  --body-plain: light-dark(#e1e5ea, #3a4350);
+  --body-good: #2f9e74;
+  --body-sore: #ffc861;
+  --body-hurt: #c92a2a;
+
   /* The desktop sidebar beside every app and the hub (ADR-0021). Here, not under
      [data-app='shell'], because that selector also colours the whole page. */
   --hub-sidebar: light-dark(#2b2230, #120f16);

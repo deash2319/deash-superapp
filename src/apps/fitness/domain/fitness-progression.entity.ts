@@ -7,11 +7,15 @@ export type WeightSuggestion = {
   weightKg: number | null
   /**
    * `up` after every set reached the top of the rep range; `first` with nothing to go on;
-   * `injury` where a step up was earned but the lift loads an injured area; `more-reps` when the
+   * `injury` or `sore` where a step up was earned but the lift loads an injured area, or its
+   * muscles feel too sore; `more-reps` when the
    * plan asks for many more reps than were done at last time's weight.
    */
-  reason: 'up' | 'same' | 'first' | 'injury' | 'more-reps'
+  reason: 'up' | 'same' | 'first' | WeightHold | 'more-reps'
 }
+
+/** Why a lift stays at its weight whatever was earned. */
+export type WeightHold = 'injury' | 'sore'
 
 /** This many reps short of the plan's lowest, last time's weight is too heavy for today. */
 const REPS_SHORT = 3
@@ -19,7 +23,7 @@ const REPS_SHORT = 3
 /**
  * Double progression: stay at a weight until every planned set reaches the top of the rep range,
  * then add one step. Fewer sets than planned, or any set short, means stay. A lift that
- * loads an injured area never goes up. After a heavy day, a plan with many more reps starts at the
+ * loads an injured area, or a muscle that feels too sore, never goes up. After a heavy day, a plan with many more reps starts at the
  * weight those reps should allow (Epley), rounded down.
  */
 export const suggestWeight = (
@@ -27,7 +31,7 @@ export const suggestWeight = (
   plan: Pick<RoutineExercise, 'sets' | 'repsHigh' | 'targetKg'> &
     Partial<Pick<RoutineExercise, 'repsLow'>>,
   stepKg: number,
-  loadsInjury = false,
+  hold: WeightHold | null = null,
 ): WeightSuggestion => {
   if (lastSets.length === 0) return { weightKg: plan.targetKg, reason: 'first' }
   const working = Math.max(...lastSets.map((set) => set.weightKg))
@@ -40,7 +44,7 @@ export const suggestWeight = (
   }
   const isEarned =
     atWorking.length >= plan.sets && atWorking.every((set) => set.reps >= plan.repsHigh)
-  if (isEarned && loadsInjury) return { weightKg: working, reason: 'injury' }
+  if (isEarned && hold) return { weightKg: working, reason: hold }
   return isEarned
     ? { weightKg: roundToStep(working + stepKg, stepKg), reason: 'up' }
     : { weightKg: working, reason: 'same' }

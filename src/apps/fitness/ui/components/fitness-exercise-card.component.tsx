@@ -8,6 +8,9 @@ import { toast } from '@/lib/ui/toast'
 import { recordText } from '../../domain/fitness-bests.entity'
 import { effortFromBefore } from '../../domain/fitness-effort.entity'
 import { isBodyweight, isTimed, type Exercise } from '../../domain/fitness-exercise.entity'
+import { tooSoreMuscles } from '../../domain/fitness-body-entry.entity'
+import { toDayKey } from '../../domain/fitness-day.entity'
+import { musclesOf } from '../../domain/fitness-muscle.entity'
 import { injuryLimitFor, type Injury } from '../../domain/fitness-injury.entity'
 import {
   lastTimeText,
@@ -44,6 +47,9 @@ export const suggestionText = (
   if (reason === 'more-reps') return `Try ${kg}: more reps than last time.`
   if (reason === 'injury') {
     return `${isPlain ? 'No added weight' : `Stay at ${kg} or less`}: it loads an area you marked as injured.`
+  }
+  if (reason === 'sore') {
+    return `${isPlain ? 'No added weight' : `Stay at ${kg}`}: you said this muscle feels too sore.`
   }
   if (reason === 'same') {
     const stay = isPlain ? 'No added weight' : `Stay at ${kg}`
@@ -178,8 +184,10 @@ export const ExerciseCard = ({
   const [editingId, setEditingId] = useState<string | null>(null)
   const timed = isTimed(exercise)
   const isAdded = isBodyweight(exercise)
-  const loadsInjury = injuryLimitFor(exercise, injuries) !== null
-  const suggestion = suggestionFor(entry, exercise.stepKg, loadsInjury)
+  const tooSore = tooSoreMuscles(data.bodyEntries, toDayKey(now))
+  const isSore = musclesOf(exercise).main.some((muscle) => tooSore.has(muscle))
+  const hold = injuryLimitFor(exercise, injuries) ? 'injury' : isSore ? 'sore' : null
+  const suggestion = suggestionFor(entry, exercise.stepKg, hold)
   const lastDone = entry.done.at(-1)
   // Starts from the set just done (copy last set), else the suggestion or last time's.
   const [value, setValue] = useState<SetValue>(() => {

@@ -23,6 +23,7 @@ import {
 import { restoreWorkout } from '../application/fitness-restore-workout.use-case'
 import { reviseCardio } from '../application/fitness-revise-cardio.use-case'
 import { reviseLifting } from '../application/fitness-revise-lifting.use-case'
+import { saveBodyEntry } from '../application/fitness-save-body-entry.use-case'
 import { saveInjury } from '../application/fitness-save-injury.use-case'
 import { saveRepMax } from '../application/fitness-save-rep-max.use-case'
 import { saveRoutine } from '../application/fitness-save-routine.use-case'
@@ -100,6 +101,7 @@ export const createFitnessContainer = (
     saveInjury: saveInjury(deps),
     deleteInjury: deleteInjury(deps),
     logBodyWeight: logBodyWeight(deps),
+    saveBodyEntry: saveBodyEntry(deps),
     draftRoutine: draftRoutine(coachDeps),
     saveRoutine: saveRoutine(deps),
     draftToday: draftToday(coachDeps),

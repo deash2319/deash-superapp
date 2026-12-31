@@ -1,4 +1,9 @@
-import { describeSets, suggestWeight, type WeightSuggestion } from './fitness-progression.entity'
+import {
+  describeSets,
+  suggestWeight,
+  type WeightHold,
+  type WeightSuggestion,
+} from './fitness-progression.entity'
 import { findRoutineDay, type Routine, type RoutineExercise } from './fitness-routine.entity'
 import type { CardioEntry, LiftSet, Workout } from './fitness-workout.entity'
 
@@ -55,8 +60,8 @@ export const sessionExercises = (
 export const suggestionFor = (
   { plan, last }: SessionExercise,
   stepKg: number,
-  /** The lift loads an area marked as injured, so it never goes up. */
-  loadsInjury = false,
+  /** Set when the lift loads an injured area or a muscle that is too sore: it never goes up. */
+  hold: WeightHold | null = null,
 ): WeightSuggestion =>
   suggestWeight(
     last,
@@ -66,7 +71,7 @@ export const suggestionFor = (
       targetKg: null,
     },
     stepKg,
-    loadsInjury,
+    hold,
   )
 
 /** "Last time 60 kg × 8, 8, 8." with nothing when the exercise is new. */

@@ -8,8 +8,8 @@ import { Sheet } from '@/lib/ui/sheet'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { injuryDraftSchema, type InjuryDraft } from '../../domain/fitness-injury.entity'
 import {
-  BODY_AREAS,
-  BODY_AREA_LABELS,
+  INJURY_AREAS,
+  INJURY_AREA_LABELS,
   CAREFUL_MAX_PERCENT,
   INJURY_SIDES,
   type InjuryLevel,
@@ -91,9 +91,9 @@ export const InjurySheet = ({ target, onClose }: InjurySheetProps) => {
             <label className={FIELD}>
               Where
               <Select name="area" defaultValue={target.draft.area} className="h-11">
-                {BODY_AREAS.map((area) => (
+                {INJURY_AREAS.map((area) => (
                   <option key={area} value={area}>
-                    {BODY_AREA_LABELS[area]}
+                    {INJURY_AREA_LABELS[area]}
                   </option>
                 ))}
               </Select>

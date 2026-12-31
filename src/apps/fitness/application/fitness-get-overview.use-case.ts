@@ -1,3 +1,4 @@
+import type { BodyEntry } from '../domain/fitness-body-entry.entity'
 import type { BodyWeight } from '../domain/fitness-body-weight.entity'
 import type { Exercise } from '../domain/fitness-exercise.entity'
 import type { Injury } from '../domain/fitness-injury.entity'
@@ -25,6 +26,8 @@ export type FitnessOverview = {
   injuries: Injury[]
   /** Newest first. */
   bodyWeights: BodyWeight[]
+  /** How the body felt, newest first. Only ever the person's own. */
+  bodyEntries: BodyEntry[]
 }
 
 export const EMPTY_OVERVIEW: FitnessOverview = {
@@ -37,6 +40,7 @@ export const EMPTY_OVERVIEW: FitnessOverview = {
   repMaxes: [],
   injuries: [],
   bodyWeights: [],
+  bodyEntries: [],
 }
 
 /** Loads the person's training, and the household's exercises, for every screen. */
@@ -45,17 +49,27 @@ export const getOverview =
   async (): Promise<FitnessOverview> => {
     const mine = <T extends { personId: string }>(rows: T[]) =>
       rows.filter((row) => row.personId === personId)
-    const [exercises, workouts, liftSets, cardioEntries, routines, repMaxes, injuries, weights] =
-      await Promise.all([
-        repos.exercises.list(),
-        repos.workouts.list(),
-        repos.liftSets.list(),
-        repos.cardioEntries.list(),
-        repos.routines.list(),
-        repos.repMaxes.list(),
-        repos.injuries.list(),
-        repos.bodyWeights.list(),
-      ])
+    const [
+      exercises,
+      workouts,
+      liftSets,
+      cardioEntries,
+      routines,
+      repMaxes,
+      injuries,
+      weights,
+      bodyEntries,
+    ] = await Promise.all([
+      repos.exercises.list(),
+      repos.workouts.list(),
+      repos.liftSets.list(),
+      repos.cardioEntries.list(),
+      repos.routines.list(),
+      repos.repMaxes.list(),
+      repos.injuries.list(),
+      repos.bodyWeights.list(),
+      repos.bodyEntries.list(),
+    ])
     const myWorkouts = mine(workouts).sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())
     const open = myWorkouts.find(isOpenWorkout)
     const workoutIds = new Set(myWorkouts.map((workout) => workout.id))
@@ -71,5 +85,6 @@ export const getOverview =
       repMaxes: mine(repMaxes),
       injuries: mine(injuries).sort((a, b) => b.startedOn.localeCompare(a.startedOn)),
       bodyWeights: mine(weights).sort((a, b) => b.measuredOn.localeCompare(a.measuredOn)),
+      bodyEntries: mine(bodyEntries).sort((a, b) => b.feltOn.localeCompare(a.feltOn)),
     }
   }

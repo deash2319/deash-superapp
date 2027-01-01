@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { dayWithWeekday, shortDay } from '../../domain/fitness-day.entity'
+import { dayWithWeekday, shortDay, weekLabel } from '../../domain/fitness-day.entity'
 import {
   changeText,
   topText,
@@ -12,8 +12,8 @@ import {
 } from '../../domain/fitness-hills.entity'
 import { cardioHill, liftHill, THREADS, threadFor, TONES } from './fitness-hill-shapes'
 
-/** Room at the left for each week's name. */
-const LABELS = 92
+/** Room at the left for each week's name, the widest being "26 May – 1 June", and the picked box. */
+const LABELS = 160
 /** Cardio is as wide as this many sets, and the gap between workouts as this many. */
 const CARDIO_SETS = 3.6
 const GAP_SETS = 1.5
@@ -147,7 +147,7 @@ export const HillsChart = ({ weeks, width, view, pickedId, onPick }: HillsChartP
           <g key={week.monday}>
             <line x1={LABELS} x2={width} y1={ground} y2={ground} stroke="var(--border)" />
             <text y={ground - tall + 18} fill="var(--foreground)" className="text-xl font-light">
-              {shortDay(week.monday)}
+              {weekLabel(week.monday)}
             </text>
             <text y={ground - tall + 37} fill="var(--muted-foreground)">
               {week.sessions.length} {week.sessions.length === 1 ? 'workout' : 'workouts'}

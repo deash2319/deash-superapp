@@ -3,12 +3,14 @@ import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-reposit
 import { createMemoryBurnRepository } from '../application/macros-burn.memory-repository'
 import { generateObject } from '@/integrations/ai/ai'
 import { getViewer } from '@/lib/auth/viewer'
+import { createMemoryDayMarkRepository } from '../application/macros-day-mark.memory-repository'
 import { createMemoryFoodEntryRepository } from '../application/macros-food-entry.memory-repository'
 import { createMemoryTargetRepository } from '../application/macros-target.memory-repository'
 import {
   deleteFoodEntryAction,
   estimateMealAction,
   getMacrosOverviewAction,
+  markDayAction,
   restoreFoodEntryAction,
   saveFoodEntryAction,
   saveTargetsAction,
@@ -224,6 +226,7 @@ describe('data actions', () => {
           targets: createMemoryTargetRepository(),
           photos: createMemoryPhotoBucket(),
           burns: createMemoryBurnRepository(),
+          marks: createMemoryDayMarkRepository(),
         },
         { personId: userId, newId: () => ID },
       ),
@@ -266,6 +269,13 @@ describe('data actions', () => {
     expect(createSupabaseMacrosContainer).not.toHaveBeenCalled()
   })
 
+  it('marks a meal skipped and gives it back with the day', async () => {
+    const input = { day: '2026-12-14', meal: 'lunch', said: 'skipped' } as const
+    expect(await markDayAction(input)).toEqual({ ok: true, value: undefined })
+    signIn(null)
+    expect(await markDayAction(input)).toEqual({ ok: false, error: 'signed-out' })
+  })
+
   it('says when the person is in no household', async () => {
     vi.mocked(getViewer).mockResolvedValue({ ok: false, error: 'no-household' })
     expect(await deleteFoodEntryAction(ID)).toEqual({ ok: false, error: 'no-household' })
@@ -275,6 +285,10 @@ describe('data actions', () => {
   it('refuses input it was not built for, before touching the database', async () => {
     expect(await getMacrosOverviewAction('14 Dec')).toEqual({ ok: false, error: 'invalid-input' })
     expect(await deleteFoodEntryAction('mock-1')).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await markDayAction({ day: '2026-12-14', meal: null, said: 'skipped' })).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
     expect(await restoreFoodEntryAction('')).toEqual({ ok: false, error: 'invalid-input' })
     expect(await saveFoodEntryAction({ id: null, draft: { ...DRAFT, name: '' } })).toEqual({
       ok: false,

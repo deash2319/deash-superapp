@@ -1,5 +1,6 @@
 import { MEALS, type Meal } from './macros.constants'
 import { weekEndingOn, type DateKey } from './macros-day.entity'
+import { answerOn, type DayMark } from './macros-day-mark.entity'
 import { byNewest, type FoodEntry } from './macros-food-entry.entity'
 import { sumNutrition, type Nutrition } from './macros-nutrition.entity'
 
@@ -50,11 +51,13 @@ export const summarizeDay = (
 }
 
 export type WeekSummary = {
-  days: { dateKey: DateKey; totals: Nutrition; logged: boolean }[]
+  days: { dateKey: DateKey; totals: Nutrition; logged: boolean; isLeftOut: boolean }[]
   daysLogged: number
-  /** Averages over the days with food logged, so a missed day does not drag them down. */
+  /** Logged days the person didn't leave out. */
+  daysCounted: number
+  /** Averages over the days counted, so a missed or half-logged day does not drag them down. */
   average: Nutrition
-  /** Logged days that stayed within 10% of the calorie target either way. */
+  /** Counted days that stayed within 10% of the calorie target either way. */
   daysNearTarget: number
 }
 
@@ -66,6 +69,7 @@ export const summarizeWeek = (
   entries: readonly FoodEntry[],
   lastKey: DateKey,
   targets: Nutrition,
+  marks: readonly DayMark[],
 ): WeekSummary => {
   const days = weekEndingOn(lastKey).map((dateKey) => {
     const day = entries.filter((entry) => entry.eatenOn === dateKey)
@@ -73,21 +77,23 @@ export const summarizeWeek = (
       dateKey,
       totals: sumNutrition(day.map((entry) => entry.nutrition)),
       logged: day.length > 0,
+      isLeftOut: answerOn(marks, dateKey) === 'out',
     }
   })
-  const logged = days.filter((day) => day.logged)
-  const total = sumNutrition(logged.map((day) => day.totals))
-  const count = Math.max(logged.length, 1)
+  const counted = days.filter((day) => day.logged && !day.isLeftOut)
+  const total = sumNutrition(counted.map((day) => day.totals))
+  const count = Math.max(counted.length, 1)
   return {
     days,
-    daysLogged: logged.length,
+    daysLogged: days.filter((day) => day.logged).length,
+    daysCounted: counted.length,
     average: {
       calories: Math.round(total.calories / count),
       proteinG: Math.round(total.proteinG / count),
       carbsG: Math.round(total.carbsG / count),
       fatG: Math.round(total.fatG / count),
     },
-    daysNearTarget: logged.filter(
+    daysNearTarget: counted.filter(
       (day) => Math.abs(day.totals.calories - targets.calories) <= targets.calories * NEAR_TARGET,
     ).length,
   }

@@ -62,10 +62,23 @@ describe('summarizeWeek', () => {
       ],
       '2026-12-12',
       targets,
+      [],
     )
     expect(week.days).toHaveLength(7)
     expect(week.daysLogged).toBe(2)
     expect(week.average.calories).toBe(1800)
     expect(week.daysNearTarget).toBe(1)
+  })
+
+  it('keeps a day the person left out off the averages, but still shows it', () => {
+    const week = summarizeWeek(
+      [entry('a', '2026-12-12', 'lunch', 2100), entry('b', '2026-12-11', 'lunch', 400)],
+      '2026-12-12',
+      targets,
+      [{ personId: 'p1', day: '2026-12-11', said: 'out', meal: null }],
+    )
+    expect(week).toMatchObject({ daysLogged: 2, daysCounted: 1, daysNearTarget: 1 })
+    expect(week.average.calories).toBe(2100)
+    expect(week.days.at(-2)).toMatchObject({ logged: true, isLeftOut: true })
   })
 })

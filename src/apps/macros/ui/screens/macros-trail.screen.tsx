@@ -19,6 +19,7 @@ import { useSize } from '@/lib/ui/use-size.hook'
 import { cn } from '@/lib/utils'
 import { MEAL_LABELS, MEALS, SERVED_IN, type FoodKind } from '../../domain/macros.constants'
 import { addDaysToKey, fromDateKey, toDateKey, type DateKey } from '../../domain/macros-day.entity'
+import { skippedOn } from '../../domain/macros-day-mark.entity'
 import type { FoodEntry } from '../../domain/macros-food-entry.entity'
 import { matchesTrail, trailWeeks } from '../../domain/macros-trail.entity'
 import { MacrosEntrySheet } from '../components/macros-entry-sheet.component'
@@ -37,6 +38,8 @@ import { useMacrosStore } from '../hooks/use-macros-store.hook'
 export type TrailJudge = {
   /** Against target; null for a day that isn't counted. */
   netOf: (day: DateKey) => number | null
+  /** Days the person left out. */
+  isLeftOut: (day: DateKey) => boolean
   /** Days with little or nothing logged. */
   needsLook: (day: DateKey) => boolean
   /** What to ask about such a day, shown when it is picked. */
@@ -51,7 +54,7 @@ type MacrosTrailScreenProps = {
   trainingHref: string
   /** Opens on this day; today when left out. */
   day?: DateKey | null
-  /** After a food was added, changed or deleted. */
+  /** After a food was added, changed or deleted, or a meal marked skipped. */
   onChanged: () => void
   /** For tests: sample data in place of the database. */
   start?: 'database' | 'sample'
@@ -201,9 +204,14 @@ const Trail = ({
                   <div
                     className={`${TRAIL_COLUMNS} sticky top-0 z-10 border-b bg-popover py-2 text-sm`}
                   >
-                    <h2 className="col-span-2 font-semibold">
-                      {shortDay(week.monday)} – {shortDay(addDaysToKey(week.monday, 6))}
-                    </h2>
+                    <div className="col-span-2">
+                      <h2 className="font-semibold">
+                        {shortDay(week.monday)} – {shortDay(addDaysToKey(week.monday, 6))}
+                      </h2>
+                      <p className="text-xs text-muted-foreground">
+                        {week.counted} of 7 days counted
+                      </p>
+                    </div>
                     <div
                       aria-hidden
                       className="grid grid-cols-4 text-center text-xs xl:text-[13px] text-muted-foreground"
@@ -212,7 +220,14 @@ const Trail = ({
                         <span key={meal}>{MEAL_LABELS[meal]}</span>
                       ))}
                     </div>
-                    <p className="text-right text-muted-foreground">{againstTarget(week.total)}</p>
+                    <div className="text-right whitespace-nowrap">
+                      <p className="font-medium">{againstTarget(week.total)}</p>
+                      {week.counted > 0 && (
+                        <p className="text-xs text-muted-foreground">
+                          {againstTarget(week.average)} a day
+                        </p>
+                      )}
+                    </div>
                   </div>
                   {week.days.map((day) => (
                     <MacrosTrailRow
@@ -222,6 +237,8 @@ const Trail = ({
                       isOpen={day.dateKey === picked}
                       mealsWidth={mealsWidth}
                       burnt={burntOn(day.dateKey)}
+                      skipped={skippedOn(data.marks, day.dateKey)}
+                      isLeftOut={judge.isLeftOut(day.dateKey)}
                       range={range}
                       isFirstOfWeek={day.dateKey === week.monday}
                       matches={matches}
@@ -278,6 +295,7 @@ const Trail = ({
             question={judge.questionFor(open.dateKey)}
             onEdit={setEditing}
             onAdd={() => setIsAdding(true)}
+            onMarked={onChanged}
           />
         )}
       </div>

@@ -17,10 +17,14 @@ export const testLog = (
   foods: Array.from({ length: daysBack + 1 }, (_, back) => addDays(TEST_TODAY, -back)).flatMap(
     (day) => {
       const kcal = day in change ? change[day] : 1900
-      return kcal === null || kcal === undefined ? [] : [{ day, kcal, proteinG: 110 }]
+      return kcal === null || kcal === undefined
+        ? []
+        : [{ day, kcal, proteinG: 110, meal: 'lunch' as const }]
     },
   ),
   burns: [{ at: new Date(2026, 11, 28, 19), kcal: 300, name: 'Push day' }],
+  skips: [],
+  answers: {},
 })
 
 export const testStart = (change: Partial<HealthStart> = {}): HealthStart => ({

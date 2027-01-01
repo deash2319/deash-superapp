@@ -18,13 +18,14 @@ import {
   dayToAskAbout,
   finishedDays,
   leftToday,
+  paceOf,
   projectWeek,
   runningTotal,
   usualWeek,
   type DayPlan,
   type Ledger,
 } from '../../domain/health-log.entity'
-import { against, weekRecap } from '../../domain/health-words.entity'
+import { against, againstADay, paceWords, weekRecap } from '../../domain/health-words.entity'
 import { HealthBigNumber } from '../components/health-big-number.component'
 import { HealthDayQuestion } from '../components/health-day-question.component'
 import { HealthLineSwitch } from '../components/health-line-switch.component'
@@ -49,7 +50,6 @@ export const HealthWeekScreen = () => {
   const firstMonday = own.first ? mondayOf(own.first) : mondayOf(today)
   const hasBefore = monday > firstMonday
   const finished = finishedTotals(own, week)
-  const counted = finished.filter(({ net }) => net !== null).length
   const total = finished.at(-1)?.total ?? 0
   const lifetime = usualWeek(own)
   const lifetimeTotals = lifetime?.map((_, index) =>
@@ -155,13 +155,13 @@ export const HealthWeekScreen = () => {
           <HealthBigNumber
             kcal={total}
             when={isNow ? 'so far' : 'that week'}
-            detail={`${counted} ${counted === 1 ? 'day' : 'days'} counted${isNow ? ', today joins tonight' : ''}`}
+            detail={`${paceWords(paceOf(own, week))}${isNow ? '. Today joins tonight' : ''}`}
           />
         ) : (
           <HealthBigNumber
             kcal={hasBefore ? lastTotal : 0}
             when={hasBefore ? 'last week' : 'so far'}
-            detail="This week counts from tonight"
+            detail={`${hasBefore ? `${paceWords(paceOf(own, weekBefore))}. ` : ''}This week counts from tonight`}
           />
         )}
         {isNow && (
@@ -171,13 +171,13 @@ export const HealthWeekScreen = () => {
                 <dt>By {weekdayName(lastDay)} last week</dt>
                 <dd>
                   {before.length > 0
-                    ? against(before[finished.length - 1]?.total ?? 0)
+                    ? paceWords(paceOf(own, weekBefore.slice(0, finished.length)))
                     : 'no entries'}
                 </dd>
                 <dt>By {weekdayName(lastDay)} usually</dt>
                 <dd>
                   {lifetimeTotals
-                    ? against(lifetimeTotals[finished.length - 1] ?? 0)
+                    ? againstADay((lifetimeTotals[finished.length - 1] ?? 0) / finished.length)
                     : 'after 4 full weeks'}
                 </dd>
               </>

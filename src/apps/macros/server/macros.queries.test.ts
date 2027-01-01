@@ -3,6 +3,7 @@ import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-reposit
 import { createMemoryBurnRepository } from '../application/macros-burn.memory-repository'
 import { getViewer } from '@/lib/auth/viewer'
 import { getPhoneTimeZone } from '@/lib/time-zone/phone-time-zone'
+import { createMemoryDayMarkRepository } from '../application/macros-day-mark.memory-repository'
 import { createMemoryFoodEntryRepository } from '../application/macros-food-entry.memory-repository'
 import { createMemoryTargetRepository } from '../application/macros-target.memory-repository'
 import { MACROS_DAYS_LOADED } from '../domain/macros.constants'
@@ -23,6 +24,7 @@ const app = createMacrosContainer(
     targets: createMemoryTargetRepository(),
     photos: createMemoryPhotoBucket(),
     burns: createMemoryBurnRepository(),
+    marks: createMemoryDayMarkRepository(),
   },
   { personId: 'user-1' },
 )

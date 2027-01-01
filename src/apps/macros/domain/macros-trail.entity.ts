@@ -21,6 +21,9 @@ export type TrailWeek = {
   /** Newest first. */
   days: TrailDay[]
   total: number
+  /** Days counted, and what each comes to on average. */
+  counted: number
+  average: number
 }
 
 const mondayOf = (key: DateKey) => addDaysToKey(key, -((fromDateKey(key).getDay() + 6) % 7))
@@ -65,7 +68,14 @@ export const trailWeeks = ({
         isCounted: net !== null,
       })
     }
-    weeks.push({ monday, days: days.reverse(), total })
+    const counted = days.filter((day) => day.isCounted).length
+    weeks.push({
+      monday,
+      days: days.reverse(),
+      total,
+      counted,
+      average: counted > 0 ? Math.round(total / counted) : 0,
+    })
   }
   return weeks.reverse()
 }

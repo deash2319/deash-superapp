@@ -212,3 +212,41 @@ it('opens the sheet for several photos from the log sheet', async () => {
   expect(await screen.findByRole('dialog', { name: 'Add several photos' })).toBeInTheDocument()
   expect(screen.queryByRole('dialog', { name: 'Log food' })).not.toBeInTheDocument()
 })
+
+it('marks a meal skipped, with Undo, and logs no food for it', async () => {
+  renderToday()
+  // The sample day has breakfast, lunch and a snack.
+  const dinner = within(await screen.findByRole('region', { name: 'Dinner' }))
+  fireEvent.click(dinner.getByRole('button', { name: 'Mark skipped: dinner' }))
+  expect(await dinner.findByText('Skipped')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('1,430 kcal')
+  fireEvent.click(screen.getByRole('button', { name: 'Snap a meal' }))
+  const sheet = within(await screen.findByRole('dialog', { name: 'Log food' }))
+  expect(sheet.queryByText(/skipped/i)).not.toBeInTheDocument()
+  fireEvent.click(sheet.getByRole('button', { name: 'Close' }))
+  fireEvent.click(dinner.getByRole('button', { name: 'Undo: dinner skipped' }))
+  expect(await dinner.findByRole('button', { name: 'Mark skipped: dinner' })).toBeInTheDocument()
+})
+
+it('offers no skip for a snack, nor for a meal with food', async () => {
+  render(
+    <MacrosStore start="empty">
+      <MacrosTodayScreen />
+    </MacrosStore>,
+  )
+  const names = (await screen.findAllByRole('button', { name: /^Mark skipped/ })).map(
+    (button) => button.getAttribute('aria-label') ?? button.textContent,
+  )
+  expect(names).toEqual(['Mark skipped: breakfast', 'Mark skipped: lunch', 'Mark skipped: dinner'])
+})
+
+it('leaves a finished day out, with Undo, but not today', async () => {
+  renderToday()
+  await screen.findByRole('heading', { level: 1 })
+  expect(screen.queryByRole('button', { name: 'Leave this day out' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Leave this day out' }))
+  expect(await screen.findByText('You left this day out.')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(await screen.findByRole('button', { name: 'Leave this day out' })).toBeInTheDocument()
+})

@@ -26,6 +26,8 @@ describe('HealthTrendsScreen', () => {
     const blanket = within(screen.getByRole('group', { name: 'Each day over or under target' }))
     expect(blanket.getByRole('button', { name: 'Mon 28 Dec, 400 under' })).toBeInTheDocument()
     expect(blanket.getAllByText('−700')).toHaveLength(3)
+    expect(blanket.getAllByText('−100 a day')).toHaveLength(3)
+    expect(blanket.getAllByText('7 of 7')).toHaveLength(3)
   })
 
   it('switches to one long line, and to other dates', async () => {
@@ -40,7 +42,7 @@ describe('HealthTrendsScreen', () => {
     fireEvent.change(within(form).getByLabelText('To'), { target: { value: '2026-12-17' } })
     await userEvent.click(within(form).getByRole('button', { name: 'Show these dates' }))
     expect(screen.getByRole('button', { name: '14 Dec – 20 Dec' })).toBeInTheDocument()
-    expect(screen.getByText('7 finished days counted')).toBeInTheDocument()
+    expect(screen.getByText('100 under a day, 7 finished days counted')).toBeInTheDocument()
   })
 
   it('shows the other person beside you, to look at only', async () => {
@@ -62,6 +64,13 @@ describe('HealthTrendsScreen', () => {
     renderTrends()
     await userEvent.click(screen.getByRole('button', { name: 'Mon 28 Dec, 400 under' }))
     expect(router.push).toHaveBeenCalledWith('/health/history?day=2026-12-28')
+  })
+
+  it('opens a day left out in History, where it can be put back', async () => {
+    const own = { ...testLog('You', 40), answers: { '2026-12-22': 'out' as const } }
+    renderTrends(testStart({ own }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tue 22 Dec, left out' }))
+    expect(router.push).toHaveBeenLastCalledWith('/health/history?day=2026-12-22')
   })
 
   it('opens the form from a day with nothing logged', async () => {

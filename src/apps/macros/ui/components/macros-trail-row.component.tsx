@@ -2,7 +2,7 @@ import { FoodPlate, foodReach } from '@/lib/food/food-plate'
 import { cn } from '@/lib/utils'
 import { fromDateKey, type DateKey } from '../../domain/macros-day.entity'
 import type { FoodEntry } from '../../domain/macros-food-entry.entity'
-import { MEALS } from '../../domain/macros.constants'
+import { MEALS, type Meal } from '../../domain/macros.constants'
 import { placeMeals, plateRadius, type TrailDay } from '../../domain/macros-trail.entity'
 
 export const ROW_HEIGHT = 76
@@ -25,6 +25,9 @@ type MacrosTrailRowProps = {
   mealsWidth: number
   /** Calories burnt by exercise that day. */
   burnt: number
+  /** Meals marked skipped. */
+  skipped: readonly Meal[]
+  isLeftOut: boolean
   /** The lowest and highest running total on the page. */
   range: readonly [low: number, high: number]
   isFirstOfWeek: boolean
@@ -39,6 +42,8 @@ export const MacrosTrailRow = ({
   isOpen,
   mealsWidth,
   burnt,
+  skipped,
+  isLeftOut,
   range: [low, high],
   isFirstOfWeek,
   matches,
@@ -121,6 +126,21 @@ export const MacrosTrailRow = ({
             stroke="var(--border)"
           />
         ))}
+        {MEALS.map(
+          (meal, index) =>
+            skipped.includes(meal) &&
+            !entries.some((entry) => entry.meal === meal) && (
+              <text
+                key={meal}
+                x={((index + 0.5) / MEALS.length) * mealsWidth}
+                y={middle + 4}
+                textAnchor="middle"
+                fill="var(--muted-foreground)"
+              >
+                Skipped
+              </text>
+            ),
+        )}
         {foods.map(({ entry, x: at, r }) => (
           <g key={entry.id} opacity={matches(entry) ? 1 : 0.16}>
             <title>{entry.name}</title>
@@ -145,7 +165,7 @@ export const MacrosTrailRow = ({
         )}
       </svg>
       <span className="text-right text-[13px] leading-snug text-muted-foreground">
-        {entries.length > 0 ? (
+        {entries.length > 0 || isCounted ? (
           <>
             <b className="block text-lg leading-tight font-medium text-foreground tabular-nums">
               {Math.round(calories).toLocaleString('en-SG')}
@@ -153,8 +173,18 @@ export const MacrosTrailRow = ({
             </b>
             {Math.round(proteinG)} g protein
             <br />
-            {isToday ? 'so far' : isCounted ? againstTarget(to - from) : 'not counted'}
+            {isToday
+              ? 'so far'
+              : isCounted
+                ? againstTarget(to - from)
+                : isLeftOut
+                  ? 'left out'
+                  : 'not counted'}
           </>
+        ) : isLeftOut ? (
+          'Left out'
+        ) : skipped.length > 0 ? (
+          'Skipped'
         ) : (
           'Nothing logged'
         )}

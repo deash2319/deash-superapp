@@ -3,6 +3,7 @@ import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-reposit
 import { createMemoryBurnRepository } from './macros-burn.memory-repository'
 import { DEFAULT_TARGETS } from '../domain/macros.constants'
 import type { FoodEntry } from '../domain/macros-food-entry.entity'
+import { createMemoryDayMarkRepository } from './macros-day-mark.memory-repository'
 import { createMemoryFoodEntryRepository } from './macros-food-entry.memory-repository'
 import { getOverview } from './macros-get-overview.use-case'
 import { createMemoryTargetRepository } from './macros-target.memory-repository'
@@ -28,6 +29,7 @@ describe('getOverview', () => {
     const run = getOverview({
       photos: createMemoryPhotoBucket(),
       burns: createMemoryBurnRepository(),
+      marks: createMemoryDayMarkRepository(),
       entries: createMemoryFoodEntryRepository([
         entry('mine', 'p1', '2026-12-12'),
         entry('old', 'p1', '2026-10-01'),
@@ -49,6 +51,7 @@ describe('getOverview', () => {
     const run = getOverview({
       photos,
       burns: createMemoryBurnRepository(),
+      marks: createMemoryDayMarkRepository(),
       entries: createMemoryFoodEntryRepository([
         { ...entry('a', 'p1', '2026-12-12'), photoPath: '2026/a.jpg' },
         { ...entry('b', 'p1', '2026-12-12'), photoPath: '2026/b.jpg' },
@@ -80,6 +83,7 @@ describe('getOverview', () => {
         burn('old', 'p1', new Date(2026, 10, 29, 12)),
         burn('partner', 'p2', new Date(2026, 11, 2)),
       ]),
+      marks: createMemoryDayMarkRepository(),
       entries: createMemoryFoodEntryRepository(),
       targets: createMemoryTargetRepository(),
       personId: 'p1',
@@ -91,6 +95,7 @@ describe('getOverview', () => {
     const run = getOverview({
       photos: createMemoryPhotoBucket(),
       burns: createMemoryBurnRepository(),
+      marks: createMemoryDayMarkRepository(),
       entries: createMemoryFoodEntryRepository(),
       targets: createMemoryTargetRepository([
         { personId: 'p1', calories: 1800, proteinG: 140, carbsG: 150, fatG: 60 },
@@ -103,5 +108,18 @@ describe('getOverview', () => {
       carbsG: 150,
       fatG: 60,
     })
+  })
+
+  it('brings what the person said about their days since then', async () => {
+    const mark = { personId: 'p1', day: '2026-12-12', said: 'skipped', meal: 'lunch' } as const
+    const run = getOverview({
+      photos: createMemoryPhotoBucket(),
+      burns: createMemoryBurnRepository(),
+      entries: createMemoryFoodEntryRepository(),
+      targets: createMemoryTargetRepository(),
+      marks: createMemoryDayMarkRepository([mark, { ...mark, day: '2026-11-12' }]),
+      personId: 'p1',
+    })
+    expect((await run('2026-12-01')).marks).toEqual([mark])
   })
 })

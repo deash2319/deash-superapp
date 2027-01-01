@@ -8,8 +8,10 @@ import { Button } from '@/lib/ui/button'
 import { Card } from '@/lib/ui/card'
 import { MEAL_LABELS, MEALS } from '../../domain/macros.constants'
 import { formatDayTitle, type DateKey } from '../../domain/macros-day.entity'
+import { isMainMeal } from '../../domain/macros-day-mark.entity'
 import type { FoodEntry } from '../../domain/macros-food-entry.entity'
 import type { TrailDay } from '../../domain/macros-trail.entity'
+import { MacrosMealGap } from './macros-day-marks.component'
 import { againstTarget } from './macros-trail-row.component'
 
 type MacrosTrailDayProps = {
@@ -24,6 +26,8 @@ type MacrosTrailDayProps = {
   question: ReactNode
   onEdit: (entry: FoodEntry) => void
   onAdd: () => void
+  /** After a meal was marked skipped, or that was taken back. */
+  onMarked: () => void
 }
 
 const ROW =
@@ -59,6 +63,7 @@ export const MacrosTrailDay = ({
   question,
   onEdit,
   onAdd,
+  onMarked,
 }: MacrosTrailDayProps) => {
   const isToday = day.dateKey === today
   const summary = isToday
@@ -80,10 +85,16 @@ export const MacrosTrailDay = ({
       {question}
       {MEALS.map((meal) => {
         const eaten = day.entries.filter((entry) => entry.meal === meal)
-        if (eaten.length === 0) return null
+        if (eaten.length === 0) {
+          return (
+            isMainMeal(meal) && (
+              <MacrosMealGap key={meal} day={day.dateKey} meal={meal} onChanged={onMarked} />
+            )
+          )
+        }
         return (
           <section key={meal} aria-label={MEAL_LABELS[meal]}>
-            <h3 className="text-[13px] text-muted-foreground">{MEAL_LABELS[meal]}</h3>
+            <h3 className="text-sm font-semibold">{MEAL_LABELS[meal]}</h3>
             <ul className="flex flex-col">
               {eaten.map((entry) => (
                 <li key={entry.id}>

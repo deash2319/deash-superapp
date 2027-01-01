@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-31 — Macros and Health: missed and half-logged days
+
+- Macros: "Mark skipped" on breakfast, lunch or dinner without food, and "Leave this day out" on finished days, both with Undo. Neither is a food (Deon's note of 31 Dec).
+- Health: a small day isn't asked about when its missing meals are marked skipped; a day with only skipped marks waits for "Yes, count it"; every finished day can be left out in History; with fewer than four of a weekday to compare with, a day under half the target is asked about.
+- Weeks are compared by the average of the days counted, such as "100 under a day, 3 of 7 days", beside the total: This week, Trends and History. Macros' Week and Ask leave out the same days.
+- These marks are saved, so phone and laptop agree. Answers kept in a browser until now move over the first time Health opens there.
+- Fifth of five PRs for the notes of 31 Dec. Migration (additive): `20261231120000_macros_day_marks` (12 pgTAP tests). ADR-0028 amendment (proposed).
+
 ## 2026-12-31 — Fitness: basketball, and the coach on hold
 
 - Basketball is a cardio activity, with the time spent moving (starts at 60%) and the rest counted as standing, as dance does. Other asks for it too, starting at 100%. A session with a name of its own keeps it when it is changed.

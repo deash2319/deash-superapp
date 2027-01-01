@@ -35,10 +35,15 @@ Tables in schema `macros` (household-owned, soft delete, `source` and `source_re
 |---|---|
 | `targets` | one live row per person: daily calories, protein, carbs and fat |
 | `food_entries` | one row per food eaten: local day, time, meal, name, how much was eaten (`eaten_percent`, AI entries), the four numbers, where they came from (`estimate_source` `manual` or `ai`, with `ai_confidence`), note, the thumbnail (`photo_path`), and what the meal was made of (`parts`, see "What a meal was made of"). The old `portion` column stays for older rows and is no longer written. |
+| `day_marks` | what a person said about a day: a main meal `skipped`, or the whole day `all` (everything is logged) or left `out`. Never a food |
 
 Both of us can see both people's rows; `person_id` must be in the household. The day is stored as a plain date (`eaten_on`) so a late-night snack stays on the day the phone showed.
 
 Photos are sent to the AI at 1024 px for the estimate and not kept at that size. A 480 px square thumbnail is kept in the private `macros-photos` bucket at `<household_id>/<yyyy>/<photo id>.jpg` (a fresh id per photo, so a changed photo never overwrites the old file), written once (no update or delete policy). An entry logged again from the gallery shares its photo. Reading entries signs every photo in one call (`getOverview`).
+
+### Skipped meals and days left out
+
+A main meal with no food has "Mark skipped" on Today, with Undo. It is a mark, not a food: no 0 kcal entry, nothing in recent foods. A finished day has "Leave this day out", also with Undo: Week shows it pale and keeps it off the averages. Health reads both to decide which days count (its README has the rules), and saves its own answers here. The household sees each other's marks; only the person can change theirs.
 
 ### What a meal was made of
 
@@ -50,7 +55,7 @@ The estimate gives each part a kind of food from a fixed list (`FOOD_KINDS`: car
 
 ## Screens (step 4)
 
-Four tabs in a bottom bar, like Aligner Tracker: Today (day by day, with "Snap a meal"), Week (calories against the target, averages over the days logged; tap a day to open it on Today, at `/macros?day=YYYY-MM-DD`), Photos (square meal thumbnails day by day, picture only; tap one to check or fix it, change its photo, or Log again today) and Settings (daily targets, sample data, and Feedback, which files notes on Our Hub against the screen you came from).
+Four tabs in a bottom bar, like Aligner Tracker: Today (day by day, with "Snap a meal"), Week (calories against the target, averages over the days logged and not left out; tap a day to open it on Today, at `/macros?day=YYYY-MM-DD`), Photos (square meal thumbnails day by day, picture only; tap one to check or fix it, change its photo, or Log again today) and Settings (daily targets, sample data, and Feedback, which files notes on Our Hub against the screen you came from).
 
 The screens read and write the `macros` tables (see "How data flows" below). Without Supabase settings (local work), they fall back to sample data in the browser (`infrastructure/macros.mocks.ts`): two weeks of Singapore meals, with today matching the design, and Settings offers Reset sample and Start empty. Every screen, component and hook has a test beside it.
 

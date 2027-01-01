@@ -36,6 +36,9 @@ vi.mock('../infrastructure/macros-target.supabase-repository', () => ({
     findForPerson: async (personId: string) => db.targets[personId] ?? null,
   }),
 }))
+vi.mock('../infrastructure/macros-day-mark.supabase-repository', () => ({
+  createSupabaseDayMarkRepository: () => ({ listForPerson: async () => [] }),
+}))
 vi.mock('../infrastructure/macros-burn.supabase-repository', () => ({
   createSupabaseBurnRepository: () => ({ listForPerson: async () => [] }),
 }))
@@ -83,6 +86,10 @@ const log: MacrosLog = {
     entry('e3', 'deon', '2026-12-18', 'Laksa', 1900),
   ],
   burns,
+  marks: [
+    { personId: 'deon', day: TODAY, said: 'skipped', meal: 'dinner' },
+    { personId: 'deon', day: '2026-12-18', said: 'out', meal: null },
+  ],
 }
 
 describe('todayIn and burnedOnDay', () => {
@@ -114,6 +121,7 @@ describe('summariseToday', () => {
           foods: [{ name: 'Chicken rice', calories: 600, proteinG: 20 }],
         },
       ],
+      skippedMeals: ['Dinner'],
     })
   })
 
@@ -145,8 +153,11 @@ describe('summariseWeek', () => {
     })
     expect(week.days[5]).toMatchObject({ logged: false, calories: 0, burnedKcal: 400 })
     expect(week.daysLogged).toBe(2)
-    expect(week.averageOnLoggedDays.calories).toBe(1450)
-    expect(week.daysNearCalorieTarget).toBe(1)
+    // 18 Dec was left out, so it is shown but doesn't change the average.
+    expect(week.days[3]).toMatchObject({ isLeftOut: true })
+    expect(week.daysCounted).toBe(1)
+    expect(week.averageOnCountedDays.calories).toBe(1000)
+    expect(week.daysNearCalorieTarget).toBe(0)
   })
 })
 

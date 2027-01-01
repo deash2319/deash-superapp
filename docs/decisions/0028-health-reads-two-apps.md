@@ -17,4 +17,6 @@ Decision: C.
 - Macros lends its "log food" form to Health's own pages as a component passed in by the route.
 - A manifest's `laptop` says where an app shows. Health is `only`: in the laptop sidebar, not on the hub, which phones share. Macros and Fitness are `hidden`: left out of that sidebar, while their hub tiles and addresses still open them. Phones are unchanged.
 
-Consequences: no migration, and a rule about food or training still has one home. A screen of another app has to look right in Health's theme, so it uses the shared tokens, not its own. A page that needs both apps has to go in Health. To undo: delete the routes, `src/apps/health` and the two files; nothing is stored there except, in the browser, which half-logged days to count.
+Consequences: no migration, and a rule about food or training still has one home. A screen of another app has to look right in Health's theme, so it uses the shared tokens, not its own. A page that needs both apps has to go in Health. To undo: delete the routes, `src/apps/health` and the two files; nothing is stored there.
+
+Amendment, 2026-12-31 (proposed): what a person says about a day (a meal skipped, "that was everything", "leave it out") has to show the same on the phone and the laptop, so it is saved. Health still has no tables: the marks are about days of food, Macros shows them on the phone too, and so they are Macros' own (`macros.day_marks`). Health decides what they mean for its totals, and `src/apps/health-actions.ts` passes its answers to Macros through its `index.ts`.

@@ -2,9 +2,9 @@
 
 import { ChevronDownIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { foodKindColor, FOOD_KIND_LABELS, SERVED_IN_LABELS } from '@/lib/food/food-look'
+import { foodKindColor, FOOD_KIND_LABELS } from '@/lib/food/food-look'
 import { cn } from '@/lib/utils'
-import { FOOD_KINDS, SERVED_IN, type FoodKind, type ServedIn } from '../../domain/macros.constants'
+import { FOOD_KINDS, type FoodKind } from '../../domain/macros.constants'
 import type { FoodPart } from '../../domain/macros-food-part.entity'
 
 const Dot = ({ kind }: { kind: FoodKind }) => (
@@ -30,7 +30,7 @@ type FoodPartsProps = {
 
 /**
  * What a meal was made of: a coloured dot for each part's kind of food. Tapping a part opens its
- * kind and what it was served in, for when the AI got it wrong. Nothing here has to be touched.
+ * kind and whether it is a drink, for when the AI got it wrong. Nothing here has to be touched.
  */
 export const MacrosFoodParts = ({ parts, onChange, factor = 1 }: FoodPartsProps) => {
   const id = useId()
@@ -94,9 +94,8 @@ export const MacrosFoodParts = ({ parts, onChange, factor = 1 }: FoodPartsProps)
                   </button>
                 ))}
               </div>
-              <ServedInPicker
-                label={`Served in: ${part.name}`}
-                value={part.servedIn}
+              <DrinkSwitch
+                servedIn={part.servedIn}
                 onChange={(servedIn) => change(index, { servedIn })}
               />
             </div>
@@ -107,27 +106,29 @@ export const MacrosFoodParts = ({ parts, onChange, factor = 1 }: FoodPartsProps)
   )
 }
 
-type ServedInPickerProps = { label: string; value: ServedIn; onChange: (value: ServedIn) => void }
+type DrinkSwitchProps = {
+  servedIn: FoodPart['servedIn']
+  onChange: (servedIn: FoodPart['servedIn']) => void
+}
 
-const ServedInPicker = ({ label, value, onChange }: ServedInPickerProps) => (
-  <div
-    role="radiogroup"
-    aria-label={label}
-    className="grid grid-cols-3 gap-1 rounded-md bg-muted p-1"
-  >
-    {SERVED_IN.map((servedIn) => (
-      <button
-        key={servedIn}
-        type="button"
-        role="radio"
-        aria-checked={value === servedIn}
-        onClick={() => onChange(servedIn)}
-        className="h-10 rounded-sm text-sm font-medium text-muted-foreground aria-checked:bg-card aria-checked:text-foreground aria-checked:shadow-sm"
-      >
-        {SERVED_IN_LABELS[servedIn]}
-      </button>
-    ))}
-  </div>
+/** Food or a drink: all a drawing needs to know about how something was served. */
+const DrinkSwitch = ({ servedIn, onChange }: DrinkSwitchProps) => (
+  <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-medium">
+    This is a drink
+    <span className="relative inline-flex">
+      <input
+        type="checkbox"
+        role="switch"
+        checked={servedIn === 'cup'}
+        onChange={(event) => onChange(event.target.checked ? 'cup' : 'plate')}
+        className="peer h-7 w-12 appearance-none rounded-full bg-input outline-none checked:bg-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute top-1 left-1 size-5 rounded-full bg-card shadow-sm transition-[translate] duration-(--motion-fast) ease-standard peer-checked:translate-x-5"
+      />
+    </span>
+  </label>
 )
 
 type FoodKindsProps = { parts: readonly FoodPart[]; onChange: (parts: FoodPart[]) => void }
@@ -165,9 +166,8 @@ export const MacrosFoodKinds = ({ parts, onChange }: FoodKindsProps) => {
         ))}
       </div>
       {parts.length > 0 && (
-        <ServedInPicker
-          label="Served in"
-          value={servedIn}
+        <DrinkSwitch
+          servedIn={servedIn}
           onChange={(next) => onChange(parts.map((part) => ({ ...part, servedIn: next })))}
         />
       )}

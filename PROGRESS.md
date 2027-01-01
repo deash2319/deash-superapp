@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-31 — Macros and Health: meals in columns, and only food or drink
+
+- Health's History has a fixed column each for breakfast, lunch, dinner and snacks in place of 6am, 12pm and 6pm, and the picked day lists its foods under the same names, without times (two of Deon's notes of 31 Dec).
+- Plate or bowl is gone: one "This is a drink" switch, all food on the same plate, and the AI is asked only whether a part is a drink. Older meals saved as a bowl are drawn as plates.
+- Third of five PRs for the notes of 31 Dec. No migration. The changed prompt has not been tried with Gemini.
+
 ## 2026-12-31 — Health: workouts by week say the whole week
 
 - History's Fitness tab names each row "14–20 Dec" or "28 Dec – 3 Jan", not only its Monday, which read like one day (Deon's note of 31 Dec). The column is wider, so the hills start further right.

@@ -43,12 +43,17 @@ describe('MacrosFoodParts', () => {
     expect(rows[1]).toHaveTextContent('about 15 ml, drink · Milk, cheese, yoghurt')
   })
 
-  it('changes a part’s kind and dish, and leaves the others alone', async () => {
+  it('changes a part’s kind, and food into a drink and back, leaving the others alone', async () => {
     render(<Host start={[RICE, MILK]} />)
     await userEvent.click(screen.getByRole('button', { name: /Rice/ }))
     await userEvent.click(screen.getByRole('radio', { name: 'Vegetables' }))
-    await userEvent.click(screen.getByRole('radio', { name: 'Bowl' }))
-    expect(kept()).toBe('vegetables/bowl dairy/cup')
+    expect(screen.queryByRole('radio', { name: /Plate|Bowl/ })).not.toBeInTheDocument()
+    const drink = screen.getByRole('switch', { name: 'This is a drink' })
+    expect(drink).not.toBeChecked()
+    await userEvent.click(drink)
+    expect(kept()).toBe('vegetables/cup dairy/cup')
+    await userEvent.click(drink)
+    expect(kept()).toBe('vegetables/plate dairy/cup')
   })
 
   it('shows nothing for a meal with no parts', () => {
@@ -58,12 +63,12 @@ describe('MacrosFoodParts', () => {
 })
 
 describe('MacrosFoodKinds', () => {
-  it('adds and removes kinds, and moves them all to another dish', async () => {
+  it('adds and removes kinds, and says whether it is a drink', async () => {
     render(<Host start={[]} isManual />)
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Fruit' }))
     await userEvent.click(screen.getByRole('button', { name: 'Vegetables' }))
-    await userEvent.click(screen.getByRole('radio', { name: 'Drink' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'This is a drink' }))
     expect(kept()).toBe('fruit/cup vegetables/cup')
     await userEvent.click(screen.getByRole('button', { name: 'Fruit' }))
     expect(kept()).toBe('vegetables/cup')

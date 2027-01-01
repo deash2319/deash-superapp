@@ -37,8 +37,8 @@ const AI_ANSWER = {
   isFood: true,
   name: '  Chicken rice  ',
   items: [
-    { name: 'Rice', grams: 250.4, calories: 310.4, kind: 'carbs', servedIn: 'plate' },
-    { name: ' ', grams: 0, calories: 10, kind: 'plain', servedIn: 'plate' },
+    { name: 'Rice', grams: 250.4, calories: 310.4, kind: 'carbs', isDrink: false },
+    { name: ' ', grams: 0, calories: 10, kind: 'plain', isDrink: false },
   ],
   calories: 610.4,
   proteinG: 30.04,
@@ -102,6 +102,22 @@ describe('estimateMealAction', () => {
     })
     expect(request?.schema.safeParse(withKind('fruit')).success).toBe(true)
     expect(request?.schema.safeParse(withKind('grain')).success).toBe(false)
+  })
+
+  it('asks only whether a part is a drink, and keeps the answer', async () => {
+    const teh = { name: 'Teh', grams: 200, calories: 10, kind: 'plain', isDrink: true }
+    vi.mocked(generateObject).mockResolvedValue({
+      ok: true,
+      value: { ...AI_ANSWER, items: [AI_ANSWER.items[0], teh] },
+    } as never)
+    const result = await estimateMealAction({ text: 'chicken rice, teh', photo: null })
+    expect(result.ok && result.value.items.map(({ servedIn }) => servedIn)).toEqual([
+      'plate',
+      'cup',
+    ])
+    const request = vi.mocked(generateObject).mock.calls[0]?.[0]
+    expect(request?.system).toContain('isDrink')
+    expect(request?.system).not.toMatch(/servedIn|bowl for/)
   })
 
   it('leaves out a weight the model did not give', async () => {

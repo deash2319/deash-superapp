@@ -42,9 +42,9 @@ Photos are sent to the AI at 1024 px for the estimate and not kept at that size.
 
 ### What a meal was made of
 
-The estimate gives each part a kind of food from a fixed list (`FOOD_KINDS`: carbs, protein, vegetables, fruit, dairy, sweets, plain) and what it came in (`SERVED_IN`: plate, bowl, cup for anything drunk). The AI picks a word, never a colour: colours are the `--food-*` tokens, drawn by `src/lib/food`, so the same food looks the same every time. `parts` holds the whole portion, before "How much did you eat?".
+The estimate gives each part a kind of food from a fixed list (`FOOD_KINDS`: carbs, protein, vegetables, fruit, dairy, sweets, plain) and whether it is food or a drink (`isDrink`, saved as `servedIn`: `plate` or `cup`). Meals saved before 31 Dec 2026 can say `bowl`, which is read as a plate. The AI picks a word, never a colour: colours are the `--food-*` tokens, drawn by `src/lib/food`, so the same food looks the same every time. `parts` holds the whole portion, before "How much did you eat?".
 
-- A wrong kind is fixed by tapping the part in the log or edit sheet. The next food with the same name starts from the corrected kinds (`withRememberedKinds`).
+- A wrong kind, or food that was a drink ("This is a drink"), is fixed by tapping the part in the log or edit sheet. The next food with the same name starts from the corrected kinds (`withRememberedKinds`).
 - A food typed in by hand can say what was in it, optionally; left alone, it takes the parts of an earlier food with that name, or none.
 - Meals saved before 30 Dec 2026 have no parts. "Count again with AI" fills them in; nothing does so in bulk.
 
@@ -56,7 +56,7 @@ The screens read and write the `macros` tables (see "How data flows" below). Wit
 
 ### On a laptop, inside Health
 
-`MacrosTrailScreen` is Health's Macros history (ADR-0028): a row a day with the week's running total going through it, each meal as a plate at the time it was eaten (sized by calories, coloured by kind), and the day picked on the right, to fix a meal or add one with the same sheets as the phone. It loads 60 days and more when asked. Which days count is told to it (`judge`); Macros has no rule for that. `MacrosAddFood` is the log sheet on its own, for Health's other pages. `loadFoodHistories` gives Health both people's food as totals.
+`MacrosTrailScreen` is Health's Macros history (ADR-0028): a row a day with the week's running total going through it, a column each for breakfast, lunch, dinner and snacks, all as wide (food on a plate and a drink as a glass, sized by calories, coloured by kind; no times), and the day picked on the right, to fix a meal or add one with the same sheets as the phone. It loads 60 days and more when asked. Which days count is told to it (`judge`); Macros has no rule for that. `MacrosAddFood` is the log sheet on its own, for Health's other pages. `loadFoodHistories` gives Health both people's food as totals.
 
 ## Opening Macros
 

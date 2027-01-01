@@ -45,8 +45,8 @@ export const FOOD_KINDS = [
 ] as const
 export type FoodKind = (typeof FOOD_KINDS)[number]
 
-/** What a part came in. A cup is anything you drink. */
-export const SERVED_IN = ['plate', 'bowl', 'cup'] as const
+/** Food (`plate`) or a drink (`cup`), in the words the parts are saved with. */
+export const SERVED_IN = ['plate', 'cup'] as const
 export type ServedIn = (typeof SERVED_IN)[number]
 
 /** Most parts one meal keeps; the estimate gives no more either. */

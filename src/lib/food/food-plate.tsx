@@ -85,12 +85,21 @@ const Cup = ({ parts, x, y, r }: { parts: FoodLookPart[]; x: number; y: number; 
   )
 }
 
+/** The small glass beside a plate: how big it is, and where it stands, as shares of the plate. */
+const GLASS = { r: 0.56, x: 0.95, y: 0.42 }
+
+/** How far to the right a meal's drawing reaches, in plate radii: more with a glass beside it. */
+export const foodReach = (parts: readonly FoodLookPart[] | null) => {
+  const drinks = parts?.filter((part) => part.servedIn === 'cup').length ?? 0
+  return drinks > 0 && drinks < (parts?.length ?? 0) ? GLASS.x + GLASS.r * 0.76 : 1
+}
+
 type FoodPlateProps = { parts: readonly FoodLookPart[] | null; x: number; y: number; r: number }
 
 /**
- * A meal as a small drawing, for use inside an `<svg>`: a plate, a bowl with a thick rim, or a
- * glass, with a small glass beside the plate when there was a drink too. A meal whose parts nobody
- * recorded is an empty plate with a question mark.
+ * A meal as a small drawing, for use inside an `<svg>`: food on a plate, a drink as a glass, and a
+ * small glass beside the plate when there was both. A meal whose parts nobody recorded is an empty
+ * plate with a question mark.
  */
 export const FoodPlate = ({ parts, x, y, r }: FoodPlateProps) => {
   if (!parts || parts.length === 0) {
@@ -120,28 +129,23 @@ export const FoodPlate = ({ parts, x, y, r }: FoodPlateProps) => {
       </g>
     )
   }
-  const isBowl = dish.some((part) => part.servedIn === 'bowl')
-  const hasSoup = dish.some((part) => part.kind === 'plain')
+  const slices = kindShares(dish)
   return (
-    <g data-food={isBowl ? 'bowl' : 'plate'}>
+    <g data-food="plate">
       <circle
         cx={x}
         cy={y}
         r={r}
-        fill={isBowl ? 'var(--food-dish-edge)' : 'var(--food-dish)'}
+        fill="var(--food-dish)"
         stroke="var(--food-dish-edge)"
         strokeWidth={1.2}
       />
-      {isBowl && (
-        <circle
-          cx={x}
-          cy={y}
-          r={r * 0.86}
-          fill={hasSoup ? foodKindColor('plain') : 'var(--food-dish)'}
-        />
+      {/* Clear soup isn't counted as a kind, but on its own it must not look like an empty plate. */}
+      {slices.length === 0 && <circle cx={x} cy={y} r={r * 0.74} fill={foodKindColor('plain')} />}
+      <Heap slices={slices} x={x} y={y} r={r * 0.74} />
+      {drink.length > 0 && (
+        <Cup parts={drink} x={x + r * GLASS.x} y={y + r * GLASS.y} r={r * GLASS.r} />
       )}
-      <Heap slices={kindShares(dish)} x={x} y={y} r={r * (isBowl ? 0.84 : 0.74)} />
-      {drink.length > 0 && <Cup parts={drink} x={x + r * 0.95} y={y + r * 0.42} r={r * 0.56} />}
     </g>
   )
 }

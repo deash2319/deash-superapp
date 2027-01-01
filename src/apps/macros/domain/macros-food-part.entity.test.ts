@@ -54,9 +54,9 @@ describe('withRememberedKinds', () => {
   it('keeps the new weight and takes the kind chosen last time', () => {
     const [kaya, egg] = withRememberedKinds(
       [part('Kaya', { grams: 25 }), part('Egg', { kind: 'protein' })],
-      [part('kaya', { kind: 'sweets', servedIn: 'bowl', grams: 80 })],
+      [part('kaya', { kind: 'sweets', servedIn: 'cup', grams: 80 })],
     )
-    expect(kaya).toMatchObject({ kind: 'sweets', servedIn: 'bowl', grams: 25 })
+    expect(kaya).toMatchObject({ kind: 'sweets', servedIn: 'cup', grams: 25 })
     expect(egg?.kind).toBe('protein')
   })
 

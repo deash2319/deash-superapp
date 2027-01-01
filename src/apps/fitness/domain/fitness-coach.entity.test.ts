@@ -450,7 +450,7 @@ describe('calorieAsk', () => {
         avgHeartRate: 158,
         intensity: null,
         danceStyle: null,
-        dancingPercent: null,
+        activePercent: null,
       },
       {
         activity: 'dance',
@@ -460,7 +460,7 @@ describe('calorieAsk', () => {
         avgHeartRate: null,
         intensity: 'hard',
         danceStyle: 'cypher',
-        dancingPercent: 30,
+        activePercent: 30,
       },
     ])
     expect(JSON.stringify(ask)).not.toContain('felt slow')

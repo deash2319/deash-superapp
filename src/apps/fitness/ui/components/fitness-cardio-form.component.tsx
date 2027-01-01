@@ -15,6 +15,7 @@ import {
   DANCE_STYLE_KEYS,
   DANCE_STYLES,
   MIN_ACTIVE_PERCENT,
+  shareOf,
   type CardioActivity,
   type CardioIntensity,
   type DanceStyle,
@@ -27,6 +28,10 @@ import { Stepper } from './fitness-stepper.component'
 const DANCE_STYLE_LABELS = Object.fromEntries(
   DANCE_STYLE_KEYS.map((style) => [style, DANCE_STYLES[style].label]),
 ) as Record<DanceStyle, string>
+
+/** The share of a session usually spent dancing or moving, to start from. */
+const usualShare = (activity: CardioActivity, style: DanceStyle) =>
+  activity === 'dance' ? DANCE_STYLES[style].activePercent : (shareOf(activity)?.percent ?? 100)
 
 const METERS = { km: 1000, m: 1 } as const
 
@@ -57,11 +62,12 @@ export const CardioForm = ({
   const [intensity, setIntensity] = useState<CardioIntensity>(initial?.intensity ?? 'moderate')
   const [danceStyle, setDanceStyle] = useState<DanceStyle>(initial?.danceStyle ?? 'class')
   const [activePercent, setActivePercent] = useState<number>(
-    initial?.activePercent ?? DANCE_STYLES[danceStyle].activePercent,
+    initial?.activePercent ?? usualShare(initialActivity, danceStyle),
   )
   const [error, setError] = useState('')
   const unit = CARDIO_ACTIVITIES[activity].distanceUnit
   const isDance = activity === 'dance'
+  const share = shareOf(activity)
 
   const initialUnit = CARDIO_ACTIVITIES[initialActivity].distanceUnit
   const initialText = {
@@ -72,9 +78,13 @@ export const CardioForm = ({
         : '',
   }
 
+  const pickActivity = (next: CardioActivity) => {
+    setActivity(next)
+    setActivePercent(usualShare(next, danceStyle))
+  }
   const pickStyle = (style: DanceStyle) => {
     setDanceStyle(style)
-    setActivePercent(DANCE_STYLES[style].activePercent)
+    setActivePercent(usualShare('dance', style))
   }
 
   const save = (event: FormEvent<HTMLFormElement>) => {
@@ -100,7 +110,7 @@ export const CardioForm = ({
       avgHeartRate: readNumber(form, 'heartRate'),
       intensity,
       danceStyle: isDance ? danceStyle : null,
-      activePercent: isDance ? activePercent : null,
+      activePercent: share ? activePercent : null,
       note: readText(form, 'note'),
       endedAt: isUntouched ? finishedAt : picked,
     })
@@ -121,7 +131,7 @@ export const CardioForm = ({
         Activity
         <Select
           value={activity}
-          onChange={(event) => setActivity(event.target.value as CardioActivity)}
+          onChange={(event) => pickActivity(event.target.value as CardioActivity)}
           className="h-11"
         >
           {CARDIO_ACTIVITY_KEYS.map((key) => (
@@ -149,31 +159,31 @@ export const CardioForm = ({
         )}
       </div>
       {isDance && (
-        <>
-          <ChoiceChips
-            label="What kind"
-            value={danceStyle}
-            options={DANCE_STYLE_KEYS}
-            labels={DANCE_STYLE_LABELS}
-            onChange={pickStyle}
-          />
-          <Stepper
-            label="Time spent dancing (%)"
-            value={activePercent}
-            step={10}
-            min={MIN_ACTIVE_PERCENT}
-            max={100}
-            whole
-            onChange={(percent) => {
-              setActivePercent(percent)
-              onChange?.()
-            }}
-          />
-        </>
+        <ChoiceChips
+          label="What kind"
+          value={danceStyle}
+          options={DANCE_STYLE_KEYS}
+          labels={DANCE_STYLE_LABELS}
+          onChange={pickStyle}
+        />
+      )}
+      {share && (
+        <Stepper
+          label={`Time spent ${share.verb} (%)`}
+          value={activePercent}
+          step={10}
+          min={MIN_ACTIVE_PERCENT}
+          max={100}
+          whole
+          onChange={(percent) => {
+            setActivePercent(percent)
+            onChange?.()
+          }}
+        />
       )}
       <div className="flex flex-col gap-1.5">
         <ChoiceChips
-          label={isDance ? 'Intensity while dancing' : 'Intensity'}
+          label={share ? `Intensity while ${share.verb}` : 'Intensity'}
           value={intensity}
           options={CARDIO_INTENSITIES}
           labels={CARDIO_INTENSITY_LABELS}

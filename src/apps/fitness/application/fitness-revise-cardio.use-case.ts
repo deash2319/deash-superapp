@@ -20,7 +20,11 @@ const isSameEffort = (a: CardioEntry, b: CardioEntry) =>
   a.durationSeconds === b.durationSeconds &&
   a.distanceMeters === b.distanceMeters &&
   (a.intensity ?? null) === (b.intensity ?? null) &&
-  (a.activePercent ?? null) === (b.activePercent ?? null)
+  (a.activePercent ?? 100) === (b.activePercent ?? 100)
+
+/** A session's name follows its activity, but one it was given stays until the activity changes. */
+const nameFor = (workout: Workout, old: CardioEntry, entry: CardioEntry) =>
+  cardioName(old) === cardioName(entry) ? workout.name : cardioName(entry)
 
 /**
  * Corrects a cardio session already logged, any part of it. A figure from the formula is worked
@@ -55,7 +59,7 @@ export const reviseCardio =
         : null
     const revised: Workout = {
       ...workout,
-      name: cardioName(entry),
+      name: nameFor(workout, old, entry),
       startedAt,
       endedAt,
       note,

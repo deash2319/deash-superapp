@@ -68,6 +68,47 @@ describe('reviseCardio', () => {
     })
   })
 
+  it('turns an Other session into basketball played part of the time', async () => {
+    const { entry, workout: saved } = await revise({
+      activity: 'basketball',
+      durationSeconds: 14_400,
+      intensity: 'hard',
+      activePercent: 60,
+    })
+    expect(entry).toMatchObject({ activity: 'basketball', activePercent: 60 })
+    expect(saved).toMatchObject({
+      name: 'Basketball',
+      startedAt: new Date(2026, 11, 12, 15),
+      calories: { kcal: 1037, source: 'formula' },
+    })
+  })
+
+  it('keeps a name of its own while the activity stays the same', async () => {
+    const { workout: saved } = await revise({ note: 'new' }, { name: 'Badminton' })
+    expect(saved?.name).toBe('Badminton')
+  })
+
+  it('reads a session with no share as moving all the time, so its calories stay', async () => {
+    const repos = createMemoryFitnessRepositories({
+      workouts: [{ ...workout, name: 'Other' }],
+      cardioEntries: [
+        {
+          id: 'c1',
+          workoutId: 'w1',
+          activity: 'other',
+          durationSeconds: 1800,
+          distanceMeters: null,
+          avgHeartRate: null,
+          intensity: 'moderate',
+        },
+      ],
+      bodyWeights: [{ id: 'b1', personId: 'p1', measuredOn: '2026-12-10', weightKg: 60 }],
+    })
+    const run = reviseCardio({ ...repos, personId: 'p1', newId: () => 'x', now: () => NOW })
+    await run({ workoutId: 'w1', cardio: { ...same, activity: 'other', activePercent: 100 } })
+    expect((await repos.workouts.findById('w1'))?.calories?.kcal).toBe(999)
+  })
+
   it('clears what the new activity does not have', async () => {
     const { entry } = await revise({ activity: 'run', distanceMeters: 5000 })
     expect(entry).toMatchObject({ activity: 'run', distanceMeters: 5000 })

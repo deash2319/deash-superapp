@@ -143,6 +143,16 @@ describe('cardio', () => {
     expect(accepts({ activity: 'hiit', danceStyle: 'class', activePercent: 60 })).toBe(false)
   })
 
+  it('takes a share of time moving for stop-start sport, and for nothing else', () => {
+    expect(accepts({ activity: 'basketball', activePercent: 60 })).toBe(true)
+    expect(accepts({ activity: 'other', activePercent: 60 })).toBe(true)
+    // An app opened before the change still saves without one.
+    expect(accepts({ activity: 'other' })).toBe(true)
+    expect(accepts({ activity: 'basketball', activePercent: 5 })).toBe(false)
+    expect(accepts({ activity: 'basketball', danceStyle: 'class', activePercent: 60 })).toBe(false)
+    expect(accepts({ activity: 'hiit', activePercent: 60 })).toBe(false)
+  })
+
   it('names a dance by its type and everything else by its activity', () => {
     expect(cardioName({ activity: 'dance', danceStyle: 'choreography' })).toBe(
       'Dance: choreography',
@@ -182,6 +192,15 @@ describe('cardio', () => {
         activePercent: 60,
       }),
     ).toBe('1:00:00 · Moderate · dancing 60%')
+    const game = {
+      ...entry,
+      activity: 'basketball' as const,
+      durationSeconds: 14_400,
+      distanceMeters: null,
+      intensity: 'hard' as const,
+    }
+    expect(describeCardio({ ...game, activePercent: 60 })).toBe('4:00:00 · Hard · moving 60%')
+    expect(describeCardio({ ...game, activePercent: 100 })).toBe('4:00:00 · Hard')
   })
 })
 

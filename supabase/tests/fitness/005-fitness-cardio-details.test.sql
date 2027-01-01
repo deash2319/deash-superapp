@@ -44,7 +44,7 @@ select throws_ok(
 select throws_ok(
   $$insert into fitness.cardio_entries (household_id, workout_id, activity, duration_seconds, active_percent)
     values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'dddddddd-0000-0000-0000-000000000001', 'run', 1200, 50)$$,
-  '23514', null, 'only a dance has a share of dancing');
+  '23514', null, 'a run has no share: it goes by its speed');
 
 select * from finish();
 rollback;

@@ -179,15 +179,15 @@ describe('geminiCoach', () => {
           avgHeartRate: null,
           intensity: 'hard',
           danceStyle: 'cypher',
-          dancingPercent: 30,
+          activePercent: 30,
         },
       ],
     })
     const request = vi.mocked(generateObject).mock.calls[0]?.[0]
     expect(CALORIES_SYSTEM).toContain('ACTIVE calories')
-    expect(request?.system).toContain('dancingPercent')
+    expect(request?.system).toContain('activePercent')
     expect(request?.system).not.toContain('swim')
-    expect(request?.messages[0]?.text).toContain('"dancingPercent":30')
+    expect(request?.messages[0]?.text).toContain('"activePercent":30')
   })
 
   it('tells the coach about warm-ups, body weight and holds', () => {

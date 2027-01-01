@@ -48,6 +48,15 @@ const pressAt = (day: string, hour: number) => {
 }
 
 describe('CalendarWeekDesktop', () => {
+  it('puts the arrows before the dates, so a longer range never moves them', () => {
+    renderWeek()
+    const title = screen.getByRole('heading', { name: 'Aug 10 – 16' })
+    for (const name of ['Previous week', 'Next week', 'This week']) {
+      const button = screen.getByRole('button', { name })
+      expect(button.compareDocumentPosition(title)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    }
+  })
+
   it('puts events in the column of their day, as far down and as tall as their time', () => {
     renderWeek({ ...data, events: [like('dinner', { startsAt: at(12, 19), endsAt: at(12, 21) })] })
     const dinner = within(column('2026-08-12')).getByRole('button', { name: /^dinner, 7pm–9pm/ })

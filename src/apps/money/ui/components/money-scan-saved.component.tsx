@@ -9,6 +9,7 @@ import type { ScanBills } from '../../server/money.container'
 import { useBillPeople, type BillPerson } from '../hooks/use-money-bill-people.hook'
 import { useMoneyStore } from '../hooks/use-money-store.hook'
 import { MONEY_PATHS } from '../money-paths.constants'
+import { focusHeading } from './money-page-header.component'
 import { MoneyPersonAvatar } from './money-person-avatar.component'
 
 type PartProps = {
@@ -64,7 +65,9 @@ export const MoneyScanSaved = ({ description, bills, onAgain }: MoneyScanSavedPr
         <span className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground">
           <CheckIcon aria-hidden className="size-8" />
         </span>
-        <h1 className="type-title break-words">{description} saved</h1>
+        <h1 ref={focusHeading} tabIndex={-1} className="type-title break-words outline-none">
+          {description} saved
+        </h1>
       </header>
       {expense && other && (
         <Part

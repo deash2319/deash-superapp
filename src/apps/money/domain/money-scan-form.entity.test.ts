@@ -7,6 +7,7 @@ import {
   scanFormOf,
   withHad,
   withLine,
+  withDiscount,
   withNewLine,
   withoutLine,
   withoutThere,
@@ -57,6 +58,12 @@ describe('filling a receipt in', () => {
     const typed = withLine(withNewLine(empty, 'i1'), 'i1', { name: 'Tea' })
     expect(typed.lines).toEqual([{ id: 'i1', name: 'Tea', amount: '', had: ['me', 'ash'] }])
     expect(withoutLine(typed, 'i1').lines).toEqual([])
+  })
+
+  it('starts a discount with its minus', () => {
+    expect(withDiscount(empty, 'i1').lines).toEqual([
+      { id: 'i1', name: 'Discount', amount: '-', had: ['me', 'ash'] },
+    ])
   })
 })
 

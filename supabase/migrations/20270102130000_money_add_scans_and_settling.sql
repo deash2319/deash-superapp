@@ -83,7 +83,20 @@ begin
 end;
 $$;
 
--- Takes a payment back, and opens the bills it settled.
+-- Taking a payment back opens the bills it settled, also when the app from before this does it, which
+-- only marks the payment.
+create function money.open_settled_bills() returns trigger
+language plpgsql security invoker set search_path = ''
+as $$
+begin
+  update money.shared_expenses set settled_by = null where settled_by = new.id;
+  return null;
+end;
+$$;
+create trigger open_settled_bills after update of is_deleted on money.settlements
+  for each row when (new.is_deleted and not old.is_deleted)
+  execute function money.open_settled_bills();
+
 create function money.undo_settlement(p_id uuid) returns text
 language plpgsql security invoker set search_path = ''
 as $$
@@ -94,7 +107,6 @@ begin
   if not found then
     return 'not-found';
   end if;
-  update money.shared_expenses set settled_by = null where settled_by = p_id;
   return 'saved';
 end;
 $$;
@@ -224,13 +236,17 @@ create policy members_update on money.scan_items for update to authenticated
   using (core.is_household_member(household_id))
   with check (core.is_household_member(household_id));
 
--- Takes away a scan's part in Us.
+-- Takes away a scan's part in Us. It has the scan's own id when it was saved just before with only
+-- the two of you on it, as an ordinary bill with items.
 create function money.drop_scan_expense(p_scan uuid) returns void
 language sql security invoker set search_path = ''
 as $$
+  update money.split_items
+  set is_deleted = true, deleted_at = now(), deleted_by = (select auth.uid())
+  where expense_id = p_scan and not is_deleted;
   update money.shared_expenses
   set is_deleted = true, deleted_at = now(), deleted_by = (select auth.uid())
-  where scan_id = p_scan and not is_deleted;
+  where (scan_id = p_scan or id = p_scan) and not is_deleted;
 $$;
 
 -- Takes away a scan's part with friends.
@@ -359,6 +375,7 @@ begin
     'money.us_balance(uuid, uuid)',
     'money.settle_up(uuid, uuid, uuid, uuid, bigint, date, text, bigint, uuid[])',
     'money.undo_settlement(uuid)',
+    'money.open_settled_bills()',
     'money.drop_scan_expense(uuid)',
     'money.drop_scan_friends(uuid)',
     'money.save_scan(jsonb, jsonb, jsonb, jsonb, jsonb)',

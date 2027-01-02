@@ -130,7 +130,11 @@ export const MoneySettleScreen = () => {
       <MoneySettleSheet
         isOpen={isSettling}
         onClose={() => setIsSettling(false)}
-        onSettled={() => router.push(MONEY_PATHS.record)}
+        onSettled={() => {
+          // This page is kept as it is for the next visit, which starts with the bills.
+          setIsSettling(false)
+          router.push(MONEY_PATHS.record)
+        }}
       />
     </div>
   )

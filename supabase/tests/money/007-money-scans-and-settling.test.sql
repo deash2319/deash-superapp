@@ -1,5 +1,5 @@
 begin;
-select plan(53);
+select plan(58);
 
 -- Fixtures: two people share a household; the outsider has a household of their own.
 insert into auth.users (id, email) values
@@ -229,6 +229,15 @@ select throws_ok($$delete from money.scan_items$$, '42501', null, 'nor items');
 -- The other member, and the outsider --------------------------------------------------------------
 set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}';
 select is((select count(*) from money.scans), 1::bigint, 'the partner sees the scan');
+select is(
+  money.save_scan(
+    pg_temp.scan(null, 'f0000000-0000-0000-0000-000000000001', 'Steamboat'),
+    jsonb_build_array(pg_temp.item(2, 'Beer', 1500, '11111111-1111-1111-1111-111111111111')),
+    null,
+    pg_temp.bill(null, 'f0000000-0000-0000-0000-000000000001'),
+    jsonb_build_array(
+      pg_temp.share(2, '33333333-3333-3333-3333-333333333333', 'to-friend', 800))),
+  'saved', 'and can change it');
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
 select is((select count(*) from money.scans), 0::bigint, 'the outsider does not');
 select is((select count(*) from money.scan_items), 0::bigint, 'nor the items');
@@ -288,5 +297,46 @@ select is(
    where expense_id = 'a0000000-0000-0000-0000-000000000011' and not is_deleted),
   0::bigint, 'with its items on the scan');
 
+-- The same, when a friend turns out to have paid: nothing of it belongs in Us.
+insert into money.shared_expenses
+  (id, household_id, spent_on, description, amount_cents, paid_by, other_owes_cents)
+values ('a0000000-0000-0000-0000-000000000012', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2027-01-02',
+  'Kopi', 600, '11111111-1111-1111-1111-111111111111', 300);
+insert into money.split_items (household_id, expense_id, name, amount_cents, for_whom)
+values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'a0000000-0000-0000-0000-000000000012', 'Kopi', 600,
+  'both');
+select is(
+  money.save_scan(
+    pg_temp.scan(null, 'f0000000-0000-0000-0000-000000000001', 'Kopi')
+      || '{"id": "a0000000-0000-0000-0000-000000000012"}',
+    jsonb_build_array(pg_temp.item(8, 'Kopi', 600, '11111111-1111-1111-1111-111111111111',
+      '33333333-3333-3333-3333-333333333333', 'f0000000-0000-0000-0000-000000000001')),
+    null, null, '[]'),
+  'saved', 'a plain bill is saved again as a receipt that a friend paid');
+select is(
+  (select count(*) from money.shared_expenses
+   where id = 'a0000000-0000-0000-0000-000000000012' and not is_deleted),
+  0::bigint, 'and is not in Us as well');
+select is(
+  (select count(*) from money.split_items
+   where expense_id = 'a0000000-0000-0000-0000-000000000012' and not is_deleted),
+  0::bigint, 'nor its items');
+
+-- The app from before this migration undoes a payment by marking its row, and nothing else.
+update money.shared_expenses set settled_by = null, is_deleted = true;
+insert into money.shared_expenses
+  (id, household_id, spent_on, description, amount_cents, paid_by, other_owes_cents)
+values ('a0000000-0000-0000-0000-000000000013', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2027-01-02',
+  'Power', 6000, '11111111-1111-1111-1111-111111111111', 3000);
+insert into money.settlements (id, household_id, from_id, to_id, amount_cents, settled_on)
+values ('50000000-0000-0000-0000-000000000013', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111', 3000,
+  '2027-01-02');
+update money.shared_expenses set settled_by = '50000000-0000-0000-0000-000000000013'
+where id = 'a0000000-0000-0000-0000-000000000013';
+update money.settlements set is_deleted = true where id = '50000000-0000-0000-0000-000000000013';
+select is(
+  (select settled_by from money.shared_expenses where id = 'a0000000-0000-0000-0000-000000000013'),
+  null, 'which opens the bills it settled');
 select * from finish();
 rollback;

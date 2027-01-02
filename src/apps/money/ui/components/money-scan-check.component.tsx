@@ -9,6 +9,7 @@ import { formatMoney } from '../../domain/money-amount.entity'
 import { dayOrToday } from '../../domain/money-month.entity'
 import {
   readItems,
+  withDiscount,
   withLine,
   withNewLine,
   withoutLine,
@@ -104,14 +105,23 @@ export const MoneyScanCheck = ({ form, onChange, people, whoWasThere }: MoneySca
             </li>
           ))}
         </ul>
-        <Button
-          variant="ghost"
-          className="-ml-3 self-start px-3 text-sm text-primary"
-          onClick={() => onChange(withNewLine(form, crypto.randomUUID()))}
-        >
-          <PlusIcon aria-hidden />
-          Add item
-        </Button>
+        <div className="-mx-3 flex flex-wrap justify-between">
+          <Button
+            variant="ghost"
+            className="px-3 text-sm text-primary"
+            onClick={() => onChange(withNewLine(form, crypto.randomUUID()))}
+          >
+            <PlusIcon aria-hidden />
+            Add item
+          </Button>
+          <Button
+            variant="ghost"
+            className="px-3 text-sm text-primary"
+            onClick={() => onChange(withDiscount(form, crypto.randomUUID()))}
+          >
+            Add discount
+          </Button>
+        </div>
         <div className="flex flex-col border-t">
           <MoneyOptionRow label={rates} value={reading.ok ? exact(reading.extraCents) : ''}>
             <div className="flex gap-3">

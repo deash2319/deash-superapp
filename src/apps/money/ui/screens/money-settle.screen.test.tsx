@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MoneyStore } from '../components/money-store.component'
@@ -51,6 +51,20 @@ describe('MoneySettleScreen', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Mark as settled' }))
     expect(push).toHaveBeenCalledWith('/money/record')
     expect(await screen.findByText(/There is nothing to settle/)).toBeInTheDocument()
+  })
+
+  it('is closed again when you come back to it after settling', async () => {
+    const user = userEvent.setup()
+    renderSettle()
+    await user.click(await screen.findByRole('button', { name: /^Settle up/ }))
+    await user.click(screen.getByRole('button', { name: /^Amount/ }))
+    await user.clear(screen.getByLabelText('Amount'))
+    await user.type(screen.getByLabelText('Amount'), '10')
+    await user.click(screen.getByRole('button', { name: 'Save part payment' }))
+    await waitFor(() => expect(push).toHaveBeenCalled())
+    // The page is kept as it is, out of sight, and shown again on the next visit.
+    expect(await screen.findByRole('button', { name: 'Settle up $400.00' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('opens a bill to fix its split, and waits for it to be saved before settling', async () => {

@@ -104,6 +104,16 @@ describe('MoneyScanFlow', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Add who else was there.')
   })
 
+  it('starts reading at the top of each step', async () => {
+    const user = userEvent.setup()
+    await renderFlow()
+    expect(document.body).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Next: who had what' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Who had what' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Back to the items' }))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+
   it('goes back to the items with everything as it was', async () => {
     const user = userEvent.setup()
     const { onBack } = await renderFlow()

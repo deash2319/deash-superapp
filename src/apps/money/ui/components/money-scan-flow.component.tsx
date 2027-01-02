@@ -50,7 +50,7 @@ export const MoneyScanFlow = ({
   const { me, partner } = useMoneyNames()
   const { isBusy, once } = useOneAtATime()
   const [form, setForm] = useState(initial)
-  const [step, setStep] = useState<'check' | 'tags'>('check')
+  const [step, setStep] = useState<'start' | 'check' | 'tags'>('start')
   const [typed, setTyped] = useState<readonly TypedFriend[]>([])
   const [typing, setTyping] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -115,7 +115,9 @@ export const MoneyScanFlow = ({
     return (
       <div className="flex flex-col gap-4">
         <MoneyPageHeader
+          key="tags"
           title="Who had what"
+          isNextStep
           back={{ label: 'the items', onPress: () => setStep('check') }}
         />
         <MoneyScanTags form={form} onChange={change} people={people} reading={reading} />
@@ -130,7 +132,12 @@ export const MoneyScanFlow = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <MoneyPageHeader title={seen ? 'Receipt' : 'New receipt'} back={back} />
+      <MoneyPageHeader
+        key="check"
+        title={seen ? 'Receipt' : 'New receipt'}
+        back={back}
+        isNextStep={step === 'check'}
+      />
       <MoneyScanCheck
         form={form}
         onChange={change}

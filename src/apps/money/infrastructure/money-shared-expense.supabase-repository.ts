@@ -2,6 +2,7 @@ import type { SharedExpenseRepository } from '../application/money-shared-expens
 import type { SplitItem } from '../domain/money-shared-expense.entity'
 import {
   mapRows,
+  scannedExpenseChanges,
   sharedExpenseChanges,
   sharedExpenseRow,
   sharedExpenseRowSchema,
@@ -95,7 +96,7 @@ export const createSupabaseSharedExpenseRepository = (db: MoneyDb): SharedExpens
         db,
         'shared_expenses',
         expense.id,
-        sharedExpenseChanges(expense),
+        expense.scanId ? scannedExpenseChanges(expense) : sharedExpenseChanges(expense),
         sharedExpenseRow(expense, db),
       )
       const existing = new Set(

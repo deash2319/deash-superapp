@@ -17,7 +17,8 @@ export const createMemoryScanRepository = (
   const rows = createMemoryRows(seed)
 
   const dropExpense = async (scanId: string) => {
-    const expense = await expenses.findByScan(scanId)
+    // It has the scan's own id when it was saved just before with only the two of you on it.
+    const expense = (await expenses.findByScan(scanId)) ?? (await expenses.findById(scanId))
     if (expense) await expenses.softDelete(expense.id)
   }
   const dropBill = async (scanId: string) => {

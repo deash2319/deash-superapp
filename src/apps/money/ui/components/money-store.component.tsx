@@ -175,16 +175,17 @@ export const MoneyStore = ({
   const store = useMemo(() => {
     const { data } = loaded
     if (!data) return null
-    const run: MoneyRun = async (action, success) => {
+    const run: MoneyRun = async (action, success, { isReading } = { isReading: false }) => {
       let result: Awaited<ReturnType<typeof action>>
       try {
         result = await action(app)
       } catch (error) {
         // Unexpected: the network dropped or the database said no. Nothing was saved.
         console.error('money: action failed', error instanceof Error ? error.message : error)
-        toast.error(ERROR_COPY['save-failed'])
+        if (!isReading) toast.error(ERROR_COPY['save-failed'])
         return { ok: false, error: 'save-failed' }
       }
+      if (isReading) return result
       if (!result.ok) {
         toast.error(ERROR_COPY[result.error])
         // This screen is behind the database, so show what is there now.

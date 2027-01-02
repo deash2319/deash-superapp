@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Activity } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
 import { createMockMoneyContainer } from '../../server/money.container'
@@ -17,9 +18,10 @@ const today = new Date(2026, 11, 20, 12)
 const photo = new File(['receipt'], 'receipt.jpg', { type: 'image/jpeg' })
 
 const renderScan = async () => {
+  const shown = (mode: 'visible' | 'hidden') => <Activity mode={mode}>{tree}</Activity>
   const app = createMockMoneyContainer('sample', today)
   const look = () => app.getOverview({ month: '2026-12', today })
-  render(
+  const tree = (
     <MoneyStore
       start="sample"
       today={today}
@@ -38,10 +40,11 @@ const renderScan = async () => {
       })}
     >
       <MoneyScanScreen />
-    </MoneyStore>,
+    </MoneyStore>
   )
+  const { rerender } = render(shown('visible'))
   await screen.findByRole('heading', { level: 1, name: 'Scan a receipt' })
-  return look
+  return { look, show: (mode: 'visible' | 'hidden') => rerender(shown(mode)) }
 }
 
 beforeEach(() => {
@@ -53,7 +56,7 @@ beforeEach(() => {
 describe('MoneyScanScreen', () => {
   it('reads a photo, splits it with the two of you, and puts it in Us', async () => {
     const user = userEvent.setup()
-    const look = await renderScan()
+    const { look } = await renderScan()
     await user.upload(screen.getByLabelText('Receipt photo'), photo)
     expect(await screen.findByLabelText('Where')).toHaveValue('Jumbo Seafood')
     await user.click(screen.getByRole('button', { name: 'Next: who had what' }))
@@ -70,6 +73,24 @@ describe('MoneyScanScreen', () => {
 
     await user.click(screen.getByRole('button', { name: 'Scan another' }))
     expect(screen.getByRole('button', { name: 'Take a photo' })).toBeInTheDocument()
+  })
+
+  it('is ready for the next receipt after you left, and keeps one you were typing', async () => {
+    const user = userEvent.setup()
+    const { show } = await renderScan()
+    await user.click(screen.getByRole('button', { name: 'Type items' }))
+    await user.type(screen.getByLabelText('Where'), 'Kopi')
+    show('hidden')
+    show('visible')
+    expect(screen.getByLabelText('Where')).toHaveValue('Kopi')
+    await user.type(screen.getByLabelText('Item 1'), 'Kopi')
+    await user.type(screen.getByLabelText('Item 1 price'), '2')
+    await user.click(screen.getByRole('button', { name: 'Next: who had what' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Kopi saved' })).toHaveFocus()
+    show('hidden')
+    show('visible')
+    expect(screen.getByRole('heading', { level: 1, name: 'Scan a receipt' })).toBeInTheDocument()
   })
 
   it('starts with an empty line to type items in, and asks before leaving it', async () => {

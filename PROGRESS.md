@@ -4,7 +4,7 @@
 
 - The tabs are Mine, Record, Scan, Cards, Settings. Record is Us and Friends; Settle opens every unsettled bill grouped by how it was split, then marks them settled, with Undo (Deon's design of 2 Jan).
 - Scan opens on the camera. Say who was there, friends too, and tap who had what: your shares go to Us as one bill, friends' parts to Friends, and both change when the receipt does (ADR-0031).
-- Old addresses lead to the new ones. Fourth of seven steps. Migration (additive): `20270102130000_money_add_scans_and_settling` (53 pgTAP tests). A past payment that left you both even settles the bills from before it.
+- Old addresses lead to the new ones. Fourth of seven steps. Migration (additive): `20270102130000_money_add_scans_and_settling` (58 pgTAP tests). A past payment that left you both even settles the bills from before it.
 
 ## 2027-01-02 — Money: saved friends, groups and payments
 

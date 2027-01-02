@@ -187,6 +187,14 @@ describe('saveScan on a saved receipt', () => {
     await run(steamboat)
     expect(await expenses.list()).toMatchObject([{ id: 'scan', amountCents: 3777, items: [] }])
   })
+
+  it('takes the bill in Us away when nothing of the receipt is left for it', async () => {
+    const { run, expenses } = setup()
+    await run(dinner)
+    const paidByMei = { ...steamboat, payer: { kind: 'friend', id: 'mei' } } as const
+    expect((await run(paidByMei)).ok).toBe(true)
+    expect(await expenses.list()).toEqual([])
+  })
 })
 
 describe('saveScan with only the two of you', () => {

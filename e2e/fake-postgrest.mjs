@@ -235,7 +235,10 @@ const FUNCTIONS = {
           is_deleted: false,
         })
       }
-    } else dropScanPart('money.shared_expenses', p_scan.id)
+    } else {
+      dropScanPart('money.shared_expenses', p_scan.id)
+      dropWhere('money.shared_expenses', (row) => row.id === p_scan.id)
+    }
     if (p_bill) {
       FUNCTIONS['money.save_friend_bill']({ p_bill, p_shares }, userId)
       tableOf('money.friend_bills').find(({ id }) => id === p_bill.id).scan_id = p_scan.id

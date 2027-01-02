@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from '@/lib/ui/toast'
 import { toDayKey } from '../../domain/money-month.entity'
 import {
@@ -31,6 +31,9 @@ export const MoneyScanScreen = () => {
   const shrinkPhoto = useMoneyReceiptPhoto()
   const [step, setStep] = useState<Step>({ kind: 'camera' })
   const [isReading, setIsReading] = useState(false)
+
+  // Leaving the page keeps a receipt that is being typed, but is done with one that is saved.
+  useEffect(() => () => setStep((last) => (last.kind === 'saved' ? { kind: 'camera' } : last)), [])
 
   const begin = (fill: (form: ScanForm) => ScanForm) => {
     const present = [me.id, ...(partner ? [partner.id] : [])]

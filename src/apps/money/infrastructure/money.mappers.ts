@@ -229,6 +229,12 @@ export const sharedExpenseChanges = (expense: SharedExpense) => ({
   note: expense.note,
 })
 
+/** All that is ever changed on a receipt's part itself; the receipt has the rest. */
+export const scannedExpenseChanges = ({ categoryId, note }: SharedExpense) => ({
+  category_id: categoryId,
+  note,
+})
+
 export const sharedExpenseRow = (expense: SharedExpense, owner: RowOwner) => ({
   id: expense.id,
   household_id: owner.householdId,

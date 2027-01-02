@@ -246,7 +246,6 @@ test('money: settle up after checking every split, and undo it', async ({ page }
   await sheet.getByRole('button', { name: 'Mark as settled' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'You and Ash are Even' })).toBeVisible()
 
-  await page.reload()
   const paid = page.getByRole('region', { name: 'Paid back' })
   await paid.getByText('You paid Ash').first().click()
   await expect(paid.getByRole('button', { name: new RegExp(`^Power ${tag}`) })).toBeVisible()
@@ -256,5 +255,8 @@ test('money: settle up after checking every split, and undo it', async ({ page }
     .first()
     .click()
   await expect(page.getByRole('heading', { level: 1, name: /^You owe Ash/ })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Settle' })).toBeVisible()
+  // Going back to it starts with the bills again, not with the question.
+  await page.getByRole('link', { name: 'Settle' }).click()
+  await expect(page.getByRole('region', { name: '50/50' })).toContainText(`Ramen ${tag}`)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })

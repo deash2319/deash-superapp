@@ -90,6 +90,10 @@ export const withNewLine = (form: ScanForm, id: string): ScanForm => ({
   lines: [...form.lines, { id, name: '', amount: '', had: form.present }],
 })
 
+/** Adds a line that takes money off. A phone's number keys have no minus, so it is there already. */
+export const withDiscount = (form: ScanForm, id: string): ScanForm =>
+  withLine(withNewLine(form, id), id, { name: 'Discount', amount: '-' })
+
 export const withLine = (
   form: ScanForm,
   id: string,

@@ -47,6 +47,15 @@ describe('MoneyScanCheck', () => {
     expect(screen.getByText('$89.93')).toBeInTheDocument()
   })
 
+  it('adds a discount, with its minus already there', async () => {
+    const user = userEvent.setup()
+    await renderCheck()
+    await user.click(screen.getByRole('button', { name: 'Add discount' }))
+    const names = screen.getAllByLabelText(/^Item \d+$/)
+    expect(names.at(-1)).toHaveValue('Discount')
+    expect(screen.getAllByLabelText(/^Item \d+ price$/).at(-1)).toHaveValue('-')
+  })
+
   it('changes items, rates and who paid', async () => {
     const user = userEvent.setup()
     await renderCheck()

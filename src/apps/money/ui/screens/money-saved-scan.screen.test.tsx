@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Activity } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
 import { createMockMoneyContainer, type ScanDraft } from '../../server/money.container'
@@ -30,12 +31,20 @@ const setup = async () => {
   const app = createMockMoneyContainer('sample', today)
   await app.saveScan(draft)
   const look = () => app.getOverview({ month: '2026-12', today })
-  const open = (scanId = 'scan') =>
-    render(
-      <MoneyStore start="sample" today={today} actions={{ ...app, getOverview: look }}>
+  const open = (scanId = 'scan') => {
+    const tree = (
+      <MoneyStore
+        start="sample"
+        today={today}
+        actions={{ ...app, getScan: (id) => app.getScan(id), getOverview: look }}
+      >
         <MoneySavedScanScreen scanId={scanId} />
-      </MoneyStore>,
+      </MoneyStore>
     )
+    const shown = (mode: 'visible' | 'hidden') => <Activity mode={mode}>{tree}</Activity>
+    const { rerender } = render(shown('visible'))
+    return { show: (mode: 'visible' | 'hidden') => rerender(shown(mode)) }
+  }
   return { app, look, open }
 }
 
@@ -77,6 +86,30 @@ describe('MoneySavedScanScreen', () => {
     expect(push).not.toHaveBeenCalled()
   })
 
+  it('keeps what you typed when it cannot be read again on coming back', async () => {
+    const user = userEvent.setup()
+    const { app, open } = await setup()
+    const { show } = open()
+    await user.type(await screen.findByLabelText('Where'), ' again')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const getScan = vi.spyOn(app, 'getScan').mockRejectedValue(new Error('offline'))
+    show('hidden')
+    show('visible')
+    await waitFor(() => expect(getScan).toHaveBeenCalled())
+    expect(screen.getByLabelText('Where')).toHaveValue('Steamboat House again')
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('offers to try again when it cannot be read', async () => {
+    const user = userEvent.setup()
+    const { app, open } = await setup()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(app, 'getScan').mockRejectedValueOnce(new Error('offline'))
+    open()
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(await screen.findByLabelText('Where')).toHaveValue('Steamboat House')
+  })
+
   it('deletes it once confirmed, with both its parts', async () => {
     const user = userEvent.setup()
     vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -91,6 +124,6 @@ describe('MoneySavedScanScreen', () => {
   it('says when it is gone', async () => {
     const { open } = await setup()
     open('another')
-    expect(await screen.findByText(/^This receipt could not be opened/)).toBeInTheDocument()
+    expect(await screen.findByText(/^This receipt is not there any more/)).toBeInTheDocument()
   })
 })

@@ -132,53 +132,64 @@ export const expectTappable = async (page: Page) => {
   expect(small).toEqual([])
 }
 
+/*
+ * These read the screen until it is right, since a sheet can still be on its way in. They are soft:
+ * the other sizes and looks are checked too.
+ */
+
 /** All of a text can be read: nothing of it is cut off or shortened with dots. */
 export const expectWhole = async (text: Locator) => {
   await expect(text.first()).toBeVisible()
-  const cut = await text.evaluateAll((elements) =>
-    elements
-      .filter(
-        ({ scrollWidth, clientWidth, scrollHeight, clientHeight }) =>
-          scrollWidth > clientWidth + 1 || scrollHeight > clientHeight + 1,
-      )
-      .map(({ textContent }) => `cut off: ${textContent}`),
-  )
-  expect.soft(cut).toEqual([])
+  const cutOff = () =>
+    text.evaluateAll((elements) =>
+      elements
+        .filter(
+          ({ scrollWidth, clientWidth, scrollHeight, clientHeight }) =>
+            scrollWidth > clientWidth + 1 || scrollHeight > clientHeight + 1,
+        )
+        .map(({ textContent }) => `cut off: ${textContent}`),
+    )
+  await expect.soft.poll(cutOff).toEqual([])
 }
 
 /** A button can be tapped as the screen stands, without scrolling to it first. */
 export const expectInReach = async (button: Locator) => {
-  const words = await button.evaluate((element) => {
-    const { left, top, right, bottom } = element.getBoundingClientRect()
-    if (top < 0 || bottom > window.innerHeight) {
-      return `from ${Math.round(top)} to ${Math.round(bottom)} on a screen of ${window.innerHeight}`
-    }
-    const ends = [top + 4, bottom - 4].map((y) => document.elementFromPoint((left + right) / 2, y))
-    return ends.every((each) => each && element.contains(each)) ? 'in reach' : 'covered'
-  })
-  expect.soft(words).toBe('in reach')
+  const reach = () =>
+    button.evaluate((element) => {
+      const { left, top, right, bottom } = element.getBoundingClientRect()
+      if (top < 0 || bottom > window.innerHeight) {
+        return `from ${Math.round(top)} to ${Math.round(bottom)} on a screen of ${window.innerHeight}`
+      }
+      const ends = [top + 4, bottom - 4].map((y) =>
+        document.elementFromPoint((left + right) / 2, y),
+      )
+      return ends.every((each) => each && element.contains(each)) ? 'in reach' : 'covered'
+    })
+  await expect.soft.poll(reach).toBe('in reach')
 }
 
 /** The page does not show again under a button that lies over it, above the tab bar. */
 export const expectNothingUnder = async (button: Locator) => {
   // In Glass the tab bar floats, and the page is meant to be seen around it.
   if ((await button.page().locator('html').getAttribute('data-hub-style')) === 'glass') return
-  const isCovered = await button.evaluate((element) => {
-    const { left, bottom } = element.getBoundingClientRect()
-    const under = document.elementFromPoint(left + 24, bottom + 6)
-    return under?.matches('[data-over-page]')
-  })
-  expect.soft(isCovered).toBe(true)
+  const isCovered = () =>
+    button.evaluate((element) => {
+      const { left, bottom } = element.getBoundingClientRect()
+      const under = document.elementFromPoint(left + 24, bottom + 6)
+      return under?.matches('[data-over-page]') ?? false
+    })
+  await expect.soft.poll(isCovered).toBe(true)
 }
 
 /** The form does not show again under the button of a sheet, down to the sheet's edge. */
 export const expectNothingUnderInSheet = async (sheet: Locator) => {
-  const isCovered = await sheet.evaluate((element) => {
-    const { left, right, bottom } = element.getBoundingClientRect()
-    const under = document.elementFromPoint((left + right) / 2, bottom - 4)
-    return under?.closest('[data-over-page]') !== null
-  })
-  expect.soft(isCovered).toBe(true)
+  const isCovered = () =>
+    sheet.evaluate((element) => {
+      const { left, right, bottom } = element.getBoundingClientRect()
+      const under = document.elementFromPoint((left + right) / 2, bottom - 4)
+      return Boolean(under?.closest('[data-over-page]'))
+    })
+  await expect.soft.poll(isCovered).toBe(true)
 }
 
 /** Big enough for a thumb. */

@@ -48,7 +48,12 @@ export const MoneyBubbles = ({ spent }: MoneyBubblesProps) => {
               height: radius * 2,
             }}
           >
-            <span aria-hidden className="leading-none" style={{ fontSize: radius * 0.7 }}>
+            {/* An emoji is taller than its line, so the amount keeps some distance from it. */}
+            <span
+              aria-hidden
+              className="leading-none"
+              style={{ fontSize: radius * 0.65, marginBottom: hasRoom ? radius * 0.12 : 0 }}
+            >
               {category ? (
                 (category.icon ?? category.name.charAt(0).toUpperCase())
               ) : (

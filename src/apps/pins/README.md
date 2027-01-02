@@ -5,6 +5,17 @@ Slug `pins`. Design and build plan: `claude/plans/2027-01-02-places-design.md` a
 ## Purpose
 Where we want to eat and go, and what we thought of it. One of us sends Claude a reel; the place waits in New with a few stills; once approved it can be browsed, planned, rated and looked back on.
 
+## Top tasks
+1. Check what Claude saved and approve it: open New, Approve (1 tap).
+
+## Screens
+| Route | Screen |
+| --- | --- |
+| `/pins/new` | New: everything waiting. Approve on each row, Approve all, or tap a row for its photos and every field. What was typed is saved before it is approved |
+| `/pins/settings` | light or dark, Feedback, rejected places with Restore, where addresses come from |
+
+The look is the film strip (design 1, 2 Jan 2027): near black and warm white, or white and near black; Fraunces for names, DM Sans for the rest; thin lines and square corners. Orange (`--pins-unsure`) marks what Claude guessed. The bar at the bottom is words without icons, as in the design. The sun and moon pill is in Settings, because the corner belongs to the photo.
+
 ## Data model
 Schema `pins`.
 
@@ -42,6 +53,11 @@ Photos are in the private bucket `pins-media`.
 The skill that uses them is `docs/skills/save-place/SKILL.md`, the master copy; each of us saves it to our own Claude. Change it here first.
 
 Stills can come in two ways because neither could be tried before the connector was live: sent to a signed address (needs Supabase's address among Claude's allowed domains), or as text in the call (at most 64 KB, so a 45 KB photo). If both fail, a photo is added in the app.
+
+## Our Hub Ask
+| Read | Holds |
+| --- | --- |
+| `pins.places` | approved places: what, why, where, price, cuisine, hours, good for, warnings. Shared, so both of us get the same |
 
 ## Integrations
 - `src/integrations/places`: OneMap for Singapore addresses when `ONEMAP_EMAIL` and `ONEMAP_PASSWORD` are set, OpenStreetMap's Nominatim otherwise and abroad (ADR-0034).

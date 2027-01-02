@@ -1,0 +1,43 @@
+/*
+ * The film strip (Deon's pick of 2 Jan): near black and warm white, or white and near black, with
+ * large photos, serif names, thin lines and square corners, as light-dark(light, dark) pairs
+ * (ADR-0012).
+ */
+[data-app='pins'] {
+  --radius: 0rem;
+  --app-tile: light-dark(#ecdcc8, #d9a06a);
+  --app-bar: light-dark(#8a5426, #e2ab77);
+  --overlay: light-dark(rgb(20 18 14 / 50%), rgb(0 0 0 / 68%));
+  --background: light-dark(#ffffff, #11100e);
+  --foreground: light-dark(#171512, #f1ece2);
+  --card: light-dark(#ffffff, #11100e);
+  --card-foreground: light-dark(#171512, #f1ece2);
+  --popover: light-dark(#ffffff, #171512);
+  --popover-foreground: light-dark(#171512, #f1ece2);
+  --primary: light-dark(#171512, #f1ece2);
+  --primary-foreground: light-dark(#ffffff, #171512);
+  --secondary: light-dark(#f2f0ec, #24211d);
+  --secondary-foreground: light-dark(#171512, #f1ece2);
+  --muted: light-dark(#f2f0ec, #24211d);
+  --muted-foreground: light-dark(#625d55, #b2aa9d);
+  --accent: light-dark(#f2f0ec, #24211d);
+  --accent-foreground: light-dark(#171512, #f1ece2);
+  --destructive: light-dark(#a92b22, #ffa396);
+  --border: light-dark(#dedad3, #35312b);
+  --input: light-dark(#bdb7ad, #565047);
+  --ring: var(--primary);
+  --app-link: var(--foreground);
+
+  --pins-serif: var(--font-fraunces), Georgia, serif;
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+
+  /* What Claude guessed, and what is planned. */
+  --pins-unsure: light-dark(#94500f, #e6b07a);
+  /* Laid over a photo so the words on it can be read. */
+  --pins-scrim: light-dark(#ffffff, #11100e);
+}
+
+/* In Glass the page is the picture, so a photo's shade has to be its own. */
+:root[data-hub-style='glass'] [data-app='pins'] {
+  --pins-unsure: light-dark(#7a3f06, #ffd0a0);
+}

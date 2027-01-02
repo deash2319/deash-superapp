@@ -11,15 +11,15 @@ Everything belongs to the household, except private rows like Money's Mine (ADR-
 | health | Health | beta | weekly, on a laptop | New | Looks back on food and training together and plans the next week, over Macros and Fitness, with no data of its own (ADR-0028). Laptop only. |
 | calendar | Calendar (was deashcal) | live | daily | Next.js + Supabase | List, week and month, on a phone or across a laptop; quick add in plain words; who it is for shown by colour badges. Bottom bar for the three views; Feedback in Settings. Old deashcal events imported (14 Dec); summaries at 7:30 AM and 9 PM. |
 | crochet | sleepyloops (yarn/crochet stash) | to port | rare | Next.js + Supabase | photos; has its own brand/logo |
-| travel | Travel planner | to port | rare | Next.js + Supabase | Phase 1 pilot B candidate. Absorbs per-trip Telegram topics. |
-| pins | Place pins | to port | weekly | Next.js + Supabase | TikTok/IG saves **+ what we ate there** (absorbs food diary and "foodtotry"). |
+| travel | Travel planner | to port | rare | Next.js + Supabase | Phase 1 pilot B candidate. Absorbs per-trip Telegram topics. Days, bookings and budget; uses approved places from `pins`. |
+| pins | Places | beta | weekly | new | Places to eat and see, saved from reels through Claude and approved in the app; visits with both ratings (absorbs food diary and "foodtotry"). Design: `claude/plans/2027-01-02-places-design.md` in the Project (ADR-0034, ADR-0035). |
 | inbox | Notes / quick capture | new | daily | Telegram supergroup | One tagged notes feed replaces the too-specific Telegram topics. |
 | aligner | Aligner Tracker | live | several times a day | HTML/JS + Supabase | Wear time against a daily goal, trays, weekly left/front/right photos. One treatment per wearer. Real data imported (14 Dec); reminders, AI photo compare, album photos. |
 | money | Money (Mine, Record, Scan, Cards) | live | daily | new | Your own spending (private to you, ADR-0008), shared spending and who owes whom, bills in other currencies, receipts split item by item with each other and with friends, what friends owe and are owed, pots, CSV statement import, both people's cards with bill, fee and expiry checks and MCC lists. |
 | nook | Nook (books) | beta | daily | new | A library each, which the other can look into but not change. Progress by page and chapter, half stars, notes and quotes with a private switch, lists, a yearly goal and a streak. Covers or a shelf of spines; each book's page takes its cover's colours. Books and covers from Open Library and Google Books (ADR-0032). |
 | wedding | Wedding Planner | live | weekly until the wedding | new | Guests in groups, each person with church, dinner, RSVP (yes, no, maybe), side and categories; dinner seating, budget and payments due, vendors, to-do. Built from Deon's design. A public guest page at `/rsvp` opens with each guest's own code (ADR-0018). |
 
-Our Hub Ask can read all seven live apps with data of their own (ADR-0013; Money only the asker's own Mine plus Us); what each read holds is in `src/lib/assistant/README.md`.
+Our Hub Ask can read all eight live apps with data of their own (ADR-0013; Money only the asker's own Mine plus Us); what each read holds is in `src/lib/assistant/README.md`.
 
 Display names for Fitness/Macros are placeholders — keep the LOCKD brand family (shared logo mark, different accent colour per app). Slugs, schema names and file prefixes are fixed by ADR-0001; file names by ADR-0004.
 
@@ -38,9 +38,9 @@ Settled in ADR-0005 (`src/apps/fitness/README.md` has the tables). Original sket
 The Macros port is designed around the `EstimateMealPort` (application layer) so the food-photo estimate is first-class from the start: `estimate_source` (`manual` | `ai`), optional `ai_confidence`, and every AI-filled value stays editable. Tests use a fake port; the Gemini adapter lives in `src/integrations/ai`.
 
 ## Food diary → pins
-A pin is a place. A place can have **visits**: date, what we ordered, verdict per dish (`again` / `avoid` / `ok`), optional photo, short note. Pins with no visits = to try; pins with visits = been there.
+A pin is a place. A place can have **visits**: date, half stars from each of us, what to reorder and avoid, what was spent, photos, one line (Deon, 2 Jan 2027; it was a verdict per dish). Pins with no visits = to try; pins with visits = been there.
 
-Data sketch: `pins.places` (name, address, lat/lng, source_url, tags) → `pins.visits` (place_id, visited_on, note) → `pins.dishes` (visit_id, name, verdict, price?, photo_path?).
+Tables: `src/apps/pins/README.md`.
 
 ## Telegram topics → where they go
 The supergroup failed because each topic was too narrow. The superapp flips that: **capture first into one place, sort later (or let AI sort).**

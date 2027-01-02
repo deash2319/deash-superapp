@@ -305,6 +305,9 @@ test('money: a receipt goes to Us and to friends, and changes on both', async ({
   await expect(had.getByRole('listitem').filter({ hasText: mei })).toContainText('$47.96')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page).toHaveURL(/\/money\/record$/)
+  // The sheet that led to the receipt does not wait there with what the bill was before.
+  await expect(row).toBeVisible()
+  await expect.soft(page.getByRole('dialog')).toHaveCount(0)
   await page.goto('/money/record/friends')
   await expect(page.getByRole('link', { name: mei })).toContainText('+$47.96')
 
@@ -347,6 +350,11 @@ test('money: settle up after checking every split, and undo it', async ({ page }
   await expect(sheet).toContainText('You pay Ash')
   await sheet.getByRole('button', { name: 'Mark as settled' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'You and Ash are Even' })).toBeVisible()
+  const ramen = page
+    .getByRole('region', { name: 'Shared bills' })
+    .getByRole('button', { name: new RegExp(`^Ramen ${tag}`) })
+  await expect.soft(ramen).toContainText('Settled')
+  await expect.soft(ramen).not.toContainText('owes')
 
   const paid = page.getByRole('region', { name: 'Paid back' })
   await paid.getByText('You paid Ash').first().click()
@@ -357,6 +365,7 @@ test('money: settle up after checking every split, and undo it', async ({ page }
     .first()
     .click()
   await expect(page.getByRole('heading', { level: 1, name: /^You owe Ash/ })).toBeVisible()
+  await expect(ramen).toContainText('Ash owes $21.00')
   // Going back to it starts with the bills again, not with the question.
   await page.getByRole('link', { name: 'Settle' }).click()
   await expect(page.getByRole('region', { name: '50/50' })).toContainText(`Ramen ${tag}`)

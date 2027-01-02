@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test'
-import { expectThumbSized, inEveryLook, signIn } from './looks'
+import {
+  expectInReach,
+  expectNothingUnder,
+  expectThumbSized,
+  expectWhole,
+  inEveryLook,
+  signIn,
+} from './looks'
 
 test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
 
@@ -14,6 +21,8 @@ test('money: fits every width in every look', async ({ page }, testInfo) => {
     await page.goto('/money/record')
     await page.getByRole('button', { name: 'Add a bill' }).click()
     const form = page.getByRole('dialog', { name: 'Add a bill' })
+    await expectInReach(form.getByRole('button', { name: 'Save', exact: true }))
+    await expect.soft(form.getByLabel('Currency')).toHaveCSS('appearance', 'none')
     await form.getByLabel('What was it').fill('Supper with a rather long name')
     await form.getByLabel('Amount (SGD)').fill('123456.78')
     await form.getByRole('button', { name: '35/65' }).click()
@@ -67,6 +76,7 @@ test('money: friends fit every width in every look', async ({ page }, testInfo) 
     await expect(friend).toBeVisible()
     await snap('friends')
     await page.getByRole('button', { name: 'Add a friends’ bill' }).click()
+    await expectInReach(form.getByRole('button', { name: 'Save', exact: true }))
     await form.getByLabel('Amount (SGD)').fill('98765.43')
     await form.getByRole('group', { name: 'Who’s in' }).getByRole('button', { name }).click()
     await form.getByRole('button', { name: 'Enter exact amounts' }).click()
@@ -119,6 +129,8 @@ test('money: Record, Settle and Scan fit every width in every look', async ({ pa
     await page.getByRole('button', { name: 'In bubbles' }).click()
     await snap('record-in-bubbles')
     await page.getByRole('button', { name: 'By day' }).click()
+    await expectWhole(page.getByText('Flights with a rather long name'))
+    await expectNothingUnder(page.getByRole('button', { name: 'Add a bill' }))
     await snap('record')
     await page
       .getByRole('button', { name: /^Ramen/ })
@@ -129,6 +141,8 @@ test('money: Record, Settle and Scan fit every width in every look', async ({ pa
     await page.keyboard.press('Escape')
     await page.getByRole('link', { name: 'Settle' }).click()
     await expect(page.getByRole('region', { name: '50/50' })).toBeVisible()
+    await expectWhole(page.getByText('Flights with a rather long name'))
+    await expectNothingUnder(page.getByRole('button', { name: /^Settle up/ }))
     await snap('settle')
     await page.getByRole('button', { name: /^Settle up/ }).click()
     await expect(page.getByRole('dialog', { name: 'Settle up' })).toBeVisible()
@@ -137,6 +151,13 @@ test('money: Record, Settle and Scan fit every width in every look', async ({ pa
 
     await page.goto('/money/scan')
     await expect(page.getByText('The camera can’t open in this page.')).toBeVisible()
+    const choose = page.getByRole('button', { name: 'Choose a photo' })
+    const lines = await choose.evaluate((button) => {
+      const range = document.createRange()
+      range.selectNodeContents(button.lastChild as Node)
+      return range.getClientRects().length
+    })
+    expect.soft(lines).toBe(1)
     await snap('scan')
     await page.getByRole('button', { name: 'Type items' }).click()
     await page.getByLabel('Where').fill('Steamboat House with a rather long name')

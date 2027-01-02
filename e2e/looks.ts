@@ -132,6 +132,44 @@ export const expectTappable = async (page: Page) => {
   expect(small).toEqual([])
 }
 
+/** All of a text can be read: nothing of it is cut off or shortened with dots. */
+export const expectWhole = async (text: Locator) => {
+  const cut = await text.evaluateAll((elements) =>
+    elements
+      .filter(
+        ({ scrollWidth, clientWidth, scrollHeight, clientHeight }) =>
+          scrollWidth > clientWidth + 1 || scrollHeight > clientHeight + 1,
+      )
+      .map(({ textContent }) => `cut off: ${textContent}`),
+  )
+  expect.soft(cut).toEqual([])
+}
+
+/** A button can be tapped as the screen stands, without scrolling to it first. */
+export const expectInReach = async (button: Locator) => {
+  const words = await button.evaluate((element) => {
+    const { left, top, right, bottom } = element.getBoundingClientRect()
+    if (top < 0 || bottom > window.innerHeight) {
+      return `from ${Math.round(top)} to ${Math.round(bottom)} on a screen of ${window.innerHeight}`
+    }
+    const ends = [top + 4, bottom - 4].map((y) => document.elementFromPoint((left + right) / 2, y))
+    return ends.every((each) => each && element.contains(each)) ? 'in reach' : 'covered'
+  })
+  expect.soft(words).toBe('in reach')
+}
+
+/** The page does not show again under a button that lies over it, above the tab bar. */
+export const expectNothingUnder = async (button: Locator) => {
+  // In Glass the tab bar floats, and the page is meant to be seen around it.
+  if ((await button.page().locator('html').getAttribute('data-hub-style')) === 'glass') return
+  const isCovered = await button.evaluate((element) => {
+    const { left, bottom } = element.getBoundingClientRect()
+    const under = document.elementFromPoint(left + 24, bottom + 6)
+    return under?.matches('[data-over-page]')
+  })
+  expect.soft(isCovered).toBe(true)
+}
+
 /** Big enough for a thumb. */
 export const expectThumbSized = async (target: Locator) => {
   const box = await target.boundingBox()

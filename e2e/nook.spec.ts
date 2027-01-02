@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { expectInReach } from './looks'
 
 /** The mobile and desktop runs share the fake database, so each adds a book of its own. */
 const newTitle = () =>
@@ -44,6 +45,17 @@ test('nook: add a book by hand, read on, and finish it', async ({ page }) => {
   await expect(page.getByText('“A line to keep”').first()).toBeVisible()
 
   await page.getByRole('link', { name: 'I finished it' }).click()
+  await expect(page.getByRole('heading', { name: 'You finished it' })).toBeVisible()
+  const size = page.viewportSize()
+  for (const phone of [
+    { width: 360, height: 740 },
+    { width: 390, height: 800 },
+  ]) {
+    await page.setViewportSize(phone)
+    await expectInReach(page.getByRole('button', { name: 'Save' }))
+    await expectInReach(page.getByRole('switch'))
+  }
+  if (size) await page.setViewportSize(size)
   await page.getByLabel('Stars').fill('8')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page).toHaveURL(/\/nook\/stats$/)

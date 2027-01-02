@@ -89,14 +89,19 @@ export const MoneyScanCamera = ({ isReading, onPhoto, onTypeItems }: MoneyScanCa
       <div className="grid grid-cols-2 gap-3">
         <Button
           variant="secondary"
-          className="px-2"
+          className="gap-1.5 px-2 text-sm"
           disabled={isReading}
           onClick={() => album.current?.click()}
         >
           <ImageIcon aria-hidden />
           Choose a photo
         </Button>
-        <Button variant="secondary" className="px-2" disabled={isReading} onClick={onTypeItems}>
+        <Button
+          variant="secondary"
+          className="gap-1.5 px-2 text-sm"
+          disabled={isReading}
+          onClick={onTypeItems}
+        >
           <KeyboardIcon aria-hidden />
           Type items
         </Button>

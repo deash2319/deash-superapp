@@ -27,15 +27,14 @@ describe('MoneyBillRow', () => {
   it('has the icon, who paid and how, the amount and who owes what, and opens', async () => {
     const user = userEvent.setup()
     const { onOpen, row } = await renderRow()
-    expect(row).toHaveTextContent('🍜Supper You paid · 50/50')
-    expect(row.textContent).toContain('You paid · 50/50 · Ramen $42.00 Ash owes $21.00')
+    expect(row).toHaveTextContent('🍜Supper $42.00 You paid · 50/50 · Ramen Ash owes $21.00')
     await user.click(row)
     expect(onOpen).toHaveBeenCalledOnce()
   })
 
   it('says what needs sorting, and what you owe', async () => {
     const { row } = await renderRow({ ...ramen, categoryId: null, paidBy: 'mock-partner' })
-    expect(row).toHaveTextContent('Ash paid · Needs sorting $42.00 you owe $21.00')
+    expect(row).toHaveTextContent('Supper $42.00 Ash paid · Needs sorting you owe $21.00')
   })
 
   it('says what was paid overseas, and while it is an estimate', async () => {
@@ -50,10 +49,16 @@ describe('MoneyBillRow', () => {
 
   it('can say something else about a bill, and what it waits for, with its category still', async () => {
     const { row } = await renderRow({ ...ramen, categoryId: null }, { line: '2 Jan · You paid' })
-    expect(row).toHaveTextContent('Supper 2 Jan · You paid · Needs sorting $42.00')
+    expect(row).toHaveTextContent('Supper $42.00 2 Jan · You paid · Needs sorting')
     cleanup()
     const unsaved = await renderRow(ramen, { saving: 'Saving' })
-    expect(unsaved.row).toHaveTextContent('Supper Saving · Ramen $42.00')
+    expect(unsaved.row).toHaveTextContent('Supper $42.00 Saving · Ramen')
+  })
+
+  it('says that a settled bill is settled, as nobody owes anything for it any more', async () => {
+    const { row } = await renderRow({ ...ramen, settledBy: 'a-payment' })
+    expect(row).toHaveTextContent('You paid · 50/50 · Ramen Settled')
+    expect(row).not.toHaveTextContent('owes')
   })
 })
 

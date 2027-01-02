@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { expectInReach } from './looks'
 
 /** The mobile and desktop runs share the fake database, so each adds a book of its own. */
 const newTitle = () =>
@@ -30,7 +31,7 @@ test('nook: add a book by hand, read on, and finish it', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
   await page.getByRole('button', { name: '+10 pages' }).click()
   await page.getByRole('button', { name: '+1 chapter' }).click()
-  await expect(page.getByText('Chapter 1, page 10', { exact: true })).toBeVisible()
+  await expect(page.getByRole('main').getByText('Chapter 1, page 10')).toBeVisible()
 
   await page.getByRole('button', { name: 'Add note' }).click()
   const note = page.getByRole('dialog', { name: 'Add a note' })
@@ -44,6 +45,21 @@ test('nook: add a book by hand, read on, and finish it', async ({ page }) => {
   await expect(page.getByText('“A line to keep”').first()).toBeVisible()
 
   await page.getByRole('link', { name: 'I finished it' }).click()
+  await expect(page.getByRole('heading', { name: 'You finished it' })).toBeVisible()
+  const size = page.viewportSize()
+  for (const phone of [
+    { width: 360, height: 740 },
+    { width: 390, height: 800 },
+  ]) {
+    await page.setViewportSize(phone)
+    await expectInReach(page.getByRole('button', { name: 'Save' }))
+    await expectInReach(page.getByRole('switch', { name: 'can see this' }))
+  }
+  // Too short for all of it: Save waits at the end, and does not lie over the switch.
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.getByRole('switch', { name: 'can see this' }).scrollIntoViewIfNeeded()
+  await expectInReach(page.getByRole('switch', { name: 'can see this' }))
+  if (size) await page.setViewportSize(size)
   await page.getByLabel('Stars').fill('8')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page).toHaveURL(/\/nook\/stats$/)

@@ -6,6 +6,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { SheetAction } from '@/lib/ui/sheet-action'
 import { toast } from '@/lib/ui/toast'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { versionOf } from '../../domain/money-bill-version.entity'
@@ -53,12 +54,16 @@ type MoneyExpenseSheetProps = { target: ExpenseSheetTarget; onClose: () => void 
 
 const countItems = (count: number) => (count === 1 ? '1 item' : `${count} items`)
 
+type ScannedPartProps = { expense: SharedExpense; onLeave: () => void }
+
 /** What the two of you had of a receipt with friends on it, and the way to that receipt. */
-const ScannedPart = ({ expense }: { expense: SharedExpense }) => {
+const ScannedPart = ({ expense, onLeave }: ScannedPartProps) => {
   const owesLine = useOwesLine()
   return (
     <Link
       href={MONEY_PATHS.savedScan(expense.scanId ?? '')}
+      // The page behind is kept for the way back, and would still hold this sheet as it is now.
+      onNavigate={onLeave}
       className="flex items-center gap-3 rounded-lg bg-secondary p-3 text-sm text-secondary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <span className="min-w-0 flex-1">
@@ -215,7 +220,7 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
         />
       )}
       {scanned ? (
-        <ScannedPart expense={scanned} />
+        <ScannedPart expense={scanned} onLeave={onDone} />
       ) : (
         <>
           <MoneyField label="What was it">
@@ -300,21 +305,26 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
           />
         </MoneyOptionRow>
       </div>
-      <MoneyFormError message={error} />
-      <Button type="submit" size="block" disabled={isBusy}>
-        Save
-      </Button>
-      {editing && (
-        <Button
-          type="button"
-          variant="ghost"
-          className="text-destructive"
-          disabled={isBusy}
-          onClick={remove}
-        >
-          Delete bill
+      <SheetAction
+        after={
+          editing && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-destructive"
+              disabled={isBusy}
+              onClick={remove}
+            >
+              Delete bill
+            </Button>
+          )
+        }
+      >
+        <MoneyFormError message={error} />
+        <Button type="submit" size="block" disabled={isBusy}>
+          Save
         </Button>
-      )}
+      </SheetAction>
     </form>
   )
 }

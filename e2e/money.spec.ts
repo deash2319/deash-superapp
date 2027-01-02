@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { signIn } from './looks'
 
 /** The mobile and desktop runs share the fake database, so each adds entries of its own. */
 const newTag = () =>
@@ -9,32 +10,33 @@ const newTag = () =>
 test('money: split a bill by percentage, then collect from a friend', async ({ page }) => {
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
   const tag = newTag()
-  await page.goto('/money/us')
-  await page.getByLabel('Email').fill('one@test.local')
-  await page.getByRole('button', { name: 'Send code' }).click()
-  await page.getByLabel(/Code sent to/).fill('123456')
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await signIn(page, 'one@test.local', '/money/us')
 
   await page.getByRole('button', { name: 'Add shared expense' }).click()
   const expense = page.getByRole('dialog', { name: 'Add shared expense' })
   await expense.getByLabel('What was it').fill(`Mortgage ${tag}`)
   await expense.getByLabel('Amount', { exact: true }).fill('2000')
-  await expense.getByLabel('You cover (%)').fill('65')
-  await expect(expense.getByLabel('Ash covers (%)')).toHaveValue('35')
-  await expect(expense.getByRole('status')).toHaveText('Ash owes you $700.00 of $2,000.00.')
+  const slider = expense.getByRole('slider', { name: 'Split' })
+  await expect(slider).toHaveAttribute('aria-valuetext', 'You 50%, Ash 50%')
+  await slider.press('ArrowRight')
+  await expect(slider).toHaveAttribute('aria-valuetext', 'You 65%, Ash 35%')
+  await expect(expense.getByTestId('split-bar')).toContainText('$700.00')
   await expense.getByRole('button', { name: 'Save to Us' }).click()
   await expect(expense).toBeHidden()
   const mortgage = page.getByRole('button', { name: new RegExp(`^Mortgage ${tag}`) })
   await expect(mortgage).toContainText('Ash owes $700.00 (35%)')
 
-  // It was saved, not just shown: a fresh load reads it back, and it opens on its own split.
+  // The split shows once it is saved, behind the scenes. A fresh load finds it once, as it was.
   await page.reload()
+  await expect(mortgage).toHaveCount(1)
   await mortgage.click()
   const edit = page.getByRole('dialog', { name: 'Edit shared expense' })
-  await expect(edit.getByLabel('You cover (%)')).toHaveValue('65')
+  const editSlider = edit.getByRole('slider', { name: 'Split' })
+  await expect(editSlider).toHaveAttribute('aria-valuetext', 'You 65%, Ash 35%')
   await edit.getByLabel('Paid by').selectOption('Ash')
-  await edit.getByLabel(/^Split/).selectOption('All for you')
-  await expect(edit.getByRole('status')).toHaveText('You owe Ash $2,000.00 of $2,000.00.')
+  await editSlider.press('End')
+  await expect(edit.getByTestId('split-bar')).toContainText('You owe')
+  await expect(edit.getByTestId('split-bar')).toContainText('$2,000.00')
   await edit.getByRole('button', { name: 'Save to Us' }).click()
   await expect(mortgage).toContainText('Ash paid, you owe $2,000.00')
 
@@ -64,4 +66,28 @@ test('money: split a bill by percentage, then collect from a friend', async ({ p
   await hotpot.getByRole('button', { name: /^Robin/ }).click()
   await robin.getByRole('button', { name: 'Paid all $30.01' }).click()
   await expect(hotpot.getByText('$30.00 still to come')).toHaveCount(1)
+})
+
+test('money: a bill added offline waits on the phone and is saved once, back online', async ({
+  page,
+  context,
+}) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  const tag = newTag()
+  await signIn(page, 'one@test.local', '/money/us')
+  await page.getByRole('button', { name: 'Add shared expense' }).click()
+  const expense = page.getByRole('dialog', { name: 'Add shared expense' })
+  await expense.getByLabel('What was it').fill(`Noodles ${tag}`)
+  await expense.getByLabel('Amount', { exact: true }).fill('12.50')
+  await context.setOffline(true)
+  await expense.getByRole('button', { name: 'Save to Us' }).click()
+  await expect(expense).toBeHidden()
+  const noodles = page.getByRole('button', { name: new RegExp(`^Noodles ${tag}`) })
+  await expect(noodles).toContainText('Waiting for signal')
+
+  await context.setOffline(false)
+  await expect(noodles).toContainText('Ash owes $6.25', { timeout: 20_000 })
+  await page.reload()
+  await expect(noodles).toHaveCount(1)
+  await expect(noodles).toContainText('Ash owes $6.25')
 })

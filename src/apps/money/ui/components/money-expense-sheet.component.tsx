@@ -55,6 +55,8 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   const category = data.usCategories.find(({ id }) => id === categoryId) ?? null
   const split = ownSplit ?? startingSplit(category, me.id)
   const [error, setError] = useState('')
+  // Made once, so a second tap on Save sends the same bill and not another one.
+  const [id] = useState(() => editing?.id ?? crypto.randomUUID())
   // An itemised bill keeps its items unless someone asks to split it another way.
   const [isResplitting, setIsResplitting] = useState(false)
   const itemised = editing && editing.items.length > 0 && !isResplitting ? editing : null
@@ -72,7 +74,8 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
       run(
         (app) =>
           app.saveSharedExpense({
-            id: editing?.id ?? null,
+            id,
+            isNew: editing === null,
             spentOn: read('spentOn'),
             description: read('description'),
             amountCents,

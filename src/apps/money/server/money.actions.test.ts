@@ -184,7 +184,8 @@ describe('Money data actions', () => {
       expect.objectContaining({ owner_id: null, split_person_id: ME, split_percent: 65 }),
     ])
     const bill = {
-      id: null,
+      id: '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0b01',
+      isNew: true,
       spentOn: '2026-12-14',
       description: 'Mortgage',
       amountCents: 200_000,
@@ -199,6 +200,10 @@ describe('Money data actions', () => {
     expect(fake.rows('money.shared_expenses')).toEqual([
       expect.objectContaining({ other_owes_cents: 70_000, other_owes_percent: 35 }),
     ])
+    expect(await saveSharedExpenseAction(bill, 'someone-else')).toEqual({
+      ok: false,
+      error: 'signed-out',
+    })
     const tooMuch = { ...bill, percentSplit: { personId: ME, percent: 165 } }
     expect(await saveSharedExpenseAction(tooMuch)).toEqual({ ok: false, error: 'invalid-input' })
   })

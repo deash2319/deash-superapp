@@ -60,7 +60,7 @@ export type { FriendBillDraft } from '../application/money-save-friend-bill.use-
 export type { MoneyOverview } from '../application/money-get-overview.use-case'
 export type { PotDraft } from '../application/money-save-pot.use-case'
 export type { ReceiptSplitDraft } from '../application/money-save-receipt-split.use-case'
-export type { SharedExpenseDraft } from '../application/money-save-shared-expense.use-case'
+export type { SharedExpenseDraft } from '../domain/money-shared-expense-draft.entity'
 export type { SplitPresetDraft } from '../application/money-save-split-preset.use-case'
 export type { TransactionDraft } from '../application/money-save-transaction.use-case'
 export type {
@@ -119,7 +119,7 @@ export const createMoneyContainer = (
     importStatement: importStatement({ people, transactions, rules, newId, now }),
     saveCategory: saveCategory({ people, categories, newId }),
     deleteCategory: deleteCategory({ categories }),
-    saveSharedExpense: saveSharedExpense({ people, expenses, categories, newId, now }),
+    saveSharedExpense: saveSharedExpense({ people, expenses, categories, now }),
     saveReceiptSplit: saveReceiptSplit({ people, expenses, categories, newId, now }),
     deleteSharedExpense: deleteSharedExpense({ expenses }),
     settleUp: settleUp({ people, expenses, settlements, newId, now }),

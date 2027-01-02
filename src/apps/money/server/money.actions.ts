@@ -12,7 +12,6 @@ import type { CategoryDraft } from '../application/money-save-category.use-case'
 import type { FriendBillDraft } from '../application/money-save-friend-bill.use-case'
 import type { PotDraft } from '../application/money-save-pot.use-case'
 import type { ReceiptSplitDraft } from '../application/money-save-receipt-split.use-case'
-import type { SharedExpenseDraft } from '../application/money-save-shared-expense.use-case'
 import type { SplitPresetDraft } from '../application/money-save-split-preset.use-case'
 import type { TransactionDraft } from '../application/money-save-transaction.use-case'
 import type { SettleUpInput } from '../application/money-settle-up.use-case'
@@ -24,6 +23,7 @@ import {
   type ReceiptReadError,
 } from '../application/money.ports'
 import { fromLocalDateTime } from '../domain/money-month.entity'
+import type { SharedExpenseDraft } from '../domain/money-shared-expense-draft.entity'
 import {
   KEEP_ITEMS,
   MAX_FRIENDS_ON_BILL,
@@ -147,6 +147,8 @@ const id = z.string().min(1).max(100)
 const text = z.string().max(1_000)
 const note = text.nullable()
 const amount = z.number().finite()
+/** The forms make these ids, and the tables only take uuids. */
+const newRowId = z.uuid()
 
 const transactionDraftSchema = z.object({
   id: id.nullable(),
@@ -180,7 +182,8 @@ const splitPresetDraftSchema = z.object({
 }) satisfies z.ZodType<SplitPresetDraft>
 
 const sharedExpenseDraftSchema = z.object({
-  id: id.nullable(),
+  id: newRowId,
+  isNew: z.boolean(),
   spentOn: text,
   description: text,
   amountCents: amount,
@@ -223,9 +226,6 @@ const potMoveSchema = z.object({
   addedOn: text,
   note,
 }) satisfies z.ZodType<PotMoveInput>
-
-/** The form makes these ids, and the tables only take uuids. */
-const newRowId = z.uuid()
 
 const friendBillDraftSchema = z.object({
   id: newRowId,
@@ -290,8 +290,13 @@ export const saveCategoryAction = async (draft: CategoryDraft) =>
 export const deleteCategoryAction = async (categoryId: string) =>
   parsed(id, categoryId, (app, value) => app.deleteCategory(value))
 
-export const saveSharedExpenseAction = async (draft: SharedExpenseDraft) =>
-  parsed(sharedExpenseDraftSchema, draft, (app, value) => app.saveSharedExpense(value))
+/** `sentBy` is who typed the bill, which may not be who is signed in on that phone by now. */
+export const saveSharedExpenseAction = async (draft: SharedExpenseDraft, sentBy?: string) =>
+  parsed(
+    z.object({ draft: sharedExpenseDraftSchema, sentBy: id.optional() }),
+    { draft, sentBy },
+    (app, value) => app.saveSharedExpense(value.draft, value.sentBy),
+  )
 
 export const saveReceiptSplitAction = async (draft: ReceiptSplitDraft) =>
   parsed(receiptSplitDraftSchema, draft, (app, value) => app.saveReceiptSplit(value))

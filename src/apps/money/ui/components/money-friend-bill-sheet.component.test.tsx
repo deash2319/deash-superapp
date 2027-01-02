@@ -73,6 +73,34 @@ describe('MoneyFriendBillSheet', () => {
     expect(nets).toContainEqual(['Sam', 6000])
   })
 
+  it('shows what the other of you changed meanwhile, and asks which to keep', async () => {
+    const user = userEvent.setup()
+    const { app, read } = await openBill('Concert tickets')
+    const [ticketsNow] = (await read()).bills.filter(({ id }) => id === 'mock-friends-tickets')
+    if (!ticketsNow?.present) throw new Error('no tickets')
+    const { payer, spentOn, description, present, id } = ticketsNow
+    const theirs = { id, isNew: false, payer, spentOn, description, present, exact: null }
+    await app.saveFriendBill({
+      ...theirs,
+      amountCents: 14_000,
+      note: null,
+      newFriends: [],
+      seen: null,
+    })
+    await user.type(screen.getByLabelText('Note (optional)'), 'Row 5')
+    await user.click(save())
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This bill was changed meanwhile: Concert tickets, $140.00, 3 Dec, you paid.',
+    )
+    expect(save()).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Keep what I typed' }))
+    await user.click(save())
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect((await read()).bills).toContainEqual(
+      expect.objectContaining({ id, amountCents: 12_000, note: 'Row 5' }),
+    )
+  })
+
   it('deletes a bill after asking', async () => {
     const user = userEvent.setup()
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(true)

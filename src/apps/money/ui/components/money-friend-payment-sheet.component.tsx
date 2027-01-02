@@ -13,6 +13,14 @@ import { MoneyField, MoneyFormError } from './money-form.component'
 
 type PaymentFormProps = { account: FriendAccount; onDone: () => void }
 
+/** What saving an amount does to what is open. */
+const whatItDoes = (cents: number, whole: number) => {
+  const exact = formatMoney(whole, { exact: true })
+  if (cents === whole) return `This settles everything between you, ${exact}.`
+  if (cents < whole) return `Part of ${exact}. It comes off what is left and settles no bill yet.`
+  return `${formatMoney(cents - whole, { exact: true })} more than the ${exact} that is left. It settles no bill, and the rest is owed the other way.`
+}
+
 const PaymentForm = ({ account, onDone }: PaymentFormProps) => {
   const { today } = useMoneyStore()
   const { isBusy, record } = useFriendPayment(account)
@@ -47,10 +55,8 @@ const PaymentForm = ({ account, onDone }: PaymentFormProps) => {
           <Input name="paidOn" type="date" defaultValue={toDayKey(today)} />
         </MoneyField>
       </div>
-      <p role="status" className="type-caption">
-        {typedCents === whole
-          ? `This settles everything between you, ${formatMoney(whole, { exact: true })}.`
-          : 'A part of it settles no bill yet. It comes off what is left.'}
+      <p role="status" className="min-h-8 type-caption">
+        {typedCents !== null && typedCents > 0 && whatItDoes(typedCents, whole)}
       </p>
       <MoneyFormError message={error} />
       <Button type="submit" size="block" disabled={isBusy}>

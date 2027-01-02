@@ -5,14 +5,15 @@ import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
-import type { FriendBill } from '../../domain/money-friend.entity'
+import { formatMoney } from '../../domain/money-amount.entity'
+import { isSameFriendBill, type FriendBill } from '../../domain/money-friend.entity'
 import {
   emptyFriendForm,
   friendFormOf,
   readFriendForm,
   withEveryone,
 } from '../../domain/money-friend-form.entity'
-import { toDayKey } from '../../domain/money-month.entity'
+import { dayLabel, toDayKey } from '../../domain/money-month.entity'
 import { friendsFromTyped, type TypedFriend } from '../../domain/money-typed-friend.entity'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 import { MoneyField, MoneyFormError } from './money-form.component'
@@ -37,6 +38,8 @@ const BillForm = ({ editing, onDone }: FriendBillFormProps) => {
   const [typed, setTyped] = useState<readonly TypedFriend[]>([])
   const [typing, setTyping] = useState<string | null>(null)
   const [error, setError] = useState('')
+  // What a save is compared with, so it never writes over a change nobody here has seen.
+  const [seen, setSeen] = useState(editing)
 
   const saved = data.friends.friends
   const everyone = [...saved, ...(friendsFromTyped(typed, saved, today) ?? [])]
@@ -45,7 +48,11 @@ const BillForm = ({ editing, onDone }: FriendBillFormProps) => {
   const shown = everyone.filter((friend) => !friend.isRemoved || wasOn.includes(friend.id))
   const friendName = (friendId: string) =>
     everyone.find((friend) => friend.id === friendId)?.name ?? 'Someone'
+  const payerOf = ({ payer }: FriendBill) =>
+    payer.kind === 'friend' ? friendName(payer.id) : payer.id === me.id ? 'you' : partner?.name
   const reading = readFriendForm(form, members)
+  const newest = data.friends.bills.find((bill) => bill.id === id)
+  const isBehind = seen !== null && newest !== undefined && !isSameFriendBill(seen, newest)
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -68,6 +75,7 @@ const BillForm = ({ editing, onDone }: FriendBillFormProps) => {
             description: read('description'),
             note: read('note') || null,
             newFriends: typed.filter((friend) => isOn(friend.id)),
+            seen,
           }),
         'Saved',
       ),
@@ -125,8 +133,26 @@ const BillForm = ({ editing, onDone }: FriendBillFormProps) => {
           friendName={friendName}
         />
       )}
+      {isBehind && (
+        <div
+          role="alert"
+          className="flex flex-col gap-2 rounded-lg border border-input p-3 text-sm"
+        >
+          <p>
+            This bill was changed meanwhile: {newest.description},{' '}
+            {newest.amountCents !== null && `${formatMoney(newest.amountCents, { exact: true })}, `}
+            {dayLabel(newest.spentOn)}, {payerOf(newest)} paid.
+          </p>
+          <Button type="button" variant="secondary" onClick={() => setSeen(newest)}>
+            Keep what I typed
+          </Button>
+          <Button type="button" variant="ghost" onClick={onDone}>
+            Keep theirs
+          </Button>
+        </div>
+      )}
       <MoneyFormError message={error} />
-      <Button type="submit" size="block" disabled={isBusy}>
+      <Button type="submit" size="block" disabled={isBusy || isBehind}>
         Save
       </Button>
       {editing && (

@@ -38,6 +38,16 @@ describe('saveFriendGroup', () => {
     expect((await friends.listGroups())[0]?.friendIds).toEqual(['mei', 'kai'])
   })
 
+  it('keeps a removed friend in it, who the form does not show', async () => {
+    const { friends, save } = setup()
+    await save(draft())
+    const [mei] = await friends.listFriends()
+    if (!mei) throw new Error('no friend')
+    await friends.saveFriend({ ...mei, isRemoved: true })
+    await save(draft({ isNew: false, friendIds: ['jun'] }))
+    expect((await friends.listGroups())[0]?.friendIds).toEqual(['jun', 'mei'])
+  })
+
   it('refuses no name, no icon, words for an icon, and people it does not know', async () => {
     const { save } = setup()
     const invalid = { ok: false, error: 'invalid-input' }

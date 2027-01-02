@@ -75,6 +75,18 @@ describe('friendFormOf', () => {
     )
   })
 
+  it('puts two lines of one friend on such a bill together', () => {
+    const twice = {
+      ...bill({ amountCents: null, present: null }),
+      shares: [share('mei', 2000), share('mei', 1000)],
+    }
+    expect(friendFormOf(twice, members)).toMatchObject({
+      total: '30.00',
+      present: ['mei'],
+      exact: { mei: '30.00' },
+    })
+  })
+
   it('shows 0 for a friend in on an uneven bill who owes nothing', () => {
     const uneven = bill({ shares: [share('mei', 2338)] })
     expect(friendFormOf(uneven, members).exact).toEqual({ mei: '23.38', jun: '0.00' })

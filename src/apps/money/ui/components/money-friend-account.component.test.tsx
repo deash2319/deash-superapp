@@ -36,7 +36,9 @@ describe('MoneyFriendAccount', () => {
       'Brunch5 Dec · Robin paid−$20.00',
       'Concert tickets3 Dec · you paid+$60.00',
     ])
-    expect(rows('Paid with you')).toEqual(['Robin paid you2 Dec · 1 bill$25.00Undo'])
+    const paid = screen.getByRole('region', { name: 'Paid with you' })
+    expect(paid).toHaveTextContent('Robin paid you2 Dec · 1 bill$25.00')
+    expect(paid).toHaveTextContent('Birthday present1 Dec · you paid+$25.00')
   })
 
   it('opens a bill to change it', async () => {
@@ -73,7 +75,8 @@ describe('MoneyFriendAccount', () => {
     const user = userEvent.setup()
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false)
     await open('Robin')
-    const undo = screen.getByRole('button', { name: 'Undo the payment of $25.00' })
+    const undo = screen.getByRole('button', { name: 'Undo the payment of $25.00', hidden: true })
+    await user.click(screen.getByText('Robin paid you'))
     await user.click(undo)
     expect(screen.getByText('$70.00')).toBeInTheDocument()
     confirm.mockReturnValueOnce(true)
@@ -96,10 +99,13 @@ describe('MoneyFriendAccount', () => {
       payer: { kind: 'member', id: 'mock-me' },
       exact: null,
       newFriends: [],
+      seen: null,
     })
     await open('Kit', false, app)
     await user.click(screen.getByRole('button', { name: 'Mark as settled' }))
     await waitFor(() => expect(screen.getByText('All settled')).toBeInTheDocument())
-    expect(rows('Paid with you')).toEqual(['Settled, nothing to pay20 Dec · 2 bills$0.00Undo'])
+    expect(screen.getByRole('region', { name: 'Paid with you' })).toHaveTextContent(
+      'Settled, nothing to pay20 Dec · 2 bills$0.00',
+    )
   })
 })

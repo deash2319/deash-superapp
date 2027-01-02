@@ -3,6 +3,8 @@ import { generateObject } from '@/integrations/ai/ai'
 import { getViewer } from '@/lib/auth/viewer'
 import { getHubContext } from '@/lib/hub-context/hub-context.queries'
 import { createFakeSupabase } from '../infrastructure/money-supabase.fake'
+import { withFriendBillFunction } from '../infrastructure/money-test-rows.fixture'
+import type { FriendBill } from '../domain/money-friend.entity'
 import {
   addStarterCategoriesAction,
   deleteTransactionAction,
@@ -215,7 +217,7 @@ describe('Money data actions', () => {
   })
 
   it('keeps bills with friends: adds once however often it is sent, takes payments, deletes', async () => {
-    const fake = signInWithData()
+    const fake = withFriendBillFunction(signInWithData())
     const robin = '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0a02'
     const bill = {
       id: '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0a01',
@@ -228,6 +230,7 @@ describe('Money data actions', () => {
       payer: { kind: 'member' as const, id: ME },
       exact: null,
       newFriends: [{ id: robin, name: 'Robin' }],
+      seen: null,
     }
     expect(await saveFriendBillAction(bill)).toMatchObject({ ok: true })
     expect(await saveFriendBillAction(bill)).toMatchObject({ ok: true })
@@ -238,6 +241,13 @@ describe('Money data actions', () => {
     expect(fake.rows('money.friend_shares')).toEqual([
       expect.objectContaining({ friend_id: robin, member_id: ME, owes_cents: 3000 }),
     ])
+
+    const { value: seen } = (await saveFriendBillAction(bill)) as { value: FriendBill }
+    await saveFriendBillAction({ ...bill, isNew: false, amountCents: 8000, seen })
+    expect(await saveFriendBillAction({ ...bill, isNew: false, note: 'mine', seen })).toEqual({
+      ok: false,
+      error: 'changed-meanwhile',
+    })
 
     const payment = {
       id: '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0a03',

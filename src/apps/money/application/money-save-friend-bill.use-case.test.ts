@@ -26,6 +26,7 @@ const draft = (overrides: Partial<FriendBillDraft> = {}): FriendBillDraft => ({
   payer: { kind: 'member', id: 'me' },
   exact: null,
   newFriends: [],
+  seen: null,
   ...overrides,
 })
 const invalid = { ok: false, error: 'invalid-input' }
@@ -93,6 +94,29 @@ describe('saveFriendBill', () => {
     expect((await run(edit)).ok).toBe(true)
     expect((await find('tickets'))?.shares).toMatchObject([
       { id: 's-tickets', owesCents: 7000, settledBy: 'pay' },
+    ])
+  })
+
+  it('never writes over what the other of you changed meanwhile', async () => {
+    const { run, find } = setup()
+    const seen = await find('tickets')
+    const change = draft({ id: 'tickets', isNew: false, present: ['me', 'mei'], seen })
+    expect((await run({ ...change, amountCents: 14_000 })).ok).toBe(true)
+    // The same save again, after its answer got lost, is fine.
+    expect((await run({ ...change, amountCents: 14_000 })).ok).toBe(true)
+    expect(await run({ ...change, amountCents: 16_000 })).toEqual({
+      ok: false,
+      error: 'changed-meanwhile',
+    })
+    expect(await find('tickets')).toMatchObject({ amountCents: 14_000 })
+  })
+
+  it('turns a bill round when it turns out that the friend had paid', async () => {
+    const { run, find } = setup()
+    const payer = { kind: 'friend', id: 'mei' } as const
+    await run(draft({ id: 'tickets', isNew: false, present: ['me', 'mei'], payer }))
+    expect((await find('tickets'))?.shares).toMatchObject([
+      { id: 's-tickets', memberId: 'me', direction: 'to-friend', owesCents: 4500 },
     ])
   })
 

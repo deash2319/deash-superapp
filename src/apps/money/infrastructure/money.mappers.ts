@@ -518,7 +518,10 @@ export const toFriendBill = (
   createdAt: row.created_at,
 })
 
-export const friendBillChanges = (bill: FriendBill) => ({
+/** What `money.save_friend_bill` takes; the database fills in who added a new one. */
+export const friendBillRow = (bill: FriendBill, owner: RowOwner) => ({
+  id: bill.id,
+  household_id: owner.householdId,
   owed_to: bill.payer.kind === 'member' ? bill.payer.id : null,
   paid_by_friend: bill.payer.kind === 'friend' ? bill.payer.id : null,
   spent_on: bill.spentOn,
@@ -526,36 +529,15 @@ export const friendBillChanges = (bill: FriendBill) => ({
   note: bill.note,
   amount_cents: bill.amountCents,
   present: bill.present,
-})
-
-export const friendBillRow = (bill: FriendBill, owner: RowOwner) => ({
-  id: bill.id,
-  household_id: owner.householdId,
-  created_by: owner.userId,
   created_at: bill.createdAt.toISOString(),
-  ...friendBillChanges(bill),
 })
 
-/** What settled a share is left out of an edit: only a payment, or undoing one, changes that. */
-export const friendShareChanges = (share: FriendShare) => ({
+/** What settled a share is left out: only a payment, or undoing one, changes that. */
+export const friendShareRow = (share: FriendShare) => ({
+  id: share.id,
+  friend_id: share.friendId,
+  member_id: share.memberId,
   direction: share.direction,
   owes_cents: share.owesCents,
   position: share.position,
-})
-
-/** `name` is for the app from before friends were saved, which still reads it. */
-export const friendShareRow = (
-  share: FriendShare,
-  { billId, name }: { billId: string; name: string },
-  owner: RowOwner,
-) => ({
-  id: share.id,
-  household_id: owner.householdId,
-  bill_id: billId,
-  friend_id: share.friendId,
-  member_id: share.memberId,
-  settled_by: share.settledBy,
-  name,
-  created_by: owner.userId,
-  ...friendShareChanges(share),
 })

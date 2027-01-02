@@ -28,12 +28,16 @@ export const saveFriendGroup =
     const [known, groups] = await Promise.all([friends.listFriends(), friends.listGroups()])
     const added = friendsFromTyped(draft.newFriends, known, now())
     if (name === null || !isEmoji(draft.icon) || !added) return invalid
-    const friendIds = [...new Set(draft.friendIds)]
+    const existing = groups.find(({ id }) => id === draft.id)
+    // The form does not show removed friends; they are still in it if they come back.
+    const removed = known.filter(
+      ({ id, isRemoved }) => isRemoved && existing?.friendIds.includes(id),
+    )
+    const friendIds = [...new Set([...draft.friendIds, ...removed.map(({ id }) => id)])]
     const isEveryoneKnown = friendIds.every((id) =>
       [...known, ...added].some((friend) => friend.id === id),
     )
     if (!isEveryoneKnown || friendIds.length > MAX_FRIENDS_ON_BILL) return invalid
-    const existing = groups.find(({ id }) => id === draft.id)
     if (!draft.isNew && !existing) return { ok: false, error: 'not-found' }
 
     const group: FriendGroup = {

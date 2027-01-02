@@ -45,7 +45,16 @@ export const createMemoryFriendRepositories = (
       listPayments: async () => payments.visible(),
 
       recordPayment: async (payment, { balanceCents, settles }) => {
-        if (payments.everything().some(({ id }) => id === payment.id)) return 'saved'
+        if (payments.everything().some(({ id }) => id === payment.id)) {
+          // Sent again after the answer got lost; with anything else in it, it is not what was saved.
+          const before = payments.find(payment.id)
+          const isSame =
+            before?.friendId === payment.friendId &&
+            before.memberId === payment.memberId &&
+            before.direction === payment.direction &&
+            before.amountCents === payment.amountCents
+          return isSame ? 'saved' : 'changed-meanwhile'
+        }
         if (!friends.find(payment.friendId)) return 'not-found'
         const isTheirs = (each: { friendId: string; memberId: string }) =>
           each.friendId === payment.friendId && each.memberId === payment.memberId
@@ -76,7 +85,13 @@ export const createMemoryFriendRepositories = (
     friendBills: {
       list: async () => bills.visible(),
       findById: async (id) => bills.find(id),
-      save: async (bill) => bills.put(bill),
+      save: async (bill) => {
+        const isDeleted =
+          bills.find(bill.id) === null && bills.everything().some(({ id }) => id === bill.id)
+        if (isDeleted) return 'not-found'
+        bills.put(bill)
+        return 'saved'
+      },
       softDelete: async (id) => bills.softDelete(id),
     },
   }

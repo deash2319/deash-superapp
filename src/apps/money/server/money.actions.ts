@@ -30,6 +30,7 @@ import {
   sharedExpenseDraftSchema,
   type SharedExpenseDraft,
 } from '../domain/money-shared-expense-draft.entity'
+import type { FriendBill } from '../domain/money-friend.entity'
 import {
   MAX_BILL_VERSIONS,
   MAX_FRIENDS_ON_BILL,
@@ -238,6 +239,35 @@ const friendGroupDraftSchema = z.object({
   newFriends: typedFriendsSchema,
 }) satisfies z.ZodType<FriendGroupDraft>
 
+const friendDirection = z.enum(['to-member', 'to-friend'])
+const friendPayer = z.object({ kind: z.enum(['member', 'friend']), id })
+
+/** The bill as the form was opened on, only to compare with what is saved. */
+const friendBillSchema = z.object({
+  id,
+  payer: friendPayer,
+  spentOn: text,
+  description: text,
+  note,
+  amountCents: amount.nullable(),
+  present: z.array(id).max(MAX_FRIENDS_ON_BILL).nullable(),
+  shares: z
+    .array(
+      z.object({
+        id,
+        friendId: id,
+        memberId: id,
+        direction: friendDirection,
+        owesCents: amount,
+        settledBy: id.nullable(),
+        position: amount,
+      }),
+    )
+    .max(MAX_FRIENDS_ON_BILL),
+  createdBy: id,
+  createdAt: z.date(),
+}) satisfies z.ZodType<FriendBill>
+
 const friendBillDraftSchema = z.object({
   id: newRowId,
   isNew: z.boolean(),
@@ -246,9 +276,10 @@ const friendBillDraftSchema = z.object({
   note,
   amountCents: amount,
   present: z.array(id).max(MAX_FRIENDS_ON_BILL),
-  payer: z.object({ kind: z.enum(['member', 'friend']), id }),
+  payer: friendPayer,
   exact: z.record(z.string(), amount).nullable(),
   newFriends: typedFriendsSchema,
+  seen: friendBillSchema.nullable(),
 }) satisfies z.ZodType<FriendBillDraft>
 
 const friendPaymentSchema = z.object({

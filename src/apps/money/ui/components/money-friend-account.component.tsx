@@ -1,6 +1,6 @@
 'use client'
 
-import { CheckIcon, CopyIcon } from 'lucide-react'
+import { CopyIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { ListRow } from '@/lib/ui/list-row'
@@ -9,6 +9,7 @@ import type { FriendAccount, FriendBill } from '../../domain/money-friend.entity
 import { dayLabel, toDayKey } from '../../domain/money-month.entity'
 import { useFriendPayment } from '../hooks/use-money-friend-payment.hook'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
+import { MoneyFriendPaymentRow } from './money-friend-payment-row.component'
 import { MoneyFriendPaymentSheet } from './money-friend-payment-sheet.component'
 import { MoneyFriendReminderSheet } from './money-friend-reminder-sheet.component'
 import { MoneySignedAmount } from './money-signed-amount.component'
@@ -120,37 +121,23 @@ export const MoneyFriendAccount = ({ account, onOpenBill }: MoneyFriendAccountPr
       {payments.length > 0 && (
         <section aria-label={`Paid with ${member}`} className="flex flex-col gap-1">
           <h3 className="type-caption font-medium">Paid</h3>
-          <ul className="-mx-4 flex flex-col">
-            {payments.map(({ payment, settledCount }) => {
-              const title =
-                payment.direction === 'to-member'
-                  ? `${friend.name} paid ${member}`
-                  : `${Member} paid ${friend.name}`
-              const bills = settledCount === 1 ? '1 bill' : `${settledCount} bills`
-              return (
-                <li key={payment.id}>
-                  <ListRow
-                    leading={<CheckIcon aria-hidden className="size-5 shrink-0 text-primary" />}
-                    title={payment.amountCents === 0 ? 'Settled, nothing to pay' : title}
-                    subtitle={`${dayLabel(payment.paidOn)}${settledCount === 0 ? '' : ` · ${bills}`}`}
-                    trailing={
-                      <span className="flex items-center gap-1">
-                        <span className="font-semibold">{exact(payment.amountCents)}</span>
-                        <Button
-                          variant="ghost"
-                          className="-mr-3 px-3 text-sm text-primary"
-                          disabled={isBusy}
-                          aria-label={`Undo the payment of ${exact(payment.amountCents)}`}
-                          onClick={() => undoPayment(payment.id, payment.amountCents)}
-                        >
-                          Undo
-                        </Button>
-                      </span>
-                    }
-                  />
-                </li>
-              )
-            })}
+          <ul className="flex flex-col">
+            {payments.map((entry) => (
+              <li key={entry.payment.id}>
+                <MoneyFriendPaymentRow
+                  {...entry}
+                  title={
+                    entry.payment.direction === 'to-member'
+                      ? `${friend.name} paid ${member}`
+                      : `${Member} paid ${friend.name}`
+                  }
+                  payerName={payerName}
+                  isBusy={isBusy}
+                  onOpenBill={onOpenBill}
+                  onUndo={() => undoPayment(entry.payment.id, entry.payment.amountCents)}
+                />
+              </li>
+            ))}
           </ul>
         </section>
       )}

@@ -46,7 +46,7 @@ describe('recordFriendPayment', () => {
   it('a whole payment settles every entry that was on the screen, in both directions', async () => {
     const { run, mei } = setup()
     expect(await run(all)).toMatchObject({ ok: true, value: { direction: 'to-member' } })
-    expect(await mei()).toMatchObject({ netCents: 0, open: [], payments: [{ settledCount: 2 }] })
+    expect(await mei()).toMatchObject({ netCents: 0, open: [], payments: [{ settled: [{}, {}] }] })
   })
 
   it('a part payment settles none, and undoing it brings back the whole', async () => {
@@ -78,6 +78,16 @@ describe('recordFriendPayment', () => {
     await run(part)
     expect((await run(part)).ok).toBe(true)
     expect(await mei()).toMatchObject({ netCents: 3000 })
+  })
+
+  it('does not say that another amount is saved under the same id, or an undone payment', async () => {
+    const { run, mei, undo } = setup()
+    const changed = { ok: false, error: 'changed-meanwhile' }
+    await run(part)
+    expect(await run({ ...part, amountCents: 2000 })).toEqual(changed)
+    await undo('pay')
+    expect(await run(part)).toEqual(changed)
+    expect(await mei()).toMatchObject({ netCents: 4000 })
   })
 
   it('records nothing when a bill changed since the screen was read', async () => {

@@ -81,6 +81,7 @@ describe('who owes whom', () => {
           payer: { kind: 'member', id: pick(people) },
           exact: null,
           newFriends: [{ id: 'robin', name: 'Robin' }],
+          seen: null,
         })
         expect(saved.ok).toBe(true)
         friendsOwe += owesCents

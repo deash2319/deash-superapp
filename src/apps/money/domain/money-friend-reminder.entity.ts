@@ -18,13 +18,14 @@ export const reminderText = ({
   const oldestFirst = [...open].reverse()
   const line = ({ bill, cents }: FriendAccount['open'][number]) =>
     `• ${bill.description}${cents < 0 ? ', you paid' : ''} (${dayLabel(bill.spentOn)}): ${signed(cents)}`
-  const rest = adjustmentCents < 0 ? 'Paid already' : 'From earlier bills'
   return [
     `Hi ${friend.name}! Here’s what’s left between us:`,
     '',
     ...oldestFirst.filter(({ cents }) => cents >= 0).map(line),
     ...oldestFirst.filter(({ cents }) => cents < 0).map(line),
-    ...(adjustmentCents === 0 ? [] : [`• ${rest}: ${signed(adjustmentCents)}`]),
+    ...(adjustmentCents === 0
+      ? []
+      : [`• Earlier payments and changes: ${signed(adjustmentCents)}`]),
     '',
     `Total: ${signed(netCents)}`,
     '',

@@ -45,7 +45,6 @@ export const MoneyFriendDebts = ({
       role="status"
       className="flex flex-col gap-1 rounded-lg bg-secondary p-3 text-sm text-secondary-foreground"
     >
-      {debts.length === 0 && <p>Nothing is owed for it.</p>}
       {debts.map((debt) => {
         const { text, cents, isMine } = lineOf(debt)
         return (
@@ -65,11 +64,12 @@ export const MoneyFriendDebts = ({
           so that isn’t tracked.
         </p>
       )}
-      {betweenYou && betweenYou.owesCents > 0 && (
+      {betweenYou && (
         <p>
-          {betweenYou.memberId === me.id ? 'Your' : `${nameOf(betweenYou.memberId)}’s`} part,{' '}
-          {formatMoney(betweenYou.owesCents, { exact: true })}, is between the two of you. Add it in
-          Us.
+          {betweenYou.memberId === me.id ? 'Your' : `${nameOf(betweenYou.memberId)}’s`} part
+          {betweenYou.owesCents !== null &&
+            `, ${formatMoney(betweenYou.owesCents, { exact: true })},`}{' '}
+          is between the two of you. Add it in Us.
         </p>
       )}
     </div>

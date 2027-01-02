@@ -92,8 +92,8 @@ export type FriendAccount = {
    * entries always add up to the net.
    */
   adjustmentCents: number
-  /** Newest first, each with how many entries it settled. */
-  payments: { payment: FriendPayment; settledCount: number }[]
+  /** Newest first, each with the entries it settled. */
+  payments: { payment: FriendPayment; settled: FriendEntry[] }[]
 }
 
 export type FriendsInput = {
@@ -114,11 +114,15 @@ const accountOf = (
 ): FriendAccount => {
   const isTheirs = (each: { friendId: string; memberId: string }) =>
     each.friendId === friend.id && each.memberId === memberId
-  const entries = bills.flatMap((bill) =>
-    bill.shares
-      .filter(isTheirs)
-      .map((share) => ({ bill, share, cents: signedCents(share.direction, share.owesCents) })),
-  )
+  const entries = bills
+    .flatMap((bill) =>
+      bill.shares
+        .filter(isTheirs)
+        .map((share) => ({ bill, share, cents: signedCents(share.direction, share.owesCents) })),
+    )
+    .sort((a, b) =>
+      newestFirst({ ...a.bill, day: a.bill.spentOn }, { ...b.bill, day: b.bill.spentOn }),
+    )
   const paid = payments.filter(isTheirs)
   const open = entries.filter(({ share }) => share.settledBy === null)
   const netCents =
@@ -128,15 +132,13 @@ const accountOf = (
     friend,
     memberId,
     netCents,
-    open: open.sort((a, b) =>
-      newestFirst({ ...a.bill, day: a.bill.spentOn }, { ...b.bill, day: b.bill.spentOn }),
-    ),
+    open,
     adjustmentCents: netCents - sumCents(open.map(({ cents }) => cents)),
     payments: [...paid]
       .sort((a, b) => newestFirst({ ...a, day: a.paidOn }, { ...b, day: b.paidOn }))
       .map((payment) => ({
         payment,
-        settledCount: entries.filter(({ share }) => share.settledBy === payment.id).length,
+        settled: entries.filter(({ share }) => share.settledBy === payment.id),
       })),
   }
 }
@@ -145,6 +147,7 @@ export type FriendsOverview = {
   /** Everyone ever saved, by name; the removed ones too, as old bills name them. */
   friends: Friend[]
   groups: FriendGroup[]
+  bills: readonly FriendBill[]
   /** Each friend who is not removed: whoever you have something open with first, then by name. */
   accounts: FriendAccount[]
   /** What friends owe you, and what you owe friends. Both plus. */
@@ -177,12 +180,23 @@ export const friendsOverview = (
     groups: [...input.groups]
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
       .map((group) => ({ ...group, friendIds: group.friendIds.filter((id) => !removed.has(id)) })),
+    bills: input.bills,
     accounts,
     toComeCents: sumCents(nets.filter((cents) => cents > 0)),
     toPayCents: sumCents(nets.filter((cents) => cents < 0).map(Math.abs)),
     partnerAccounts,
     partnerNetCents: sumCents(partnerAccounts.map(({ netCents }) => netCents)),
   }
+}
+
+/** Whether two versions of a bill say the same, whatever has been settled since. */
+export const isSameFriendBill = (one: FriendBill, other: FriendBill) => {
+  const typed = ({ payer, spentOn, description, note, amountCents, present, shares }: FriendBill) =>
+    JSON.stringify([
+      [payer.kind, payer.id, spentOn, description, note, amountCents, present],
+      shares.map(({ friendId, memberId, owesCents }) => [friendId, memberId, owesCents]),
+    ])
+  return typed(one) === typed(other)
 }
 
 /** Whether a friend by this name is saved already; two can share one, after a warning. */

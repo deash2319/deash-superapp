@@ -51,9 +51,19 @@ export const friendFormOf = (bill: FriendBill, members: readonly string[]): Frie
       }),
     )
   if (bill.amountCents === null || bill.present === null) {
-    const friends = shares.map(({ friendId }) => friendId)
-    const collected = sumCents(shares.map(({ owesCents }) => owesCents))
-    return { total: centsToInput(collected), present: friends, payer, exact: typed(friends) }
+    // The same name could be typed twice on those; they are one friend now.
+    const friends = [...new Set(shares.map(({ friendId }) => friendId))]
+    const sumOf = (list: typeof shares) => sumCents(list.map(({ owesCents }) => owesCents))
+    const exact = friends.map((id) => [
+      id,
+      centsToInput(sumOf(shares.filter(({ friendId }) => friendId === id))),
+    ])
+    return {
+      total: centsToInput(sumOf(shares)),
+      present: friends,
+      payer,
+      exact: Object.fromEntries(exact),
+    }
   }
   const { amountCents, present } = bill
   const even = splitWithFriends({ amountCents, present, payer, exact: null }, members)

@@ -100,6 +100,7 @@ test('money: friends owe you and you owe them, until a payment settles it', asyn
   await page.reload()
   await expect(page.getByRole('region', { name: 'Paid with you' })).toContainText('2 bills')
 
+  await page.getByText(`${mei} paid you`).click()
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: 'Undo the payment of $10.00' }).click()
   await expect(page.getByRole('button', { name: new RegExp(`^Brunch ${tag}`) })).toBeVisible()

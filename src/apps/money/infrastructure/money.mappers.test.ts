@@ -5,7 +5,6 @@ import {
   categoryRowSchema,
   friendBillRow,
   friendBillRowSchema,
-  friendShareChanges,
   friendShareRow,
   friendShareRowSchema,
   mapRows,
@@ -269,30 +268,20 @@ describe('friends’ bills', () => {
       createdAt: at,
     }
     const row = friendBillRow(bill, owner)
-    expect(row).toMatchObject({ household_id: HOUSEHOLD, created_by: ME, owed_to: PARTNER })
-    const rows = shares.map((each) => friendShareRow(each, { billId: 'f1', name: 'Robin' }, owner))
-    expect(rows[0]).toEqual({
-      id: 'fs1',
-      household_id: HOUSEHOLD,
+    expect(row).toMatchObject({ household_id: HOUSEHOLD, owed_to: PARTNER, paid_by_friend: null })
+    const rows = shares.map((each) => ({
+      ...friendShareRow(each),
       bill_id: 'f1',
-      created_by: ME,
-      friend_id: 'robin',
-      member_id: PARTNER,
-      direction: 'to-member',
-      name: 'Robin',
-      owes_cents: 3000,
       settled_by: null,
-      position: 0,
-    })
+    }))
     const read = mapRows(friendShareRowSchema, [...rows].reverse(), toFriendShare)
-    expect(toFriendBill(friendBillRowSchema.parse(row), read)).toEqual(bill)
+    expect(toFriendBill(friendBillRowSchema.parse({ ...row, created_by: ME }), read)).toEqual(bill)
   })
 
-  it('an edit never writes what settled a share, or the old app’s running total', () => {
-    const changes = Object.keys(friendShareChanges(share))
-    expect(changes).not.toContain('settled_by')
-    expect(changes).not.toContain('paid_cents')
-    expect(changes).not.toContain('name')
+  it('never writes what settled a share, or the old app’s running total', () => {
+    const written = Object.keys(friendShareRow(share))
+    expect(written).not.toContain('settled_by')
+    expect(written).not.toContain('paid_cents')
   })
 })
 

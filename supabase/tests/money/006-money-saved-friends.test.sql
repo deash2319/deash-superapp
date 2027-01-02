@@ -1,5 +1,5 @@
 begin;
-select plan(52);
+select plan(64);
 
 -- Fixtures: two people share a household; the outsider has a household of their own.
 insert into auth.users (id, email) values
@@ -141,6 +141,10 @@ select is(
 select results_eq(
   $$execute pay('d0000000-0000-0000-0000-000000000001', 'to-member', 1000, 4000, '{}')$$,
   array['saved'], 'sent again, it is saved already');
+select results_eq(
+  $$execute pay('d0000000-0000-0000-0000-000000000001', 'to-member', 4000, 4000,
+    '{c0000000-0000-0000-0000-000000000001,c0000000-0000-0000-0000-000000000002}')$$,
+  array['changed-meanwhile'], 'sent again with another amount, it is not said to be saved');
 select is(
   money.friend_balance('f0000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111'),
   3000::bigint, 'and counts once');
@@ -174,6 +178,10 @@ select is(
   'which opens the entries again');
 select is(
   money.undo_friend_payment('d0000000-0000-0000-0000-000000000002'), 'not-found', 'once');
+select results_eq(
+  $$execute pay('d0000000-0000-0000-0000-000000000002', 'to-member', 3000, 3000,
+    '{c0000000-0000-0000-0000-000000000002,c0000000-0000-0000-0000-000000000001}')$$,
+  array['changed-meanwhile'], 'an undone payment that is sent again is not said to be saved');
 select is(
   (select deleted_by from money.friend_payments where id = 'd0000000-0000-0000-0000-000000000002'),
   '11111111-1111-1111-1111-111111111111'::uuid, 'and the payment is only marked as deleted');
@@ -182,12 +190,70 @@ select is(
   money.friend_balance('f0000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111'),
   5000::bigint, 'a deleted bill is owed no more, also if its shares were missed');
 
+-- Saving a bill with its shares, all at once -----------------------------------------------------
+prepare save as select money.save_friend_bill(
+  jsonb_build_object(
+    'id', 'b0000000-0000-0000-0000-000000000009',
+    'household_id', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    'owed_to', $1::uuid, 'paid_by_friend', $2::uuid, 'spent_on', '2026-12-11',
+    'description', 'Lunch', 'note', null, 'amount_cents', 3000, 'present', null,
+    'created_at', '2026-12-11T04:00:00Z'), $3);
+create function pg_temp.share(p_id int, p_friend int, p_direction text, p_cents int) returns jsonb
+language sql as $$
+  select jsonb_build_object(
+    'id', 'c0000000-0000-0000-0000-00000000009' || p_id,
+    'friend_id', 'f0000000-0000-0000-0000-00000000000' || p_friend,
+    'member_id', '11111111-1111-1111-1111-111111111111',
+    'direction', p_direction, 'owes_cents', p_cents, 'position', p_id)
+$$;
+select results_eq(
+  $$execute save('11111111-1111-1111-1111-111111111111', null, jsonb_build_array(
+    pg_temp.share(1, 1, 'to-member', 1000), pg_temp.share(2, 2, 'to-member', 1000)))$$,
+  array['saved'], 'a bill is saved with its shares');
+select is(
+  (select string_agg(name, ',' order by position) from money.friend_shares
+   where bill_id = 'b0000000-0000-0000-0000-000000000009' and not is_deleted),
+  'Mei,Mei Lin', 'for the friends it names');
+select results_eq(
+  $$execute pay('d0000000-0000-0000-0000-000000000009', 'to-member', 6000, 6000,
+    '{c0000000-0000-0000-0000-000000000001,c0000000-0000-0000-0000-000000000091}')$$,
+  array['saved'], 'one of them is settled');
+select results_eq(
+  $$execute save(null, 'f0000000-0000-0000-0000-000000000001', jsonb_build_array(
+    pg_temp.share(1, 1, 'to-friend', 1500)))$$,
+  array['saved'], 'then it turns out that the friend had paid');
+select results_eq(
+  $$select id, member_id, direction, settled_by, is_deleted from money.friend_shares
+    where bill_id = 'b0000000-0000-0000-0000-000000000009' order by id$$,
+  $$values
+    ('c0000000-0000-0000-0000-000000000091'::uuid, '11111111-1111-1111-1111-111111111111'::uuid,
+      'to-friend', 'd0000000-0000-0000-0000-000000000009'::uuid, false),
+    ('c0000000-0000-0000-0000-000000000092'::uuid, '11111111-1111-1111-1111-111111111111'::uuid,
+      'to-member', null::uuid, true)$$,
+  'the debt turns round and stays settled and with the same person, and the other is gone');
+select results_eq(
+  $$execute save('33333333-3333-3333-3333-333333333333', null, '[]')$$,
+  array['saved'], 'the payer can change back');
+select is(
+  money.undo_friend_payment('d0000000-0000-0000-0000-000000000001'), 'saved',
+  'payments can be undone in any order');
+select is(
+  money.friend_balance('f0000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111'),
+  0::bigint, 'and the balance follows');
+update money.friend_bills set is_deleted = true where id = 'b0000000-0000-0000-0000-000000000009';
+select results_eq(
+  $$execute save('11111111-1111-1111-1111-111111111111', null, '[]')$$,
+  array['not-found'], 'a deleted bill is not saved again');
+
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+select throws_ok(
+  $$execute save('11111111-1111-1111-1111-111111111111', null, '[]')$$,
+  null, null, 'the outsider cannot save a bill here');
 select results_eq(
   $$execute pay('d0000000-0000-0000-0000-000000000003', 'to-member', 1000, 0, '{}')$$,
-  array['not-found'], 'the outsider cannot record a payment from this friend');
+  array['not-found'], 'or record a payment from this friend');
 select is(
-  money.undo_friend_payment('d0000000-0000-0000-0000-000000000001'), 'not-found',
+  money.undo_friend_payment('d0000000-0000-0000-0000-000000000009'), 'not-found',
   'or undo one');
 set local role anon;
 select throws_ok(

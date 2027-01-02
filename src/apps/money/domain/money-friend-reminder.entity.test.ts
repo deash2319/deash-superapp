@@ -32,11 +32,11 @@ it('lists what is open with dates, oldest first, what you owe after it, then the
   )
 })
 
-it('says what was paid already, so the lines always add up', () => {
+it('puts part payments and later changes on one line, so the lines always add up', () => {
   expect(reminderText({ ...account, netCents: 5338, adjustmentCents: -1000 })).toContain(
-    '• Paid already: −$10.00\n\nTotal: $53.38',
+    '• Earlier payments and changes: −$10.00\n\nTotal: $53.38',
   )
   expect(reminderText({ ...account, netCents: 6400, adjustmentCents: 62 })).toContain(
-    '• From earlier bills: $0.62\n\nTotal: $64.00',
+    '• Earlier payments and changes: $0.62\n\nTotal: $64.00',
   )
 })

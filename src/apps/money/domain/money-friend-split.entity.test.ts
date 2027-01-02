@@ -66,6 +66,15 @@ describe('splitWithFriends', () => {
     })
   })
 
+  it('does not need the other of you’s exact part, which is not kept here', () => {
+    const present = ['me', 'partner', 'mei']
+    expect(split({ present, exact: { mei: 2000 } })).toMatchObject({
+      ok: true,
+      debts: [{ owesCents: 2000 }],
+      betweenYou: { memberId: 'partner', owesCents: null },
+    })
+  })
+
   it.each([
     ['too much', { exact: { mei: 4000, jun: 3000 } }, 'These add up to $70.00, more than $60.00.'],
     ['a gap', { exact: { mei: 4000 } }, 'Enter what everyone owes, or 0.'],
@@ -75,6 +84,11 @@ describe('splitWithFriends', () => {
       'These add up to $50.00, not $60.00.',
     ],
     ['nobody in', { present: [] }, 'Pick who was in on it.'],
+    [
+      'a bill nobody owes anything for, which would be on no screen',
+      { exact: { mei: 0, jun: 0 } },
+      'Nobody owes anything for this, so there is nothing to keep.',
+    ],
     ['only the one who paid', { present: ['me'] }, 'Pick a friend who was in on it.'],
     [
       'a friend’s bill that neither of you was in on',

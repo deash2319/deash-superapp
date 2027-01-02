@@ -67,6 +67,7 @@ describe('MoneyFriendsScreen', () => {
       payer: { kind: 'friend', id: 'kai' },
       exact: null,
       newFriends: [{ id: 'kai', name: 'Kai' }],
+      seen: null,
     })
     await renderWithFriends(<MoneyFriendsScreen />, { app })
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('You owe friends$15.00')

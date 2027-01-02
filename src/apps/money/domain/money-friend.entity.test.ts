@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   friendsOverview,
   hasFriendNamed,
+  isSameFriendBill,
   nextFriendColour,
   type Friend,
   type FriendBill,
@@ -95,7 +96,10 @@ describe('friendsOverview', () => {
       [payment('Mei', 4100)],
     )
     expect(account).toMatchObject({ netCents: 0, open: [], adjustmentCents: 0 })
-    expect(account.payments).toMatchObject([{ settledCount: 2 }])
+    expect(account.payments[0]?.settled.map(({ bill: { description } }) => description)).toEqual([
+      'Brunch',
+      'Tickets',
+    ])
   })
 
   it('a part payment settles nothing, and shows as an adjustment that makes the list add up', () => {
@@ -156,6 +160,16 @@ describe('friendsOverview', () => {
     expect(overview.toComeCents).toBe(0)
     expect(overview.friends).toContainEqual(gone)
     expect(overview.groups[0]?.friendIds).toEqual(['Kai'])
+  })
+})
+
+describe('isSameFriendBill', () => {
+  const tickets = bill('Tickets', 8, share('Mei', 6000))
+  it('compares what people typed, not what settled it', () => {
+    const settled = bill('Tickets', 8, share('Mei', 6000, { settledBy: 'pay' }))
+    expect(isSameFriendBill(tickets, settled)).toBe(true)
+    expect(isSameFriendBill(tickets, { ...tickets, note: 'Row 5' })).toBe(false)
+    expect(isSameFriendBill(tickets, bill('Tickets', 8, share('Mei', 7000)))).toBe(false)
   })
 })
 

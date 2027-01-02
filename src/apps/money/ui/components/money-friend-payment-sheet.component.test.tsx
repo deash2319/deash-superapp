@@ -39,13 +39,22 @@ describe('MoneyFriendPaymentSheet', () => {
     const { read } = await open('Robin')
     await user.clear(screen.getByLabelText('Amount'))
     await user.type(screen.getByLabelText('Amount'), '20')
-    expect(screen.getByRole('status')).toHaveTextContent('A part of it')
+    expect(screen.getByRole('status')).toHaveTextContent('Part of $70.00.')
     await user.click(screen.getByRole('button', { name: 'Save payment' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect((await read()).accounts.find(({ friend }) => friend.name === 'Robin')).toMatchObject({
       netCents: 5000,
       adjustmentCents: -2000,
     })
+  })
+
+  it('says so when it is more than what is left, and nothing while it is unreadable', async () => {
+    const user = userEvent.setup()
+    await open('Robin')
+    await user.clear(screen.getByLabelText('Amount'))
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    await user.type(screen.getByLabelText('Amount'), '80')
+    expect(screen.getByRole('status')).toHaveTextContent('$10.00 more than the $70.00 that is left')
   })
 
   it('goes the other way when you owe, and names the other of you on theirs', async () => {

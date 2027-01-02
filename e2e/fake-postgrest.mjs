@@ -48,10 +48,18 @@ const COLUMN_DEFAULTS = {
   },
 }
 
+/** What is owed for a bill, as it is now. */
+const sharesOf = (billId) =>
+  tableOf('money.friend_shares').filter((row) => row.bill_id === billId && !row.is_deleted)
+
 /** What a friend and one of the two people owe each other, as `money.friend_balance` adds it up. */
 const friendBalance = (friendId, memberId) => {
   const isTheirs = (row) =>
     row.friend_id === friendId && row.member_id === memberId && !row.is_deleted
+  const bills = tableOf('money.friend_bills')
+  if (bills.some((bill) => bill.is_deleted && sharesOf(bill.id).some(isTheirs))) {
+    throw new Error('fake PostgREST: a deleted bill still has shares')
+  }
   const sum = (table, column) =>
     tableOf(table)
       .filter(isTheirs)
@@ -64,13 +72,45 @@ const friendBalance = (friendId, memberId) => {
 
 /** Database functions the tests reach, by schema and name. They get the values and who calls. */
 const FUNCTIONS = {
+  /** Saves a bill with friends and what is owed for it, as the migration's function does. */
+  'money.save_friend_bill': ({ p_bill, p_shares }, userId) => {
+    const bills = tableOf('money.friend_bills')
+    const before = bills.find((row) => row.id === p_bill.id)
+    if (before?.is_deleted) return 'not-found'
+    if (before) Object.assign(before, { ...p_bill, created_at: before.created_at })
+    else bills.push({ ...p_bill, created_by: userId, is_deleted: false })
+    for (const row of sharesOf(p_bill.id)) {
+      if (!p_shares.some(({ id }) => id === row.id)) row.is_deleted = true
+    }
+    const shares = tableOf('money.friend_shares')
+    for (const share of p_shares) {
+      const row = shares.find(({ id }) => id === share.id)
+      if (row) Object.assign(row, share)
+      else shares.push({ ...share, bill_id: p_bill.id, settled_by: null, is_deleted: false })
+    }
+    return 'saved'
+  },
   /** Records a payment unless something changed meanwhile, as the migration's function does. */
   'money.record_friend_payment': (values, userId) => {
     const payments = tableOf('money.friend_payments')
-    if (payments.some((row) => row.id === values.p_id)) return 'saved'
-    if (friendBalance(values.p_friend, values.p_member) !== values.p_balance) {
-      return 'changed-meanwhile'
+    const before = payments.find((row) => row.id === values.p_id)
+    if (before) {
+      const isSame = !before.is_deleted && before.amount_cents === values.p_amount_cents
+      return isSame ? 'saved' : 'changed-meanwhile'
     }
+    const open = tableOf('money.friend_shares')
+      .filter(
+        (row) =>
+          row.friend_id === values.p_friend &&
+          row.member_id === values.p_member &&
+          !row.is_deleted &&
+          !row.settled_by,
+      )
+      .map(({ id }) => id)
+    const settlesOthers =
+      values.p_settles.length > 0 && open.sort().join() !== [...values.p_settles].sort().join()
+    const balance = friendBalance(values.p_friend, values.p_member)
+    if (balance !== values.p_balance || settlesOthers) return 'changed-meanwhile'
     payments.push({
       id: values.p_id,
       friend_id: values.p_friend,

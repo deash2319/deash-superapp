@@ -34,7 +34,7 @@ export const moneyTable = (db: MoneyDb, table: MoneyTable) => db.client.schema('
 /** Calls one of the `money` schema's functions, for what has to be saved all at once. */
 export const callMoney = (
   db: MoneyDb,
-  name: 'record_friend_payment' | 'undo_friend_payment',
+  name: 'save_friend_bill' | 'record_friend_payment' | 'undo_friend_payment',
   values: Record<string, unknown>,
 ) => db.client.schema('money').rpc(name, values)
 

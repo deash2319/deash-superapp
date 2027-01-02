@@ -1,6 +1,6 @@
 import type { Result } from '@/lib/result'
 import { splitWithFriends, type FriendSplit } from '../domain/money-friend-split.entity'
-import type { FriendBill } from '../domain/money-friend.entity'
+import { isSameFriendBill, type FriendBill } from '../domain/money-friend.entity'
 import { isDayKey } from '../domain/money-month.entity'
 import { cleanNote, cleanText } from '../domain/money-text.entity'
 import { friendsFromTyped, type TypedFriend } from '../domain/money-typed-friend.entity'
@@ -26,6 +26,8 @@ export type FriendBillDraft = FriendSplit & {
   note: string | null
   /** Friends typed on this bill, saved first. Their ids are in `present` too. */
   newFriends: readonly TypedFriend[]
+  /** The bill as the form was opened on, for an edit. What the other of you changed since is kept. */
+  seen: FriendBill | null
 }
 
 type SaveFriendBillDeps = {
@@ -92,7 +94,13 @@ export const saveFriendBill =
       createdBy: existing?.createdBy ?? people.me.id,
       createdAt: existing?.createdAt ?? now(),
     }
+    // Saving the same again, after an answer got lost, is fine.
+    const isTheirs = (before: FriendBill, seen: FriendBill) =>
+      !isSameFriendBill(before, seen) && !isSameFriendBill(before, bill)
+    if (existing && draft.seen && isTheirs(existing, draft.seen)) {
+      return { ok: false, error: 'changed-meanwhile' }
+    }
     for (const friend of added) await friends.saveFriend(friend)
-    await friendBills.save(bill)
-    return { ok: true, value: bill }
+    const outcome = await friendBills.save(bill)
+    return outcome === 'saved' ? { ok: true, value: bill } : { ok: false, error: outcome }
   }

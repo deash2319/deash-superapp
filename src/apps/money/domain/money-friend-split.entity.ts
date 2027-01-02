@@ -23,8 +23,11 @@ export type FriendSplitReading =
       ok: true
       /** What a friend and one of you owe each other. */
       debts: FriendDebt[]
-      /** What the other of you owes the one who paid: that belongs in Us, not with friends. */
-      betweenYou: { memberId: string; owesCents: number } | null
+      /**
+       * What the other of you owes the one who paid: that belongs in Us, not with friends. The
+       * amount is null when it was not typed, as nothing here depends on it.
+       */
+      betweenYou: { memberId: string; owesCents: number | null } | null
     }
   | { ok: false; message: string }
 
@@ -69,26 +72,30 @@ export const splitWithFriends = (
 
   const even = evenShares(split)
   const shares = owing.map((id) => ({ id, cents: exact ? exact[id] : even(id) }))
-  if (shares.some(({ cents }) => cents === undefined || cents < 0)) {
+  const isNeeded = (id: string) => payer.kind === 'friend' || !members.includes(id)
+  if (shares.some(({ id, cents = isNeeded(id) ? -1 : 0 }) => cents < 0)) {
     return fail('Enter what everyone owes, or 0.')
   }
   const typed = sumCents(shares.map(({ cents }) => cents ?? 0))
   if (typed > amountCents) {
     return fail(`These add up to ${exactly(typed)}, more than ${exactly(amountCents)}.`)
   }
-  const isRestSomeones = present.some((id) => !owing.includes(id))
+  const isRestSomeones =
+    present.some((id) => !owing.includes(id)) || shares.some(({ cents }) => cents === undefined)
   if (typed < amountCents && !isRestSomeones) {
     return fail(`These add up to ${exactly(typed)}, not ${exactly(amountCents)}.`)
   }
 
   const debts: FriendDebt[] = []
-  let betweenYou: { memberId: string; owesCents: number } | null = null
-  for (const { id, cents = 0 } of shares) {
+  let betweenYou: { memberId: string; owesCents: number | null } | null = null
+  for (const { id, cents = null } of shares) {
     if (cents === 0) continue
-    if (payer.kind === 'friend') {
+    if (cents === null) betweenYou = { memberId: id, owesCents: null }
+    else if (payer.kind === 'friend') {
       debts.push({ friendId: payer.id, memberId: id, direction: 'to-friend', owesCents: cents })
     } else if (members.includes(id)) betweenYou = { memberId: id, owesCents: cents }
     else debts.push({ friendId: id, memberId: payer.id, direction: 'to-member', owesCents: cents })
   }
+  if (debts.length === 0) return fail('Nobody owes anything for this, so there is nothing to keep.')
   return { ok: true, debts, betweenYou }
 }

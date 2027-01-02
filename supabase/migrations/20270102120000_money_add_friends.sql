@@ -211,12 +211,18 @@ create function money.record_friend_payment(
 language plpgsql security invoker set search_path = ''
 as $$
 declare
+  before money.friend_payments;
   household uuid;
   unsettled uuid[];
 begin
-  -- Sent again after the answer got lost.
-  if exists (select 1 from money.friend_payments where id = p_id) then
-    return 'saved';
+  select * into before from money.friend_payments where id = p_id;
+  if found then
+    -- Sent again after the answer got lost. With anything else in it, it is not what was saved.
+    return case
+      when not before.is_deleted and before.friend_id = p_friend and before.member_id = p_member
+        and before.direction = p_direction and before.amount_cents = p_amount_cents then 'saved'
+      else 'changed-meanwhile'
+    end;
   end if;
   -- Locks the friend, so two phones settle one after the other.
   select household_id into household from money.friends where id = p_friend for update;
@@ -245,6 +251,57 @@ begin
 end;
 $$;
 
+-- Saves a bill with everything that is owed for it, or nothing of it. What settled a share stays, and
+-- shares that are no longer in the list are soft-deleted.
+create function money.save_friend_bill(p_bill jsonb, p_shares jsonb) returns text
+language plpgsql security invoker set search_path = ''
+as $$
+declare
+  bill money.friend_bills := jsonb_populate_record(null::money.friend_bills, p_bill);
+  before money.friend_bills;
+begin
+  select * into before from money.friend_bills where id = bill.id for update;
+  if before.is_deleted then
+    return 'not-found';
+  end if;
+  if before.id is null then
+    insert into money.friend_bills
+      (id, household_id, owed_to, paid_by_friend, spent_on, description, note, amount_cents,
+       present, created_at)
+    values
+      (bill.id, bill.household_id, bill.owed_to, bill.paid_by_friend, bill.spent_on,
+       bill.description, bill.note, bill.amount_cents, bill.present, bill.created_at);
+  else
+    update money.friend_bills
+    set owed_to = bill.owed_to, paid_by_friend = bill.paid_by_friend, spent_on = bill.spent_on,
+      description = bill.description, note = bill.note, amount_cents = bill.amount_cents,
+      present = bill.present
+    where id = bill.id;
+  end if;
+
+  update money.friend_shares s
+  set is_deleted = true, deleted_at = now(), deleted_by = (select auth.uid())
+  where s.bill_id = bill.id and not s.is_deleted
+    and not exists (
+      select 1 from jsonb_populate_recordset(null::money.friend_shares, p_shares) kept
+      where kept.id = s.id
+    );
+  update money.friend_shares s
+  set direction = kept.direction, owes_cents = kept.owes_cents, position = kept.position
+  from jsonb_populate_recordset(null::money.friend_shares, p_shares) kept
+  where s.id = kept.id and s.bill_id = bill.id;
+  insert into money.friend_shares
+    (id, household_id, bill_id, friend_id, member_id, name, direction, owes_cents, position)
+  select added.id, bill.household_id, bill.id, added.friend_id, added.member_id,
+    -- Only for the app from before, which reads it.
+    (select f.name from money.friends f where f.id = added.friend_id),
+    added.direction, added.owes_cents, added.position
+  from jsonb_populate_recordset(null::money.friend_shares, p_shares) added
+  where not exists (select 1 from money.friend_shares s where s.id = added.id);
+  return 'saved';
+end;
+$$;
+
 -- Takes a payment back, and with it what it settled.
 create function money.undo_friend_payment(p_id uuid) returns text
 language plpgsql security invoker set search_path = ''
@@ -264,11 +321,13 @@ $$;
 revoke execute on function
   money.friend_balance(uuid, uuid),
   money.record_friend_payment(uuid, uuid, uuid, text, bigint, date, bigint, uuid[]),
+  money.save_friend_bill(jsonb, jsonb),
   money.undo_friend_payment(uuid)
 from public, anon;
 grant execute on function
   money.friend_balance(uuid, uuid),
   money.record_friend_payment(uuid, uuid, uuid, text, bigint, date, bigint, uuid[]),
+  money.save_friend_bill(jsonb, jsonb),
   money.undo_friend_payment(uuid)
 to authenticated, service_role;
 
@@ -354,10 +413,12 @@ select
   ((row_number() over (partition by household_id order by created_at, name) - 1) % 6)::smallint,
   created_by, created_at
 from (
-  select distinct on (household_id, lower(name)) household_id, name, created_by, created_at
-  from money.friend_shares
-  where not is_deleted
-  order by household_id, lower(name), created_at, id
+  select distinct on (s.household_id, lower(s.name))
+    s.household_id, s.name, s.created_by, s.created_at
+  from money.friend_shares s
+  join money.friend_bills b on b.id = s.bill_id and not b.is_deleted
+  where not s.is_deleted
+  order by s.household_id, lower(s.name), s.created_at, s.id
 ) typed;
 
 update money.friend_shares s
@@ -365,7 +426,7 @@ set friend_id = f.id, member_id = b.owed_to
 from money.friends f, money.friend_bills b
 where not s.is_deleted
   and f.household_id = s.household_id and lower(f.name) = lower(s.name)
-  and b.id = s.bill_id;
+  and b.id = s.bill_id and not b.is_deleted;
 
 -- A payment takes its share's id, to find it again just below.
 insert into money.friend_payments
@@ -386,6 +447,9 @@ create trigger adopt_typed_friend before insert or update of name on money.frien
   for each row execute function money.adopt_typed_friend();
 create trigger adopt_paid_total after insert or update of paid_cents on money.friend_shares
   for each row execute function money.adopt_paid_total();
+-- Only for bills of the old app, which have no amount: the new one saves the shares itself.
 create trigger move_friend_debts after update of owed_to on money.friend_bills
-  for each row when (old.owed_to is distinct from new.owed_to and old.owed_to is not null)
+  for each row when (
+    new.amount_cents is null and old.owed_to <> new.owed_to
+  )
   execute function money.move_friend_debts();

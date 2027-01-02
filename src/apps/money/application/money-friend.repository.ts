@@ -31,7 +31,10 @@ export type FriendRepository = {
 export type FriendBillRepository = {
   list: () => Promise<FriendBill[]>
   findById: (id: string) => Promise<FriendBill | null>
-  /** Adds the bill with its shares, or replaces the one with the same id. */
-  save: (bill: FriendBill) => Promise<void>
+  /**
+   * Adds the bill with its shares, or replaces the one with the same id: all of it or nothing.
+   * One that was deleted stays so.
+   */
+  save: (bill: FriendBill) => Promise<'saved' | 'not-found'>
   softDelete: (id: string) => Promise<void>
 }

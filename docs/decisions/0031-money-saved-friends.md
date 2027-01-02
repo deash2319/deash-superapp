@@ -13,7 +13,13 @@ Decision: B.
 - A bill's payer is one of us or a friend. When a friend paid, only our own shares are kept: what other friends owe that friend is between them.
 - `money.friend_shares` says which friend, which of us, which way and how much. `money.friend_payments` has one row per payment, either way. What is left is always shares minus payments, worked out and never stored.
 - A payment of the whole balance settles every entry that was on the screen (`settled_by`); any other settles none. The difference between the balance and the open entries shows as Adjustments, so a list always adds up. A settled bill that is changed stays settled.
-- `money.record_friend_payment` checks the balance and the entries the screen showed, then saves all of it or nothing. It locks the friend, so two phones settle one after the other.
+- `money.save_friend_bill` and `money.record_friend_payment` save everything or nothing. A payment is refused when the balance or the open entries are not what the screen showed, and an edit when the bill is not what the form was opened on. Paying locks the friend, so two phones settle one after the other.
 - Still true from ADR-0024: nothing here counts in the balance between the two of us or in anyone's spending, and no name or amount reaches Our Hub Ask or Gemini.
 
-Consequences: the migration runs before the new app is live, so triggers turn what the old app still writes (typed names, `paid_cents`) into friends and payments; they and the old columns can go later (TODO). Once a friend has paid a bill, the old app cannot read Friends, so going back to it means fixing that row first.
+Consequences: the migration runs before the new app is live, so triggers turn what the old app still writes in those minutes (typed names, `paid_cents`) into friends and payments. They cover adding, paying and deleting; a name corrected or a payer changed there in that time may need a look. They and the old columns can go later (TODO).
+
+Going back to the old app: it expects one of us as the payer of every friends' bill and reads them with everything else, so one bill that a friend paid stops all of Money there, not only Friends. Before going back, hide those bills (they come back with `false`):
+
+```sql
+update money.friend_bills set is_deleted = true where paid_by_friend is not null and not is_deleted;
+```

@@ -32,6 +32,8 @@ const stored: SharedExpense = {
   gstPercent: null,
   items: [],
   note: null,
+  sortedBy: null,
+  isToSort: false,
   settledBy: null,
   scanId: null,
   createdBy: 'me',
@@ -98,6 +100,21 @@ describe('mergeBill', () => {
   it('a blank category in the form never clears one that was filled in since', () => {
     const sorted = { ...stored, categoryId: 'food' }
     expect(merge({ ...typed, note: 'Mine' }, sorted, [opened])?.categoryId).toBe('food')
+  })
+
+  it('takes what a person picked over what the sorting filled in since', () => {
+    const sorted = { ...stored, categoryId: 'food', sortedBy: 'auto' as const }
+    expect(merge({ ...typed, categoryId: 'fun' }, sorted, [opened])).toMatchObject({
+      categoryId: 'fun',
+      sortedBy: 'person',
+    })
+    // Sent again after the answer got lost, it knows of its own earlier try too.
+    const picked = { ...typed, categoryId: 'fun' }
+    expect(merge(picked, sorted, [opened, versionOfDraft(picked, null)])?.categoryId).toBe('fun')
+    // What the other person picked since is a conflict still.
+    expect(
+      merge({ ...typed, categoryId: 'fun' }, { ...sorted, sortedBy: 'person' }, [opened]),
+    ).toBe(null)
   })
 
   it('clears a category the person did see', () => {
@@ -179,6 +196,7 @@ describe('mergeBill', () => {
     }
     expect(merge(edit, part, [versionOf(part)])).toEqual({
       ...part,
+      sortedBy: 'person',
       note: 'Birthday',
       categoryId: 'food',
     })

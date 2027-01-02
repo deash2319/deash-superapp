@@ -5,6 +5,8 @@ type MoneyCategoryPickerProps = {
   categories: readonly MoneyCategory[]
   /** Null for no category. */
   value: string | null
+  /** What having none comes to. */
+  noneLabel?: string
   onChange: (categoryId: string | null) => void
 }
 
@@ -12,7 +14,12 @@ type MoneyCategoryPickerProps = {
  * Every category to tap: each big one with the small ones in it, then those without any. A bill
  * can be in a big one too, when no small one fits.
  */
-export const MoneyCategoryPicker = ({ categories, value, onChange }: MoneyCategoryPickerProps) => {
+export const MoneyCategoryPicker = ({
+  categories,
+  value,
+  noneLabel = 'No category',
+  onChange,
+}: MoneyCategoryPickerProps) => {
   const groups = groupCategories(categories)
   const alone = groups.filter(({ small }) => small.length === 0).map(({ big }) => big)
   const chip = ({ id, name, icon }: MoneyCategory) => (
@@ -40,7 +47,7 @@ export const MoneyCategoryPicker = ({ categories, value, onChange }: MoneyCatego
       <div role="group" aria-label="Others" className="flex flex-wrap gap-2 border-t pt-3">
         {alone.map(chip)}
         <MoneyCategoryChip aria-pressed={value === null} onClick={() => onChange(null)}>
-          No category
+          {noneLabel}
         </MoneyCategoryChip>
       </div>
     </div>

@@ -21,6 +21,7 @@
 - [ ] Glass in the apps, after the next deploy: open each app on the laptop, try one form in each, and the sun and moon switch; then set Phone to Glass for a day and see if scrolling stays smooth. Accept or change ADR-0026
 - [ ] A sharper copy of the Snowy valley photo (2,400 px or wider) for `public/hub/valley.webp`; today's is 1,023 px and looks soft on a large screen
 - [ ] Money, after the next deploy: in Record, add a bill with the slider, one with exact amounts, and one in flight mode, then turn the signal back on and see it saved once; change a stop in Settings → Splits and see it on both phones
+- [ ] Money, after the next deploy: add a shared bill without a category, such as a ramen shop, and watch its icon come; change it to another and add one with the same name to see it remembered. Accept or change ADR-0033
 - [ ] Money, after the next deploy: in Settings → Us, look through the big and small categories (rename, move or delete any, and Dining if it is still there); file a bill under a small one, and try the three views in Record
 - [ ] Money, after the next deploy: in Scan, allow the camera, scan a receipt with Ash and a friend, and check both parts; open the receipt again and change an item; in Record tap Settle, check the groups, mark it settled, then undo it
 - [ ] Money, after the next deploy: pick a colour for Record in Settings → Colours, look at it in light, dark and Glass, and check that Ash's Money has not changed

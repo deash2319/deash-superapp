@@ -164,7 +164,7 @@ One bucket per app, named `<slug>-<kind>` (`crochet-photos`, `macros-photos`, `i
 
 ## Keep-alive & safety
 - **Heartbeat:** Vercel cron (Hobby = at most once/day) → `/api/cron/heartbeat` → inserts into `core.heartbeat`. Protect with `CRON_SECRET`.
-- **Minute jobs:** Supabase `pg_cron` runs app jobs every minute; when something is due, `core.call_cron_route` calls `/api/cron/<route>` with the site address and `CRON_SECRET` kept in Supabase Vault (ADR-0010). Used for push reminders.
+- **Minute jobs:** Supabase `pg_cron` runs app jobs every minute; when something is due, `core.call_cron_route` calls `/api/cron/<route>` with the site address and `CRON_SECRET` kept in Supabase Vault (ADR-0010). Used for push reminders, and hourly for Money's shared bills that wait to be sorted, which a trigger also asks for right after a save (ADR-0033).
 - **Backup:** weekly GitHub Action runs `scripts/backup.sh` (`supabase db dump`), encrypts it and keeps it 90 days as a workflow artifact. Storage files are not included. CI restores a dump into an empty database; restore real data once by hand. Manual dump before every import.
 - **Migrations:** a GitHub Action applies them to production after a PR is merged.
 - **Deploys:** Vercel's automatic git builds are off (Ignored Build Step `exit 0`). Production is deployed by hand on Deon's green light, shipping everything merged since the last deploy (ADR-0009).

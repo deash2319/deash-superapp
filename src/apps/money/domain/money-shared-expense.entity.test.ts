@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   balanceFor,
+  filedByPerson,
   isEvenSplit,
   otherOwesFor,
   shareOf,
@@ -22,6 +23,8 @@ const expense = (paidBy: string, amountCents: number, otherOwesCents: number): S
   gstPercent: null,
   items: [],
   note: null,
+  sortedBy: null,
+  isToSort: false,
   settledBy: null,
   scanId: null,
   createdBy: paidBy,
@@ -36,6 +39,32 @@ const settlement = (fromId: string, toId: string, amountCents: number): Settleme
   settledOn: '2026-11-30',
   note: null,
   createdAt: new Date(2026, 10, 30),
+})
+
+describe('filedByPerson', () => {
+  const waiting = { categoryId: null, sortedBy: null, isToSort: true }
+  const sorted = { categoryId: 'food', sortedBy: 'auto' as const, isToSort: false }
+
+  it.each([
+    ['a new bill without one waits to be sorted', null, null, waiting],
+    ['a new bill with one is the person’s', 'food', null, { ...sorted, sortedBy: 'person' }],
+    ['a waiting bill goes on waiting', null, waiting, waiting],
+    ['a sorted bill stays as it was sorted', 'food', sorted, sorted],
+    [
+      'another category is the person’s',
+      'fun',
+      sorted,
+      { categoryId: 'fun', sortedBy: 'person', isToSort: false },
+    ],
+    [
+      'a cleared one is never sorted again',
+      null,
+      sorted,
+      { categoryId: null, sortedBy: 'person', isToSort: false },
+    ],
+  ])('%s', (_, categoryId, before, filed) => {
+    expect(filedByPerson(categoryId, before)).toEqual(filed)
+  })
 })
 
 describe('otherOwesFor', () => {

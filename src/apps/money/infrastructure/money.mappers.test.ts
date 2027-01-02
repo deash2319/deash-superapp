@@ -190,6 +190,8 @@ describe('shared expenses', () => {
     description: 'Dinner',
     amount_cents: 8000,
     category_id: null,
+    category_set_by: null,
+    sort_tries: null,
     paid_by: PARTNER,
     other_owes_cents: 4000,
     other_owes_percent: null,

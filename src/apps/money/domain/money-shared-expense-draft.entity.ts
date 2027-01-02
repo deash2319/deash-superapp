@@ -1,6 +1,11 @@
 import { z } from 'zod'
 import { forWhomIfOtherPaid, splitReceipt } from './money-receipt.entity'
-import { isByItem, otherOwesFor, type SharedExpense } from './money-shared-expense.entity'
+import {
+  filedByPerson,
+  isByItem,
+  otherOwesFor,
+  type SharedExpense,
+} from './money-shared-expense.entity'
 import { otherPercentOf } from './money-split.entity'
 import { KEEP_ITEMS, SPLIT_MODES, type SplitMode } from './money.constants'
 
@@ -100,7 +105,7 @@ export const expenseFromDraft = (
     createdAt: existing?.createdAt ?? now,
     spentOn: fixed.spentOn,
     description: fixed.description,
-    categoryId: draft.categoryId,
+    ...filedByPerson(draft.categoryId, existing),
     paidBy: fixed.paidBy,
     note: draft.note,
     settledBy: existing?.settledBy ?? null,

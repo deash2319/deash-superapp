@@ -22,6 +22,8 @@ const expense: SharedExpense = {
     { id: 'i2', name: 'Fish', amountCents: 2000, forWhom: 'both', position: 1 },
   ],
   note: null,
+  sortedBy: null,
+  isToSort: false,
   settledBy: null,
   scanId: null,
   createdBy: ME,
@@ -131,5 +133,37 @@ describe('Supabase shared expenses', () => {
       ],
     })
     expect(await createSupabaseSharedExpenseRepository(db).list()).toEqual([])
+  })
+
+  it('leaves the category as it is there when the change is about something else', async () => {
+    const { db, rows } = fakeDb()
+    const repository = createSupabaseSharedExpenseRepository(db)
+    await repository.save(expense)
+    const [row] = rows(EXPENSES)
+    Object.assign(row ?? {}, { category_id: 'ramen', category_set_by: 'auto' })
+    await repository.save(
+      { ...expense, amountCents: 999, otherOwesCents: 1 },
+      { keepsCategory: true },
+    )
+    expect(row).toMatchObject({ amount_cents: 999, category_id: 'ramen' })
+    expect(await repository.findById(expense.id)).toMatchObject({
+      sortedBy: 'auto',
+      isToSort: false,
+    })
+    await repository.save({ ...expense, categoryId: null })
+    expect(row).toMatchObject({ category_id: null })
+  })
+
+  it('says which bills wait to be sorted', async () => {
+    const { db, rows } = fakeDb()
+    const repository = createSupabaseSharedExpenseRepository(db)
+    await repository.save({ ...expense, categoryId: null })
+    const [row] = rows(EXPENSES)
+    const isToSort = async () => (await repository.findById(expense.id))?.isToSort
+    expect(await isToSort()).toBe(false)
+    Object.assign(row ?? {}, { sort_tries: 0 })
+    expect(await isToSort()).toBe(true)
+    Object.assign(row ?? {}, { sort_tries: 3 })
+    expect(await isToSort()).toBe(false)
   })
 })

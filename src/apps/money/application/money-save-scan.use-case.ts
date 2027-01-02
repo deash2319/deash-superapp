@@ -10,7 +10,7 @@ import {
   type ScanBill,
   type ScanItem,
 } from '../domain/money-scan.entity'
-import type { SharedExpense } from '../domain/money-shared-expense.entity'
+import { filedByPerson, type SharedExpense } from '../domain/money-shared-expense.entity'
 import { cleanText } from '../domain/money-text.entity'
 import { friendsFromTyped, type TypedFriend } from '../domain/money-typed-friend.entity'
 import {
@@ -140,7 +140,7 @@ export const saveScan =
       spentOn,
       description,
       ...part,
-      categoryId: oldExpense?.categoryId ?? null,
+      ...filedByPerson(oldExpense?.categoryId ?? null, oldExpense),
       otherOwesPercent: null,
       servicePercent,
       gstPercent,
@@ -154,16 +154,20 @@ export const saveScan =
 
     if (!before && isOnlyTheTwoOfYou(scan, members)) {
       const other = members.find((id) => id !== payer.id)
+      // There already when the answer to an earlier try got lost; it may have been filed since.
+      const sent = await expenses.findById(draft.id)
       const expense = {
         ...onUs({
           paidBy: payer.id,
           amountCents: totalCents,
           otherOwesCents: (other && shares.get(other)) || 0,
         }),
+        ...(sent && filedByPerson(sent.categoryId, sent)),
+        note: sent?.note ?? null,
         scanId: null,
         items: itemsForTwo(scan),
       }
-      await expenses.save(expense)
+      await expenses.save(expense, { keepsCategory: sent !== null })
       return { ok: true, value: { expense, bill: null } }
     }
     // A bill that says nobody owes anything would be nowhere to be seen.

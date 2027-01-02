@@ -20,6 +20,7 @@ Money is a new app, not a port: it is built from Deon's design (Mine, Record and
 - "Worth a look": up to three tips, such as over budget, the biggest rise on last month, charges with no category, and charges that repeat every month.
 - Splitting with a slider (ADR-0022): one bar, your part on the left, with a handle that stops only at the saved splits (0/100, 35/65, 50/50, 65/35 and 100/0 to start with). Each side says in dollars what it comes to and who will owe whom. "Enter exact amounts" takes two amounts that add up to the bill. The stops are shared and changed in Settings → Splits, two to seven of them; changing one never changes a saved bill.
 - Us has two levels of categories: big ones, and small ones with an icon in them, such as 🍜 Ramen in Food. A bill can be in either. A small one counts toward its big one's budget and takes its usual split. Mine has one level.
+- A bill added to Us without a category is sorted by itself a few seconds later (ADR-0033): first as you taught it, then by Gemini, from your own list only. When unsure it stays under "Needs sorting". Change a category it chose and both of you have it remembered for bills that say the same or start with it. What a person chose or cleared is never touched, and Mine is left out.
 - Record shows a month of Us by day, by category (big ones with totals, biggest first, what needs sorting last) or in bubbles, and opens on the view used last on that phone.
 - Each big Us category has a usual split (Settings, tap the category), such as you 65%, Ash 35%. It belongs to the person, whoever pays. A new bill starts from it and can be changed; logged bills never follow a later change.
 - Shared bills save behind the scenes: the form closes at once and the bill shows in the list as "Saving". With no signal it waits on the phone, "Waiting for signal", and goes by itself later, once. After a sign-out or a new version of the app it goes when Money is opened again. One that is refused stays in the list as "Not saved. Try again", with everything typed kept. If you both changed the same thing of a bill, the form shows both and asks which to keep; changes to different things are both kept.
@@ -100,6 +101,7 @@ Amounts are whole cents in SGD. Tables in schema `money` (all with soft delete, 
 | `pot_contributions` | money put in or taken out of a pot                                                     | both                                              |
 | `friends`, `friend_groups`, `friend_group_members` | a friend (name, colour, PayNow name), and groups to pick them by | both |
 | `friend_bills`      | a bill with friends: what, when, how much, who was in, and who paid (one of you or a friend) | both |
+| `shared_category_rules` | words of a shared bill and the category they mean, learnt from your corrections | both |
 | `friend_shares`     | what one friend and one of you owe each other for a bill, which way, and the payment that settled it | both |
 | `friend_payments`   | money that went between a friend and one of you, either way | both |
 
@@ -168,6 +170,14 @@ Receipt photos on Scan are read by Gemini through the shared helper in `src/inte
 - `server/money.actions.ts` checks the person is signed in, asks Gemini for the items, service and GST, and turns prices into cents. The key never reaches the browser.
 - Everything it fills in stays editable before the bill is added. If Gemini is busy, not set up or cannot read the photo, Scan says so and the items can be typed.
 - Tests and the sample data use `mockReceiptReader`, which always reads the design's receipt.
+
+Shared bills without a category are sorted in the background (ADR-0033):
+
+- After the save, or when the description of a blank one changes, a trigger has Supabase call `/api/cron/money-sort-bills`; an hourly check calls it again for what failed, three tries in all. With no address and secret in the vault, as on a local database, nothing is called.
+- `application/money-sort-bills.use-case.ts` takes the waiting bills, files those you corrected before, and asks Gemini about the others through `server/money-sort-bills.ts`, with the service role behind it.
+- Gemini gets numbered descriptions and category names, and answers with numbers. Your names and your friends' are taken out first (`domain/money-private-words.entity.ts`); a nickname cannot be known. No amount, date, note or person goes along, and nothing that a bill says is logged.
+- The database keeps who filed a bill (`category_set_by`) and the tries (`sort_tries`), and only fills blanks.
+- While a bill waits, `ui/hooks/use-money-sorting-reads.hook.ts` reads the month again after a few seconds, a few times, and whenever you come back to the app.
 
 PDF statements are still planned; statements are CSV for now.
 

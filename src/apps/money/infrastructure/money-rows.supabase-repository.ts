@@ -29,6 +29,7 @@ export type MoneyTable =
   | 'split_presets'
   | 'scans'
   | 'scan_items'
+  | 'shared_category_rules'
 
 /** A table in the `money` schema. */
 export const moneyTable = (db: MoneyDb, table: MoneyTable) => db.client.schema('money').from(table)

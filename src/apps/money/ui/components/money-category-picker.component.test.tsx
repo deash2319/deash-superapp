@@ -23,3 +23,18 @@ it('offers big and small categories by group, and none at all', async () => {
   await user.click(others.getByRole('button', { name: 'No category' }))
   expect(onChange.mock.calls).toEqual([['wedding'], ['food'], [null]])
 })
+
+it('says what having none comes to', () => {
+  render(
+    <MoneyCategoryPicker
+      categories={[]}
+      value={null}
+      noneLabel="Sorted for you"
+      onChange={vi.fn()}
+    />,
+  )
+  expect(screen.getByRole('button', { name: 'Sorted for you' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+})

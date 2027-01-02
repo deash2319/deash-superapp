@@ -6,6 +6,7 @@ import {
   type SharedExpenseDraft,
 } from '../domain/money-shared-expense-draft.entity'
 import type { SharedExpense } from '../domain/money-shared-expense.entity'
+import { ruleWords } from '../domain/money-shared-rule.entity'
 import { isSplitPercent } from '../domain/money-split.entity'
 import { cleanNote, cleanText } from '../domain/money-text.entity'
 import {
@@ -17,12 +18,14 @@ import {
 } from '../domain/money.constants'
 import type { CategoryRepository } from './money-category.repository'
 import type { SharedExpenseRepository } from './money-shared-expense.repository'
+import type { SharedRuleRepository } from './money-shared-rule.repository'
 import type { Clock, MoneyPeople } from './money.ports'
 
 type SaveSharedExpenseDeps = {
   people: MoneyPeople
   expenses: SharedExpenseRepository
   categories: CategoryRepository
+  sharedRules: SharedRuleRepository
   now: Clock
 }
 
@@ -52,7 +55,8 @@ const filedNow = async (
 }
 
 /**
- * Adds or edits something one of you paid for both of you.
+ * Adds or edits something one of you paid for both of you. A category that replaces one the sorting
+ * chose is remembered for the next bill like it.
  *
  * @param sentBy Who typed it. A bill can wait on a phone, and the other person may have signed in
  * there since; it then waits for the one who typed it instead of being saved as the other's.
@@ -60,7 +64,7 @@ const filedNow = async (
  * changed since is kept, and a bill you both changed the same thing of is `changed-meanwhile`.
  */
 export const saveSharedExpense =
-  ({ people, expenses, categories, now }: SaveSharedExpenseDeps) =>
+  ({ people, expenses, categories, sharedRules, now }: SaveSharedExpenseDeps) =>
   async (
     draft: SharedExpenseDraft,
     sentBy: string = people.me.id,
@@ -103,6 +107,12 @@ export const saveSharedExpense =
       ? mergeBill(clean, { ...at, existing, seen: seen.map(filed) })
       : expenseFromDraft(clean, { ...at, existing })
     if (!expense) return { ok: false, error: 'changed-meanwhile' }
-    await expenses.save(expense)
+    const keepsCategory = expense.categoryId === existing?.categoryId
+    if (existing?.sortedBy === 'auto' && !keepsCategory && expense.categoryId !== null) {
+      // First, so that a bill sent again after its save failed still teaches it.
+      const match = ruleWords(expense.description)
+      if (match) await sharedRules.save({ match, categoryId: expense.categoryId })
+    }
+    await expenses.save(expense, { keepsCategory })
     return { ok: true, value: expense }
   }

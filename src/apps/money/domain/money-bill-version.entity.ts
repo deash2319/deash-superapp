@@ -4,7 +4,7 @@ import {
   itemisedSplit,
   type SharedExpenseDraft,
 } from './money-shared-expense-draft.entity'
-import { isByItem, type SharedExpense } from './money-shared-expense.entity'
+import { filedByPerson, isByItem, type SharedExpense } from './money-shared-expense.entity'
 import { cleanNote, cleanText } from './money-text.entity'
 import { KEEP_ITEMS, MAX_DESCRIPTION_LENGTH, NOTE_MAX_LENGTH } from './money.constants'
 
@@ -142,13 +142,17 @@ export const mergeBill = (
   const [spentOn, description] = existing.scanId
     ? [{ value: existing.spentOn }, { value: existing.description }]
     : [keep('spentOn'), keep('description')]
-  const [note, categoryId] = [keep('note'), keep('categoryId')]
+  const note = keep('note')
+  // What a person picks goes over what the sorting filled in meanwhile; the two are no conflict.
+  const isPickedOverSorting =
+    existing.sortedBy === 'auto' && seen[0]?.categoryId !== typed.categoryId
+  const categoryId = isPickedOverSorting ? { value: typed.categoryId } : keep('categoryId')
   if (!spentOn || !description || !note || !categoryId) return null
   return {
     ...money,
     spentOn: spentOn.value,
     description: description.value,
     note: note.value,
-    categoryId: categoryId.value,
+    ...filedByPerson(categoryId.value, existing),
   }
 }

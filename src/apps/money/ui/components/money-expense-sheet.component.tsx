@@ -19,6 +19,7 @@ import {
   toDayKey,
 } from '../../domain/money-month.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
+import { ruleWords } from '../../domain/money-shared-rule.entity'
 import {
   readSplit,
   savedSplit,
@@ -86,6 +87,11 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
     editing ? savedSplit(editing, me.id) : null,
   )
   const category = data.usCategories.find(({ id }) => id === categoryId) ?? null
+  // Without one, a new bill is sorted by itself; one that a person cleared is not.
+  const isLeftToSort = editing === null || (editing.categoryId === null && editing.isToSort)
+  const noneLabel = isLeftToSort ? 'Sorted for you' : 'No category'
+  /** The category the sorting chose, while it still is the one. */
+  const sortedAs = editing?.sortedBy === 'auto' && editing.categoryId === categoryId && category
   // The usual split is its big one's, whichever of them the bill is in.
   const bigCategory = bigOf(data.usCategories, categoryId)
   const split = ownSplit ?? startingSplit(bigCategory, me.id)
@@ -240,11 +246,18 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
       <div className="flex flex-col border-t">
         <MoneyOptionRow
           label="Category"
-          value={category ? [category.icon, category.name].filter(Boolean).join(' ') : 'None'}
+          value={category ? [category.icon, category.name].filter(Boolean).join(' ') : noneLabel}
         >
+          {sortedAs && (
+            <p className="pb-3 type-caption">
+              Sorted for you as {sortedAs.name}.
+              {ruleWords(editing.description) && ' Pick another and it will be remembered.'}
+            </p>
+          )}
           <MoneyCategoryPicker
             categories={data.usCategories}
             value={category?.id ?? null}
+            noneLabel={noneLabel}
             onChange={setCategoryId}
           />
         </MoneyOptionRow>

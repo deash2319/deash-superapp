@@ -1,5 +1,11 @@
 # Progress
 
+## 2027-01-02 — Money: shared bills sort themselves
+
+- A bill added to Us without a category gets one a few seconds later, in the background: first as you corrected one like it before, then as Gemini picks from your own list. Unsure leaves it under "Needs sorting" (Deon's design of 2 Jan, ADR-0033, proposed).
+- Gemini gets the description and the category names only, with your names and your friends' taken out. Changing a category it chose is remembered for both of you; one that a person chose or cleared is never touched.
+- Sixth of seven steps. Migration (additive): `20270102150000_money_sort_bills` (46 pgTAP tests): a trigger, an hourly check and `shared_category_rules`. Not tried with the real Gemini yet.
+
 ## 2027-01-02 — Money: small categories with icons, and three views
 
 - Us has two levels of categories: big ones with the budget and usual split, and small ones with an icon in them. A bill can be in either (Deon's design of 2 Jan). Settings adds, moves and deletes them.

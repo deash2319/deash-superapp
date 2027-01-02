@@ -272,6 +272,8 @@ export const createMoneyMocks = (now: Date): MoneySeed => {
     description,
     amountCents: toCents(dollars),
     categoryId: us(category),
+    sortedBy: 'auto',
+    isToSort: false,
     paidBy,
     otherOwesCents: Math.floor(toCents(dollars) / 2),
     otherOwesPercent: null,

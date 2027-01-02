@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { testCategory } from '../domain/money-category.fixture'
 import { testBill } from '../domain/money-shared-expense.fixture'
 import { createMemoryCategoryRepository } from './money-category.memory-repository'
+import { createMemorySharedRuleRepository } from './money-shared-rule.memory-repository'
 import { createMemorySharedExpenseRepository } from './money-shared-expense.memory-repository'
 import { deleteCategory } from './money-delete-category.use-case'
 import { saveCategory, type CategoryDraft } from './money-save-category.use-case'
@@ -138,7 +139,11 @@ describe('deleteCategory', () => {
 
   it('removes a category you can see, and nothing else', async () => {
     const { categories } = setup()
-    const run = deleteCategory({ categories, expenses: createMemorySharedExpenseRepository() })
+    const run = deleteCategory({
+      categories,
+      expenses: createMemorySharedExpenseRepository(),
+      sharedRules: createMemorySharedRuleRepository(),
+    })
     expect(await run('food')).toEqual({ ok: true, value: null })
     expect((await categories.listVisible()).map(({ id }) => id)).toEqual(us.map(({ id }) => id))
     expect(await run('food')).toEqual({ ok: false, error: 'not-found' })
@@ -147,10 +152,16 @@ describe('deleteCategory', () => {
   it('moves the bills of a small one to its big one, which cannot go before its small ones', async () => {
     const { categories } = setup()
     const expenses = createMemorySharedExpenseRepository(bills)
-    const run = deleteCategory({ categories, expenses })
+    const sharedRules = createMemorySharedRuleRepository()
+    await sharedRules.save({ match: 'ippudo', categoryId: 'ramen' })
+    const run = deleteCategory({ categories, expenses, sharedRules })
     expect(await run('dining')).toEqual({ ok: false, error: 'has-small-categories' })
     expect(await run('ramen')).toEqual({ ok: true, value: null })
-    expect(await expenses.list()).toEqual([{ ...bills[0], categoryId: 'dining' }, bills[1]])
+    expect(await expenses.list()).toEqual([
+      { ...bills[0], categoryId: 'dining', sortedBy: 'person' },
+      bills[1],
+    ])
+    expect(sharedRules.list()).toEqual([{ match: 'ippudo', categoryId: 'dining' }])
     expect(await run('dining')).toEqual({ ok: true, value: null })
   })
 })

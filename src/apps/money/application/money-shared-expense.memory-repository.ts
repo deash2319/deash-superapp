@@ -1,4 +1,4 @@
-import type { SharedExpense } from '../domain/money-shared-expense.entity'
+import { filedByPerson, type SharedExpense } from '../domain/money-shared-expense.entity'
 import { createMemoryRows } from './money-rows.memory-repository'
 import type { SharedExpenseRepository } from './money-shared-expense.repository'
 
@@ -12,12 +12,15 @@ export const createMemorySharedExpenseRepository = (
     findById: async (id) => rows.find(id),
     findByScan: async (scanId) =>
       rows.visible().find((expense) => expense.scanId === scanId) ?? null,
-    save: async (expense) => rows.put(expense),
+    save: async (expense, { keepsCategory } = { keepsCategory: false }) => {
+      const before = keepsCategory ? rows.find(expense.id) : null
+      rows.put(before ? { ...expense, ...filedByPerson(before.categoryId, before) } : expense)
+    },
     moveCategory: async (fromId, toId) =>
       rows
         .visible()
         .filter(({ categoryId }) => categoryId === fromId)
-        .forEach((expense) => rows.put({ ...expense, categoryId: toId })),
+        .forEach((expense) => rows.put({ ...expense, ...filedByPerson(toId, expense) })),
     softDelete: async (id) => rows.softDelete(id),
   }
 }

@@ -89,7 +89,7 @@ test('money: Record, Settle and Scan fit every width in every look', async ({ pa
     ['Flights with a rather long name', '123456.78', '35/65', 'Flights'],
     ['Ramen', '42', '50/50', 'Ramen'],
     ['Taxi', '18.40', '50/50', 'Taxi and Grab'],
-    ['Transfer', '16', '100/0', 'No category'],
+    ['Transfer', '16', '100/0', 'Sorted for you'],
   ] as const) {
     await page.getByRole('button', { name: 'Add a bill' }).click()
     const form = page.getByRole('dialog', { name: 'Add a bill' })

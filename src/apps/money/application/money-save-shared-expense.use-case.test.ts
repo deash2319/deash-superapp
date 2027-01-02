@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { versionOfDraft } from '../domain/money-bill-version.entity'
+import { versionOf, versionOfDraft } from '../domain/money-bill-version.entity'
 import type { SharedExpenseDraft } from '../domain/money-shared-expense-draft.entity'
 import type { SharedExpense } from '../domain/money-shared-expense.entity'
+import { testBill } from '../domain/money-shared-expense.fixture'
 import { testCategory } from '../domain/money-category.fixture'
 import { createMemoryCategoryRepository } from './money-category.memory-repository'
 import { deleteSharedExpense } from './money-delete-shared-expense.use-case'
@@ -9,6 +10,7 @@ import { testFriendRepositories } from './money-friend.fixture'
 import { createMemoryScanRepository } from './money-scan.memory-repository'
 import { deleteCategory } from './money-delete-category.use-case'
 import { saveSharedExpense } from './money-save-shared-expense.use-case'
+import { createMemorySharedRuleRepository } from './money-shared-rule.memory-repository'
 import { createMemorySharedExpenseRepository } from './money-shared-expense.memory-repository'
 
 const people = { me: { id: 'me', name: 'Deon' }, partner: { id: 'partner', name: 'Ash' } }
@@ -31,6 +33,8 @@ const dinner: SharedExpense = {
     { id: 'i3', name: 'Tea', amountCents: 600, forWhom: 'both', position: 2 },
   ],
   note: null,
+  sortedBy: null,
+  isToSort: false,
   settledBy: null,
   scanId: null,
   createdBy: 'me',
@@ -39,10 +43,13 @@ const dinner: SharedExpense = {
 
 const setup = (seed: SharedExpense[] = []) => {
   const expenses = createMemorySharedExpenseRepository(seed)
+  const sharedRules = createMemorySharedRuleRepository()
   const run = saveSharedExpense({
     people,
     expenses,
+    sharedRules,
     categories: createMemoryCategoryRepository('me', [
+      testCategory({ id: 'transport' }),
       {
         id: 'groceries',
         ownerId: null,
@@ -66,7 +73,7 @@ const setup = (seed: SharedExpense[] = []) => {
     ]),
     now: () => new Date(2026, 11, 12),
   })
-  return { expenses, run }
+  return { expenses, sharedRules, run }
 }
 
 const draft = (overrides: Partial<SharedExpenseDraft> = {}): SharedExpenseDraft => ({
@@ -243,6 +250,7 @@ describe('saveSharedExpense', () => {
     expect((await run({ ...edit, amountCents: 1 })).ok).toBe(true)
     expect(await expenses.findById('dinner')).toEqual({
       ...dinner,
+      sortedBy: 'person',
       spentOn: '2026-12-10',
       description: 'Jumbo East',
       categoryId: 'groceries',
@@ -283,8 +291,18 @@ describe('saveSharedExpense', () => {
       ])
       const expenses = createMemorySharedExpenseRepository()
       const now = () => new Date(2026, 11, 12)
-      const run = saveSharedExpense({ people, expenses, categories, now })
-      const remove = deleteCategory({ categories, expenses })
+      const run = saveSharedExpense({
+        people,
+        expenses,
+        categories,
+        sharedRules: createMemorySharedRuleRepository(),
+        now,
+      })
+      const remove = deleteCategory({
+        categories,
+        expenses,
+        sharedRules: createMemorySharedRuleRepository(),
+      })
       return { expenses, run, remove }
     }
 
@@ -318,6 +336,71 @@ describe('saveSharedExpense', () => {
       expect(await run(draft({ categoryId: 'nowhere' }))).toEqual({
         ok: false,
         error: 'invalid-input',
+      })
+    })
+  })
+
+  describe('a bill that is sorted by itself', () => {
+    const sorted = testBill('ntuc', {
+      description: 'NTUC weekly',
+      categoryId: 'transport',
+      sortedBy: 'auto',
+    })
+    const edit = (change: Partial<SharedExpenseDraft>) =>
+      draft({ id: 'ntuc', isNew: false, description: 'NTUC weekly', ...change })
+    const opened = [versionOf(sorted)]
+
+    it('waits for it when it is new and has no category', async () => {
+      const { run } = setup()
+      expect(await run(draft({ categoryId: null }))).toMatchObject({
+        value: { categoryId: null, sortedBy: null, isToSort: true },
+      })
+      expect(await run(draft({ id: 'filed' }))).toMatchObject({
+        value: { categoryId: 'groceries', sortedBy: 'person', isToSort: false },
+      })
+    })
+
+    it('remembers another category for both of you', async () => {
+      const { run, sharedRules } = setup([sorted])
+      expect(await run(edit({ categoryId: 'groceries' }), 'me', opened)).toMatchObject({
+        value: { categoryId: 'groceries', sortedBy: 'person' },
+      })
+      expect(sharedRules.list()).toEqual([{ match: 'ntuc weekly', categoryId: 'groceries' }])
+    })
+
+    it('remembers nothing when the category was cleared, kept, or a person’s', async () => {
+      const { run, sharedRules } = setup([
+        sorted,
+        testBill('mine', { categoryId: 'transport', sortedBy: 'person' }),
+      ])
+      await run(edit({ id: 'mine', categoryId: 'groceries' }))
+      await run(edit({ categoryId: 'transport', amountCents: 999 }), 'me', opened)
+      expect(await run(edit({ categoryId: null, amountCents: 999 }), 'me', opened)).toMatchObject({
+        value: { categoryId: null, sortedBy: 'person', isToSort: false },
+      })
+      expect(sharedRules.list()).toEqual([])
+    })
+
+    it('remembers nothing for a description without words', async () => {
+      const { run, sharedRules } = setup([{ ...sorted, description: '42' }])
+      await run(edit({ description: '42', categoryId: 'groceries' }), 'me', opened)
+      expect(sharedRules.list()).toEqual([])
+    })
+
+    it('keeps the category that the sorting fills in while another change is saved', async () => {
+      const waiting = { ...sorted, categoryId: null, sortedBy: null, isToSort: true }
+      const { run, expenses } = setup([waiting])
+      const find = expenses.findById
+      expenses.findById = async (id) => {
+        const before = await find(id)
+        await expenses.save(sorted)
+        return before
+      }
+      await run(edit({ categoryId: null, amountCents: 777 }), 'me', [versionOf(waiting)])
+      expect(await find('ntuc')).toMatchObject({
+        amountCents: 777,
+        categoryId: 'transport',
+        sortedBy: 'auto',
       })
     })
   })

@@ -13,7 +13,12 @@ type FakeError = { message: string; code: string }
 
 /** What a column holds when an insert leaves it out, for the ones only a function ever fills in. */
 const DEFAULTS: Record<string, Row> = {
-  'money.shared_expenses': { settled_by: null, scan_id: null },
+  'money.shared_expenses': {
+    settled_by: null,
+    scan_id: null,
+    category_set_by: null,
+    sort_tries: null,
+  },
 }
 
 /** PostgREST's default cap on rows per request, which the repositories page around. */

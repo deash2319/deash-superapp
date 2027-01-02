@@ -12,6 +12,7 @@ import {
   toDayKey,
 } from '../../domain/money-month.entity'
 import type { SharedExpenseDraft } from '../../domain/money-shared-expense-draft.entity'
+import type { SharedExpense } from '../../domain/money-shared-expense.entity'
 import type { MoneyError } from '../../domain/money.constants'
 import {
   createDatabaseMoneyContainer,
@@ -25,6 +26,7 @@ import {
 } from '../../server/money.container'
 import { useBillQueue } from '../hooks/use-money-bill-queue.hook'
 import { useMoneyReads } from '../hooks/use-money-reads.hook'
+import { useMoneySortingReads } from '../hooks/use-money-sorting-reads.hook'
 import { MoneyStoreContext, type MoneyRun } from '../hooks/use-money-store.hook'
 
 /** Errors that mean the other person changed something this screen has not read yet. */
@@ -75,6 +77,7 @@ type Loaded = {
 }
 
 /** With the database but no receipt reader given, reading a receipt says it is not set up. */
+const NO_BILLS: readonly SharedExpense[] = []
 const NO_READER: ReceiptReader = async () => ({ ok: false, error: 'ai-unavailable' })
 
 /** What to say about a bill that could not be saved in the background. */
@@ -144,6 +147,7 @@ export const MoneyStore = ({
     [app, day],
   )
   const refresh = useMoneyReads({ app, month, today, day, show })
+  useMoneySortingReads(loaded.data?.us.expenses ?? NO_BILLS, refresh)
   const userId = loaded.data?.people.me.id ?? null
   // Wherever in Money the person is by then.
   const sayRefused = useCallback(

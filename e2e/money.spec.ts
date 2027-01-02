@@ -207,6 +207,33 @@ test('money: a small category counts toward its big one, in every view', async (
   await expect(edit.getByRole('button', { name: /^Category/ })).toContainText('Food')
 })
 
+test('money: a bill without a category is sorted while you watch', async ({ page }) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  const tag = newTag()
+  await signIn(page, 'one@test.local', '/money/record')
+  await page.getByRole('button', { name: 'Add a bill' }).click()
+  const form = page.getByRole('dialog', { name: 'Add a bill' })
+  await form.getByLabel('What was it').fill(`Ippudo ${tag}`)
+  await form.getByLabel('Amount (SGD)').fill('42')
+  await expect(form.getByRole('button', { name: /^Category/ })).toContainText('Sorted for you')
+  await form.getByRole('button', { name: 'Save', exact: true }).click()
+  const bill = page.getByRole('button', { name: new RegExp(`^Ippudo ${tag}`) })
+  await expect(bill).toContainText('Needs sorting')
+  // Nothing is touched meanwhile: the category and its icon come by themselves.
+  await expect(bill).toContainText('🍜', { timeout: 15_000 })
+  await expect(bill).toContainText('You paid · 50/50')
+
+  await bill.click()
+  const edit = page.getByRole('dialog', { name: 'Edit bill' })
+  const category = edit.getByRole('button', { name: /^Category/ })
+  await expect(category).toContainText('Ramen')
+  await category.click()
+  await expect(edit.getByText('Sorted for you as Ramen. Pick another')).toBeVisible()
+  await edit.getByRole('button', { name: 'Cafe' }).click()
+  await edit.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(bill).toContainText('☕')
+})
+
 test('money: a receipt goes to Us and to friends, and changes on both', async ({ page }) => {
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
   const tag = newTag()

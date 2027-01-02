@@ -22,7 +22,7 @@ import {
 } from './money-rows.supabase-repository'
 
 const EXPENSE_COLUMNS =
-  'id, spent_on, description, amount_cents, category_id, paid_by, other_owes_cents, other_owes_percent, service_percent, gst_percent, settled_by, scan_id, note, created_by, created_at'
+  'id, spent_on, description, amount_cents, category_id, category_set_by, sort_tries, paid_by, other_owes_cents, other_owes_percent, service_percent, gst_percent, settled_by, scan_id, note, created_by, created_at'
 const ITEM_COLUMNS = 'id, expense_id, name, amount_cents, for_whom, position'
 
 const groupByExpense = (rows: unknown[]) => {
@@ -90,13 +90,16 @@ export const createSupabaseSharedExpenseRepository = (db: MoneyDb): SharedExpens
     findById: (id) => findOne('id', id),
     findByScan: (scanId) => findOne('scan_id', scanId),
 
-    save: async (expense) => {
+    save: async (expense, { keepsCategory } = { keepsCategory: false }) => {
+      const { category_id, ...changes } = expense.scanId
+        ? scannedExpenseChanges(expense)
+        : sharedExpenseChanges(expense)
       // The bill first, as its items point at it; then the items, matched by id.
       await saveRow(
         db,
         'shared_expenses',
         expense.id,
-        expense.scanId ? scannedExpenseChanges(expense) : sharedExpenseChanges(expense),
+        keepsCategory ? changes : { ...changes, category_id },
         sharedExpenseRow(expense, db),
       )
       const existing = new Set(

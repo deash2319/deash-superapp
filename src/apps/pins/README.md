@@ -29,6 +29,20 @@ Photos are in the private bucket `pins-media`.
 - **Nobody writes over the other unseen:** a place has a `version`, and a change from an older one is refused (`changed-meanwhile`).
 - `unsure` lists what Claude guessed or the app could not settle.
 
+## What Claude can do
+`server/pins.tools.ts`, through the connector (ADR-0035). None approves, rejects or deletes.
+
+| Tool | Does |
+| --- | --- |
+| `find_place` | finds a saved place by name or by the post's link, whatever its status |
+| `save_place` | saves one place to wait in New, and opens five addresses to send stills to |
+| `add_still` | keeps a still that was sent there, or one given as base64 |
+| `update_place` | corrects the fields it is given |
+
+The skill that uses them is `docs/skills/save-place/SKILL.md`, the master copy; each of us saves it to our own Claude. Change it here first.
+
+Stills can come in two ways because neither could be tried before the connector was live: sent to a signed address (needs Supabase's address among Claude's allowed domains), or as text in the call (at most 64 KB, so a 45 KB photo). If both fail, a photo is added in the app.
+
 ## Integrations
 - `src/integrations/places`: OneMap for Singapore addresses when `ONEMAP_EMAIL` and `ONEMAP_PASSWORD` are set, OpenStreetMap's Nominatim otherwise and abroad (ADR-0034).
 - `src/integrations/exchange-rates`: prices from abroad.

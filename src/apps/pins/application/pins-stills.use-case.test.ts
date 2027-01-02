@@ -6,7 +6,15 @@ import {
   createMemoryPlaceRepository,
   createMemoryRowRepository,
 } from './pins-row.memory-repository'
-import { addOwnPhoto, addStill, chooseCover, getStills, photoSchema } from './pins-stills.use-case'
+import {
+  addOwnPhoto,
+  addStill,
+  chooseCover,
+  getStills,
+  keepUpload,
+  openUploads,
+  photoSchema,
+} from './pins-stills.use-case'
 
 const place = buildPlace()
 const PHOTO = { mimeType: 'image/jpeg' as const, base64: `/9j/${'A'.repeat(396)}` }
@@ -81,4 +89,24 @@ it('lists a place’s stills in order, with an address each', async () => {
   expect(shown.map(({ position }) => position)).toEqual([1, 2])
   expect(shown[0]?.src).toMatch(/^data:image\/jpeg/)
   expect(await getStills(deps)('none')).toEqual([])
+})
+
+it('opens five addresses and keeps only what arrived', async () => {
+  const arrived = new Set<string>()
+  const uploads = {
+    open: async (path: string) => ({ path, uploadUrl: `https://up/${path}` }),
+    has: async (path: string) => arrived.has(path),
+  }
+  const deps = { ...build(), uploads }
+  const slots = await openUploads(deps)()
+  expect(new Set(slots.map(({ path }) => path)).size).toBe(5)
+  const input = { placeId: place.id, position: 1, path: slots[0]?.path ?? '' }
+  expect(await keepUpload(deps)(input)).toEqual({ ok: false, error: 'not-uploaded' })
+  arrived.add(input.path)
+  expect(await keepUpload(deps)(input)).toMatchObject({ ok: true, value: { path: input.path } })
+  await keepUpload(deps)(input)
+  expect(await deps.stills.list()).toHaveLength(1)
+  expect(await keepUpload(deps)({ ...input, path: '../other/x.jpg' })).toMatchObject({
+    error: 'invalid-input',
+  })
 })

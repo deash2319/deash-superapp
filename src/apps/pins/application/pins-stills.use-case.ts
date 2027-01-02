@@ -4,7 +4,7 @@ import type { Place } from '../domain/pins-place.entity'
 import type { ShownStill, Still } from '../domain/pins-still.entity'
 import { MAX_STILLS, type PinsError } from '../domain/pins.constants'
 import type { PinsRepositories } from './pins-repositories.repository'
-import type { Clock, NewId } from './pins.ports'
+import type { Clock, NewId, PhotoUploads, UploadSlot } from './pins.ports'
 
 /** Under the bucket's 500 KB. A still from a reel comes to about 50 KB. */
 export const MAX_PHOTO_BASE64_LENGTH = 640_000
@@ -46,13 +46,46 @@ export const addStill =
     if (!parsed.success) return { ok: false, error: 'invalid-input' }
     const { placeId, position, photo } = parsed.data
     if (!(await places.findById(placeId))) return { ok: false, error: 'not-found' }
-    const before = (await stills.list()).find(
-      (still) => still.placeId === placeId && still.position === position,
-    )
     const path = newPhotoPath(newId, now)
     await media.save(path, photo)
-    const still = await stills.save({ id: before?.id ?? newId(), placeId, path, position })
-    return { ok: true, value: still }
+    return { ok: true, value: await putStill({ stills, newId }, { placeId, position, path }) }
+  }
+
+/** Puts a photo at a position, in place of the one there. */
+const putStill = async (
+  { stills, newId }: Pick<StillDeps, 'stills' | 'newId'>,
+  { placeId, position, path }: Omit<Still, 'id'>,
+) => {
+  const before = (await stills.list()).find(
+    (still) => still.placeId === placeId && still.position === position,
+  )
+  return stills.save({ id: before?.id ?? newId(), placeId, path, position })
+}
+
+type UploadDeps = Pick<StillDeps, 'places' | 'stills' | 'newId' | 'now'> & { uploads: PhotoUploads }
+
+/** Opens one address for each still Claude may take, in order of position. */
+export const openUploads =
+  ({ uploads, newId, now }: Pick<UploadDeps, 'uploads' | 'newId' | 'now'>) =>
+  (): Promise<UploadSlot[]> =>
+    Promise.all(Array.from({ length: MAX_STILLS }, () => uploads.open(newPhotoPath(newId, now))))
+
+const keepUploadSchema = z.strictObject({
+  placeId: z.uuid(),
+  position: z.number().int().min(1).max(MAX_STILLS),
+  path: z.string().regex(/^\d{4}\/[a-z0-9-]+\.jpg$/),
+})
+export type KeepUploadInput = z.infer<typeof keepUploadSchema>
+
+/** Keeps a still that was sent to one of those addresses, once it is really there. */
+export const keepUpload =
+  ({ places, stills, uploads, newId }: UploadDeps) =>
+  async (input: KeepUploadInput): Promise<Result<Still, PinsError | 'not-uploaded'>> => {
+    const parsed = keepUploadSchema.safeParse(input)
+    if (!parsed.success) return { ok: false, error: 'invalid-input' }
+    if (!(await places.findById(parsed.data.placeId))) return { ok: false, error: 'not-found' }
+    if (!(await uploads.has(parsed.data.path))) return { ok: false, error: 'not-uploaded' }
+    return { ok: true, value: await putStill({ stills, newId }, parsed.data) }
   }
 
 const ownPhotoSchema = z.strictObject({ placeId: z.uuid(), photo: photoSchema })

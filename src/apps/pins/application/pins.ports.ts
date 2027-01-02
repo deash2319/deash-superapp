@@ -19,3 +19,13 @@ export type AddressFinder = (query: {
 export type SgdConverter = (cents: number, currency: string) => Promise<number | null>
 
 export type PinsServices = { findAddress: AddressFinder; toSgd: SgdConverter }
+
+/** Somewhere a photo can be sent straight to, for two hours and once. */
+export type UploadSlot = { path: string; uploadUrl: string }
+
+/** Takes photos too big to pass through a tool call. Only the connector needs it. */
+export type PhotoUploads = {
+  open: (path: string) => Promise<UploadSlot>
+  /** Whether a photo has arrived at a path that was opened. */
+  has: (path: string) => Promise<boolean>
+}

@@ -8,6 +8,7 @@ export { macrosManifest }
 export const macrosAssistantSource = createMacrosAssistantSource(macrosManifest)
 /** What Macros offers the hub's home page (ADR-0025). */
 export const macrosWidgets: readonly HubWidget[] = [macrosCaloriesLeftWidget, macrosWeekWidget]
+export { loadFoodDay } from './server/macros-friend-day.queries'
 export { loadFoodHistories } from './server/macros-history.queries'
 export { markDayAction } from './server/macros.actions'
 export { loadMacrosStart } from './server/macros.queries'

@@ -1,6 +1,6 @@
 'use client'
 
-import { ImagesIcon, PencilIcon, SparklesIcon } from 'lucide-react'
+import { PencilIcon, SparklesIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { FoodIcon } from '@/lib/food/food-plate'
 import { Button } from '@/lib/ui/button'
@@ -101,13 +101,13 @@ type LogSheetProps = {
   dateKey: DateKey
   /** The sheet's title; it says which day when food is added to an earlier one. */
   title?: string
-  /** Opens the sheet for several photos at once; without it the button is left out. */
-  onAddSeveral?: () => void
+  /** Takes over when several photos are picked at once; without it only one can be picked. */
+  onPickSeveral?: (files: File[]) => void
 }
 
 /**
- * Log a food: snap or pick a photo, describe it, or both, for an AI estimate of what the photo
- * shows; pick a recent one; or type it in. A photo from the phone's photos taken on another day
+ * Log a food: add a photo, describe it, or both, for an AI estimate of what the photo shows; pick
+ * a recent one; or type it in. One button adds photos, and several at once go to their own sheet. A photo from the phone's photos taken on another day
  * offers to be logged on that day.
  */
 export const MacrosLogSheet = ({
@@ -115,7 +115,7 @@ export const MacrosLogSheet = ({
   onOpenChange,
   dateKey: openedFor,
   title = 'Log food',
-  onAddSeveral,
+  onPickSeveral,
 }: LogSheetProps) => {
   const { data, run } = useMacrosStore()
   const today = useMacrosToday()
@@ -145,13 +145,18 @@ export const MacrosLogSheet = ({
     setPhotoDay('ask')
     photo.clear()
   }
-  const pickPhoto = (file: File | undefined) => {
+  const pickPhoto = (file: File) => {
     setPhotoDay('ask')
     void photo.pick(file)
   }
   const close = (next: boolean) => {
     onOpenChange(next)
     if (!next) reset()
+  }
+  // Words already typed stay on this sheet: they are about one meal, not all of these photos.
+  const handOver = (files: File[]) => {
+    onOpenChange(false)
+    onPickSeveral?.(files)
   }
 
   const estimate = async () => {
@@ -236,81 +241,86 @@ export const MacrosLogSheet = ({
     <Sheet open={open} onOpenChange={close} title={title}>
       {review === null ? (
         <div className="flex flex-col gap-4">
-          <label className="flex flex-col gap-1.5" htmlFor={`${id}-text`}>
-            <span className="text-sm font-medium">What did you eat?</span>
-            <Textarea
-              id={`${id}-text`}
-              value={text}
-              maxLength={DESCRIPTION_MAX_LENGTH}
-              rows={2}
-              onChange={(event) => setText(event.target.value)}
-              placeholder="Chicken rice, extra rice, no skin"
-              className="min-h-20 bg-card"
-            />
-          </label>
-
-          {photo.preview ? (
-            photo.isReading ? (
-              <p role="status" className="type-caption">
-                Reading the photo…
-              </p>
-            ) : (
-              <MacrosThumbnailCrop photo={photo} onRemove={photo.clear} />
-            )
-          ) : (
-            <>
-              <MacrosPhotoPicker onPick={pickPhoto} />
-              {onAddSeveral && (
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium" htmlFor={`${id}-text`}>
+              What did you eat?
+            </label>
+            <div className="rounded-md border border-input bg-card focus-within:ring-3 focus-within:ring-ring/50">
+              <Textarea
+                id={`${id}-text`}
+                value={text}
+                maxLength={DESCRIPTION_MAX_LENGTH}
+                rows={2}
+                onChange={(event) => setText(event.target.value)}
+                placeholder="Chicken rice, extra rice, no skin"
+                className="block min-h-16 resize-none border-0 bg-transparent focus-visible:ring-0"
+              />
+              {(photo.preview || photo.error) && (
+                <div className="flex flex-col gap-3 px-3 pt-2">
+                  {photo.preview &&
+                    (photo.isReading ? (
+                      <p role="status" className="type-caption">
+                        Reading the photo…
+                      </p>
+                    ) : (
+                      <MacrosThumbnailCrop photo={photo} onRemove={photo.clear} />
+                    ))}
+                  {photo.preview && (
+                    <p className="type-caption">
+                      Tip: keep your hand in the photo, next to the plate. It helps the AI judge the
+                      size.
+                    </p>
+                  )}
+                  {otherDay && photo.takenAt && photoDay === 'ask' && (
+                    <MacrosPhotoDate
+                      takenAt={photo.takenAt}
+                      takenOn={otherDay}
+                      dateKey={openedFor}
+                      today={today}
+                      onUse={() => setPhotoDay('use')}
+                      onKeep={() => setPhotoDay('keep')}
+                    />
+                  )}
+                  {otherDay && photoDay === 'use' && (
+                    <p className="type-caption">Logging on {formatDay(otherDay, today)}.</p>
+                  )}
+                  {photo.error && (
+                    <p role="alert" className="text-sm text-destructive">
+                      {photo.error}
+                    </p>
+                  )}
+                </div>
+              )}
+              {/* Every way to log, in one row: the photo and by hand, then the main button. */}
+              <div className="flex items-center gap-1 p-2">
+                {!photo.preview && (
+                  <MacrosPhotoPicker
+                    isIconOnly
+                    label={onPickSeveral ? 'Add photos' : 'Add photo'}
+                    onPick={pickPhoto}
+                    onPickMany={onPickSeveral ? handOver : undefined}
+                  />
+                )}
                 <Button
                   variant="ghost"
-                  size="block"
-                  onClick={() => {
-                    close(false)
-                    onAddSeveral()
-                  }}
+                  className="px-3"
+                  aria-label="Enter by hand"
+                  onClick={() => setReview({ kind: 'manual' })}
                 >
-                  <ImagesIcon aria-hidden />
-                  Add several photos
+                  <PencilIcon aria-hidden />
+                  By hand
                 </Button>
-              )}
-            </>
-          )}
-          {photo.preview && (
-            <p className="type-caption">
-              Tip: keep your hand in the photo, next to the plate. It helps the AI judge the size.
-            </p>
-          )}
-          {otherDay && photo.takenAt && photoDay === 'ask' && (
-            <MacrosPhotoDate
-              takenAt={photo.takenAt}
-              takenOn={otherDay}
-              dateKey={openedFor}
-              today={today}
-              onUse={() => setPhotoDay('use')}
-              onKeep={() => setPhotoDay('keep')}
-            />
-          )}
-          {otherDay && photoDay === 'use' && (
-            <p className="type-caption">Logging on {formatDay(otherDay, today)}.</p>
-          )}
-          {photo.error && (
-            <p role="alert" className="text-sm text-destructive">
-              {photo.error}
-            </p>
-          )}
-
-          <Button
-            size="block"
-            disabled={!canEstimate || isEstimating}
-            onClick={() => void estimate()}
-          >
-            <SparklesIcon aria-hidden />
-            {isEstimating ? 'Counting…' : 'Count it with AI'}
-          </Button>
-          <Button variant="ghost" size="block" onClick={() => setReview({ kind: 'manual' })}>
-            <PencilIcon aria-hidden />
-            Enter by hand
-          </Button>
+                <Button
+                  className="ml-auto px-3.5"
+                  disabled={!canEstimate || isEstimating}
+                  onClick={() => void estimate()}
+                >
+                  <SparklesIcon aria-hidden />
+                  {isEstimating ? 'Counting…' : 'Count with AI'}
+                </Button>
+              </div>
+            </div>
+          </div>
 
           {recents.length > 0 && (
             <section aria-label="Eaten recently" className="flex flex-col gap-2">

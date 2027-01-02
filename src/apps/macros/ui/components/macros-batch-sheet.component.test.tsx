@@ -79,7 +79,20 @@ beforeEach(() => {
   batch.skipped = 0
 })
 
-it('starts with a way to choose several photos from the phone', async () => {
+it('counts the photos picked on the log sheet, once', async () => {
+  const photos = [new File(['a'], 'a.jpg'), new File(['b'], 'b.jpg')]
+  const sheet = () => (
+    <MacrosStore start="empty">
+      <MacrosBatchSheet open onOpenChange={vi.fn()} dateKey="2026-12-12" photos={photos} />
+    </MacrosStore>
+  )
+  const { rerender } = render(sheet())
+  expect(await screen.findByRole('dialog', { name: 'Check your meals' })).toBeInTheDocument()
+  rerender(sheet())
+  expect(batch.add).toHaveBeenCalledExactlyOnceWith(photos)
+})
+
+it('offers to choose photos again when none are left', async () => {
   renderSheet()
   expect(await screen.findByRole('button', { name: 'Choose photos' })).toBeInTheDocument()
   const input = screen.getByLabelText('Meal photos from your photos')

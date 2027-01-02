@@ -147,15 +147,12 @@ it('counts the food again with AI, filling the numbers in at all of it', async (
   expect(screen.getByRole('slider', { name: 'How much did you eat?' })).toHaveValue('100')
 })
 
-it('adds a photo to a meal logged without one, from the camera or the photos', async () => {
+it('adds a photo to a meal logged without one, with one button', async () => {
   renderSheet()
-  fireEvent.click(await screen.findByRole('button', { name: 'Add a photo' }))
-  expect(screen.getByRole('button', { name: 'Take photo' })).toBeInTheDocument()
-  expect(screen.getByLabelText('Meal photo from your photos')).not.toHaveAttribute('capture')
+  expect(await screen.findByRole('button', { name: 'Add a photo' })).toBeInTheDocument()
+  expect(screen.getByLabelText('Meal photo')).not.toHaveAttribute('multiple')
   const file = new File(['x'], 'meal.jpg', { type: 'image/jpeg' })
-  fireEvent.change(screen.getByLabelText('Meal photo from your photos'), {
-    target: { files: [file] },
-  })
+  fireEvent.change(screen.getByLabelText('Meal photo'), { target: { files: [file] } })
   expect(photo.pick).toHaveBeenCalledWith(file)
 })
 

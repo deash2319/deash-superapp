@@ -97,9 +97,9 @@ const renderSheet = (dateKey = '2026-12-12', onOpenChange = vi.fn()) => {
 
 it('needs words or a photo before asking the AI', async () => {
   renderSheet()
-  expect(await screen.findByRole('button', { name: 'Count it with AI' })).toBeDisabled()
+  expect(await screen.findByRole('button', { name: 'Count with AI' })).toBeDisabled()
   fireEvent.change(screen.getByLabelText('What did you eat?'), { target: { value: 'mee goreng' } })
-  expect(screen.getByRole('button', { name: 'Count it with AI' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Count with AI' })).toBeEnabled()
 })
 
 it('sends the photo with the words, and shows a low-confidence estimate to check', async () => {
@@ -108,7 +108,7 @@ it('sends the photo with the words, and shows a low-confidence estimate to check
   vi.mocked(estimateMealAction).mockResolvedValue({ ok: true, value: { ...ESTIMATE, foodBox } })
   renderSheet()
   expect(await screen.findByAltText('Thumbnail of the meal')).toHaveAttribute('src', 'blob:meal')
-  fireEvent.click(screen.getByRole('button', { name: 'Count it with AI' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Count with AI' }))
   expect(await screen.findByText(/Mee goreng · about 650 kcal/)).toBeInTheDocument()
   expect(estimateMealAction).toHaveBeenCalledWith({ text: '', photo: photo.photo })
   // The AI's food box frames the thumbnail, which shows again to check before saving.
@@ -132,7 +132,7 @@ it("shows each part's weight and calories when the AI gives several", async () =
   fireEvent.change(await screen.findByLabelText('What did you eat?'), {
     target: { value: 'mee goreng with egg' },
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Count it with AI' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Count with AI' }))
   const parts = await screen.findByRole('list', { name: 'What it was made of' })
   expect(parts).toHaveTextContent(/Fried noodles.*about 300 g.*520 kcal/)
   expect(parts).toHaveTextContent(/Fried egg.*130 kcal/)
@@ -150,7 +150,7 @@ it('saves what the meal was made of, with a kind the person corrected', async ()
   fireEvent.change(await screen.findByLabelText('What did you eat?'), {
     target: { value: 'kaya toast' },
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Count it with AI' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Count with AI' }))
   fireEvent.click(await screen.findByRole('button', { name: /Kaya/ }))
   fireEvent.click(screen.getByRole('radio', { name: 'Sweets, pastries, sauces' }))
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -161,7 +161,7 @@ it('waits for the photo to be read before counting', async () => {
   photo.preview = 'blob:meal'
   photo.isReading = true
   renderSheet()
-  expect(await screen.findByRole('button', { name: 'Count it with AI' })).toBeDisabled()
+  expect(await screen.findByRole('button', { name: 'Count with AI' })).toBeDisabled()
 })
 
 it('says it is reading the photo, then removes a picked photo', async () => {
@@ -193,7 +193,7 @@ it('says the AI failed when the call itself breaks', async () => {
   fireEvent.change(await screen.findByLabelText('What did you eat?'), {
     target: { value: 'laksa' },
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Count it with AI' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Count with AI' }))
   await vi.waitFor(() =>
     expect(toast.error).toHaveBeenCalledWith(
       'The AI could not count that. Try again, or enter it by hand.',
@@ -207,7 +207,7 @@ it('logs an AI estimate on the day being viewed, then closes', async () => {
   fireEvent.change(await screen.findByLabelText('What did you eat?'), {
     target: { value: 'mee goreng' },
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Count it with AI' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Count with AI' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
   expect(await screen.findByText(/^Mee goreng · 650 · ai/)).toBeInTheDocument()
   expect(toast).toHaveBeenCalledWith('Logged Mee goreng')
@@ -237,12 +237,39 @@ const withPhoto = (takenAt: Date | null) => {
   photo.thumbnail.mockReturnValue({ mimeType: 'image/jpeg', base64: 'dGh1bWI=' })
 }
 
-it('offers the camera or the photo library for a meal photo', async () => {
+it('has one button for photos, which takes a single one where several have nowhere to go', async () => {
   renderSheet()
-  expect(await screen.findByRole('button', { name: 'Take photo' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Choose photo' })).toBeInTheDocument()
-  expect(screen.getByLabelText('Meal photo')).toHaveAttribute('capture', 'environment')
-  expect(screen.getByLabelText('Meal photo from your photos')).not.toHaveAttribute('capture')
+  expect(await screen.findByRole('button', { name: 'Add photo' })).toBeInTheDocument()
+  const input = screen.getByLabelText('Meal photo')
+  expect(input).not.toHaveAttribute('multiple')
+  const file = new File(['a'], 'a.jpg')
+  fireEvent.change(input, { target: { files: [file] } })
+  expect(photo.pick).toHaveBeenCalledWith(file)
+})
+
+it('hands several photos over, keeps one here, and keeps the words typed', async () => {
+  const onOpenChange = vi.fn()
+  const onPickSeveral = vi.fn()
+  render(
+    <MacrosStore start="empty">
+      <MacrosLogSheet
+        open
+        onOpenChange={onOpenChange}
+        dateKey="2026-12-12"
+        onPickSeveral={onPickSeveral}
+      />
+    </MacrosStore>,
+  )
+  const words = await screen.findByLabelText('What did you eat?')
+  fireEvent.change(words, { target: { value: 'laksa' } })
+  const files = [new File(['a'], 'a.jpg'), new File(['b'], 'b.jpg')]
+  fireEvent.change(screen.getByLabelText('Meal photo'), { target: { files: [files[0]] } })
+  expect(photo.pick).toHaveBeenCalledWith(files[0])
+  expect(onPickSeveral).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('Meal photo'), { target: { files } })
+  expect(onPickSeveral).toHaveBeenCalledWith(files)
+  expect(onOpenChange).toHaveBeenCalledWith(false)
+  expect(words).toHaveValue('laksa')
 })
 
 it('keeps the meal photo with the entry, for the gallery', async () => {

@@ -104,7 +104,7 @@ it('counts a described meal with AI, takes off what was left and saves it', asyn
   fireEvent.change(within(sheet).getByLabelText('What did you eat?'), {
     target: { value: 'laksa' },
   })
-  fireEvent.click(within(sheet).getByRole('button', { name: 'Count it with AI' }))
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Count with AI' }))
 
   expect(await within(sheet).findByText('Laksa · about 600 kcal')).toBeInTheDocument()
   expect(within(sheet).getByText(/Likely 500 to 700/)).toBeInTheDocument()
@@ -129,7 +129,7 @@ it('says why the AI could not count, and keeps the sheet open', async () => {
   renderToday()
   const sheet = await openLogSheet()
   fireEvent.change(within(sheet).getByLabelText('What did you eat?'), { target: { value: 'x' } })
-  fireEvent.click(within(sheet).getByRole('button', { name: 'Count it with AI' }))
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Count with AI' }))
   await vi.waitFor(() =>
     expect(toast.error).toHaveBeenCalledWith(
       'The AI is busy right now. Try again in a minute, or enter it by hand.',
@@ -205,11 +205,12 @@ it('opens on today for a day it cannot show', async () => {
   expect(await screen.findByText(/^Today · /)).toBeInTheDocument()
 })
 
-it('opens the sheet for several photos from the log sheet', async () => {
+it('moves on to the sheet for several meals when several photos are picked', async () => {
   renderToday()
   const sheet = await openLogSheet()
-  fireEvent.click(within(sheet).getByRole('button', { name: 'Add several photos' }))
-  expect(await screen.findByRole('dialog', { name: 'Add several photos' })).toBeInTheDocument()
+  const files = [new File(['a'], 'a.jpg'), new File(['b'], 'b.jpg')]
+  fireEvent.change(within(sheet).getByLabelText('Meal photo'), { target: { files } })
+  expect(await screen.findByRole('dialog', { name: 'Check your meals' })).toBeInTheDocument()
   expect(screen.queryByRole('dialog', { name: 'Log food' })).not.toBeInTheDocument()
 })
 

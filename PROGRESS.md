@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-31 — Macros: one button for photos
+
+- Log food has one row inside the words box: a camera icon (instead of Take photo, Choose photo and Add several photos), By hand and Count with AI. The phone's own menu asks camera or library.
+- Pick one photo and it stays on the sheet; pick several and Check your meals opens with them already counting. Change photo on a logged meal opens the same menu straight away.
+- No migration.
+
 ## 2026-12-31 — Macros and Health: missed and half-logged days
 
 - Macros: "Mark skipped" on breakfast, lunch or dinner without food, and "Leave this day out" on finished days, both with Undo. Neither is a food (Deon's note of 31 Dec).

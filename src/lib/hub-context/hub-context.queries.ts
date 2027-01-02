@@ -4,23 +4,23 @@ import { cache } from 'react'
 import { getSignedInUserId } from '@/lib/auth/signed-in-user'
 import { getViewer } from '@/lib/auth/viewer'
 import { createClient } from '@/lib/supabase/server'
-import type { HubContext, HubMember } from './hub-context.entity'
-import { findHubMembers, findThemeChoices } from './hub-context.supabase-repository'
+import type { HubContext, HubLooks, HubMember } from './hub-context.entity'
+import { findHubMembers, findLooks } from './hub-context.supabase-repository'
 
 const message = (error: unknown) => (error instanceof Error ? error.message : error)
 
-/** A missing theme choice only means the phone's setting is used, so it never drops the members. */
-const themesOrNone = (read: Promise<HubContext['themes']>) =>
-  read.catch((error: unknown) => {
-    console.error('getHubContext: theme choices failed', message(error))
-    return {}
+/** Without them the phone's setting and each app's own colours are used, so it never drops the members. */
+const looksOrNone = (read: Promise<HubLooks>) =>
+  read.catch((error: unknown): HubLooks => {
+    console.error('getHubContext: looks failed', message(error))
+    return { themes: {}, accents: {} }
   })
 
 /**
- * The members and the asker's theme choices, read once per request and shared by the hub and
+ * The members and how the asker sees each app, read once per request and shared by the hub and
  * every app (ADR-0015). Null when nobody is signed in, they have no household, or finding the
  * household or the members failed: this is decoration around an app's own data, so it never
- * throws and never stops an app from opening. A failed theme read gives no saved choices.
+ * throws and never stops an app from opening. A failed read of the looks gives no saved choices.
  */
 export const getHubContext = cache(async (): Promise<HubContext | null> => {
   // The Supabase client reads the clock as it starts; tell Next this is per request.
@@ -29,11 +29,11 @@ export const getHubContext = cache(async (): Promise<HubContext | null> => {
     const viewer = await getViewer()
     if (!viewer.ok) return null
     const { client, userId, householdId } = viewer.value
-    const [members, themes] = await Promise.all([
+    const [members, looks] = await Promise.all([
       findHubMembers(client, userId),
-      themesOrNone(findThemeChoices(client, userId)),
+      looksOrNone(findLooks(client, userId)),
     ])
-    return { userId, householdId, members, themes }
+    return { userId, householdId, members, ...looks }
   } catch (error) {
     console.error('getHubContext failed', message(error))
     return null

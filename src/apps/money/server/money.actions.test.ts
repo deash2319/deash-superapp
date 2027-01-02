@@ -41,6 +41,7 @@ const signIn = (claims: { sub: string } | null, client: object = {}) => {
     householdId: HOUSEHOLD,
     members: [{ id: claims.sub, name: 'Deon', colour: null, isYou: true }],
     themes: {},
+    accents: {},
   })
 }
 

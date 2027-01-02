@@ -23,5 +23,37 @@ test('money: fits every width in every look', async ({ page }, testInfo) => {
     await page.goto('/money/settings/splits')
     await expect(page.getByRole('list', { name: 'Splits' })).toBeVisible()
     await snap('settings-splits')
+
+    await page.goto('/money/settings/colours')
+    await expect(page.getByRole('heading', { name: 'Colours', exact: true })).toBeVisible()
+    await snap('settings-colours')
+    await page.getByRole('button', { name: /^Us/ }).click()
+    await page.getByText('Rust', { exact: true }).click()
+    await expect(page.getByRole('radio', { name: 'Rust' })).toBeChecked()
+    await expect(page.getByRole('button', { name: 'Use Rust' })).toBeVisible()
+    await snap('settings-colours-pick')
   })
+})
+
+test('money: your own colours are there from the first paint', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'sets its own sizes')
+  test.slow()
+  await signIn(page, 'looks@test.local', '/money/settings/colours')
+  await page.getByRole('button', { name: /^Sunset/ }).click()
+  await expect(page.getByRole('button', { name: /^Sunset/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await page.waitForLoadState('networkidle')
+  const html = await (await page.request.get('/money/us')).text()
+  expect(html).toContain('data-money-colour="berry"')
+
+  await inEveryLook(page, async (snap) => {
+    await page.goto('/money/us')
+    await expect(page.getByRole('button', { name: 'Add shared expense' })).toBeVisible()
+    await snap('us-in-berry')
+  })
+  await page.goto('/money/settings/colours')
+  await page.getByRole('button', { name: /^As it was/ }).click()
+  await page.waitForLoadState('networkidle')
 })

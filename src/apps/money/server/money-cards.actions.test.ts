@@ -8,6 +8,7 @@ import {
   deleteMccRuleAction,
   getCardsAction,
   saveCardAction,
+  saveMoneyAccentsAction,
   saveMoneyTimeZoneAction,
   sendTestCardReminderAction,
   tickCardCheckAction,
@@ -121,6 +122,23 @@ describe('Money time zone and test reminder actions', () => {
       ok: false,
       error: 'signed-out',
     })
+  })
+
+  it('saves your own colours, and nothing that is not one', async () => {
+    const fake = createFakeSupabase()
+    signIn(fake.client)
+    expect(await saveMoneyAccentsAction({ record: 'rust' })).toEqual({
+      ok: true,
+      value: { record: 'rust' },
+    })
+    expect(fake.rows('core.user_app_prefs')).toEqual([
+      expect.objectContaining({ app_slug: 'money', accents: { record: 'rust' } }),
+    ])
+    const invalid = { ok: false, error: 'invalid-input' }
+    expect(await saveMoneyAccentsAction({ record: 'pink' } as never)).toEqual(invalid)
+    expect(await saveMoneyAccentsAction({ hall: 'rust' } as never)).toEqual(invalid)
+    signIn(null)
+    expect(await saveMoneyAccentsAction({})).toEqual({ ok: false, error: 'signed-out' })
   })
 
   it('sends a test reminder', async () => {

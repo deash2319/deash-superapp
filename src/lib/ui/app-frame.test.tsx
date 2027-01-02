@@ -37,6 +37,7 @@ const context = {
   householdId: 'h1',
   members: [{ id: 'me', name: 'Deon', colour: null, isYou: true }],
   themes: { aligner: 'dark' as const },
+  accents: {},
 }
 
 const frame = async (load: () => Promise<string | null>) =>
@@ -87,7 +88,7 @@ describe('AppFrame', () => {
   })
 
   it('says no choice is saved when the hub context has none', async () => {
-    hub.getHubContext.mockResolvedValue({ ...context, themes: {} })
+    hub.getHubContext.mockResolvedValue({ ...context, themes: {}, accents: {} })
     await frame(async () => 'today')
     expect(screen.getByTestId('theme')).toHaveAttribute('data-saved', '{}')
   })

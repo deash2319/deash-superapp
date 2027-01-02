@@ -30,7 +30,12 @@ const unquote = (value) => value.replace(/^"(.*)"$/, '$1')
 
 /** Columns that the database fills in and an app reads back, by table. */
 const COLUMN_DEFAULTS = {
-  'core.user_app_prefs': { theme: 'system', laptop_layout: 'wide', shows_free_evenings: false },
+  'core.user_app_prefs': {
+    theme: 'system',
+    laptop_layout: 'wide',
+    shows_free_evenings: false,
+    accents: {},
+  },
   'fitness.friend_sharing': {
     is_paused: false,
     time_zone: 'Asia/Singapore',

@@ -9,7 +9,7 @@ import {
   MONEY_CARDS_SERVER_ACTIONS,
   MONEY_SERVER_ACTIONS,
   MoneyShell,
-  moneyViewOf,
+  moneyPartOf,
 } from './money-shell.component'
 
 const env = vi.fn((): { url: string; key: string } | null => null)
@@ -58,6 +58,7 @@ vi.mock('../../server/money-cards.actions', () => {
   ]
   return {
     ...Object.fromEntries(names.map((name) => [name, vi.fn()])),
+    saveMoneyAccentsAction: vi.fn(),
     saveMoneyTimeZoneAction: vi.fn(async () => ({ ok: true, value: null })),
   }
 })
@@ -88,14 +89,15 @@ describe('MoneyShell', () => {
     expect(links[0]).not.toHaveAttribute('aria-current')
   })
 
-  it('gives the screen the colours of its view', async () => {
+  it('gives the screen the colours of its part', async () => {
     render(
       <MoneyShell>
         <p>Screen</p>
       </MoneyShell>,
     )
     const screenText = await screen.findByText('Screen')
-    expect(screenText.closest('[data-money-view]')).toHaveAttribute('data-money-view', 'us')
+    expect(screenText).toBeInTheDocument()
+    expect(document.querySelector('[data-money-part]')).toHaveAttribute('data-money-part', 'record')
   })
 
   it('remembers the screen for feedback notes', async () => {
@@ -185,13 +187,13 @@ describe('MoneyShell data source', () => {
   })
 })
 
-describe('moneyViewOf', () => {
-  it('reads the view from the address', () => {
-    expect(moneyViewOf('/money')).toBe('mine')
-    expect(moneyViewOf('/money/us')).toBe('us')
-    expect(moneyViewOf('/money/us/friends')).toBe('us')
-    expect(moneyViewOf('/money/split')).toBe('split')
-    expect(moneyViewOf('/money/settings')).toBe('mine')
-    expect(moneyViewOf('/money/cards')).toBe('mine')
+describe('moneyPartOf', () => {
+  it('reads the part from the address', () => {
+    expect(moneyPartOf('/money')).toBe('mine')
+    expect(moneyPartOf('/money/us')).toBe('record')
+    expect(moneyPartOf('/money/us/friends')).toBe('record')
+    expect(moneyPartOf('/money/split')).toBe('scan')
+    expect(moneyPartOf('/money/settings')).toBe('mine')
+    expect(moneyPartOf('/money/cards')).toBe('cards')
   })
 })

@@ -58,6 +58,7 @@ Rules live in `domain/`, all with tests next to them:
 | `money-category.entity.ts`       | Mine and Us categories, name clashes                               |
 | `money-merchant-rule.entity.ts`  | merchant keys from statement text, rule matching                   |
 | `money-split.entity.ts`          | who covers what percent of a bill, and the rounding                |
+| `money-accent.entity.ts`         | the twelve colours, the parts they are for, the ready-made sets    |
 | `money-split-preset.entity.ts`   | the stops on the split slider, which one is nearest, their names   |
 | `money-split-draft.entity.ts`    | the split while it is typed: slider or exact amounts               |
 | `money-bill-version.entity.ts`   | putting a late edit together with what the other person changed    |
@@ -105,8 +106,11 @@ A bottom tab bar like Aligner's: Mine, Us, Split, Cards, Settings. Screens read 
 | `/money/cards`    | Cards    | what to check now and in the next 30 days on both people's cards (Done and Undo), "Does a card earn here?" for a four-digit MCC, your cards and the other person's; a card's sheet shows its checks, terms and MCC lists, and its holder can edit or remove it |
 | `/money/settings` | Settings | categories and budgets for Mine and Us, the stops on the slider, merchants you sorted, feedback notes for Our Hub, and on sample data only, reload or clear it                                                                             |
 | `/money/settings/splits` | Splits | the stops on the split slider: add, change or remove one |
+| `/money/settings/colours` | Colours | your own colour for each part (Mine with Settings, Us, Split, Cards), or a ready-made set |
 
-Light and dark: each view keeps its colours (teal Mine, plum Us, blue Split) in both, as `light-dark()` pairs in `money.theme.css`, picked with the sun and moon pill or following the phone (ADR-0012). Settings has the "Follow my phone" switch.
+Light and dark: each part keeps its colours (teal Mine, plum Us, blue Split) in both, as `light-dark()` pairs in `money.theme.css`, picked with the sun and moon pill or following the phone (ADR-0012).
+
+Your own colours: each person can give each part one of twelve colours in Settings → Colours. A colour is only a hue and a chroma (`domain/money-accent.entity.ts`, the same numbers in `money.theme.css`), and every token is worked out from them at a fixed lightness, so light and dark both follow and text stays readable; `money.theme.test.ts` checks a contrast of at least 4.5 to 1 for all of them. A part nobody picked for keeps its drawn colours exactly, and picking a part's own colour goes back to them. Red for over budget never changes, and in Glass only the accent follows. Picks are saved in `accents` on the person's Money row in `core.user_app_prefs`, read on the server with the light or dark choice, and given to the theme by an empty mark in the page (`MoneyColours`), so the old colour never shows first.
 
 `ui/components/money-store.component.tsx` holds the data and runs the use cases through `server/money.container.ts`; screens read it with `useMoneyStore`. Every component, hook and screen has a test beside it.
 

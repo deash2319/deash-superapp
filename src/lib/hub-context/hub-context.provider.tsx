@@ -5,7 +5,7 @@ import type { HubContext } from './hub-context.entity'
 
 const Context = createContext<HubContext | null>(null)
 
-/** Hands the request's hub context (members, names, colours, theme choices) to the screens inside. */
+/** Hands the request's hub context (members, names, colours, looks) to the screens inside. */
 export const HubContextProvider = ({
   value,
   children,

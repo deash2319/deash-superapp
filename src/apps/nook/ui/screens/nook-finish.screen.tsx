@@ -45,10 +45,11 @@ const Finish = ({ book, review, partnerName }: Found) => {
     <NookLook cover={book.cover}>
       {/* Down under the bottom bar too, over the room the page leaves for it. */}
       <NookHero className="-mb-[calc(6rem+env(safe-area-inset-bottom))] flex flex-1 flex-col pb-[calc(6rem+env(safe-area-inset-bottom))] lg:mb-6 lg:pb-8">
-        <form onSubmit={(event) => void save(event)} className="flex flex-1 flex-col gap-5">
+        <form onSubmit={(event) => void save(event)} className="flex flex-1 flex-col gap-4">
           <NookBack href={`/nook/books/${book.id}`} label={`Back to ${book.title}`} />
           <div className="flex flex-col items-center gap-4">
-            <NookCover book={book} className="w-36" />
+            {/* Smaller on a short phone, so that Save is there without scrolling. */}
+            <NookCover book={book} className="w-[clamp(5rem,12dvh,9rem)] lg:w-36" />
             <h1 className="text-center font-(family-name:--nook-serif) text-4xl font-medium tracking-tight">
               {wasFinished ? 'Your rating' : 'You finished it'}
             </h1>
@@ -88,7 +89,7 @@ const Finish = ({ book, review, partnerName }: Found) => {
           <button
             type="submit"
             disabled={isSaving || finishedOn === ''}
-            className="mt-auto h-12 w-full shrink-0 rounded-md bg-(--nook-cover-ink) font-semibold text-(--nook-cover) outline-none focus-visible:ring-3 focus-visible:ring-current/50 active:opacity-80 disabled:opacity-50"
+            className="bottom-[calc(5rem+env(safe-area-inset-bottom))] mt-auto [@media(min-height:740px)]:sticky lg:bottom-6 h-12 w-full shrink-0 rounded-md bg-(--nook-cover-ink) font-semibold text-(--nook-cover) outline-none focus-visible:ring-3 focus-visible:ring-current/50 active:opacity-80 disabled:opacity-50"
           >
             Save
           </button>

@@ -77,7 +77,7 @@ export const MoneyScanTags = ({ form, onChange, people, reading }: MoneyScanTags
             <ul className="flex flex-col gap-2">
               {there.map((person) => (
                 <li key={person.id} className="flex items-center gap-3">
-                  <MoneyPersonAvatar person={person} className="size-8 ring-1 ring-border" />
+                  <MoneyPersonAvatar person={person} />
                   <span className="min-w-0 flex-1 truncate">{shareWords(person, payer)}</span>
                   <span className="font-semibold">{exact(reading.shares.get(person.id) ?? 0)}</span>
                 </li>

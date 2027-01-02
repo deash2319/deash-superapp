@@ -93,6 +93,8 @@ describe('MoneyFriendBillSheet', () => {
       'This bill was changed meanwhile: Concert tickets, $140.00, 3 Dec, you paid.',
     )
     expect(save()).toBeDisabled()
+    // Beside the button it holds back, which stays in reach while the form scrolls.
+    expect(screen.getByRole('alert').closest('[data-over-page]')).toContainElement(save())
     await user.click(screen.getByRole('button', { name: 'Keep what I typed' }))
     await user.click(save())
     await waitFor(() => expect(onClose).toHaveBeenCalled())

@@ -1,5 +1,13 @@
 # Progress
 
+## 2027-01-02 — Money and Nook: what a look at every screen found
+
+- Looked at Money and Nook at 360, 390 and 1024 px, light and dark, Classic and Glass. Every balance added up.
+- Changing a receipt no longer leaves the old "Edit bill" sheet open behind it, with the amounts from before.
+- Bills that are settled say "Settled", and a bill's name has room beside a long amount, over up to three lines. Save stays in reach on both bill forms and on Nook's "You finished it".
+- Smaller: no strip of list under the big button in Classic, "Choose a photo" on one line, the Adjustments line in full, an edge on the other person's circle, no grey box round the currency.
+- Left: the round Home button covers text at the left edge in every app; friends' bills have no category, so no icon. No migration.
+
 ## 2027-01-02 — Nook, PR 2: every screen
 
 - The book app itself: Library as covers or a shelf of spines, adding a book with three to five covers to pick from, a page for each book in its cover's colours, finishing with half stars, stats with a pile of finished books, lists, quotes, and the other person's library to look at.

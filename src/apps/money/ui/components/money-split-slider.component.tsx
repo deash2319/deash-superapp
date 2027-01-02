@@ -133,7 +133,7 @@ export const MoneySplitSlider = ({
           </span>
         </div>
       </div>
-      <div className="relative h-11">
+      <div data-shortcuts className="relative h-11">
         {labelledStops(stops, mine).map((stop) => (
           <button
             key={stop}

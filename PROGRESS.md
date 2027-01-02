@@ -1,5 +1,12 @@
 # Progress
 
+## 2027-01-02 — Fitness: Friend Card, PR 2: the route friends' apps talk to
+
+- `/api/friends` answers a friend's key with today's card, and takes invites and goodbyes. Only that path skips the sign-in check.
+- Today is worked out where the person is. Totals come from the code Macros' Today uses, and how near the calorie target is goes by calories after exercise, as its bar does.
+- Two test apps connect, read, pause, cut the link and go down over real web requests: the brief's own checks.
+- Second of three PRs. No migration.
+
 ## 2027-01-02 — Fitness: Friend Card, PR 1: friends, invites and what a card may hold
 
 - The rules and tables behind seeing friends' days from their own apps (Deon's brief of 1 Jan, ADR-0029, proposed). Nothing shows yet: the route and the page are the next two PRs.

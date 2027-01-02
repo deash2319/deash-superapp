@@ -14,6 +14,14 @@ describe('proxy matcher', () => {
     expect(isChecked('/rsvp/anything')).toBe(false)
   })
 
+  it('lets friends’ apps reach their one route, and nothing beside it', () => {
+    expect(isChecked('/api/friends')).toBe(false)
+    expect(isChecked('/api/friends/anything')).toBe(true)
+    expect(isChecked('/api/friendsx')).toBe(true)
+    expect(isChecked('/api')).toBe(true)
+    expect(isChecked('/fitness/friends')).toBe(true)
+  })
+
   it('still checks the apps, and paths that only start with rsvp', () => {
     expect(isChecked('/wedding')).toBe(true)
     expect(isChecked('/wedding/guests')).toBe(true)

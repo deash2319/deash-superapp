@@ -20,9 +20,10 @@ export const proxy = async (request: NextRequest) => {
 
 export const config = {
   // Public: build assets, install files (manifests, icons), the push worker (a browser fetches it
-  // without the session), cron routes, which check their own secret, and the wedding guest page,
-  // which guests open with their own code instead of signing in (ADR-0018).
+  // without the session), cron routes, which check their own secret, the one route friends'
+  // apps read a card from, which checks their key (ADR-0029), and the wedding guest page, which
+  // guests open with their own code instead of signing in (ADR-0018).
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|push-sw.js|manifests/|icons/|hub/|api/cron/|rsvp(?:/|$)).*)',
+    '/((?!_next/static|_next/image|favicon.ico|push-sw.js|manifests/|icons/|hub/|api/cron/|api/friends$|rsvp(?:/|$)).*)',
   ],
 }

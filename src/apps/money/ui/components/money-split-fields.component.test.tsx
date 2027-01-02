@@ -66,6 +66,14 @@ describe('MoneySplitFields', () => {
     ])
   })
 
+  it('can go back to an old split that is not a stop any more', async () => {
+    const user = userEvent.setup()
+    await renderFields({ start: { kind: 'percent', mine: 80 } })
+    await user.click(screen.getByRole('button', { name: '0/100' }))
+    await user.click(screen.getByRole('button', { name: '80/20' }))
+    expect(handle()).toHaveAttribute('aria-valuenow', '80')
+  })
+
   it('names the sides for who paid', async () => {
     await renderFields({ start: { kind: 'percent', mine: 65 } })
     expect(side('Your share')).toHaveTextContent('$1,300.00')

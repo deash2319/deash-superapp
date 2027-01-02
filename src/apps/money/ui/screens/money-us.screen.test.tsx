@@ -7,7 +7,10 @@ import { MoneyStore } from '../components/money-store.component'
 import { createMockMoneyContainer, type MoneyServerActions } from '../../server/money.container'
 import { balanceHeadline, MoneyUsScreen } from './money-us.screen'
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/money/us' }))
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  usePathname: () => '/money/us',
+}))
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
 const today = new Date(2026, 11, 20, 12)
@@ -171,7 +174,7 @@ describe('MoneyUsScreen', () => {
       await user.click(screen.getByRole('button', { name: 'Save to Us' }))
       await waitFor(() => expect(row()).toHaveTextContent('Not saved. Try again'))
       expect(toast.error).toHaveBeenCalledWith(
-        '“Power bill” is not saved. Open it in Us to try again.',
+        '“Power bill” is not saved. Open it in Us, December, to try again.',
       )
       await user.click(screen.getByRole('button', { name: /^Power bill/ }))
       const sheet = within(await screen.findByRole('dialog', { name: 'Edit shared expense' }))
@@ -182,10 +185,10 @@ describe('MoneyUsScreen', () => {
       await user.click(sheet.getByRole('button', { name: 'Try again' }))
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
-      expect(save.mock.calls[1]).toEqual(save.mock.calls[0])
+      expect(save.mock.calls[1]?.[0]).toEqual(save.mock.calls[0]?.[0])
     })
 
-    it('deleting an unsent bill only discards it', async () => {
+    it('deleting an unsent bill also deletes it where it may have arrived unheard', async () => {
       const user = userEvent.setup()
       vi.spyOn(window, 'confirm').mockReturnValue(true)
       const { actions } = renderUsOn(noSignal)
@@ -194,8 +197,34 @@ describe('MoneyUsScreen', () => {
       await user.click(await screen.findByRole('button', { name: /^Power bill.*Waiting/ }))
       await user.click(await screen.findByRole('button', { name: 'Delete shared expense' }))
       expect(screen.queryByText('Power bill')).not.toBeInTheDocument()
-      expect(actions.deleteSharedExpense).not.toHaveBeenCalled()
+      await waitFor(() => expect(actions.deleteSharedExpense).toHaveBeenCalledOnce())
+      await waitFor(() => expect(localStorage.getItem(BILL_QUEUE_KEY('mock-me'))).toBeNull())
+    })
+
+    it('lets the person choose when both of you changed a bill', async () => {
+      const user = userEvent.setup()
+      const save = vi.fn<MoneyServerActions['saveSharedExpense']>(async () => ({
+        ok: false,
+        error: 'changed-meanwhile',
+      }))
+      renderUsOn(save)
+      const rename = async () => {
+        await user.click(await screen.findByRole('button', { name: /^Burnt Ends/ }))
+        return within(await screen.findByRole('dialog', { name: 'Edit shared expense' }))
+      }
+      const first = await rename()
+      await user.type(first.getByLabelText('What was it'), ' again')
+      await user.click(first.getByRole('button', { name: 'Save to Us' }))
+      await screen.findByRole('button', { name: /^Burnt Ends again.*Not saved/ })
+      const sheet = await rename()
+      expect(sheet.getByText(/^Ash changed this bill too/)).toHaveTextContent(
+        'It is now $310.00. Ash paid, you owe $155.00. Yours is below.',
+      )
+      await user.click(sheet.getByRole('button', { name: 'Keep Ash’s' }))
+      await waitFor(() => expect(screen.queryByText('Burnt Ends again')).not.toBeInTheDocument())
+      expect(screen.getByText('Burnt Ends')).toBeInTheDocument()
       expect(localStorage.getItem(BILL_QUEUE_KEY('mock-me'))).toBeNull()
+      expect(save).toHaveBeenCalledOnce()
     })
 
     it('deleting a saved bill drops an edit of it still waiting', async () => {

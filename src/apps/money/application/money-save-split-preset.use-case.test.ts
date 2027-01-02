@@ -33,6 +33,16 @@ describe('saveSplitPreset', () => {
     expect((await save({ id: 's50', personId: 'me', percent: 60 })).ok).toBe(true)
   })
 
+  it('takes the copy of a changed stop along, as two phones can each add the starting stops', async () => {
+    const presets = createMemorySplitPresetRepository([
+      ...stops([35, 50]),
+      { id: 'copy', personId: 'partner', percent: 65 },
+    ])
+    const save = saveSplitPreset({ people, presets, newId: () => 'new' })
+    expect((await save({ id: 's35', personId: 'me', percent: 40 })).ok).toBe(true)
+    expect((await presets.list()).map(({ percent }) => percent).sort()).toEqual([40, 50])
+  })
+
   it('refuses a repeat, whichever of you it is written for', async () => {
     const { save } = setup([0, 35, 50])
     expect(await save({ id: null, personId: 'me', percent: 35 })).toEqual(invalid)

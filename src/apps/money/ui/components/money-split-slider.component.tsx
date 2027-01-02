@@ -52,7 +52,8 @@ export const MoneySplitSlider = ({
   onChange,
 }: MoneySplitSliderProps) => {
   const bar = useRef<HTMLDivElement>(null)
-  const isDragging = useRef(false)
+  /** Where the finger and the split were when the drag began; null when nothing is dragged. */
+  const grabbed = useRef<{ x: number; mine: number } | null>(null)
   const moveTo = (next: number | undefined) => {
     if (next !== undefined && next !== mine) onChange(next)
   }
@@ -73,17 +74,20 @@ export const MoneySplitSlider = ({
   }
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    isDragging.current = true
+    grabbed.current = { x: event.clientX, mine }
     // Keeps the drag going when the finger slides off the handle.
     event.currentTarget.setPointerCapture?.(event.pointerId)
   }
   const onPointerMove = (event: PointerEvent) => {
-    const box = bar.current?.getBoundingClientRect()
-    if (!isDragging.current || !box || box.width === 0) return
-    moveTo(nearestStop(((event.clientX - box.left) / box.width) * 100, stops))
+    const width = bar.current?.getBoundingClientRect().width ?? 0
+    const from = grabbed.current
+    if (!from || width === 0) return
+    // By how far the finger went, not where it is: near the ends the handle is drawn further in
+    // than its split, and touching it must not change anything.
+    moveTo(nearestStop(from.mine + ((event.clientX - from.x) / width) * 100, stops))
   }
   const onPointerEnd = () => {
-    isDragging.current = false
+    grabbed.current = null
   }
 
   return (

@@ -41,7 +41,7 @@ type Split = Pick<
 >
 
 /** The bill's own items under its new payer. Each person still had what they had. */
-const itemisedSplit = (existing: SharedExpense, paidBy: string): Split => {
+export const itemisedSplit = (existing: SharedExpense, paidBy: string): Split => {
   if (existing.paidBy === paidBy) return existing
   const items = existing.items.map((item) => ({
     ...item,

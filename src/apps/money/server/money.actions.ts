@@ -22,12 +22,14 @@ import {
   type ReceiptReader,
   type ReceiptReadError,
 } from '../application/money.ports'
+import { billVersionSchema, type BillVersion } from '../domain/money-bill-version.entity'
 import { fromLocalDateTime } from '../domain/money-month.entity'
 import {
   sharedExpenseDraftSchema,
   type SharedExpenseDraft,
 } from '../domain/money-shared-expense-draft.entity'
 import {
+  MAX_BILL_VERSIONS,
   MAX_FRIENDS_ON_BILL,
   SPLIT_FOR,
   TRANSACTION_KINDS,
@@ -277,12 +279,23 @@ export const saveCategoryAction = async (draft: CategoryDraft) =>
 export const deleteCategoryAction = async (categoryId: string) =>
   parsed(id, categoryId, (app, value) => app.deleteCategory(value))
 
-/** `sentBy` is who typed the bill, which may not be who is signed in on that phone by now. */
-export const saveSharedExpenseAction = async (draft: SharedExpenseDraft, sentBy?: string) =>
-  parsed(
-    z.object({ draft: sharedExpenseDraftSchema.extend({ id: newRowId }), sentBy: id.optional() }),
-    { draft, sentBy },
-    (app, value) => app.saveSharedExpense(value.draft, value.sentBy),
+const sentExpenseSchema = z.object({
+  draft: sharedExpenseDraftSchema.extend({ id: newRowId }),
+  sentBy: id.optional(),
+  seen: z.array(billVersionSchema).max(MAX_BILL_VERSIONS).optional(),
+})
+
+/**
+ * `sentBy` is who typed the bill, which may not be who is signed in on that phone by now. `seen`
+ * tells what the other person changed since.
+ */
+export const saveSharedExpenseAction = async (
+  draft: SharedExpenseDraft,
+  sentBy?: string,
+  seen?: readonly BillVersion[],
+) =>
+  parsed(sentExpenseSchema, { draft, sentBy, seen }, (app, value) =>
+    app.saveSharedExpense(value.draft, value.sentBy, value.seen),
   )
 
 export const saveReceiptSplitAction = async (draft: ReceiptSplitDraft) =>

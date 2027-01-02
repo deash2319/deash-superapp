@@ -20,7 +20,7 @@ Money is a new app, not a port: it is built from Deon's design (Mine, Us and Spl
 - "Worth a look": up to three tips, such as over budget, the biggest rise on last month, charges with no category, and charges that repeat every month.
 - Splitting with a slider (ADR-0022): one bar, your part on the left, with a handle that stops only at the saved splits (0/100, 35/65, 50/50, 65/35 and 100/0 to start with). Each side says in dollars what it comes to and who will owe whom. "Enter exact amounts" takes two amounts that add up to the bill. The stops are shared and changed in Settings → Splits, two to seven of them; changing one never changes a saved bill.
 - Each Us category has a usual split (Settings, tap the category), such as you 65%, Ash 35%. It belongs to the person, whoever pays. A new bill starts from it and can be changed; logged bills never follow a later change.
-- Shared bills save behind the scenes: the form closes at once and the bill shows in the list as "Saving". With no signal it waits on the phone, "Waiting for signal", and goes by itself later, once. One that is refused stays in the list as "Not saved. Try again", with everything typed kept.
+- Shared bills save behind the scenes: the form closes at once and the bill shows in the list as "Saving". With no signal it waits on the phone, "Waiting for signal", and goes by itself later, once. After a sign-out or a new version of the app it goes when Money is opened again. One that is refused stays in the list as "Not saved. Try again", with everything typed kept. If you both changed the same thing of a bill, the form shows both and asks which to keep; changes to different things are both kept.
 - Friends (inside Us): money to collect from friends. Log what it was, the amount and which of you gets it, then type each friend's name. The amount is shared evenly until you change what someone owes. Tap a name to record what they have paid so far, in part or in full. It is kept apart from who owes whom between the two of you, and from both of your spending (ADR-0024).
 - Pots: shared savings goals (the wedding) with progress and how much a month gets you there on time.
 - Mistakes can be taken back: a recorded payment (Paid back, on Us), money put into or taken out of a pot, and a pot (Edit on the pot). All are soft deletes.
@@ -60,6 +60,7 @@ Rules live in `domain/`, all with tests next to them:
 | `money-split.entity.ts`          | who covers what percent of a bill, and the rounding                |
 | `money-split-preset.entity.ts`   | the stops on the split slider, which one is nearest, their names   |
 | `money-split-draft.entity.ts`    | the split while it is typed: slider or exact amounts               |
+| `money-bill-version.entity.ts`   | putting a late edit together with what the other person changed    |
 | `money-bill-queue.entity.ts`     | bills typed here that are not saved yet                            |
 | `money-shared-expense-draft.entity.ts` | checking a shared bill before it is saved                    |
 | `money-shared-expense.entity.ts` | Us expenses, split modes, each person's share, the running balance |
@@ -130,6 +131,8 @@ Details worth knowing:
 - `today` is sent as the phone's wall-clock time, because the server runs in UTC. It comes from `useToday`, so an app left open moves on after midnight, and to the new month unless you were looking at a past one.
 - Friends: the form makes the ids, so a save sent again after a dropped connection adds nothing twice. A payment is stored as everything paid so far, with what the screen showed before; if the other of you changed it meanwhile, nothing is written over and the newest shows.
 - Shared bills are the exception to step 1: `saveBill` puts the bill in a queue in this browser's storage (`ui/hooks/use-money-bill-queue.hook.ts`), draws it from there and sends it to `saveSharedExpenseAction`, so the form never waits. The form makes the id once, so a bill sent again is the same bill. Queued bills carry who typed them: another person who signs in on that phone never sees or sends them, and the server refuses a bill sent in someone else's name. A bill leaves the queue only when the version that was sent is still the newest.
+- A queued bill is sent with what the form was opened on and every version sent before, as an answer can get lost. From those the server tells what was changed here and what the other person changed since (`domain/money-bill-version.entity.ts`): sending a bill again never writes over their edit. An unsent bill that is deleted after it was ever sent is deleted in the database too, as it may have arrived.
+- Server actions run one at a time in a browser, so while a bill is on a very slow connection other reads and saves in that tab wait behind it.
 - If any other change cannot reach the server, the screen says it did not save; if loading fails, Money offers to try again.
 - Tests use `infrastructure/money-supabase.fake.ts`, an in-memory stand-in for the client with no `delete`.
 

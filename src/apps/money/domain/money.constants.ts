@@ -54,6 +54,8 @@ export const MAX_NAME_LENGTH = 40
 export const MAX_ITEM_NAME_LENGTH = 80
 export const NOTE_MAX_LENGTH = 200
 export const MAX_PERCENT = 30
+/** How many versions of an unsent bill a phone keeps: its first and the latest ones. */
+export const MAX_BILL_VERSIONS = 20
 /** Far more friends than one bill ever has; it only stops a runaway request. */
 export const MAX_FRIENDS_ON_BILL = 50
 

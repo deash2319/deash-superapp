@@ -7,6 +7,7 @@ import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { toast } from '@/lib/ui/toast'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
+import { versionOf } from '../../domain/money-bill-version.entity'
 import { centsToInput, formatMoney, toCents } from '../../domain/money-amount.entity'
 import { isDayKey, monthLabel, monthOfDay, toDayKey } from '../../domain/money-month.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
@@ -18,8 +19,10 @@ import {
 } from '../../domain/money-split-draft.entity'
 import { KEEP_ITEMS, MAX_DESCRIPTION_LENGTH, NOTE_MAX_LENGTH } from '../../domain/money.constants'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
+import { useOwesLine } from './money-expense-list.component'
 import { MoneyField, MoneyFormError } from './money-form.component'
 import { MoneySplitFields } from './money-split-fields.component'
+import { MoneyUnsentNotice } from './money-unsent-notice.component'
 
 /** The shared bill being edited, `'new'` for a new one, or null when the sheet is closed. */
 export type ExpenseSheetTarget = SharedExpense | 'new' | null
@@ -34,6 +37,7 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   const { data, month, today, run, queue, saveBill, retryBill, discardBill } = useMoneyStore()
   const { isBusy, once } = useOneAtATime()
   const { me, partner } = useMoneyNames()
+  const owesLine = useOwesLine()
   const [amount, setAmount] = useState(editing ? centsToInput(editing.amountCents) : '')
   const [paidBy, setPaidBy] = useState(editing?.paidBy ?? me.id)
   const [categoryId, setCategoryId] = useState(() => {
@@ -56,6 +60,8 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   const itemised = editing && editing.items.length > 0 && !isResplitting ? editing : null
 
   const unsent = queue.find(({ draft, state }) => draft.id === id && state !== 'saved')
+  /** The bill as it is in the database, which the other person may have changed since. */
+  const current = data.us.expenses.find((expense) => expense.id === id) ?? null
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -69,19 +75,23 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
     const reading = itemised ? null : readSplit(split, { amountCents, paidBy, meId: me.id })
     if (reading && !reading.ok) return setError(reading.message)
     // Shown in the list at once and sent in the background, so the form never waits.
-    saveBill({
-      id,
-      isNew: editing === null,
-      spentOn,
-      description: read('description'),
-      amountCents,
-      categoryId: categoryId || null,
-      paidBy,
-      splitMode: reading ? reading.mode : KEEP_ITEMS,
-      customCents: reading?.customCents ?? 0,
-      percentSplit: reading?.percentSplit ?? null,
-      note: read('note') || null,
-    })
+    const opened = unsent?.error === 'changed-meanwhile' ? current : editing
+    saveBill(
+      {
+        id,
+        isNew: editing === null,
+        spentOn,
+        description: read('description'),
+        amountCents,
+        categoryId: categoryId || null,
+        paidBy,
+        splitMode: reading ? reading.mode : KEEP_ITEMS,
+        customCents: reading?.customCents ?? 0,
+        percentSplit: reading?.percentSplit ?? null,
+        note: read('note') || null,
+      },
+      opened ? versionOf(opened) : undefined,
+    )
     const savedMonth = monthOfDay(spentOn)
     if (savedMonth !== month) toast(`Saving it in ${monthLabel(savedMonth, today)}`)
     onDone()
@@ -110,21 +120,22 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   return (
     <form onSubmit={save} className="flex flex-col gap-3">
       {unsent?.state === 'refused' && (
-        <div className="flex items-center gap-3 rounded-lg bg-secondary p-3 text-sm">
-          <p className="flex-1">
-            This is not saved yet. Check it and save it, or send it again as it is.
-          </p>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              retryBill(id)
-              onDone()
-            }}
-          >
-            Try again
-          </Button>
-        </div>
+        <MoneyUnsentNotice
+          error={unsent.error}
+          partnerName={partner?.name ?? 'The other person'}
+          theirs={
+            current && `${formatMoney(current.amountCents, { exact: true })}. ${owesLine(current)}`
+          }
+          isNew={unsent.draft.isNew}
+          onRetry={() => {
+            retryBill(id, current ? versionOf(current) : undefined)
+            onDone()
+          }}
+          onDiscard={() => {
+            discardBill(id)
+            onDone()
+          }}
+        />
       )}
       <MoneyField label="What was it">
         <Input

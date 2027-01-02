@@ -4,7 +4,13 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { ErrorState, LoadingState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
 import { useToday } from '@/lib/ui/use-today.hook'
-import { fromLocalDateTime, monthOf, toDayKey } from '../../domain/money-month.entity'
+import {
+  fromLocalDateTime,
+  monthLabel,
+  monthOf,
+  monthOfDay,
+  toDayKey,
+} from '../../domain/money-month.entity'
 import type { SharedExpenseDraft } from '../../domain/money-shared-expense-draft.entity'
 import type { MoneyError } from '../../domain/money.constants'
 import {
@@ -66,9 +72,20 @@ type Loaded = {
 /** With the database but no receipt reader given, reading a receipt says it is not set up. */
 const NO_READER: ReceiptReader = async () => ({ ok: false, error: 'ai-unavailable' })
 
-/** A bill that could not be saved in the background, wherever in Money the person is by then. */
-const sayRefused = ({ description }: SharedExpenseDraft) =>
-  toast.error(`“${description}” is not saved. Open it in Us to try again.`)
+/** What to say about a bill that could not be saved in the background. */
+export const refusedLine = (
+  { description, spentOn }: SharedExpenseDraft,
+  error: MoneyError,
+  today: Date,
+) => {
+  const name = `“${description}”`
+  if (error === 'not-found') return `${name} was deleted, so your change to it was not saved.`
+  const when = monthLabel(monthOfDay(spentOn), today)
+  if (error === 'changed-meanwhile') {
+    return `You both changed ${name}. Open it in Us, ${when}, to choose.`
+  }
+  return `${name} is not saved. Open it in Us, ${when}, to try again.`
+}
 
 /** Holds Money's data for every screen and runs the use cases that change it. */
 export const MoneyStore = ({
@@ -123,6 +140,12 @@ export const MoneyStore = ({
   )
   const refresh = useMoneyReads({ app, month, today, day, show })
   const userId = loaded.data?.people.me.id ?? null
+  // Wherever in Money the person is by then.
+  const sayRefused = useCallback(
+    (draft: SharedExpenseDraft, error: MoneyError) =>
+      void toast.error(refusedLine(draft, error, today)),
+    [today],
+  )
   const bills = useBillQueue(app, { userId, onSaved: refresh, onRefused: sayRefused })
 
   useEffect(() => {

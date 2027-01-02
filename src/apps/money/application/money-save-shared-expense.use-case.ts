@@ -1,4 +1,5 @@
 import type { Result } from '@/lib/result'
+import { mergeBill, type BillVersion } from '../domain/money-bill-version.entity'
 import { isDayKey } from '../domain/money-month.entity'
 import {
   expenseFromDraft,
@@ -30,12 +31,15 @@ type SaveSharedExpenseDeps = {
  *
  * @param sentBy Who typed it. A bill can wait on a phone, and the other person may have signed in
  * there since; it then waits for the one who typed it instead of being saved as the other's.
+ * @param seen The versions of the bill that phone knew of, oldest first. What the other person
+ * changed since is kept, and a bill you both changed the same thing of is `changed-meanwhile`.
  */
 export const saveSharedExpense =
   ({ people, expenses, categories, now }: SaveSharedExpenseDeps) =>
   async (
     draft: SharedExpenseDraft,
     sentBy: string = people.me.id,
+    seen: readonly BillVersion[] = [],
   ): Promise<Result<SharedExpense, MoneyError>> => {
     if (sentBy !== people.me.id) return { ok: false, error: 'signed-out' }
     const description = cleanText(draft.description, MAX_DESCRIPTION_LENGTH)
@@ -66,11 +70,15 @@ export const saveSharedExpense =
     const existing = await expenses.findById(draft.id)
     if (!draft.isNew && !existing) return { ok: false, error: 'not-found' }
 
-    const expense = expenseFromDraft(
-      { ...draft, description, note },
-      { meId: people.me.id, now: now(), existing },
-    )
-    if (!expense) return { ok: false, error: 'invalid-input' }
+    const clean = { ...draft, description, note }
+    const at = { meId: people.me.id, now: now() }
+    // A draft that keeps its items needs some to keep.
+    const keepsNothing = draft.splitMode === KEEP_ITEMS && !existing
+    if (keepsNothing) return { ok: false, error: 'invalid-input' }
+    const expense = existing
+      ? mergeBill(clean, { ...at, existing, seen })
+      : expenseFromDraft(clean, { ...at, existing })
+    if (!expense) return { ok: false, error: 'changed-meanwhile' }
     await expenses.save(expense)
     return { ok: true, value: expense }
   }

@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
+import { versionOf } from '../../domain/money-bill-version.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
 import { createMockMoneyContainer, createMoneyMocks } from '../../server/money.container'
 import { MoneyExpenseSheet, type ExpenseSheetTarget } from './money-expense-sheet.component'
@@ -74,6 +75,7 @@ describe('MoneyExpenseSheet', () => {
           percentSplit: { personId: 'mock-me', percent: 65 },
         }),
         'mock-me',
+        [],
       )
       expect(await save.mock.results[0]?.value).toMatchObject({
         value: { otherOwesCents: 130_000 },
@@ -113,9 +115,14 @@ describe('MoneyExpenseSheet', () => {
       const { save, sheet } = await openNew(logged)
       expect(sheet.getByRole('slider')).toHaveAttribute('aria-valuenow', '70')
       await user.click(sheet.getByRole('button', { name: 'Save to Us' }))
-      expect(await save.mock.results[0]?.value).toMatchObject({
-        value: { amountCents: 20_001, otherOwesCents: 14_000, otherOwesPercent: 70 },
-      })
+      expect(save).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          amountCents: 20_001,
+          percentSplit: { personId: 'mock-me', percent: 70 },
+        }),
+        'mock-me',
+        [versionOf(logged)],
+      )
     })
 
     it('leaves a logged bill’s own split when the category changes', async () => {
@@ -192,6 +199,7 @@ describe('MoneyExpenseSheet', () => {
       expect(save).toHaveBeenCalledWith(
         expect.objectContaining({ description: 'Burnt Ends again', splitMode: 'items' }),
         'mock-me',
+        [versionOf(itemised as SharedExpense)],
       )
     })
 
@@ -212,6 +220,7 @@ describe('MoneyExpenseSheet', () => {
       expect(save).toHaveBeenCalledWith(
         expect.objectContaining({ amountCents: 20_000, splitMode: 'percent' }),
         'mock-me',
+        [versionOf(itemised as SharedExpense)],
       )
     })
   })

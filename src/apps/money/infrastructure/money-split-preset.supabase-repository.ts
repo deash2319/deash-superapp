@@ -40,6 +40,15 @@ export const createSupabaseSplitPresetRepository = (db: MoneyDb): SplitPresetRep
     return any.length > 0
   },
 
+  add: async (presets) => {
+    unwrap(
+      await moneyTable(db, 'split_presets').insert(
+        presets.map((preset) => splitPresetRow(preset, db)),
+      ),
+      'add split stops',
+    )
+  },
+
   save: (preset) =>
     saveRow(db, 'split_presets', preset.id, splitPresetChanges(preset), splitPresetRow(preset, db)),
 

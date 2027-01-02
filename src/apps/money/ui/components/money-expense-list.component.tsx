@@ -2,10 +2,11 @@
 
 import { ListRow } from '@/lib/ui/list-row'
 import { formatMoney } from '../../domain/money-amount.entity'
-import { dayLabel } from '../../domain/money-month.entity'
-import { withQueued, type QueuedBill } from '../../domain/money-bill-queue.entity'
+import { dayLabel, monthLabel } from '../../domain/money-month.entity'
+import { refusedElsewhere, withQueued, type QueuedBill } from '../../domain/money-bill-queue.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
 import { formatPercent } from '../../domain/money-split.entity'
+import type { QueueBlock } from '../hooks/use-money-bill-queue.hook'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 
 type MoneyExpenseListProps = {
@@ -27,26 +28,41 @@ export const useOwesLine = () => {
 }
 
 /** What a bill typed here says until the database has it; null once it does. */
-export const savingLine = (state: QueuedBill['state'] | null, needsSignIn: boolean) => {
+export const savingLine = (state: QueuedBill['state'] | null, blockedBy: QueueBlock | null) => {
   if (state === 'saving') return 'Saving'
-  if (state === 'waiting') return needsSignIn ? 'Sign in again to save' : 'Waiting for signal'
+  if (state === 'waiting') {
+    if (blockedBy === 'sign-in') return 'Sign in again to save'
+    return blockedBy === 'reload' ? 'Open Money again to save' : 'Waiting for signal'
+  }
   return state === 'refused' ? 'Not saved. Try again' : null
 }
 
 /** The month's shared bills, newest first. Either of you can open one to fix it. */
 export const MoneyExpenseList = ({ expenses, onOpen }: MoneyExpenseListProps) => {
-  const { data, queue, needsSignIn, month } = useMoneyStore()
+  const { data, queue, blockedBy, month, setMonth, today } = useMoneyStore()
   const { me } = useMoneyNames()
   const owesLine = useOwesLine()
   const nameOf = (categoryId: string | null) =>
     data.usCategories.find(({ id }) => id === categoryId)?.name ?? 'No category'
 
   const rows = withQueued(expenses, queue, { month, meId: me.id })
-  if (rows.length === 0) {
+  const elsewhere = refusedElsewhere(queue, month)
+  if (rows.length === 0 && elsewhere.length === 0) {
     return <p className="type-caption">Nothing shared this month yet.</p>
   }
   return (
     <ul className="-mx-4 flex flex-col">
+      {elsewhere.map((bill) => (
+        <li key={bill.id}>
+          <ListRow
+            asChild
+            title={bill.description}
+            subtitle={`Not saved · See it in ${monthLabel(bill.month, today)}`}
+          >
+            <button type="button" onClick={() => setMonth(bill.month)} />
+          </ListRow>
+        </li>
+      ))}
       {rows.map(({ expense, state }) => (
         <li key={expense.id}>
           <ListRow
@@ -54,10 +70,10 @@ export const MoneyExpenseList = ({ expenses, onOpen }: MoneyExpenseListProps) =>
             title={expense.description}
             subtitle={[
               // First, as the end of a long line is cut off on a phone.
-              ...[savingLine(state, needsSignIn)].filter((line) => line !== null),
+              ...[savingLine(state, blockedBy)].filter((line) => line !== null),
               dayLabel(expense.spentOn),
               nameOf(expense.categoryId),
-              ...(savingLine(state, needsSignIn) === null ? [owesLine(expense)] : []),
+              ...(savingLine(state, blockedBy) === null ? [owesLine(expense)] : []),
             ].join(' · ')}
             trailing={
               <span className="font-semibold">

@@ -89,6 +89,22 @@ describe('MoneySplitSlider', () => {
     expect(onChange).toHaveBeenCalledTimes(2)
   })
 
+  it.each([
+    [80, 71],
+    [20, 29],
+  ])('touching the handle at %s on a phone changes nothing', (start, drawnAt) => {
+    const onChange = vi.fn()
+    render(<Slider start={start} stops={[0, 20, 35, 50, 65, 80, 100]} onChange={onChange} />)
+    vi.spyOn(screen.getByTestId('split-bar'), 'getBoundingClientRect').mockReturnValue({
+      left: 16,
+      width: 358,
+    } as DOMRect)
+    const clientX = 16 + (drawnAt * 358) / 100
+    fireEvent.pointerDown(handle(), { clientX, pointerId: 1, button: 0 })
+    fireEvent.pointerMove(handle(), { clientX: clientX + 3, pointerId: 1 })
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
   it('shows only one side when one of you covers it all', () => {
     const { unmount } = render(<Slider start={0} />)
     expect(screen.queryByText('Your share')).not.toBeInTheDocument()

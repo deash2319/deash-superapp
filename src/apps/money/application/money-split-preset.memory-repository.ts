@@ -10,6 +10,7 @@ export const createMemorySplitPresetRepository = (
   return {
     list: async () => rows.visible(),
     everMade: async () => rows.everything().length > 0,
+    add: async (presets) => presets.forEach(rows.put),
     save: async (preset) => rows.put(preset),
     softDelete: async (id) => rows.softDelete(id),
   }

@@ -91,3 +91,24 @@ test('money: a bill added offline waits on the phone and is saved once, back onl
   await expect(noodles).toHaveCount(1)
   await expect(noodles).toContainText('Ash owes $6.25')
 })
+
+test('money: a bill typed after signing out is saved after signing in again', async ({
+  page,
+  context,
+}) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  const tag = newTag()
+  await signIn(page, 'one@test.local', '/money/us')
+  await page.getByRole('button', { name: 'Add shared expense' }).click()
+  const expense = page.getByRole('dialog', { name: 'Add shared expense' })
+  await expense.getByLabel('What was it').fill(`Kaya toast ${tag}`)
+  await expense.getByLabel('Amount', { exact: true }).fill('8')
+  await context.clearCookies()
+  await expense.getByRole('button', { name: 'Save to Us' }).click()
+  const toast = page.getByRole('button', { name: new RegExp(`^Kaya toast ${tag}`) })
+  await expect(toast).toContainText('Open Money again to save')
+
+  await signIn(page, 'one@test.local', '/money/us')
+  await expect(toast).toContainText('Ash owes $4.00')
+  await expect(toast).toHaveCount(1)
+})

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { versionOfDraft } from '../domain/money-bill-version.entity'
 import type { SharedExpenseDraft } from '../domain/money-shared-expense-draft.entity'
 import type { SharedExpense } from '../domain/money-shared-expense.entity'
 import { createMemoryCategoryRepository } from './money-category.memory-repository'
@@ -106,6 +107,30 @@ describe('saveSharedExpense', () => {
     await expenses.softDelete('e1')
     expect((await run(draft())).ok).toBe(true)
     expect(await expenses.list()).toEqual([])
+  })
+
+  it('a retried add after the other person edited it leaves their edit', async () => {
+    const { expenses, run } = setup()
+    await run(draft({ paidBy: 'me' }))
+    await run(draft({ paidBy: 'me', isNew: false, splitMode: 'custom', customCents: 1470 }))
+    const again = await run(draft({ paidBy: 'me' }), 'me', [
+      versionOfDraft(draft({ paidBy: 'me' }), null),
+    ])
+    expect(again).toMatchObject({ ok: true, value: { otherOwesCents: 1470 } })
+    expect((await expenses.findById('e1'))?.otherOwesCents).toBe(1470)
+  })
+
+  it('refuses an edit of what the other person changed since it was opened', async () => {
+    const { expenses, run } = setup()
+    await run(draft())
+    const opened = [versionOfDraft(draft(), null)]
+    await run(draft({ isNew: false, amountCents: 9000 }))
+    const late = draft({ isNew: false, amountCents: 5000 })
+    expect(await run(late, 'me', opened)).toEqual({ ok: false, error: 'changed-meanwhile' })
+    expect((await expenses.findById('e1'))?.amountCents).toBe(9000)
+    // Only the note: both changes stay.
+    expect((await run(draft({ isNew: false, note: 'Milk' }), 'me', opened)).ok).toBe(true)
+    expect(await expenses.findById('e1')).toMatchObject({ amountCents: 9000, note: 'Milk' })
   })
 
   it('an edit of a bill that is gone is not-found', async () => {
@@ -232,7 +257,7 @@ describe('saveSharedExpense', () => {
       items: [],
     })
     const keep = draft({ id: 'dinner', isNew: false, splitMode: 'items' })
-    expect(await run(keep)).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await run(keep)).toEqual({ ok: false, error: 'changed-meanwhile' })
     expect(await run({ ...keep, id: 'e2', isNew: true })).toEqual({
       ok: false,
       error: 'invalid-input',

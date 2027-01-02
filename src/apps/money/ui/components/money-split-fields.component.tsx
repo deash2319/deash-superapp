@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { formatMoney } from '../../domain/money-amount.entity'
 import type { MoneyCategory } from '../../domain/money-category.entity'
@@ -57,12 +58,19 @@ export const MoneySplitFields = ({
     }
   }
 
+  // A bill may have a split that is not a stop any more; it can be gone back to until the form closes.
+  const [opened] = useState(value)
+  const presets =
+    opened.kind === 'percent'
+      ? [...splitPresets, { id: 'opened', personId: me.id, percent: opened.mine }]
+      : splitPresets
+
   const slider = (mine: number) => {
     const texts = textsFor(mine)
     return (
       <MoneySplitSlider
         mine={mine}
-        stops={stopsFor(splitPresets, me.id, mine)}
+        stops={stopsFor(presets, me.id, mine)}
         partnerName={other}
         left={{ name: sides.mine, text: texts.mine }}
         right={{ name: sides.theirs, text: texts.theirs }}
@@ -99,9 +107,7 @@ export const MoneySplitFields = ({
             sides={sides}
             names={{ mine: me.name, theirs: other }}
           />
-          {link('Use the slider', () =>
-            sliderFrom(value, amountCents, stopsFor(splitPresets, me.id)),
-          )}
+          {link('Use the slider', () => sliderFrom(value, amountCents, stopsFor(presets, me.id)))}
         </>
       )}
       {category &&

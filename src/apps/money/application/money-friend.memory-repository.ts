@@ -85,6 +85,7 @@ export const createMemoryFriendRepositories = (
     friendBills: {
       list: async () => bills.visible(),
       findById: async (id) => bills.find(id),
+      findByScan: async (scanId) => bills.visible().find((bill) => bill.scanId === scanId) ?? null,
       save: async (bill) => {
         const isDeleted =
           bills.find(bill.id) === null && bills.everything().some(({ id }) => id === bill.id)

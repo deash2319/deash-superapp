@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { testBill } from '../domain/money-shared-expense.fixture'
 import type { SharedExpense } from '../domain/money-shared-expense.entity'
-import { deleteSettlement } from './money-delete-settlement.use-case'
 import { createMemorySettlementRepository } from './money-settlement.memory-repository'
-import { settleUp } from './money-settle-up.use-case'
+import { settleUp, type SettleUpInput } from './money-settle-up.use-case'
 import { createMemorySharedExpenseRepository } from './money-shared-expense.memory-repository'
+import { undoSettlement } from './money-undo-settlement.use-case'
 import type { MoneyPeople } from './money.ports'
 
 const couple: MoneyPeople = {
@@ -11,91 +12,113 @@ const couple: MoneyPeople = {
   partner: { id: 'partner', name: 'Ash' },
 }
 
-const bill = (paidBy: string, amountCents: number): SharedExpense => ({
-  id: `${paidBy}-${amountCents}`,
-  spentOn: '2026-12-01',
-  description: 'Bill',
-  amountCents,
-  categoryId: null,
-  paidBy,
-  otherOwesCents: amountCents / 2,
-  otherOwesPercent: null,
-  servicePercent: null,
-  gstPercent: null,
-  items: [],
+/** Ash owes you 20 for the ramen, you owe Ash 5 for the taxi. */
+const ramen = testBill('ramen', { amountCents: 4000, otherOwesCents: 2000 })
+const taxi = testBill('taxi', { amountCents: 1000, otherOwesCents: 500, paidBy: 'partner' })
+const whole: SettleUpInput = {
+  id: 's1',
+  amountCents: 1500,
+  settledOn: '2026-12-12',
   note: null,
-  createdBy: paidBy,
-  createdAt: new Date(2026, 11, 1),
-})
+  balanceCents: 1500,
+  settles: ['ramen', 'taxi'],
+}
 
-const setup = (bills: SharedExpense[], people = couple) => {
-  const settlements = createMemorySettlementRepository()
-  const run = settleUp({
-    people,
-    expenses: createMemorySharedExpenseRepository(bills),
-    settlements,
-    newId: () => 's1',
-    now: () => new Date(2026, 11, 12),
-  })
-  return { settlements, run }
+const setup = (bills: SharedExpense[] = [ramen, taxi], people = couple) => {
+  const expenses = createMemorySharedExpenseRepository(bills)
+  const settlements = createMemorySettlementRepository([], expenses)
+  const run = settleUp({ people, settlements, now: () => new Date(2026, 11, 12) })
+  const settledBy = async () => (await expenses.list()).map((bill) => bill.settledBy)
+  return { expenses, settlements, run, settledBy, undo: undoSettlement({ settlements }) }
 }
 
 describe('settleUp', () => {
-  it('records the partner paying you back the whole balance', async () => {
-    const { run } = setup([bill('me', 148000), bill('partner', 66000)])
-    const result = await run({ amountCents: null, settledOn: '2026-12-12', note: null })
+  it('records the partner paying you back everything, and settles every bill', async () => {
+    const { run, settledBy } = setup()
+    const result = await run(whole)
     expect(result.ok && result.value).toMatchObject({
       fromId: 'partner',
       toId: 'me',
-      amountCents: 41000,
+      amountCents: 1500,
     })
+    expect(await settledBy()).toEqual(['s1', 's1'])
   })
 
-  it('records you paying back part of what you owe', async () => {
-    const { run } = setup([bill('partner', 10000)])
-    const result = await run({ amountCents: 2000, settledOn: '2026-12-12', note: 'PayNow' })
+  it('records you paying a part of what you owe, which settles no bill', async () => {
+    const { run, settledBy } = setup([taxi])
+    const part = { ...whole, amountCents: 200, balanceCents: -500, settles: [], note: 'PayNow' }
+    const result = await run(part)
     expect(result.ok && result.value).toMatchObject({
       fromId: 'me',
       toId: 'partner',
-      amountCents: 2000,
+      amountCents: 200,
       note: 'PayNow',
+    })
+    expect(await settledBy()).toEqual([null])
+  })
+
+  it('settles bills that cancel out, with nothing paid', async () => {
+    const { run, settledBy } = setup([{ ...ramen, otherOwesCents: 500 }, taxi])
+    expect(await run({ ...whole, amountCents: 0, balanceCents: 0 })).toMatchObject({ ok: true })
+    expect(await settledBy()).toEqual(['s1', 's1'])
+  })
+
+  it('records nothing when a bill changed or came in since the screen was read', async () => {
+    const refused = { ok: false, error: 'changed-meanwhile' }
+    const more = setup([ramen, taxi, testBill('cake', { otherOwesCents: 0 })])
+    expect(await more.run(whole)).toEqual(refused)
+    const changed = setup([{ ...ramen, otherOwesCents: 1900 }, taxi])
+    expect(await changed.run(whole)).toEqual(refused)
+    expect(await changed.settlements.list()).toEqual([])
+  })
+
+  it('counts a payment that is sent twice once, and refuses another one with its id', async () => {
+    const { run, settlements } = setup()
+    await run(whole)
+    expect(await run(whole)).toMatchObject({ ok: true })
+    expect(await settlements.list()).toHaveLength(1)
+    expect(await run({ ...whole, amountCents: 100, settles: [] })).toEqual({
+      ok: false,
+      error: 'changed-meanwhile',
     })
   })
 
-  it('refuses more than is owed, and says when there is nothing to settle', async () => {
-    expect(
-      await setup([bill('partner', 10000)]).run({
-        amountCents: 9000,
-        settledOn: '2026-12-12',
-        note: null,
-      }),
-    ).toEqual({
-      ok: false,
-      error: 'invalid-input',
-    })
-    expect(await setup([]).run({ amountCents: null, settledOn: '2026-12-12', note: null })).toEqual(
-      {
-        ok: false,
-        error: 'nothing-to-settle',
-      },
-    )
-    expect(
-      await setup([bill('me', 100)], { ...couple, partner: null }).run({
-        amountCents: null,
-        settledOn: '2026-12-12',
-        note: null,
-      }),
-    ).toEqual({ ok: false, error: 'nothing-to-settle' })
+  it('refuses more than is owed, a part that says it settles, and a day that is none', async () => {
+    const { run } = setup()
+    for (const wrong of [
+      { amountCents: 1600, settles: [] },
+      { amountCents: 0, settles: [] },
+      { amountCents: 100 },
+      { amountCents: 1.5, settles: [] },
+      { settledOn: '2026-13-01' },
+    ]) {
+      expect(await run({ ...whole, ...wrong })).toEqual({ ok: false, error: 'invalid-input' })
+    }
+  })
+
+  it('says when there is nothing to settle', async () => {
+    const nothing = { ok: false, error: 'nothing-to-settle' }
+    const even = { ...whole, amountCents: 0, balanceCents: 0, settles: [] }
+    expect(await setup([]).run(even)).toEqual(nothing)
+    expect(await setup([ramen], { ...couple, partner: null }).run(whole)).toEqual(nothing)
   })
 })
 
-describe('deleteSettlement', () => {
-  it('takes back a payment recorded by mistake, once, so the balance is owed again', async () => {
-    const { settlements, run } = setup([bill('partner', 10000)])
-    await run({ amountCents: null, settledOn: '2026-12-12', note: null })
-    const remove = deleteSettlement({ settlements })
-    expect(await remove('s1')).toEqual({ ok: true, value: null })
+describe('undoSettlement', () => {
+  it('takes back a payment, once, and opens its bills', async () => {
+    const { run, undo, settlements, settledBy } = setup()
+    await run(whole)
+    expect(await undo('s1')).toEqual({ ok: true, value: null })
     expect(await settlements.list()).toEqual([])
-    expect(await remove('s1')).toEqual({ ok: false, error: 'not-found' })
+    expect(await settledBy()).toEqual([null, null])
+    expect(await undo('s1')).toEqual({ ok: false, error: 'not-found' })
+  })
+
+  it('leaves a payment undone when it is sent again', async () => {
+    const { run, undo, settlements } = setup()
+    await run(whole)
+    await undo('s1')
+    expect(await run(whole)).toEqual({ ok: false, error: 'changed-meanwhile' })
+    expect(await settlements.list()).toEqual([])
   })
 })

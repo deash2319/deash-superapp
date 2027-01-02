@@ -32,6 +32,7 @@ const bill: FriendBill = {
   amountCents: 9000,
   present: [PARTNER, 'robin', 'sam'],
   shares: [share('s1', 'robin', 0), share('s2', 'sam', 1)],
+  scanId: null,
   createdBy: ME,
   createdAt: NOW,
 }

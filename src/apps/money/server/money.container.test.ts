@@ -56,6 +56,7 @@ describe('who owes whom', () => {
     const pick = <T>(list: readonly T[]) => list[next(list.length)] as T
     const look = () => app.getOverview({ month: '2026-12', today })
     let friendsOwe = 0
+    let paidTotal = 0
 
     for (let step = 0; step < 300; step += 1) {
       const before = await look()
@@ -64,8 +65,14 @@ describe('who owes whom', () => {
       if (action === 0 && bill) {
         await app.deleteSharedExpense(bill.id)
       } else if (action === 1) {
-        await app.settleUp({ amountCents: null, settledOn: '2026-12-15', note: null })
-        expect((await look()).balanceCents).toBe(0)
+        const { balanceCents } = before
+        const settles = before.review.openIds
+        const amountCents = Math.abs(balanceCents)
+        const whole = { id: `pay-${step}`, amountCents, balanceCents, settles }
+        const paid = await app.settleUp({ ...whole, settledOn: '2026-12-15', note: null })
+        if (paid.ok) paidTotal -= balanceCents
+        expect(paid.ok).toBe(amountCents > 0 || settles.length > 0)
+        expect(await look()).toMatchObject({ balanceCents: 0, review: { openIds: [] } })
       } else if (action === 2) {
         // What friends owe never touches the balance between the two of you.
         const id = `friends-${step}`
@@ -103,18 +110,16 @@ describe('who owes whom', () => {
         expect(saved.ok).toBe(true)
       }
 
-      const { balanceCents, friends, settlements, us } = await look()
+      const { balanceCents, friends, review, us } = await look()
       const listed = us.expenses.reduce(
         (total, { paidBy, otherOwesCents }) =>
           total + (paidBy === 'mock-me' ? otherOwesCents : -otherOwesCents),
         0,
       )
-      const paidBack = settlements.reduce(
-        (total, { fromId, amountCents }) =>
-          total + (fromId === 'mock-me' ? amountCents : -amountCents),
-        0,
-      )
-      expect(balanceCents).toBe(listed + paidBack)
+      expect(balanceCents).toBe(listed + paidTotal)
+      // What the review lists always adds up to what is owed.
+      const open = review.groups.flatMap(({ bills }) => bills.map(({ owedCents }) => owedCents))
+      expect(open.reduce((a, b) => a + b, review.adjustmentCents)).toBe(balanceCents)
       expect(us.totalCents).toBe(us.mePaidCents + us.partnerPaidCents)
       expect(friends.toComeCents + friends.partnerNetCents).toBe(friendsOwe)
     }

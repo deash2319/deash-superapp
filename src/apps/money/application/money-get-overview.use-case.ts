@@ -8,9 +8,10 @@ import {
   type PotContribution,
   type PotProgress,
 } from '../domain/money-pot.entity'
-import { balanceFor, type Settlement } from '../domain/money-shared-expense.entity'
 import type { SplitPreset } from '../domain/money-split-preset.entity'
 import { mineMonth, usMonth } from '../domain/money-summary.entity'
+import { paidBack, usReview, type PaidBack, type UsReview } from '../domain/money-us-review.entity'
+import { MAX_PAID_BACK } from '../domain/money.constants'
 import type { CategoryRepository } from './money-category.repository'
 import type { FriendBillRepository, FriendRepository } from './money-friend.repository'
 import type { MerchantRuleRepository } from './money-merchant-rule.repository'
@@ -32,8 +33,10 @@ export type MoneyOverview = {
   us: ReturnType<typeof usMonth>
   /** Positive: the other person owes you. Covers every month, not only this one. */
   balanceCents: number
-  /** Newest first. */
-  settlements: Settlement[]
+  /** Every bill that is not settled, grouped by how it was split. */
+  review: UsReview
+  /** The latest payments between the two of you, newest first, each with the bills it settled. */
+  paidBack: PaidBack[]
   /** Each pot with what was put in and taken out, newest first. */
   pots: { pot: Pot; progress: PotProgress; contributions: PotContribution[] }[]
   /** What friends and the two of you owe each other, every month. Never part of `balanceCents`. */
@@ -89,6 +92,7 @@ export const getOverview =
     ])
     const me = deps.people.me.id
     const us = usMonth({ me, month, expenses, categories })
+    const review = usReview(me, expenses, settlements)
     return {
       people: deps.people,
       month,
@@ -97,11 +101,9 @@ export const getOverview =
       mine: mineMonth({ me, month, transactions, categories, usShareCents: us.myShareCents }),
       insights: mineInsights({ me, month, today, transactions, categories }),
       us,
-      balanceCents: balanceFor(me, expenses, settlements),
-      settlements: [...settlements].sort(
-        (a, b) =>
-          b.settledOn.localeCompare(a.settledOn) || b.createdAt.getTime() - a.createdAt.getTime(),
-      ),
+      balanceCents: review.netCents,
+      review,
+      paidBack: paidBack(expenses, settlements).slice(0, MAX_PAID_BACK),
       pots: [...pots]
         .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
         .map((pot) => ({

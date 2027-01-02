@@ -301,9 +301,14 @@ begin
     set spent_on = expense.spent_on, description = expense.description,
       amount_cents = expense.amount_cents, paid_by = expense.paid_by,
       other_owes_cents = expense.other_owes_cents, service_percent = expense.service_percent,
-      gst_percent = expense.gst_percent
-    where id = expense.id and scan_id = scan.id and not is_deleted;
-    if not found then
+      gst_percent = expense.gst_percent, other_owes_percent = null, scan_id = scan.id
+    where id = expense.id and not is_deleted;
+    if found then
+      -- Saved just before with only the two of you on it: the scan has its items from now on.
+      update money.split_items
+      set is_deleted = true, deleted_at = now(), deleted_by = (select auth.uid())
+      where expense_id = expense.id and not is_deleted;
+    else
       insert into money.shared_expenses
         (id, household_id, spent_on, description, amount_cents, paid_by, other_owes_cents,
          service_percent, gst_percent, scan_id, created_at)

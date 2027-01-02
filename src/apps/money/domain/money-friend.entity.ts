@@ -57,6 +57,8 @@ export type FriendBill = {
   /** Who was in on it, friends and the two of you; null as above. */
   present: readonly string[] | null
   shares: readonly FriendShare[]
+  /** The receipt this is the friends' part of; it only changes with that receipt. */
+  scanId: string | null
   createdBy: string
   createdAt: Date
 }

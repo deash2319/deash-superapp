@@ -1,5 +1,5 @@
 begin;
-select plan(50);
+select plan(53);
 
 -- Fixtures: two people share a household; the outsider has a household of their own.
 insert into auth.users (id, email) values
@@ -262,6 +262,31 @@ select is(
   money.save_scan(
     pg_temp.scan('11111111-1111-1111-1111-111111111111', null, 'Again'), '[]', null, null, '[]'),
   'not-found', 'and it does not come back when it is sent again');
+
+-- A receipt that first went in as a plain bill of the two of you.
+insert into money.shared_expenses
+  (id, household_id, spent_on, description, amount_cents, paid_by, other_owes_cents)
+values ('a0000000-0000-0000-0000-000000000011', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2027-01-02',
+  'Cake', 2000, '11111111-1111-1111-1111-111111111111', 1000);
+insert into money.split_items (household_id, expense_id, name, amount_cents, for_whom)
+values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'a0000000-0000-0000-0000-000000000011', 'Cake', 2000,
+  'both');
+select is(
+  money.save_scan(
+    pg_temp.scan('11111111-1111-1111-1111-111111111111', null, 'Cake')
+      || '{"id": "a0000000-0000-0000-0000-000000000011"}',
+    jsonb_build_array(pg_temp.item(7, 'Cake', 2000, '11111111-1111-1111-1111-111111111111',
+      '33333333-3333-3333-3333-333333333333', 'f0000000-0000-0000-0000-000000000001')),
+    pg_temp.expense(1333, 667) || '{"id": "a0000000-0000-0000-0000-000000000011"}', null, '[]'),
+  'saved', 'a plain bill becomes the part of a scan when it is sent again with a friend');
+select results_eq(
+  $$select amount_cents, scan_id from money.shared_expenses
+    where id = 'a0000000-0000-0000-0000-000000000011'$$,
+  $$values (1333::bigint, 'a0000000-0000-0000-0000-000000000011'::uuid)$$, 'and is not there twice');
+select is(
+  (select count(*) from money.split_items
+   where expense_id = 'a0000000-0000-0000-0000-000000000011' and not is_deleted),
+  0::bigint, 'with its items on the scan');
 
 select * from finish();
 rollback;

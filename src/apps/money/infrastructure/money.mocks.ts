@@ -170,6 +170,7 @@ const sampleFriends = (now: Date): FriendsInput => {
     spentOn: dayIn(month, day, now),
     description,
     note: null,
+    scanId: null,
     createdBy: ME,
     createdAt,
     ...rest,
@@ -247,6 +248,9 @@ const sampleFriends = (now: Date): FriendsInput => {
   }
 }
 
+/** What Ash paid back last month. */
+const LAST_PAYMENT = 'mock-settlement-last-month'
+
 /** The sample month: Mine, Us, a pot and the two of you, as in the design. */
 export const createMoneyMocks = (now: Date): MoneySeed => {
   const month = monthOf(now)
@@ -291,6 +295,8 @@ export const createMoneyMocks = (now: Date): MoneySeed => {
     servicePercent: null,
     gstPercent: null,
     items: [],
+    settledBy: null,
+    scanId: null,
     note: null,
     createdBy: paidBy,
     createdAt: created,
@@ -341,11 +347,14 @@ export const createMoneyMocks = (now: Date): MoneySeed => {
       bill(6, month, 'Sheng Siong', 140, 'Groceries', PARTNER),
       bill(9, month, 'Burnt Ends', 310, 'Dining', PARTNER),
       bill(10, month, 'Florist deposit', 210, 'Wedding', PARTNER),
-      bill(20, lastMonth, 'SP utilities', 600, 'Home and mortgage', ME),
+      {
+        ...bill(20, lastMonth, 'SP utilities', 600, 'Home and mortgage', ME),
+        settledBy: LAST_PAYMENT,
+      },
     ],
     settlements: [
       {
-        id: 'mock-settlement-last-month',
+        id: LAST_PAYMENT,
         fromId: PARTNER,
         toId: ME,
         amountCents: 30_000,

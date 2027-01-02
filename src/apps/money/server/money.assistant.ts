@@ -117,7 +117,7 @@ export const summariseUs = (overview: MoneyOverview) => {
       })),
     },
     whoOwesWhom: balanceText(people, overview.balanceCents),
-    recentSettlements: overview.settlements.slice(0, RECENT_SETTLEMENTS).map((settlement) => ({
+    recentSettlements: overview.paidBack.slice(0, RECENT_SETTLEMENTS).map(({ settlement }) => ({
       date: settlement.settledOn,
       from: nameOf(people, settlement.fromId),
       to: nameOf(people, settlement.toId),

@@ -13,7 +13,7 @@ import type { FriendBillDraft } from '../application/money-save-friend-bill.use-
 import type { FriendDraft } from '../application/money-save-friend.use-case'
 import type { FriendGroupDraft } from '../application/money-save-friend-group.use-case'
 import type { PotDraft } from '../application/money-save-pot.use-case'
-import type { ReceiptSplitDraft } from '../application/money-save-receipt-split.use-case'
+import type { ScanDraft } from '../application/money-save-scan.use-case'
 import type { SplitPresetDraft } from '../application/money-save-split-preset.use-case'
 import type { TransactionDraft } from '../application/money-save-transaction.use-case'
 import type { SettleUpInput } from '../application/money-settle-up.use-case'
@@ -31,10 +31,11 @@ import {
   type SharedExpenseDraft,
 } from '../domain/money-shared-expense-draft.entity'
 import type { FriendBill } from '../domain/money-friend.entity'
+import type { Scan, ScanItem } from '../domain/money-scan.entity'
 import {
   MAX_BILL_VERSIONS,
   MAX_FRIENDS_ON_BILL,
-  SPLIT_FOR,
+  MAX_SCAN_ITEMS,
   TRANSACTION_KINDS,
   type MoneyError,
 } from '../domain/money.constants'
@@ -187,22 +188,13 @@ const splitPresetDraftSchema = z.object({
   ...splitSchema.shape,
 }) satisfies z.ZodType<SplitPresetDraft>
 
-const receiptSplitDraftSchema = z.object({
-  spentOn: text,
-  description: text,
-  categoryId: id.nullable(),
-  paidBy: id,
-  lines: z
-    .array(z.object({ name: text, amountCents: amount, forWhom: z.enum(SPLIT_FOR) }))
-    .max(200),
-  servicePercent: amount,
-  gstPercent: amount,
-}) satisfies z.ZodType<ReceiptSplitDraft>
-
 const settleUpSchema = z.object({
-  amountCents: amount.nullable(),
+  id: newRowId,
+  amountCents: amount,
   settledOn: text,
   note,
+  balanceCents: amount,
+  settles: z.array(id).max(5_000),
 }) satisfies z.ZodType<SettleUpInput>
 
 const potDraftSchema = z.object({
@@ -264,6 +256,7 @@ const friendBillSchema = z.object({
       }),
     )
     .max(MAX_FRIENDS_ON_BILL),
+  scanId: id.nullable(),
   createdBy: id,
   createdAt: z.date(),
 }) satisfies z.ZodType<FriendBill>
@@ -291,6 +284,36 @@ const friendPaymentSchema = z.object({
   balanceCents: amount,
   settles: z.array(id).max(1000),
 }) satisfies z.ZodType<FriendPaymentInput>
+
+const scanItemShape = { name: text, amountCents: amount, had: z.array(id).max(MAX_FRIENDS_ON_BILL) }
+const scanShape = {
+  spentOn: text,
+  description: text,
+  payer: friendPayer,
+  servicePercent: amount,
+  gstPercent: amount,
+  present: z.array(id).max(MAX_FRIENDS_ON_BILL),
+}
+
+/** The receipt as the screen was opened on, only to compare with what is saved. */
+const scanSchema = z.object({
+  id,
+  ...scanShape,
+  items: z
+    .array(z.object({ id, ...scanItemShape, position: amount }) satisfies z.ZodType<ScanItem>)
+    .max(MAX_SCAN_ITEMS),
+  createdBy: id,
+  createdAt: z.date(),
+}) satisfies z.ZodType<Scan>
+
+const scanDraftSchema = z.object({
+  id: newRowId,
+  isNew: z.boolean(),
+  ...scanShape,
+  items: z.array(z.object({ id: newRowId, ...scanItemShape })).max(MAX_SCAN_ITEMS),
+  newFriends: typedFriendsSchema,
+  seen: scanSchema.nullable(),
+}) satisfies z.ZodType<ScanDraft>
 
 /** A statement is read in the browser's upload; server actions take about 1 MB. */
 const statementSchema = z.string().max(1_000_000)
@@ -355,8 +378,11 @@ export const saveSharedExpenseAction = async (
     app.saveSharedExpense(value.draft, value.sentBy, value.seen),
   )
 
-export const saveReceiptSplitAction = async (draft: ReceiptSplitDraft) =>
-  parsed(receiptSplitDraftSchema, draft, (app, value) => app.saveReceiptSplit(value))
+export const getScanAction = async (scanId: string) =>
+  parsed(id, scanId, (app, value) => app.getScan(value))
+
+export const saveScanAction = async (draft: ScanDraft) =>
+  parsed(scanDraftSchema, draft, (app, value) => app.saveScan(value))
 
 export const deleteSharedExpenseAction = async (expenseId: string) =>
   parsed(id, expenseId, (app, value) => app.deleteSharedExpense(value))
@@ -370,8 +396,8 @@ export const savePotAction = async (draft: PotDraft) =>
 export const addToPotAction = async (input: PotMoveInput) =>
   parsed(potMoveSchema, input, (app, value) => app.addToPot(value))
 
-export const deleteSettlementAction = async (settlementId: string) =>
-  parsed(id, settlementId, (app, value) => app.deleteSettlement(value))
+export const undoSettlementAction = async (settlementId: string) =>
+  parsed(id, settlementId, (app, value) => app.undoSettlement(value))
 
 export const deletePotAction = async (potId: string) =>
   parsed(id, potId, (app, value) => app.deletePot(value))

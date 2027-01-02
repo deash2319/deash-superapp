@@ -60,6 +60,8 @@ const saved = (overrides: Partial<SharedExpense> = {}): SharedExpense => ({
   gstPercent: null,
   items: [],
   note: null,
+  settledBy: null,
+  scanId: null,
   createdBy: 'me',
   createdAt: new Date('2026-12-09T08:00:00.000Z'),
   ...overrides,

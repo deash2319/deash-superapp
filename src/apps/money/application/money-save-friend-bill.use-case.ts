@@ -67,6 +67,8 @@ export const saveFriendBill =
       friendBills.findById(draft.id),
     ])
     if (!draft.isNew && !existing) return { ok: false, error: 'not-found' }
+    // The friends' part of a receipt changes with the receipt, or the two would disagree.
+    if (existing?.scanId) return invalid
     const added = friendsFromTyped(draft.newFriends, known, now())
     if (!added) return invalid
     const members = [people.me.id, ...(people.partner ? [people.partner.id] : [])]
@@ -91,6 +93,7 @@ export const saveFriendBill =
         const share = before(debt.friendId, debt.memberId)
         return { ...debt, id: share?.id ?? newId(), settledBy: share?.settledBy ?? null, position }
       }),
+      scanId: null,
       createdBy: existing?.createdBy ?? people.me.id,
       createdAt: existing?.createdAt ?? now(),
     }

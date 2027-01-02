@@ -39,6 +39,8 @@ const dinner: SharedExpense = {
     { id: 'i2', name: 'Squid', amountCents: 2000, forWhom: 'other', position: 1 },
   ],
   note: 'Birthday',
+  settledBy: null,
+  scanId: null,
   createdBy: 'partner',
   createdAt: new Date(2026, 11, 1),
 }

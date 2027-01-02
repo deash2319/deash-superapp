@@ -29,6 +29,10 @@ export type SharedExpense = {
   servicePercent: number | null
   gstPercent: number | null
   items: readonly SplitItem[]
+  /** The payment that settled it, if any. It stays settled when the bill is changed later. */
+  settledBy: string | null
+  /** The receipt with friends on it that this is the two of you's part of. */
+  scanId: string | null
   note: string | null
   createdBy: string
   createdAt: Date
@@ -62,6 +66,10 @@ export const otherOwesFor = (
   if (mode === 'all-mine') return 0
   return Math.min(amountCents, Math.max(0, customCents))
 }
+
+/** Split item by item: with its own items, or as part of a receipt with friends. */
+export const isByItem = ({ items, scanId }: Pick<SharedExpense, 'items' | 'scanId'>) =>
+  items.length > 0 || scanId !== null
 
 /** Whether each of you covers half, however the bill was split. */
 export const isEvenSplit = (expense: Pick<SharedExpense, 'amountCents' | 'otherOwesCents'>) =>

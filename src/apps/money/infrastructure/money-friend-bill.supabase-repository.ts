@@ -20,7 +20,7 @@ import {
 } from './money.mappers'
 
 const BILL_COLUMNS =
-  'id, owed_to, paid_by_friend, spent_on, description, note, amount_cents, present, created_by, created_at'
+  'id, owed_to, paid_by_friend, spent_on, description, note, amount_cents, present, scan_id, created_by, created_at'
 const SHARE_COLUMNS =
   'id, bill_id, friend_id, member_id, direction, owes_cents, settled_by, position'
 
@@ -50,6 +50,20 @@ export const createSupabaseFriendBillRepository = (db: MoneyDb): FriendBillRepos
       'list what is owed for a bill',
     ) as unknown[]
 
+  const findOne = async (column: 'id' | 'scan_id', value: string) => {
+    const found = unwrap(
+      await moneyTable(db, 'friend_bills')
+        .select(BILL_COLUMNS)
+        .eq(column, value)
+        .eq('is_deleted', false)
+        .maybeSingle(),
+      'find friend bill',
+    )
+    if (!found) return null
+    const row = friendBillRowSchema.parse(found)
+    return toFriendBill(row, groupByBill(await liveSharesOf(row.id)).get(row.id) ?? [])
+  }
+
   return {
     list: async () => {
       const [bills, shares] = await Promise.all([
@@ -74,19 +88,8 @@ export const createSupabaseFriendBillRepository = (db: MoneyDb): FriendBillRepos
       )
     },
 
-    findById: async (id) => {
-      const row = unwrap(
-        await moneyTable(db, 'friend_bills')
-          .select(BILL_COLUMNS)
-          .eq('id', id)
-          .eq('is_deleted', false)
-          .maybeSingle(),
-        'find friend bill',
-      )
-      if (!row) return null
-      const shares = groupByBill(await liveSharesOf(id)).get(id) ?? []
-      return toFriendBill(friendBillRowSchema.parse(row), shares)
-    },
+    findById: (id) => findOne('id', id),
+    findByScan: (scanId) => findOne('scan_id', scanId),
 
     save: async (bill) =>
       savedSchema.parse(

@@ -22,6 +22,8 @@ const expense = (paidBy: string, amountCents: number, otherOwesCents: number): S
   gstPercent: null,
   items: [],
   note: null,
+  settledBy: null,
+  scanId: null,
   createdBy: paidBy,
   createdAt: new Date(2026, 10, 10),
 })

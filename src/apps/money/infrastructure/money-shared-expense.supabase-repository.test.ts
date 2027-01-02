@@ -22,6 +22,8 @@ const expense: SharedExpense = {
     { id: 'i2', name: 'Fish', amountCents: 2000, forWhom: 'both', position: 1 },
   ],
   note: null,
+  settledBy: null,
+  scanId: null,
   createdBy: ME,
   createdAt: NOW,
 }

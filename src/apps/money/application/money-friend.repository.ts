@@ -31,6 +31,8 @@ export type FriendRepository = {
 export type FriendBillRepository = {
   list: () => Promise<FriendBill[]>
   findById: (id: string) => Promise<FriendBill | null>
+  /** The friends' part of a receipt, if it has one. */
+  findByScan: (scanId: string) => Promise<FriendBill | null>
   /**
    * Adds the bill with its shares, or replaces the one with the same id: all of it or nothing.
    * One that was deleted stays so.

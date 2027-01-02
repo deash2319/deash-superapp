@@ -8,12 +8,12 @@ import { deleteFriendBill } from '../application/money-delete-friend-bill.use-ca
 import { deleteFriendGroup } from '../application/money-delete-friend-group.use-case'
 import { deletePotContribution } from '../application/money-delete-pot-contribution.use-case'
 import { deletePot } from '../application/money-delete-pot.use-case'
-import { deleteSettlement } from '../application/money-delete-settlement.use-case'
 import { deleteSharedExpense } from '../application/money-delete-shared-expense.use-case'
 import { deleteSplitPreset } from '../application/money-delete-split-preset.use-case'
 import { deleteTransaction } from '../application/money-delete-transaction.use-case'
 import { createMemoryFriendRepositories } from '../application/money-friend.memory-repository'
 import type { FriendBillRepository, FriendRepository } from '../application/money-friend.repository'
+import { getScan } from '../application/money-get-scan.use-case'
 import { getOverview, type MoneyOverview } from '../application/money-get-overview.use-case'
 import { importStatement } from '../application/money-import-statement.use-case'
 import { createMemoryMerchantRuleRepository } from '../application/money-merchant-rule.memory-repository'
@@ -27,10 +27,12 @@ import { saveFriendBill } from '../application/money-save-friend-bill.use-case'
 import { saveFriend } from '../application/money-save-friend.use-case'
 import { saveFriendGroup } from '../application/money-save-friend-group.use-case'
 import { savePot } from '../application/money-save-pot.use-case'
-import { saveReceiptSplit } from '../application/money-save-receipt-split.use-case'
+import { saveScan } from '../application/money-save-scan.use-case'
 import { saveSharedExpense } from '../application/money-save-shared-expense.use-case'
 import { saveSplitPreset } from '../application/money-save-split-preset.use-case'
 import { saveTransaction } from '../application/money-save-transaction.use-case'
+import { createMemoryScanRepository } from '../application/money-scan.memory-repository'
+import type { ScanRepository } from '../application/money-scan.repository'
 import { createMemorySettlementRepository } from '../application/money-settlement.memory-repository'
 import type { SettlementRepository } from '../application/money-settlement.repository'
 import { setFriendRemoved } from '../application/money-set-friend-removed.use-case'
@@ -42,6 +44,7 @@ import type { SplitPresetRepository } from '../application/money-split-preset.re
 import { createMemoryTransactionRepository } from '../application/money-transaction.memory-repository'
 import type { TransactionRepository } from '../application/money-transaction.repository'
 import { undoFriendPayment } from '../application/money-undo-friend-payment.use-case'
+import { undoSettlement } from '../application/money-undo-settlement.use-case'
 import type { Clock, MoneyPeople, NewId, ReceiptReader } from '../application/money.ports'
 import { toLocalDateTime } from '../domain/money-month.entity'
 import { createSupabaseCategoryRepository } from '../infrastructure/money-category.supabase-repository'
@@ -50,6 +53,7 @@ import { createSupabaseFriendRepository } from '../infrastructure/money-friend.s
 import { createSupabaseMerchantRuleRepository } from '../infrastructure/money-merchant-rule.supabase-repository'
 import { createSupabasePotRepository } from '../infrastructure/money-pot.supabase-repository'
 import type { MoneyDb } from '../infrastructure/money-rows.supabase-repository'
+import { createSupabaseScanRepository } from '../infrastructure/money-scan.supabase-repository'
 import { createSupabaseSettlementRepository } from '../infrastructure/money-settlement.supabase-repository'
 import { createSupabaseSharedExpenseRepository } from '../infrastructure/money-shared-expense.supabase-repository'
 import { createSupabaseSplitPresetRepository } from '../infrastructure/money-split-preset.supabase-repository'
@@ -67,7 +71,8 @@ export type { FriendDraft } from '../application/money-save-friend.use-case'
 export type { FriendGroupDraft } from '../application/money-save-friend-group.use-case'
 export type { MoneyOverview } from '../application/money-get-overview.use-case'
 export type { PotDraft } from '../application/money-save-pot.use-case'
-export type { ReceiptSplitDraft } from '../application/money-save-receipt-split.use-case'
+export type { ScanDraft } from '../application/money-save-scan.use-case'
+export type { ScanBills } from '../application/money-scan.repository'
 export type { SharedExpenseDraft } from '../domain/money-shared-expense-draft.entity'
 export type { SplitPresetDraft } from '../application/money-save-split-preset.use-case'
 export type { TransactionDraft } from '../application/money-save-transaction.use-case'
@@ -90,6 +95,7 @@ export type MoneyRepositories = {
   pots: PotRepository
   friends: FriendRepository
   friendBills: FriendBillRepository
+  scans: ScanRepository
   presets: SplitPresetRepository
 }
 
@@ -120,6 +126,7 @@ export const createMoneyContainer = (
     pots,
     friends,
     friendBills,
+    scans,
     presets,
   } = repositories
   return {
@@ -138,10 +145,11 @@ export const createMoneyContainer = (
     saveCategory: saveCategory({ people, categories, newId }),
     deleteCategory: deleteCategory({ categories }),
     saveSharedExpense: saveSharedExpense({ people, expenses, categories, now }),
-    saveReceiptSplit: saveReceiptSplit({ people, expenses, categories, newId, now }),
-    deleteSharedExpense: deleteSharedExpense({ expenses }),
-    settleUp: settleUp({ people, expenses, settlements, newId, now }),
-    deleteSettlement: deleteSettlement({ settlements }),
+    deleteSharedExpense: deleteSharedExpense({ expenses, scans }),
+    settleUp: settleUp({ people, settlements, now }),
+    undoSettlement: undoSettlement({ settlements }),
+    getScan: getScan({ scans }),
+    saveScan: saveScan({ people, friends, friendBills, expenses, scans, newId, now }),
     savePot: savePot({ pots, newId, now }),
     deletePot: deletePot({ pots }),
     addToPot: addToPot({ people, pots, newId, now }),
@@ -151,7 +159,7 @@ export const createMoneyContainer = (
     saveFriendGroup: saveFriendGroup({ friends, now }),
     deleteFriendGroup: deleteFriendGroup({ friends }),
     saveFriendBill: saveFriendBill({ people, friends, friendBills, newId, now }),
-    deleteFriendBill: deleteFriendBill({ friendBills }),
+    deleteFriendBill: deleteFriendBill({ friendBills, scans }),
     recordFriendPayment: recordFriendPayment({ people, friends, now }),
     undoFriendPayment: undoFriendPayment({ friends }),
     saveSplitPreset: saveSplitPreset({ people, presets, newId }),
@@ -167,15 +175,18 @@ export type MoneyMockStart = 'sample' | 'empty'
 
 const fromSeed = (seed: MoneySeed, reader: ReceiptReader) => {
   const viewer = seed.people.me.id
+  const expenses = createMemorySharedExpenseRepository(seed.expenses)
+  const friends = createMemoryFriendRepositories(seed.friends)
   return createMoneyContainer(
     {
       categories: createMemoryCategoryRepository(viewer, seed.categories),
       transactions: createMemoryTransactionRepository(viewer, seed.transactions),
       rules: createMemoryMerchantRuleRepository(viewer, seed.rules),
-      expenses: createMemorySharedExpenseRepository(seed.expenses),
-      settlements: createMemorySettlementRepository(seed.settlements),
+      expenses,
+      settlements: createMemorySettlementRepository(seed.settlements, expenses),
       pots: createMemoryPotRepository({ pots: seed.pots, contributions: seed.contributions }),
-      ...createMemoryFriendRepositories(seed.friends),
+      ...friends,
+      scans: createMemoryScanRepository([], { expenses, friendBills: friends.friendBills }),
       presets: createMemorySplitPresetRepository(seed.splitPresets),
     },
     { people: seed.people, reader },
@@ -223,6 +234,7 @@ export const createSupabaseMoneyContainer = (
       pots: createSupabasePotRepository(db),
       friends: createSupabaseFriendRepository(db),
       friendBills: createSupabaseFriendBillRepository(db),
+      scans: createSupabaseScanRepository(db),
       presets: createSupabaseSplitPresetRepository(db),
     },
     { people },

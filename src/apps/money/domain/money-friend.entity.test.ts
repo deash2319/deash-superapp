@@ -43,6 +43,7 @@ const bill = (id: string, date: number, ...shares: FriendShare[]): FriendBill =>
   amountCents: 10_000,
   present: null,
   shares,
+  scanId: null,
   createdBy: 'me',
   createdAt: day(date),
 })

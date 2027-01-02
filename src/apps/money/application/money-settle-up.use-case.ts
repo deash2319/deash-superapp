@@ -1,59 +1,58 @@
 import type { Result } from '@/lib/result'
 import { isDayKey } from '../domain/money-month.entity'
-import { balanceFor, type Settlement } from '../domain/money-shared-expense.entity'
+import type { Settlement } from '../domain/money-shared-expense.entity'
 import { cleanNote } from '../domain/money-text.entity'
 import { NOTE_MAX_LENGTH, type MoneyError } from '../domain/money.constants'
-import type { SettlementRepository } from './money-settlement.repository'
-import type { SharedExpenseRepository } from './money-shared-expense.repository'
-import type { Clock, MoneyPeople, NewId } from './money.ports'
+import type { BalanceSeen, SettlementRepository } from './money-settlement.repository'
+import type { Clock, MoneyPeople } from './money.ports'
 
-export type SettleUpInput = {
-  /** Leave null to settle the whole balance. */
-  amountCents: number | null
+export type SettleUpInput = BalanceSeen & {
+  /** Made by the form, so a payment sent twice counts once. */
+  id: string
+  /** Zero only settles bills that cancel out. */
+  amountCents: number
+  /** `YYYY-MM-DD`. */
   settledOn: string
   note: string | null
 }
 
-type SettleUpDeps = {
-  people: MoneyPeople
-  expenses: SharedExpenseRepository
-  settlements: SettlementRepository
-  newId: NewId
-  now: Clock
-}
+type SettleUpDeps = { people: MoneyPeople; settlements: SettlementRepository; now: Clock }
 
 /**
- * Records that whoever owes paid the other back, in the direction the balance points.
- * It moves no money: you pay in your bank app first, then record it here.
+ * Records that whoever owes paid the other back, in the direction the balance points. The whole
+ * balance settles every bill that was on the screen; a part of it settles none. Refused when
+ * something changed since the screen was read, as the person would be settling something else
+ * than they saw. It moves no money: you pay in your bank app first, then record it here.
  */
 export const settleUp =
-  ({ people, expenses, settlements, newId, now }: SettleUpDeps) =>
+  ({ people, settlements, now }: SettleUpDeps) =>
   async (input: SettleUpInput): Promise<Result<Settlement, MoneyError>> => {
-    const partner = people.partner
+    const { id, amountCents, settledOn, balanceCents, settles } = input
+    const { me, partner } = people
     if (!partner) return { ok: false, error: 'nothing-to-settle' }
-    const balance = balanceFor(people.me.id, await expenses.list(), await settlements.list())
-    if (balance === 0) return { ok: false, error: 'nothing-to-settle' }
-
-    const owed = Math.abs(balance)
-    const amountCents = input.amountCents ?? owed
+    if (balanceCents === 0 && settles.length === 0) {
+      return { ok: false, error: 'nothing-to-settle' }
+    }
+    const owed = Math.abs(balanceCents)
     const note = cleanNote(input.note, NOTE_MAX_LENGTH)
     const isValid =
-      Number.isInteger(amountCents) &&
-      amountCents > 0 &&
-      amountCents <= owed &&
-      isDayKey(input.settledOn) &&
+      Number.isSafeInteger(amountCents) &&
+      Number.isSafeInteger(balanceCents) &&
+      (settles.length > 0 ? amountCents === owed : amountCents > 0 && amountCents <= owed) &&
+      isDayKey(settledOn) &&
       note !== undefined
     if (!isValid) return { ok: false, error: 'invalid-input' }
 
+    const isMineToPay = balanceCents < 0
     const settlement: Settlement = {
-      id: newId(),
-      fromId: balance > 0 ? partner.id : people.me.id,
-      toId: balance > 0 ? people.me.id : partner.id,
+      id,
+      fromId: isMineToPay ? me.id : partner.id,
+      toId: isMineToPay ? partner.id : me.id,
       amountCents,
-      settledOn: input.settledOn,
+      settledOn,
       note,
       createdAt: now(),
     }
-    await settlements.save(settlement)
-    return { ok: true, value: settlement }
+    const outcome = await settlements.settleUp(settlement, { balanceCents, settles })
+    return outcome === 'saved' ? { ok: true, value: settlement } : { ok: false, error: outcome }
   }

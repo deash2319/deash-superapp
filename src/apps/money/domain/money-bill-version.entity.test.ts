@@ -32,6 +32,8 @@ const stored: SharedExpense = {
   gstPercent: null,
   items: [],
   note: null,
+  settledBy: null,
+  scanId: null,
   createdBy: 'me',
   createdAt: now,
 }

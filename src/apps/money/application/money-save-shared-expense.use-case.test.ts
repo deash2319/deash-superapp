@@ -33,6 +33,7 @@ const dinner: SharedExpense = {
     { id: 'i3', name: 'Tea', amountCents: 600, forWhom: 'both', position: 2 },
   ],
   note: null,
+  overseas: null,
   sortedBy: null,
   isToSort: false,
   settledBy: null,
@@ -82,6 +83,7 @@ const draft = (overrides: Partial<SharedExpenseDraft> = {}): SharedExpenseDraft 
   spentOn: '2026-12-10',
   description: 'Sheng Siong',
   amountCents: 4201,
+  overseas: null,
   categoryId: 'groceries',
   paidBy: 'partner',
   splitMode: 'half',
@@ -336,6 +338,37 @@ describe('saveSharedExpense', () => {
       expect(await run(draft({ categoryId: 'nowhere' }))).toEqual({
         ok: false,
         error: 'invalid-input',
+      })
+    })
+  })
+
+  describe('a bill paid overseas', () => {
+    const yen = { currency: 'JPY', amount: 3200, rate: 125, isEstimate: true } as const
+
+    it('keeps what was paid next to what it comes to, which the balance is made of', async () => {
+      const { run } = setup()
+      expect(await run(draft({ amountCents: 2560, overseas: yen }))).toMatchObject({
+        value: { amountCents: 2560, otherOwesCents: 1280, overseas: yen },
+      })
+    })
+
+    it('refuses an estimate that is not what its rate makes of it', async () => {
+      const { run } = setup()
+      const invalid = { ok: false, error: 'invalid-input' }
+      expect(await run(draft({ amountCents: 2561, overseas: yen }))).toEqual(invalid)
+      expect(await run(draft({ amountCents: 2560, overseas: { ...yen, rate: null } }))).toEqual(
+        invalid,
+      )
+    })
+
+    it('works the percentage out again when the card amount is typed later', async () => {
+      const { run } = setup()
+      const split = { splitMode: 'percent', percentSplit: { personId: 'me', percent: 35 } } as const
+      await run(draft({ amountCents: 2560, overseas: yen, ...split }))
+      const card = { ...yen, isEstimate: false }
+      const edit = draft({ isNew: false, amountCents: 2612, overseas: card, ...split })
+      expect(await run(edit)).toMatchObject({
+        value: { amountCents: 2612, otherOwesCents: 914, otherOwesPercent: 35, overseas: card },
       })
     })
   })

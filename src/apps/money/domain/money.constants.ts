@@ -1,6 +1,24 @@
 /** Everything is stored in cents; the app is for one Singapore household. */
 export const CURRENCY = 'SGD' as const
 
+/** What a bill can be paid in, with the decimals the currency itself has. */
+export const CURRENCIES = {
+  SGD: { symbol: 'S$', decimals: 2 },
+  JPY: { symbol: '¥', decimals: 0 },
+  MYR: { symbol: 'RM', decimals: 2 },
+  USD: { symbol: 'US$', decimals: 2 },
+  EUR: { symbol: '€', decimals: 2 },
+  GBP: { symbol: '£', decimals: 2 },
+  KRW: { symbol: '₩', decimals: 0 },
+  THB: { symbol: '฿', decimals: 2 },
+  TWD: { symbol: 'NT$', decimals: 2 },
+  HKD: { symbol: 'HK$', decimals: 2 },
+  AUD: { symbol: 'A$', decimals: 2 },
+  IDR: { symbol: 'Rp', decimals: 2 },
+  CNY: { symbol: '¥', decimals: 2 },
+  VND: { symbol: '₫', decimals: 0 },
+} as const
+
 /** A spend counts toward the month; a refund or income counts back. */
 export const TRANSACTION_KINDS = ['spend', 'refund', 'income'] as const
 

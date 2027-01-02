@@ -7,6 +7,10 @@ test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in serv
 test('money: fits every width in every look', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'sets its own sizes')
   test.slow()
+  // Made-up rates, so that no test asks the real service for them.
+  await page.route('**/api/money/rates', (route) =>
+    route.fulfill({ json: { date: '2027-01-02', perSgd: { JPY: 125 } } }),
+  )
   await signIn(page, 'looks@test.local', '/money/record')
   await expect(page.getByRole('button', { name: 'Add a bill' })).toBeVisible()
 
@@ -19,6 +23,10 @@ test('money: fits every width in every look', async ({ page }, testInfo) => {
     await form.getByRole('button', { name: '35/65' }).click()
     await expectThumbSized(form.getByRole('slider', { name: 'Split' }))
     await snap('record-add')
+    await form.getByLabel('Currency').selectOption('JPY')
+    await expect(form.getByText(/^About S/)).toBeVisible()
+    await form.getByRole('button', { name: 'Use card amount' }).click()
+    await snap('record-add-overseas')
 
     await page.goto('/money/settings')
     await expect(page.getByRole('button', { name: 'Add a small category in Food' })).toBeVisible()

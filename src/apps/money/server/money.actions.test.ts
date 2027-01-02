@@ -199,6 +199,7 @@ describe('Money data actions', () => {
       spentOn: '2026-12-14',
       description: 'Mortgage',
       amountCents: 200_000,
+      overseas: null,
       categoryId: null,
       paidBy: ME,
       splitMode: 'percent' as const,

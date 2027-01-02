@@ -47,6 +47,7 @@ const bill = (paidBy: string, amountCents: number): SharedExpense => ({
   gstPercent: null,
   items: [],
   note: null,
+  overseas: null,
   sortedBy: null,
   isToSort: false,
   settledBy: null,

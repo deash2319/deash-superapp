@@ -25,6 +25,7 @@ import {
   type ReceiptReader,
 } from '../../server/money.container'
 import { useBillQueue } from '../hooks/use-money-bill-queue.hook'
+import { useLoadMoneyRates } from '../hooks/use-money-rates.hook'
 import { useMoneyReads } from '../hooks/use-money-reads.hook'
 import { useMoneySortingReads } from '../hooks/use-money-sorting-reads.hook'
 import { MoneyStoreContext, type MoneyRun } from '../hooks/use-money-store.hook'
@@ -147,6 +148,7 @@ export const MoneyStore = ({
     [app, day],
   )
   const refresh = useMoneyReads({ app, month, today, day, show })
+  useLoadMoneyRates(day, actions !== undefined)
   useMoneySortingReads(loaded.data?.us.expenses ?? NO_BILLS, refresh)
   const userId = loaded.data?.people.me.id ?? null
   // Wherever in Money the person is by then.

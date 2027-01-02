@@ -1,5 +1,11 @@
 # Progress
 
+## 2027-01-02 — Money: bills in other currencies
+
+- A bill of Us can be paid in yen, ringgit and eleven more. Money shows about what it is in SGD at the day's rate, marked "estimate" until someone types what the card charged; the split keeps its proportion and Settle counts the estimates left (Deon's design of 2 Jan).
+- The rates come from Frankfurter: free, no key, and it allows this use. Only currency codes are sent. Not tried against the real service from here; with no answer the form asks for the SGD amount.
+- Last of seven steps. Migration (additive): `20270102160000_money_add_overseas_amounts` (10 pgTAP tests).
+
 ## 2027-01-02 — Money: shared bills sort themselves
 
 - A bill added to Us without a category gets one a few seconds later, in the background: first as you corrected one like it before, then as Gemini picks from your own list. Unsure leaves it under "Needs sorting" (Deon's design of 2 Jan, ADR-0033, proposed).

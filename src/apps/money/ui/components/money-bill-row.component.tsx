@@ -1,4 +1,5 @@
 import { formatMoney } from '../../domain/money-amount.entity'
+import { formatOverseas } from '../../domain/money-currency.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
 import { shareWords, splitKindOf } from '../../domain/money-us-review.entity'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
@@ -30,6 +31,9 @@ export const MoneyBillRow = ({ expense, onOpen, line, saving }: MoneyBillRowProp
   const isMine = expense.paidBy === me.id
   const owedCents = isMine ? expense.otherOwesCents : -expense.otherOwesCents
   const payer = `${nameOf(expense.paidBy)} paid`
+  const abroad = expense.overseas
+    ? ` · ${formatOverseas(expense.overseas)}${expense.overseas.isEstimate ? ', estimate' : ''}`
+    : ''
   const words = category
     ? (line ?? `${payer} · ${shareWords(splitKindOf(expense, me.id))}`)
     : `${line ?? payer} · ${UNSORTED_NAME}`
@@ -43,7 +47,7 @@ export const MoneyBillRow = ({ expense, onOpen, line, saving }: MoneyBillRowProp
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate">{expense.description}</span>{' '}
         <span className="type-caption">
-          {saving ? <span className="text-(--app-link)">{saving}</span> : words}
+          {saving ? <span className="text-(--app-link)">{saving}</span> : words + abroad}
           {(saving || category) && (
             <span className="sr-only"> · {category?.name ?? UNSORTED_NAME}</span>
           )}

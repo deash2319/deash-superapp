@@ -9,7 +9,8 @@ import { Sheet } from '@/lib/ui/sheet'
 import { toast } from '@/lib/ui/toast'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { versionOf } from '../../domain/money-bill-version.entity'
-import { centsToInput, formatMoney, toCents } from '../../domain/money-amount.entity'
+import { amountDraftOf, readAmount, withRate } from '../../domain/money-amount-draft.entity'
+import { formatMoney } from '../../domain/money-amount.entity'
 import { bigOf } from '../../domain/money-category.entity'
 import {
   dayOrToday,
@@ -21,14 +22,22 @@ import {
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
 import { ruleWords } from '../../domain/money-shared-rule.entity'
 import {
+  inProportion,
   readSplit,
   savedSplit,
   startingSplit,
   type SplitDraft,
 } from '../../domain/money-split-draft.entity'
-import { KEEP_ITEMS, MAX_DESCRIPTION_LENGTH, NOTE_MAX_LENGTH } from '../../domain/money.constants'
+import {
+  CURRENCY,
+  KEEP_ITEMS,
+  MAX_DESCRIPTION_LENGTH,
+  NOTE_MAX_LENGTH,
+} from '../../domain/money.constants'
+import { useMoneyRates } from '../hooks/use-money-rates.hook'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 import { MONEY_PATHS } from '../money-paths.constants'
+import { MoneyAmountField } from './money-amount-field.component'
 import { MoneyCategoryPicker } from './money-category-picker.component'
 import { useOwesLine } from './money-expense-list.component'
 import { MoneyField, MoneyFormError } from './money-form.component'
@@ -72,7 +81,10 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   const { isBusy, once } = useOneAtATime()
   const { me, partner } = useMoneyNames()
   const owesLine = useOwesLine()
-  const [amount, setAmount] = useState(editing ? centsToInput(editing.amountCents) : '')
+  const { rates, remember } = useMoneyRates()
+  const [typedAmount, setAmount] = useState(() => amountDraftOf(editing))
+  const amount = withRate(typedAmount, rates)
+  const { amountCents: sgdCents, overseas } = readAmount(amount)
   const [paidBy, setPaidBy] = useState(editing?.paidBy ?? me.id)
   const [spentOn, setSpentOn] = useState(editing?.spentOn ?? toDayKey(today))
   const [note, setNote] = useState(editing?.note ?? '')
@@ -86,6 +98,13 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   const [ownSplit, setOwnSplit] = useState<SplitDraft | null>(
     editing ? savedSplit(editing, me.id) : null,
   )
+  /** Exact amounts of an overseas bill keep their proportion when its SGD amount changes. */
+  const typeSplit = (next: SplitDraft) =>
+    setOwnSplit(
+      next.kind === 'exact' && overseas && sgdCents !== null
+        ? { ...next, ofCents: sgdCents }
+        : next,
+    )
   const category = data.usCategories.find(({ id }) => id === categoryId) ?? null
   // Without one, a new bill is sorted by itself; one that a person cleared is not.
   const isLeftToSort = editing === null || (editing.categoryId === null && editing.isToSort)
@@ -94,7 +113,7 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   const sortedAs = editing?.sortedBy === 'auto' && editing.categoryId === categoryId && category
   // The usual split is its big one's, whichever of them the bill is in.
   const bigCategory = bigOf(data.usCategories, categoryId)
-  const split = ownSplit ?? startingSplit(bigCategory, me.id)
+  const split = inProportion(ownSplit ?? startingSplit(bigCategory, me.id), sgdCents)
   const [error, setError] = useState('')
   // Made once, so a second tap on Save sends the same bill and not another one.
   const [id] = useState(() => editing?.id ?? crypto.randomUUID())
@@ -118,8 +137,11 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
     event.preventDefault()
     const typed = new FormData(event.currentTarget).get('description')
     const description = scanned ? scanned.description : String(typed ?? '')
-    const amountCents = kept ? kept.amountCents : toCents(amount)
+    const amountCents = kept ? kept.amountCents : sgdCents
     if (description.trim() === '') return setError('Say what it was.')
+    if (!kept && amount.currency !== CURRENCY && !overseas) {
+      return setError(`Enter an amount in ${amount.currency}.`)
+    }
     if (amountCents === null || amountCents <= 0) return setError('Enter an amount above $0.')
     if (!isDayKey(spentOn)) return setError('Pick a date.')
     const reading = kept ? null : readSplit(split, { amountCents, paidBy, meId: me.id })
@@ -133,6 +155,7 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
         spentOn,
         description,
         amountCents,
+        overseas: kept ? kept.overseas : overseas,
         categoryId,
         paidBy,
         splitMode: reading ? reading.mode : KEEP_ITEMS,
@@ -142,6 +165,7 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
       },
       opened ? versionOf(opened) : undefined,
     )
+    if (!kept) remember(amount.currency)
     const savedMonth = monthOfDay(spentOn)
     const expected = editing ? monthOfDay(editing.spentOn) : month
     if (savedMonth !== expected) toast(`Saving it in ${monthLabel(savedMonth, today)}`)
@@ -205,15 +229,7 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
             />
           </MoneyField>
           {!itemised && (
-            <MoneyField label="Amount (SGD)">
-              <Input
-                autoComplete="off"
-                inputMode="decimal"
-                placeholder="0.00"
-                value={amount}
-                onChange={({ target }) => setAmount(target.value)}
-              />
-            </MoneyField>
+            <MoneyAmountField value={amount} onChange={setAmount} today={toDayKey(today)} />
           )}
           <MoneyWhoPaid
             people={[{ id: me.id, name: 'You' }, ...(partner ? [partner] : [])]}
@@ -235,8 +251,8 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
           ) : (
             <MoneySplitFields
               value={split}
-              onChange={setOwnSplit}
-              amountCents={toCents(amount)}
+              onChange={typeSplit}
+              amountCents={sgdCents}
               paidBy={paidBy}
               category={bigCategory}
             />

@@ -1,3 +1,4 @@
+import type { OverseasAmount } from './money-currency.entity'
 import { EVEN_PERCENT, owedByPercent } from './money-split.entity'
 import type { SplitFor, SplitMode } from './money.constants'
 
@@ -19,7 +20,10 @@ export type SharedExpense = {
   /** `YYYY-MM-DD`. */
   spentOn: string
   description: string
+  /** What it comes to in SGD; every balance is made of this. */
   amountCents: number
+  /** What was paid, when that was in another currency. */
+  overseas: OverseasAmount | null
   categoryId: string | null
   /** Who chose, or cleared, its category: one of you, or the sorting. Null while nobody has. */
   sortedBy: 'person' | 'auto' | null

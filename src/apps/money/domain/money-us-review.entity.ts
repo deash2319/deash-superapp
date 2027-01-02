@@ -36,6 +36,8 @@ export type UsReview = {
   openIds: string[]
   /** Bills with no category. A reminder only, as they are in the groups too. */
   unsortedCount: number
+  /** Overseas bills whose SGD amount still comes from a rate. */
+  estimateCount: number
 }
 
 /** What you cover of a bill; null when that was not a percentage. */
@@ -108,6 +110,7 @@ export const usReview = (
     adjustmentCents: netCents - listed,
     openIds: open.map(({ id }) => id),
     unsortedCount: open.filter(({ categoryId }) => categoryId === null).length,
+    estimateCount: open.filter(({ overseas }) => overseas?.isEstimate).length,
   }
 }
 

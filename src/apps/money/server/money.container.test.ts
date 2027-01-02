@@ -100,6 +100,7 @@ describe('who owes whom', () => {
           spentOn: '2026-12-10',
           description: `Bill ${step}`,
           amountCents: 1 + next(500_000),
+          overseas: null,
           categoryId: null,
           paidBy: pick(people),
           splitMode: pick(['percent', 'half', 'all-theirs', 'all-mine', 'custom'] as const),

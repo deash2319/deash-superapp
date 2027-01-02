@@ -12,6 +12,7 @@ import type {
   FriendPayment,
   FriendShare,
 } from '../domain/money-friend.entity'
+import { OVERSEAS_CODES } from '../domain/money-currency.entity'
 import type { MerchantRule } from '../domain/money-merchant-rule.entity'
 import type { Pot, PotContribution } from '../domain/money-pot.entity'
 import type { Scan, ScanItem } from '../domain/money-scan.entity'
@@ -168,6 +169,10 @@ export const sharedExpenseRowSchema = z.object({
   spent_on: day,
   description: z.string(),
   amount_cents: cents,
+  original_currency: z.enum(OVERSEAS_CODES).nullable(),
+  original_amount: cents.nullable(),
+  original_rate: z.coerce.number().nullable(),
+  is_estimate: z.boolean(),
   category_id: id.nullable(),
   category_set_by: z.enum(['person', 'auto']).nullable(),
   sort_tries: z.number().int().nullable(),
@@ -209,6 +214,15 @@ export const toSharedExpense = (
   spentOn: row.spent_on,
   description: row.description,
   amountCents: row.amount_cents,
+  overseas:
+    row.original_currency !== null && row.original_amount !== null
+      ? {
+          currency: row.original_currency,
+          amount: row.original_amount,
+          rate: row.original_rate,
+          isEstimate: row.is_estimate,
+        }
+      : null,
   categoryId: row.category_id,
   sortedBy: row.category_set_by,
   isToSort: row.category_id === null && row.sort_tries !== null && row.sort_tries < MAX_SORT_TRIES,
@@ -227,6 +241,10 @@ export const toSharedExpense = (
 })
 
 export const sharedExpenseChanges = (expense: SharedExpense) => ({
+  original_currency: expense.overseas?.currency ?? null,
+  original_amount: expense.overseas?.amount ?? null,
+  original_rate: expense.overseas?.rate ?? null,
+  is_estimate: expense.overseas?.isEstimate ?? false,
   spent_on: expense.spentOn,
   description: expense.description,
   amount_cents: expense.amountCents,

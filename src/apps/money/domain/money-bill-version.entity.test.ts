@@ -12,6 +12,7 @@ const typed: SharedExpenseDraft = {
   spentOn: '2026-12-10',
   description: 'Supper',
   amountCents: 10_000,
+  overseas: null,
   categoryId: null,
   paidBy: 'me',
   splitMode: 'percent',
@@ -32,6 +33,7 @@ const stored: SharedExpense = {
   gstPercent: null,
   items: [],
   note: null,
+  overseas: null,
   sortedBy: null,
   isToSort: false,
   settledBy: null,
@@ -56,6 +58,7 @@ describe('versionOf', () => {
       categoryId: null,
       paidBy: 'me',
       amountCents: 10_000,
+      overseas: null,
       otherOwesCents: 5000,
       isItemised: false,
     })
@@ -128,6 +131,23 @@ describe('mergeBill', () => {
     ['the name', { description: 'Dinner' }, { description: 'Late supper' }],
   ])('refuses when both changed %s', (_, mine, theirs) => {
     expect(merge({ ...typed, ...mine }, { ...stored, ...theirs }, [opened])).toBeNull()
+  })
+
+  it('refuses when one typed the card amount and the other another price overseas', () => {
+    const yen = { currency: 'JPY', amount: 3200, rate: 125, isEstimate: true } as const
+    const abroad = { ...stored, amountCents: 2560, otherOwesCents: 1280, overseas: yen }
+    const card = { ...yen, isEstimate: false }
+    const draft = { ...typed, amountCents: 2612, overseas: card }
+    expect(merge(draft, abroad, [versionOf(abroad)])).toMatchObject({
+      amountCents: 2612,
+      otherOwesCents: 1306,
+      overseas: card,
+    })
+    const theirs = { ...abroad, amountCents: 2640, overseas: { ...yen, amount: 3300 } }
+    expect(merge(draft, theirs, [versionOf(abroad)])).toBeNull()
+    // The same SGD amount is still another thing once the card has charged it.
+    const sure = { ...typed, amountCents: 2560, overseas: card, note: 'Checked' }
+    expect(merge(sure, abroad, [versionOf(abroad)])?.overseas?.isEstimate).toBe(false)
   })
 
   it('never mixes an amount from one person with a split from the other', () => {

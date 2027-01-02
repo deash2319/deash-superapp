@@ -101,6 +101,12 @@ export const MoneySettleScreen = () => {
           />
         </Card>
       )}
+      {review.estimateCount > 0 && (
+        <p className="type-caption">
+          Estimates: {countBills(review.estimateCount)} paid overseas. Tap one to type what the card
+          charged.
+        </p>
+      )}
       {review.unsortedCount > 0 && (
         <p className="type-caption">
           Needs sorting: {countBills(review.unsortedCount)} with no category, counted above already.

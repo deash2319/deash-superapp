@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { MoneyCategory } from './money-category.entity'
 import type { SharedExpense } from './money-shared-expense.entity'
 import {
+  inProportion,
   exactFrom,
   exactPair,
   readSplit,
@@ -27,6 +28,7 @@ const bill = (overrides: Partial<SharedExpense>): SharedExpense => ({
   gstPercent: null,
   items: [],
   note: null,
+  overseas: null,
   sortedBy: null,
   isToSort: false,
   settledBy: null,
@@ -110,6 +112,26 @@ describe('exactPair', () => {
       mineCents: null,
       theirsCents: null,
     })
+  })
+})
+
+describe('inProportion', () => {
+  const split = { kind: 'exact', typed: 'theirs', value: '10.00', ofCents: 2500 } as const
+
+  it('keeps each side’s part when the SGD amount changes', () => {
+    expect(inProportion(split, 2600)).toEqual({ kind: 'exact', typed: 'theirs', value: '10.40' })
+    expect(inProportion({ ...split, value: '25' }, 2613)).toMatchObject({ value: '26.13' })
+  })
+
+  it('leaves everything else as it was typed', () => {
+    expect(inProportion(split, 2500)).toBe(split)
+    expect(inProportion(split, null)).toBe(split)
+    const typing = { ...split, value: '1.2.' }
+    expect(inProportion(typing, 2600)).toBe(typing)
+    const inSgd = { kind: 'exact', typed: 'mine', value: '10' } as const
+    expect(inProportion(inSgd, 2600)).toBe(inSgd)
+    const slider = { kind: 'percent', mine: 65 } as const
+    expect(inProportion(slider, 2600)).toBe(slider)
   })
 })
 

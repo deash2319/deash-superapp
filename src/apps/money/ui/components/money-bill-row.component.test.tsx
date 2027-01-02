@@ -38,6 +38,16 @@ describe('MoneyBillRow', () => {
     expect(row).toHaveTextContent('Ash paid · Needs sorting $42.00 you owe $21.00')
   })
 
+  it('says what was paid overseas, and while it is an estimate', async () => {
+    const overseas = { currency: 'JPY', amount: 3200, rate: 125, isEstimate: true } as const
+    const { row } = await renderRow({ ...ramen, overseas })
+    expect(row).toHaveTextContent('You paid · 50/50 · JPY 3,200, estimate')
+    cleanup()
+    const card = { ...overseas, isEstimate: false }
+    const sure = await renderRow({ ...ramen, overseas: card }, { line: '2 Jan · You paid' })
+    expect(sure.row).toHaveTextContent('2 Jan · You paid · JPY 3,200 · Ramen')
+  })
+
   it('can say something else about a bill, and what it waits for, with its category still', async () => {
     const { row } = await renderRow({ ...ramen, categoryId: null }, { line: '2 Jan · You paid' })
     expect(row).toHaveTextContent('Supper 2 Jan · You paid · Needs sorting $42.00')

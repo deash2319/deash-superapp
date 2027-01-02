@@ -32,6 +32,19 @@ const steamboat = testBill('Steamboat', {
   gstPercent: 9,
 })
 
+describe('estimates in the review', () => {
+  it('counts the overseas bills whose card amount nobody typed yet', () => {
+    const yen = { currency: 'JPY', amount: 3200, rate: 125, isEstimate: true } as const
+    const bills = [
+      testBill('ramen', { overseas: yen }),
+      testBill('hotel', { overseas: { ...yen, isEstimate: false } }),
+      testBill('settled', { overseas: yen, settledBy: 'paid' }),
+      testBill('lunch'),
+    ]
+    expect(usReview('me', bills, []).estimateCount).toBe(1)
+  })
+})
+
 describe('usReview', () => {
   it('groups every open bill by how it was split, from your side', () => {
     const review = usReview('me', [ramen, bubbleTea, power, shopee, steamboat], [])

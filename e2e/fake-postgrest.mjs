@@ -50,6 +50,10 @@ const COLUMN_DEFAULTS = {
     scan_id: null,
     category_set_by: null,
     sort_tries: null,
+    original_currency: null,
+    original_amount: null,
+    original_rate: null,
+    is_estimate: false,
   },
   'fitness.friend_sharing': {
     is_paused: false,

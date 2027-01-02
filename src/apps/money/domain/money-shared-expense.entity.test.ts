@@ -23,6 +23,7 @@ const expense = (paidBy: string, amountCents: number, otherOwesCents: number): S
   gstPercent: null,
   items: [],
   note: null,
+  overseas: null,
   sortedBy: null,
   isToSort: false,
   settledBy: null,

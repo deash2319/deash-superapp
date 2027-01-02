@@ -7,6 +7,7 @@ import { ThemePill } from '@/lib/theme/theme-pill'
 import { loadThemeChoice, saveThemeChoice } from '@/lib/theme/theme.actions'
 import { useThemeChoice, type ThemeServer } from '@/lib/theme/use-theme-choice.hook'
 import { cn } from '@/lib/utils'
+import { useViewportReset } from './use-viewport-reset.hook'
 
 const ThemeRoot = createContext<HTMLElement | null>(null)
 
@@ -85,6 +86,7 @@ export const AppTheme = ({
   themeServer = SERVER,
   savedChoices,
 }: AppThemeProps) => {
+  useViewportReset()
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const choiceSlug = useIsGlass() ? SHARED_SLUG : slug
   const { choice, choose, error } = useThemeChoice({
@@ -104,6 +106,13 @@ export const AppTheme = ({
         <ThemeRoot.Provider value={root}>
           {pill === 'corner' && <ThemePill {...theme} className="absolute top-1 right-2 z-20" />}
           {children}
+          {/* Hides what scrolls up behind the clock and the island. No height where the phone keeps
+              that strip to itself. */}
+          <div
+            aria-hidden
+            data-top-cover
+            className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-background"
+          />
         </ThemeRoot.Provider>
       </ThemeChoiceContext.Provider>
     </div>

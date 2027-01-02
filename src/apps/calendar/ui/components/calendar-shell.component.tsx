@@ -108,7 +108,7 @@ const CalendarFrame = ({ children }: { children: ReactNode }) => {
         )}
       </AppPage>
       {!isWide && (
-        <BottomBar className="bg-background/95 backdrop-blur">
+        <BottomBar>
           <CalendarQuickAddBar quickAdd={quickAdd} />
           <CalendarNav />
         </BottomBar>

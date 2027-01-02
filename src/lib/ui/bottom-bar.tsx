@@ -8,7 +8,8 @@ type BottomBarProps<Tag extends ElementType> = { as?: Tag } & Omit<
 
 /**
  * A bar fixed to the bottom of the window, centred beside the sidebar (`--sidebar-room`) and clear
- * of the phone's home line. `data-bottom-bar` lets a style float it (ADR-0026).
+ * of the phone's home line. Keep its background solid: the page scrolls behind it.
+ * `data-bottom-bar` lets a style float it on a laptop (ADR-0026).
  */
 export const BottomBar = <Tag extends ElementType = 'div'>({
   as,

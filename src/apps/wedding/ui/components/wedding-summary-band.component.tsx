@@ -20,7 +20,7 @@ export const WeddingSummaryBand = ({
   <section
     aria-label={label}
     data-above-bar
-    className="sticky bottom-above-bar mt-auto bg-(--wedding-hero) px-6 py-3.5 text-(--wedding-on-hero)"
+    className="sticky bottom-above-bar mt-auto -mb-8 bg-(--wedding-hero) px-6 py-3.5 text-(--wedding-on-hero)"
   >
     {items && (
       <dl className="flex justify-around text-center">

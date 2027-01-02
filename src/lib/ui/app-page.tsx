@@ -17,7 +17,7 @@ export const AppPage = ({ isPanel = false, className, children, ...props }: AppP
     data-app-page
     data-glass-panel={isPanel ? 'page' : undefined}
     className={cn(
-      'mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[calc(1.5rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] pb-[calc(6rem+env(safe-area-inset-bottom))]',
+      'mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[calc(1.5rem+var(--theme-pill-room,0px))] pb-[calc(6rem+env(safe-area-inset-bottom))]',
       className,
     )}
     {...props}

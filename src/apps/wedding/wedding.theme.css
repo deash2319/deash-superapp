@@ -62,3 +62,8 @@
   --wedding-yes: light-dark(#33573d, #9fd0a8);
   --wedding-earth: light-dark(#744a30, #d9a47f);
 }
+
+/* The totals stay above the bottom bar while the list scrolls behind them, so they are solid. */
+:root[data-hub-style='glass'] [data-app='wedding'] [data-above-bar] {
+  --wedding-hero: light-dark(#4e6b58, #2f4537);
+}

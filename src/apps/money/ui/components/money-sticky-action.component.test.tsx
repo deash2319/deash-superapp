@@ -10,6 +10,6 @@ it('holds the button, and says it lies over the page', () => {
   )
   const over = screen.getByRole('button', { name: 'Add a bill' }).parentElement
   expect(over).toHaveAttribute('data-over-page')
-  // The list must not show again between the button and the tab bar. In Glass the bar floats.
-  expect(over).toHaveClass('after:bg-background', 'in-data-[hub-style=glass]:after:hidden')
+  // The list must not show again between the button and the tab bar. In Glass on a laptop the bar floats.
+  expect(over).toHaveClass('after:bg-background', 'lg:in-data-[hub-style=glass]:after:hidden')
 })

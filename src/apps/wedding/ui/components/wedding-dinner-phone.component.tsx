@@ -412,7 +412,7 @@ export const WeddingDinnerPhone = ({ plan: dinner }: { plan: WeddingDinnerPlan }
         <section
           aria-label="Change the people selected"
           data-above-bar
-          className="sticky bottom-above-bar mt-auto flex flex-col gap-2 border-t bg-card px-6 pt-3 pb-3"
+          className="sticky bottom-above-bar mt-auto -mb-8 flex flex-col gap-2 border-t bg-card px-6 pt-3 pb-3"
         >
           <p className="text-sm font-semibold">{`Move ${selected.size} to`}</p>
           <div className="flex gap-2">

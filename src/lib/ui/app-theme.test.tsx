@@ -103,6 +103,20 @@ describe('AppTheme', () => {
     expect(control.parentElement).toHaveClass('ml-2')
   })
 
+  it('covers what scrolls up behind the clock with the colour of the page', () => {
+    const { container } = render(
+      <AppTheme slug="aligner" themeServer={server()}>
+        <p>Body</p>
+      </AppTheme>,
+    )
+    expect(container.querySelector('[data-top-cover]')).toHaveClass(
+      'fixed',
+      'top-0',
+      'bg-background',
+      'h-[env(safe-area-inset-top)]',
+    )
+  })
+
   it('shows no pill outside an app', () => {
     const { container } = render(<AppThemePill />)
     expect(container).toBeEmptyDOMElement()

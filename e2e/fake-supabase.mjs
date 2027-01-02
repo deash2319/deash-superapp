@@ -5,6 +5,7 @@ import { handlePostgrest, personOf, seedPostgrest } from './fake-postgrest.mjs'
 /**
  * Who signs in with which email. Nearly every test is `one`. `glass` is for tests that switch the
  * look, which changes every screen: run at the same time, they would change it for the others too.
+ * `bars` changes the style on the phone, so nobody shares it.
  * `looks` is for the tests that take pictures of an app in every look. The `settle` ones settle every
  * bill there is, so each run has one of its own.
  */
@@ -20,6 +21,10 @@ const PEOPLE = {
   'looks@test.local': {
     userId: '66666666-6666-6666-6666-666666666666',
     householdId: '77777777-7777-7777-7777-777777777777',
+  },
+  'bars@test.local': {
+    userId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+    householdId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1',
   },
   'settle-mobile@test.local': {
     userId: '88888888-8888-8888-8888-888888888881',

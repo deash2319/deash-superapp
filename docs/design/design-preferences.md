@@ -17,6 +17,8 @@ What Deon has chosen and turned down, in one place. Read it before designing a s
 | Phone or laptop | The phone is for recording quickly. The laptop is for looking back and planning, with its own layout | 30 Dec 2026 |
 | Ash's data | Behind a toggle, not always showing | 28 and 30 Dec 2026 |
 | Saving | Never waits for something to load | 2 Jan 2027 |
+| Bars | Solid in Classic and Glass, never see-through. On a phone always at the very bottom; nothing shows under it or behind the island | 2 Jan 2027 |
+| Wedding forms, phone | Cancel and Save side by side after the last field, not a strip that stays on screen | 2 Jan 2027 |
 
 ## By app
 | App | Chosen | Details |

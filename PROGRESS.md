@@ -1,5 +1,12 @@
 # Progress
 
+## 2027-01-02 — Bars stay at the bottom, and are solid
+
+- In Glass on a phone every app's bottom bar floated 44px up with the page showing under it. It now fills the bottom edge, and bars are solid in Classic and Glass (ADR-0026, design preferences).
+- A strip in the page's colour hides what scrolls behind the island, whose space most apps left twice.
+- Wedding: Cancel and Save are side by side at the end of a form; the totals stay against the bar.
+- From iOS 26 a closed keyboard can leave the bar part of the way up. A small reset should put it back; it can only be checked on the phones.
+
 ## 2027-01-02 — Places, PR 1: tables, rules and address lookup
 
 - Places (`pins`) is where we want to eat and go, saved from reels through Claude and approved in the app (Deon's design of 2 Jan; ten PRs, ahead of the roadmap's order at his request).

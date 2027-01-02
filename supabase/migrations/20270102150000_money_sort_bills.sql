@@ -61,11 +61,17 @@ begin
       new.category_set_by := 'person';
     end if;
     new.sort_tries := null;
+  elsif new.description is distinct from old.description and new.category_id is null
+    and new.category_set_by is null and old.sort_tried_at is not null then
+    -- It was asked about by another name, such as one with a typing mistake. A bill from before this
+    -- was never tried, and stays as it is.
+    new.sort_tries := 0;
+    new.sort_tried_at := null;
   end if;
   return new;
 end;
 $$;
-create trigger note_category before insert or update of category_id on money.shared_expenses
+create trigger note_category before insert or update of category_id, description on money.shared_expenses
   for each row execute function money.note_category();
 
 -- Whether a bill is to be sorted now: never tried, or not in the last half hour. A run that is still
@@ -138,6 +144,11 @@ $$;
 create trigger ask_to_sort after insert on money.shared_expenses
   for each row when (new.sort_tries = 0 and not new.is_deleted)
   execute function money.ask_to_sort();
+create trigger ask_to_sort_again after update of description on money.shared_expenses
+  for each row when (
+    new.description is distinct from old.description and new.sort_tries = 0 and not new.is_deleted
+  )
+  execute function money.ask_to_sort();
 
 -- Only the job, as the service role, sorts; the schedule runs as the database owner.
 revoke execute on function
@@ -149,7 +160,7 @@ grant execute on function
   money.take_bills_to_sort(integer), money.file_bill(uuid, text, uuid)
   to service_role;
 
--- To undo: drop the trigger ask_to_sort and `select cron.unschedule('money-sort-bills')`.
+-- To undo: drop the triggers ask_to_sort and ask_to_sort_again, and `select cron.unschedule('money-sort-bills')`.
 select cron.schedule(
   'money-sort-bills',
   '17 * * * *',

@@ -19,6 +19,7 @@ import {
   toDayKey,
 } from '../../domain/money-month.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
+import { ruleWords } from '../../domain/money-shared-rule.entity'
 import {
   readSplit,
   savedSplit,
@@ -249,7 +250,8 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
         >
           {sortedAs && (
             <p className="pb-3 type-caption">
-              Sorted for you as {sortedAs.name}. Pick another and it will be remembered.
+              Sorted for you as {sortedAs.name}.
+              {ruleWords(editing.description) && ' Pick another and it will be remembered.'}
             </p>
           )}
           <MoneyCategoryPicker

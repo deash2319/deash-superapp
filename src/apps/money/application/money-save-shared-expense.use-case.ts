@@ -109,7 +109,7 @@ export const saveSharedExpense =
     if (!expense) return { ok: false, error: 'changed-meanwhile' }
     const keepsCategory = expense.categoryId === existing?.categoryId
     if (existing?.sortedBy === 'auto' && !keepsCategory && expense.categoryId !== null) {
-      // First, so that a bill sent again after a failure here still teaches it.
+      // First, so that a bill sent again after its save failed still teaches it.
       const match = ruleWords(expense.description)
       if (match) await sharedRules.save({ match, categoryId: expense.categoryId })
     }

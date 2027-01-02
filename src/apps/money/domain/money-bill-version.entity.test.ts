@@ -108,6 +108,9 @@ describe('mergeBill', () => {
       categoryId: 'fun',
       sortedBy: 'person',
     })
+    // Sent again after the answer got lost, it knows of its own earlier try too.
+    const picked = { ...typed, categoryId: 'fun' }
+    expect(merge(picked, sorted, [opened, versionOfDraft(picked, null)])?.categoryId).toBe('fun')
     // What the other person picked since is a conflict still.
     expect(
       merge({ ...typed, categoryId: 'fun' }, { ...sorted, sortedBy: 'person' }, [opened]),

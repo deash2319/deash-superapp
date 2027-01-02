@@ -149,7 +149,7 @@ export const createMoneyContainer = (
     deleteTransaction: deleteTransaction({ transactions }),
     importStatement: importStatement({ people, transactions, rules, newId, now }),
     saveCategory: saveCategory({ people, categories, newId }),
-    deleteCategory: deleteCategory({ categories, expenses }),
+    deleteCategory: deleteCategory({ categories, expenses, sharedRules }),
     saveSharedExpense: saveSharedExpense({ people, expenses, categories, sharedRules, now }),
     deleteSharedExpense: deleteSharedExpense({ expenses, scans }),
     settleUp: settleUp({ people, settlements, now }),

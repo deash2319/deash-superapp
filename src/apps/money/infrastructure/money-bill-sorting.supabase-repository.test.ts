@@ -20,6 +20,7 @@ const friend = (id: string, name: string, change: Record<string, unknown> = {}) 
   id,
   household_id: 'home',
   name,
+  paynow_name: null,
   is_deleted: false,
   ...change,
 })
@@ -39,7 +40,7 @@ const setup = () => {
       { id: 'r3', household_id: 'elsewhere', match: 'ikea', category_id: 'x', is_deleted: false },
     ],
     'money.friends': [
-      friend('f1', 'Mei'),
+      friend('f1', 'Mei', { paynow_name: 'TAN MEI LING' }),
       friend('f2', 'Jun', { is_deleted: true }),
       friend('f3', 'Zed', { household_id: 'elsewhere' }),
     ],
@@ -71,7 +72,7 @@ describe('createSupabaseBillSortingRepository', () => {
     const home = await bills.household('home')
     expect(home.categories.map(({ id }) => id)).toEqual(['food', 'ramen'])
     expect(home.rules).toEqual([{ match: 'ntuc', categoryId: 'food' }])
-    expect(home.names).toEqual(['Deon', 'Mei', 'Jun'])
+    expect(home.names).toEqual(['Deon', 'Mei TAN MEI LING', 'Jun '])
   })
 
   it('files a bill through the function that only fills blanks', async () => {

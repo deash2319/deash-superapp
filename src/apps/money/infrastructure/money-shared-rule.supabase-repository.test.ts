@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createSupabaseSharedRuleRepository } from './money-shared-rule.supabase-repository'
 import { createFakeSupabase } from './money-supabase.fake'
 
@@ -9,7 +9,7 @@ const setup = () => {
     householdId: 'home',
     userId: 'me',
   })
-  return { rules, rows: () => fake.rows('money.shared_category_rules') }
+  return { fake, rules, rows: () => fake.rows('money.shared_category_rules') }
 }
 
 describe('createSupabaseSharedRuleRepository', () => {
@@ -31,5 +31,23 @@ describe('createSupabaseSharedRuleRepository', () => {
     await rules.save({ match: 'ntuc', categoryId: 'groceries' })
     await rules.save({ match: 'ntuc', categoryId: 'household' })
     expect(rows().map((row) => row.category_id)).toEqual(['household'])
+  })
+
+  it('leads to another category when one is deleted', async () => {
+    const { rules, rows } = setup()
+    await rules.save({ match: 'ntuc', categoryId: 'supermarket' })
+    await rules.save({ match: 'grab', categoryId: 'taxi' })
+    await rules.moveCategory('supermarket', 'groceries')
+    expect(rows().map((row) => row.category_id)).toEqual(['groceries', 'taxi'])
+  })
+
+  it('only logs what goes wrong, without the words', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { rules, fake } = setup()
+    fake.failNext('insert', 'money.shared_category_rules')
+    await rules.save({ match: 'ntuc', categoryId: 'groceries' })
+    expect(logged).toHaveBeenCalledOnce()
+    expect(JSON.stringify(logged.mock.calls)).not.toContain('ntuc')
+    logged.mockRestore()
   })
 })

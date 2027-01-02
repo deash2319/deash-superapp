@@ -11,14 +11,14 @@ const takenRowSchema = z.object({
   description: z.string(),
 })
 const ruleRowSchema = z.object({ match: z.string(), category_id: z.string() })
-const friendRowSchema = z.object({ name: z.string() })
+const friendRowSchema = z.object({ name: z.string(), paynow_name: z.string().nullable() })
 const memberRowSchema = z.object({ user_id: z.string() })
 const profileRowSchema = z.object({ display_name: z.string().nullable() })
 
 /**
  * The bills of Us that wait to be sorted, in every household.
  * DECISION: the service role, which skips RLS, because nobody is signed in when a saved bill or
- * the schedule asks for this — ADR-0033. It reads no amounts and nothing of anyone's Mine, and
+ * the schedule asks for this — ADR-0033. It reads no bill's amount and nothing of anyone's Mine, and
  * writes only through `money.take_bills_to_sort` and `money.file_bill`, which fill blanks alone.
  */
 export const createSupabaseBillSortingRepository = (
@@ -58,7 +58,7 @@ export const createSupabaseBillSortingRepository = (
         readAll('list names to leave out', (from, to) =>
           money()
             .from('friends')
-            .select('name')
+            .select('name, paynow_name')
             .eq('household_id', householdId)
             .order('id')
             .range(from, to),
@@ -86,7 +86,7 @@ export const createSupabaseBillSortingRepository = (
         })),
         names: [
           ...mapRows(profileRowSchema, profiles, (row) => row.display_name ?? ''),
-          ...mapRows(friendRowSchema, friends, (row) => row.name),
+          ...mapRows(friendRowSchema, friends, (row) => `${row.name} ${row.paynow_name ?? ''}`),
         ].filter((name) => name.trim() !== ''),
       }
     },

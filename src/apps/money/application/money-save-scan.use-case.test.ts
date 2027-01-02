@@ -219,6 +219,17 @@ describe('saveScan with only the two of you', () => {
     expect(await scans.findById('scan')).toBeNull()
   })
 
+  it('keeps what was made of it when it is sent again after the answer got lost', async () => {
+    const { run, expenses } = setup()
+    await run(dinner)
+    const [saved] = await expenses.list()
+    if (!saved) throw new Error('nothing saved')
+    const since = { categoryId: 'food', sortedBy: 'auto' as const, isToSort: false, note: 'Yum' }
+    await expenses.save({ ...saved, ...since })
+    expect(await run(dinner)).toMatchObject({ ok: true, value: { expense: since } })
+    expect(await expenses.list()).toEqual([{ ...saved, ...since }])
+  })
+
   it('takes everything as owed when whoever paid had nothing', async () => {
     const { run, expenses } = setup()
     await run({

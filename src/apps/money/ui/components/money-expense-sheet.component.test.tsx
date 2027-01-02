@@ -89,6 +89,12 @@ describe('MoneyExpenseSheet', () => {
     expect(sheet.queryByText(caption)).toBeNull()
   })
 
+  it('promises nothing for a description without words', async () => {
+    renderSheet({ ...(burntEnds as SharedExpense), description: '7/11', sortedBy: 'auto' })
+    const sheet = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
+    expect(sheet.getByText('Sorted for you as Restaurant.')).toBeInTheDocument()
+  })
+
   it('says nothing of sorting for a category that one of you picked', async () => {
     renderSheet({ ...(burntEnds as SharedExpense), sortedBy: 'person' })
     const sheet = within(await screen.findByRole('dialog', { name: 'Edit bill' }))

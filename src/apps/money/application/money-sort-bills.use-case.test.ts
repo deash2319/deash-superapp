@@ -84,6 +84,14 @@ describe('sortBills', () => {
     expect(JSON.stringify(question)).not.toMatch(/home|Mei|Ash/)
   })
 
+  it('takes names out of the categories too', async () => {
+    const { run, bills, pick } = setup([bill('Train')])
+    const trip = testCategory({ id: 'trip', name: 'Trip with Mei' })
+    bills.household.mockResolvedValueOnce({ ...home, categories: [trip] })
+    await run()
+    expect(pick.mock.calls[0]?.[0].categories).toEqual(['Trip with someone'])
+  })
+
   it('leaves a bill for a person when unsure, or when the answer is not in the list', async () => {
     const { run, bills } = setup([bill('Thing'), bill('Stuff')], { Thing: null, Stuff: 9 })
     expect(await run()).toMatchObject({ filed: 0, unsure: 2, failed: 0 })

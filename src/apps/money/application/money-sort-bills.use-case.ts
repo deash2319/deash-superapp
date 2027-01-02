@@ -29,8 +29,8 @@ const fullName = ({ name, parentId }: MoneyCategory, all: readonly MoneyCategory
 
 /**
  * Files the bills of Us that were added without a category: as one of you corrected a bill like it
- * before, or else as `pick` chooses from the household's own list. Only the description is asked
- * about, without anyone's name. A bill someone filed meanwhile is left alone.
+ * before, or else as `pick` chooses from the household's own list. It is asked only about the
+ * description, and nobody's name goes along. A bill someone filed meanwhile is left alone.
  */
 export const sortBills =
   ({ bills, pick, onError }: SortBillsDeps) =>
@@ -58,7 +58,9 @@ export const sortBills =
         const asked = unknown.slice(from, from + PICK_BATCH)
         const answer = await pick({
           descriptions: asked.map(({ description }) => withoutNames(description, names)),
-          categories: categories.map((category) => fullName(category, categories)),
+          categories: categories.map((category) =>
+            withoutNames(fullName(category, categories), names),
+          ),
         })
         for (const [index, bill] of asked.entries()) {
           const choice = answer.ok ? answer.value.get(index) : undefined

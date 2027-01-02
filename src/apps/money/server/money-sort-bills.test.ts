@@ -29,7 +29,9 @@ beforeEach(() => {
       category('ramen', 'Ramen', 0, 'food'),
       category('travel', 'Travel', 1),
     ],
-    'money.friends': [{ id: 'f1', household_id: 'home', name: 'Mei', is_deleted: false }],
+    'money.friends': [
+      { id: 'f1', household_id: 'home', name: 'Mei', paynow_name: null, is_deleted: false },
+    ],
     'core.household_members': [{ id: 'm1', household_id: 'home', user_id: 'me' }],
     'core.profiles': [{ id: 'me', display_name: 'Deon' }],
   })

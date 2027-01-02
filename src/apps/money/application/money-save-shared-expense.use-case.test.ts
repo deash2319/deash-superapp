@@ -298,7 +298,11 @@ describe('saveSharedExpense', () => {
         sharedRules: createMemorySharedRuleRepository(),
         now,
       })
-      const remove = deleteCategory({ categories, expenses })
+      const remove = deleteCategory({
+        categories,
+        expenses,
+        sharedRules: createMemorySharedRuleRepository(),
+      })
       return { expenses, run, remove }
     }
 

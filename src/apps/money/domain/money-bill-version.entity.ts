@@ -145,7 +145,7 @@ export const mergeBill = (
   const note = keep('note')
   // What a person picks goes over what the sorting filled in meanwhile; the two are no conflict.
   const isPickedOverSorting =
-    existing.sortedBy === 'auto' && seen.every(({ categoryId }) => categoryId !== typed.categoryId)
+    existing.sortedBy === 'auto' && seen[0]?.categoryId !== typed.categoryId
   const categoryId = isPickedOverSorting ? { value: typed.categoryId } : keep('categoryId')
   if (!spentOn || !description || !note || !categoryId) return null
   return {

@@ -1,5 +1,5 @@
 begin;
-select plan(43);
+select plan(46);
 
 -- Fixtures: two people share a household; the outsider has a household of their own.
 insert into auth.users (id, email) values
@@ -149,6 +149,23 @@ select results_eq(
   $$select category_id::text, category_set_by, sort_tries::int from money.shared_expenses
     where id = 'e0000000-0000-0000-0000-000000000003'$$,
   $$values (null::text, null::text, null::int)$$, 'needing a category, and not asked about again');
+
+-- Another description is asked about again.
+reset role;
+set local role authenticated;
+update money.shared_expenses set amount_cents = 2000
+where id = 'e0000000-0000-0000-0000-000000000003';
+select is(
+  (select sort_tries::int from money.shared_expenses
+    where id = 'e0000000-0000-0000-0000-000000000003'), null, 'another amount asks nothing again');
+update money.shared_expenses set description = 'Taxi home'
+where id = 'e0000000-0000-0000-0000-000000000003';
+select is(
+  (select sort_tries::int from money.shared_expenses
+    where id = 'e0000000-0000-0000-0000-000000000003'), 0, 'another description does');
+reset role;
+set local role service_role;
+select is((select count(*)::int from money.take_bills_to_sort(50)), 1, 'at once');
 
 -- A person's word is the last ----------------------------------------------------------------------
 reset role;

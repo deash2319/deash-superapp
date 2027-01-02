@@ -8,6 +8,11 @@ export const createMemorySharedRuleRepository = (): SharedRuleRepository & {
   const rules = new Map<string, SharedCategoryRule>()
   return {
     save: async (rule) => void rules.set(rule.match, rule),
+    moveCategory: async (fromId, toId) => {
+      for (const rule of rules.values()) {
+        if (rule.categoryId === fromId) rules.set(rule.match, { ...rule, categoryId: toId })
+      }
+    },
     list: () => [...rules.values()],
   }
 }

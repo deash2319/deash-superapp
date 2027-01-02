@@ -173,9 +173,9 @@ Receipt photos on Scan are read by Gemini through the shared helper in `src/inte
 
 Shared bills without a category are sorted in the background (ADR-0033):
 
-- After the save, a trigger has Supabase call `/api/cron/money-sort-bills`; an hourly check calls it again for what failed, three tries in all. With no address and secret in the vault, as on a local database, nothing is called.
+- After the save, or when the description of a blank one changes, a trigger has Supabase call `/api/cron/money-sort-bills`; an hourly check calls it again for what failed, three tries in all. With no address and secret in the vault, as on a local database, nothing is called.
 - `application/money-sort-bills.use-case.ts` takes the waiting bills, files those you corrected before, and asks Gemini about the others through `server/money-sort-bills.ts`, with the service role behind it.
-- Gemini gets numbered descriptions and category names, and answers with numbers. Your names and your friends' are taken out first (`domain/money-private-words.entity.ts`). No amount, date, note or person goes along, and nothing that a bill says is logged.
+- Gemini gets numbered descriptions and category names, and answers with numbers. Your names and your friends' are taken out first (`domain/money-private-words.entity.ts`); a nickname cannot be known. No amount, date, note or person goes along, and nothing that a bill says is logged.
 - The database keeps who filed a bill (`category_set_by`) and the tries (`sort_tries`), and only fills blanks.
 - While a bill waits, `ui/hooks/use-money-sorting-reads.hook.ts` reads the month again after a few seconds, a few times, and whenever you come back to the app.
 

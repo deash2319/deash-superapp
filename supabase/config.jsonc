@@ -23,6 +23,7 @@
       "money",
       "wedding",
       "nook",
+      "pins",
     ],
     // Extra schemas to add to the search_path of every request.
     "extra_search_path": ["public", "extensions"],

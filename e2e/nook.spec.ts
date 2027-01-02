@@ -31,7 +31,7 @@ test('nook: add a book by hand, read on, and finish it', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
   await page.getByRole('button', { name: '+10 pages' }).click()
   await page.getByRole('button', { name: '+1 chapter' }).click()
-  await expect(page.getByText('Chapter 1, page 10', { exact: true })).toBeVisible()
+  await expect(page.getByRole('main').getByText('Chapter 1, page 10')).toBeVisible()
 
   await page.getByRole('button', { name: 'Add note' }).click()
   const note = page.getByRole('dialog', { name: 'Add a note' })

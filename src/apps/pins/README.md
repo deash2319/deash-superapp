@@ -1,0 +1,37 @@
+# Places
+
+Slug `pins`. Design and build plan: `claude/plans/2027-01-02-places-design.md` and `…-places-build.md` in the claude.ai Project.
+
+## Purpose
+Where we want to eat and go, and what we thought of it. One of us sends Claude a reel; the place waits in New with a few stills; once approved it can be browsed, planned, rated and looked back on.
+
+## Data model
+Schema `pins`.
+
+| Table | Holds | Who writes |
+| --- | --- | --- |
+| `places` | what a place is, where, its price, hours and notes; `waiting`, `approved` or `rejected` | both of us |
+| `links` | the posts it came from; one reel can give several places | both |
+| `stills` | photos from the reel, or ours; `places.cover_still_id` is the cover | both |
+| `plans` | a date or visit in Calendar, by the event's id | both |
+| `visits`, `visit_photos` | each time we went | both |
+| `ratings`, `wants` | half stars for a visit; "want to go" | their owner; both read |
+| `person_settings` | country and reminders | their owner alone (ADR-0008) |
+| `reminders_sent` | what was sent already | their owner, and the scheduled job |
+
+Photos are in the private bucket `pins-media`.
+
+## Rules worth knowing
+- **Areas are worked out, never typed, in Singapore.** `domain/pins-area.entity.ts` has 34 names with a centre each; a place belongs to the nearest. Less than 1.25 times nearer than the next is marked unsure. Changing the list re-sorts places when they are next saved.
+- **Price tabs are in SGD:** under 20, 20 to 40 with both ends, over 40, from the middle of the range. Abroad it is converted once, when saved.
+- **Hours** never say closed without knowing. An empty day is closed; a missing one is unknown.
+- **The same place** is the same Google id, or the same name within 150 m. Outlets of a chain are places of their own. Sending a rejected place again puts it back in New.
+- **Nobody writes over the other unseen:** a place has a `version`, and a change from an older one is refused (`changed-meanwhile`).
+- `unsure` lists what Claude guessed or the app could not settle.
+
+## Integrations
+- `src/integrations/places`: OneMap for Singapore addresses when `ONEMAP_EMAIL` and `ONEMAP_PASSWORD` are set, OpenStreetMap's Nominatim otherwise and abroad (ADR-0034).
+- `src/integrations/exchange-rates`: prices from abroad.
+
+## Decisions
+ADR-0034 (proposed), where places and map data come from.

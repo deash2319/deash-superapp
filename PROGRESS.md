@@ -7,6 +7,13 @@
 - Wedding: Cancel and Save are side by side at the end of a form; the totals stay against the bar.
 - From iOS 26 a closed keyboard can leave the bar part of the way up. A small reset should put it back; it can only be checked on the phones.
 
+## 2027-01-02 — Places, PR 1: tables, rules and address lookup
+
+- Places (`pins`) is where we want to eat and go, saved from reels through Claude and approved in the app (Deon's design of 2 Jan; ten PRs, ahead of the roadmap's order at his request).
+- Nothing shows yet: ten tables, 34 Singapore areas worked out from the map, price tabs in SGD, hours past midnight, and the same place never added twice.
+- Addresses come from OneMap and OpenStreetMap (ADR-0034, proposed). The workspace cannot reach either, so live lookups are untested.
+- Migration (additive): `20270102180000_pins_init`; `pins` must be added to the exposed schemas in Supabase. Optional: `ONEMAP_EMAIL` and `ONEMAP_PASSWORD` in Vercel.
+
 ## 2027-01-02 — Money and Nook: what a look at every screen found
 
 - Looked at Money and Nook at 360, 390 and 1024 px, light and dark, Classic and Glass. Every balance added up.

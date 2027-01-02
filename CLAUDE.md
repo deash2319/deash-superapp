@@ -4,7 +4,7 @@
 
 Personal superapp for two users. One Next.js app on Vercel, one Supabase project, many mini-apps, each installable as its own home-screen icon.
 
-**Read before working:** `docs/04-engineering-standards.md` (structure, naming, style, tests — the rules below are its summary), `docs/05-porting-playbook.md` when porting an app, `docs/01-architecture.md` for shell/database/integrations.
+**Read before working:** `docs/04-engineering-standards.md` (structure, naming, style, tests — the rules below are its summary), `docs/05-porting-playbook.md` when porting an app, `docs/01-architecture.md` for shell/database/integrations. Before designing or changing a screen, read docs/design/design-preferences.md, and add a line when Deon picks a design.
 
 ## Non-negotiables
 - **Never use the `function` keyword.** Const arrow functions only, including components and Next pages (`const Page = () => …; export default Page`).

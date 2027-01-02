@@ -193,6 +193,17 @@ it('shows the remark of an open note', () => {
   expect(within(remark).getByText('More detail')).toBeInTheDocument()
 })
 
+it('hides the close form while editing, so only one remark box shows', () => {
+  render(
+    <FeedbackNoteSheet note={noteById('sample-1')} appName="Aligner Tracker" onClose={() => {}} />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Edit note' }))
+  expect(screen.getAllByRole('textbox', { name: /^Remark/ })).toHaveLength(1)
+  expect(screen.queryByRole('button', { name: 'Close note' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(screen.getByRole('button', { name: 'Close note' })).toBeInTheDocument()
+})
+
 it('leaves editing with Cancel, changing nothing', () => {
   render(
     <FeedbackNoteSheet note={noteById('sample-1')} appName="Aligner Tracker" onClose={() => {}} />,

@@ -6,7 +6,7 @@ import { DEFAULT_LOOK } from '@/lib/hub-prefs/hub-prefs.entity'
 import { resetHubLook } from '@/lib/hub-prefs/use-hub-look.hook'
 import type { ThemeServer } from '@/lib/theme/use-theme-choice.hook'
 import { stubDesktopWindow } from '../../../test/desktop-window'
-import { AppTheme, AppThemePill } from './app-theme'
+import { AppTheme, AppThemePill, BesideThemePill } from './app-theme'
 
 const server = (): ThemeServer => ({
   load: vi.fn(async () => ({ ok: true as const, value: null })),
@@ -88,6 +88,19 @@ describe('AppTheme', () => {
     expect(pill.closest('header')).not.toBeNull()
     expect(pill).not.toHaveClass('absolute')
     expect(pill.closest('[data-app]')).toHaveAttribute('data-pill', 'inline')
+  })
+
+  it('puts a control of the frame just before the pill', () => {
+    render(
+      <AppTheme slug="calendar" pill="inline" themeServer={server()}>
+        <BesideThemePill control={<button type="button">Feedback</button>}>
+          <AppThemePill className="ml-2" />
+        </BesideThemePill>
+      </AppTheme>,
+    )
+    const control = screen.getByRole('button', { name: 'Feedback' })
+    expect(control.nextElementSibling).toBe(screen.getByRole('switch', { name: 'Dark mode' }))
+    expect(control.parentElement).toHaveClass('ml-2')
   })
 
   it('shows no pill outside an app', () => {

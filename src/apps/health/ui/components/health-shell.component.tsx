@@ -3,20 +3,28 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
+import { BesideThemePill } from '@/lib/ui/app-theme'
 import { Button } from '@/lib/ui/button'
 import { LoadingState } from '@/lib/ui/states'
 import { useIsInBrowser } from '@/lib/ui/use-is-in-browser.hook'
 import { useMinWidth } from '@/lib/ui/use-min-width.hook'
+import { HealthFeedback, type HealthPage } from './health-feedback.component'
 
 /** The narrowest window Health is drawn for. */
 export const HEALTH_MIN_WIDTH = 1024
 
+type HealthShellProps = {
+  /** Health's pages, so a Feedback note can say which one it is about. */
+  pages: readonly HealthPage[]
+  children: ReactNode
+}
+
 /**
  * Health is for a laptop (ADR-0021's exception): the phone keeps Macros and Fitness for logging,
  * so a narrow window is shown the way there. Days depend on the person's clock, so nothing below
- * renders on the server.
+ * renders on the server. Every page has Feedback beside its sun and moon pill.
  */
-export const HealthShell = ({ children }: { children: ReactNode }) => {
+export const HealthShell = ({ pages, children }: HealthShellProps) => {
   const isInBrowser = useIsInBrowser()
   const isWide = useMinWidth(HEALTH_MIN_WIDTH)
   if (!isInBrowser) return <LoadingState />
@@ -40,7 +48,7 @@ export const HealthShell = ({ children }: { children: ReactNode }) => {
   return (
     <>
       <FeedbackScreenTracker appSlug="health" />
-      {children}
+      <BesideThemePill control={<HealthFeedback pages={pages} />}>{children}</BesideThemePill>
     </>
   )
 }

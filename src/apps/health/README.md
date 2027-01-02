@@ -19,6 +19,8 @@ A screen of another app gets what is Health's as props: the switch between the t
 
 From 1024 px. A narrower window is pointed to Macros and Fitness.
 
+Health has no Settings, so its Feedback is a button beside the sun and moon pill of every page (`HealthFeedback`, put there by `HealthShell` through `BesideThemePill`). It opens Health's notes in a panel on the right.
+
 ## Data
 
 Health has no tables. `src/apps/health-sources.ts` hands it a `HealthStart`: both people's foods as totals, their exercise, their targets, and your weigh-ins and next workouts. `HealthStoreProvider` holds it, and reads it again when the pages open, when the laptop comes back and after food is added.

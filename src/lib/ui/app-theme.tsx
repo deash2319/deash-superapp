@@ -6,6 +6,7 @@ import type { ThemeChoice } from '@/lib/theme/theme.entity'
 import { ThemePill } from '@/lib/theme/theme-pill'
 import { loadThemeChoice, saveThemeChoice } from '@/lib/theme/theme.actions'
 import { useThemeChoice, type ThemeServer } from '@/lib/theme/use-theme-choice.hook'
+import { cn } from '@/lib/utils'
 
 const ThemeRoot = createContext<HTMLElement | null>(null)
 
@@ -19,13 +20,35 @@ const ThemeChoiceContext = createContext<ThemeChoiceState | null>(null)
 /** The signed-in person's light/dark choice for the app around it; null outside an app. */
 export const useAppThemeChoice = () => useContext(ThemeChoiceContext)
 
+const BesideThePill = createContext<ReactNode>(null)
+
+/**
+ * Puts a control of the app's frame just before the sun and moon pill on every page inside, such
+ * as Health's Feedback button. A page borrowed from another app needs no change.
+ */
+export const BesideThemePill = ({
+  control,
+  children,
+}: {
+  control: ReactNode
+  children: ReactNode
+}) => <BesideThePill value={control}>{children}</BesideThePill>
+
 /**
  * The sun and moon pill for the app around it, for an app that places it in its own header
  * (`<AppTheme pill="inline">`). Shows nothing outside an app.
  */
 export const AppThemePill = ({ className }: { className?: string }) => {
   const theme = useAppThemeChoice()
-  return theme ? <ThemePill {...theme} className={className} /> : null
+  const control = useContext(BesideThePill)
+  if (!theme) return null
+  if (!control) return <ThemePill {...theme} className={className} />
+  return (
+    <span className={cn('inline-flex items-center gap-1', className)}>
+      {control}
+      <ThemePill {...theme} />
+    </span>
+  )
 }
 
 const SERVER: ThemeServer = { load: loadThemeChoice, save: saveThemeChoice }

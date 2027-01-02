@@ -190,12 +190,15 @@ export const reopen = (note: FeedbackNote): FeedbackNote => ({
   closedByName: null,
 })
 
-/** What a list shows; an empty field means "all". */
-export type FeedbackFilter = {
-  view: FeedbackView
-  appSlug?: string
-  kind?: FeedbackKind
-}
+/**
+ * The remark a list shows: on a follow-up what is still wrong, as it came after the remark the
+ * note was closed with.
+ */
+export const latestRemark = (note: FeedbackNote) =>
+  isFollowUp(note) ? note.followUpNote : note.closeRemark
+
+/** What a list shows; without an app, every app's notes. */
+export type FeedbackFilter = { view: FeedbackView; appSlug?: string }
 
 const VIEW_OF: Record<FeedbackStatus, FeedbackView> = {
   open: 'open',
@@ -215,7 +218,6 @@ export const filterNotes = (notes: readonly FeedbackNote[], filter: FeedbackFilt
   [...notes]
     .filter((note) => inView(note, filter.view))
     .filter((note) => !filter.appSlug || note.appSlug === filter.appSlug)
-    .filter((note) => !filter.kind || note.kind === filter.kind)
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
 
 /** Notes to work on now; parked ones are left out, like closed ones. */
@@ -228,10 +230,19 @@ export const countByView = (notes: readonly FeedbackNote[]): Record<FeedbackView
   return counts
 }
 
-/** Apps that have notes, so the hub's app filter only offers useful choices. */
-export const appsWithNotes = (notes: readonly FeedbackNote[]) => [
-  ...new Set(notes.map((note) => note.appSlug)),
-]
+/**
+ * Notes under the app they are about, in the order given. From a newest-first list
+ * (`filterNotes`), the app with the newest note comes first.
+ */
+export const groupNotesByApp = (notes: readonly FeedbackNote[]) => {
+  const groups = new Map<string, FeedbackNote[]>()
+  for (const note of notes) {
+    const group = groups.get(note.appSlug)
+    if (group) group.push(note)
+    else groups.set(note.appSlug, [note])
+  }
+  return [...groups].map(([appSlug, grouped]) => ({ appSlug, notes: grouped }))
+}
 
 const toWords = (segment: string) => segment.replaceAll('-', ' ')
 

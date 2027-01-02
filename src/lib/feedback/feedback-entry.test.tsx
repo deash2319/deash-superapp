@@ -46,7 +46,7 @@ it('files a note against the screen seen before Settings', async () => {
 it("lists only this app's notes", async () => {
   await startSampleFeedback('sample').ready()
   render(<FeedbackEntry appSlug="calendar" screens={screens} />)
-  expect(await screen.findByRole('radio', { name: 'Open (1)' })).toBeInTheDocument()
+  expect(await screen.findByRole('tab', { name: 'Open 1' })).toBeInTheDocument()
   expect(within(screen.getByRole('list', { name: 'Notes' })).getAllByRole('listitem')).toHaveLength(
     1,
   )
@@ -65,18 +65,25 @@ it('has no way to other apps’ feedback', () => {
   expect(screen.queryByRole('link', { name: /feedback/i })).not.toBeInTheDocument()
 })
 
-it('starts a new note as a bug while the Bugs filter is on', async () => {
+it('starts a new note as an idea', () => {
   render(<FeedbackEntry appSlug="aligner" screens={screens} />)
-  fireEvent.click(await screen.findByRole('radio', { name: 'Bugs' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Write a note' }))
-  const form = screen.getByRole('dialog', { name: 'New note' })
-  expect(within(form).getByRole('radio', { name: 'Bug' })).toBeChecked()
-})
-
-it('starts a new note as an idea with All or Ideas picked', async () => {
-  render(<FeedbackEntry appSlug="aligner" screens={screens} />)
-  fireEvent.click(await screen.findByRole('radio', { name: 'Ideas' }))
   fireEvent.click(screen.getByRole('button', { name: 'Write a note' }))
   const form = screen.getByRole('dialog', { name: 'New note' })
   expect(within(form).getByRole('radio', { name: 'Idea' })).toBeChecked()
+})
+
+it('shows five notes first, then all of them', async () => {
+  const store = getFeedbackStore('aligner')
+  for (const body of ['1', '2', '3', '4', '5', '6'])
+    await store.add({ appSlug: 'aligner', screen: null, kind: 'idea', body: `Note ${body}` })
+  render(<FeedbackEntry appSlug="aligner" screens={screens} />)
+  await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(5))
+  fireEvent.click(screen.getByRole('button', { name: 'Show all 6' }))
+  expect(screen.getAllByRole('listitem')).toHaveLength(6)
+})
+
+it('leaves its heading and frame to a panel that is titled Feedback already', () => {
+  render(<FeedbackEntry appSlug="aligner" screens={screens} isInPanel />)
+  expect(screen.queryByRole('heading', { name: 'Feedback' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Write a note' })).toBeInTheDocument()
 })

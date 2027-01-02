@@ -7,7 +7,8 @@ Feedback tab (`/feedback`). Each note keeps the app slug and the screen it is ab
 1. Mount `<FeedbackScreenTracker appSlug="<slug>" />` once in the app's shell, so a note is filed
    against the screen seen before Settings.
 2. Put `<FeedbackEntry appSlug="<slug>" screens={…} />` in the app's Settings screen, with the
-   app's main screens as `{ path, label }` (usually its bottom-bar tabs).
+   app's main screens as `{ path, label }` (usually its bottom-bar tabs). An app without Settings
+   opens it in a panel titled Feedback, with `isInPanel` (Health does).
 
 ## Data
 - Table `core.feedback` (RLS by household, soft delete). Every member reads and changes every
@@ -28,14 +29,16 @@ Feedback tab (`/feedback`). Each note keeps the app slug and the screen it is ab
   and never brings back a note deleted since.
 
 ## Presets
-- A new note starts on what the board is showing: with the Bugs filter on it starts as a Bug,
-  otherwise as an Idea; on the hub, with an app picked in the filter, it starts on that app.
-  Both can still be changed in the form. `<FeedbackBoard onFilterChange>` reports the filters;
-  `kindForNewNote` turns the kind filter into the form's `defaultKind`.
+- A new note starts as an Idea. On the hub it starts on the app opened last on this device, or on
+  Our Hub when there is none; in an app, on the screen seen before Settings. All of it can still
+  be changed in the form.
+- `<FeedbackScreenTracker>` keeps both: the screen for this visit (session storage), the app for
+  the next ones too (local storage, `lastApp`). An iPhone may keep each Home Screen icon's storage
+  apart, so there the hub may only know the apps opened from it.
 
 ## Follow up
 - A note closed as Done has **Not fixed yet** in its sheet, for a fix that didn't work. It asks
-  "What's still wrong?" (needed) and puts the note back in Open with a Follow up badge, the card
+  "What's still wrong?" (needed) and puts the note back in Open with a Follow up badge, the list
   showing "Still wrong: …". Undo closes it as Done again with its remark.
 - The sheet of a follow-up shows the earlier close remark as "Tried before" and the note as
   "Still wrong", then the usual Move to backlog and Close.
@@ -48,7 +51,7 @@ Feedback tab (`/feedback`). Each note keeps the app slug and the screen it is ab
 ## Backlog
 - A note can be parked with **Move to backlog** in its sheet: it stays to do, but leaves the Open
   list and Generate prompt, so the next round of work only picks up what is meant for now.
-- The board has Open, Backlog and Closed tabs. A backlog note shows a Backlog badge, can be
+- The board has Open, Backlog and Closed tabs. A backlog note can be
   brought back with **Move back to open**, or closed straight from the backlog.
 - In the table: `status` is `backlog`, with no `done_at` (only done and won't do have one).
 
@@ -60,7 +63,7 @@ Feedback tab (`/feedback`). Each note keeps the app slug and the screen it is ab
   note keeps `photo_path` (`<note id>.jpg`). The bucket's policy only lets household members
   upload or read; there is no update or delete, so a note's photo is written once.
 - Reading the notes signs every photo in one call (`listNotes`); the sheet shows the picture and
-  opens it full size, the card shows a picture icon, and Generate prompt says "screenshot on Our
+  opens it full size, and Generate prompt says "screenshot on Our
   Hub", as the IDE cannot open it.
 
 ## Closing a note
@@ -69,21 +72,29 @@ Feedback tab (`/feedback`). Each note keeps the app slug and the screen it is ab
   The sheet then shows how it was closed, who closed it and when, with the remark.
 - Reopening keeps the remark, and the next close starts from it.
 - **Edit note** in the sheet changes a note after it was sent: its words, Idea or Bug, and its
-  remark (feedback of 22 Dec). An open or parked note can keep a remark too; the card shows it as
-  "Remark: …" and the sheet in its own box. A won't-do note still needs one. Undo puts back the
+  remark (feedback of 22 Dec). The close form is hidden while editing, so it starts again from the
+  remark saved there. An open or parked note can keep a remark too; the list shows it in one line
+  and the sheet in its own box. A won't-do note still needs one. Undo puts back the
   old words, kind and remark. Use case `editNote`, action `edit`; no schema change.
 - In the table: `status` is `open`, `follow_up`, `backlog`, `done` or `wont_do`; `done_at` and `done_by`
   record when and who closed it (for either way of closing); `close_remark` holds the remark.
 
 ## Hub and Settings
-Both use `<FeedbackBoard>`: Open, Backlog and Closed tabs with counts, Ideas and Bugs filters, and tap to
-open. The hub also filters by app. In an app's Settings, `<FeedbackEntry>` gives the board that
-app's notes only (`getFeedbackStore(appSlug)` reads them with `list({ appSlug })`, so other apps'
-notes never reach the page), shows the first five with a "Show all" button, and has no link to
-the hub.
+Both use `<FeedbackBoard>`: underlined Open, Backlog and Closed tabs (`<FeedbackTabs>`), with a
+count where there are notes, and no filters (Deon, 2 Jan).
+
+- Each note is a row (`<FeedbackNoteRow>`), not a card: a bulb or a bug, up to two lines of the
+  note, its latest remark in one line, and who wrote it. Follow-ups and won't-do notes keep their
+  badge. The screen, the dates and the screenshot are in the note, which opens on tap.
+- On the hub the rows sit under their app's name with a count. The app with the newest note comes
+  first, and inside an app the newest note does (`groupNotesByApp`).
+- In an app's Settings, `<FeedbackEntry>` gives the board that app's notes only
+  (`getFeedbackStore(appSlug)` reads them with `list({ appSlug })`, so other apps' notes never
+  reach the page), with no app name above them, shows the first five with a "Show all" button, and
+  has no link to the hub.
 
 ## Generate prompt
-On the hub, "Generate prompt" opens `<FeedbackPromptPicker>`: every open note (backlog notes are
+On the hub, "Generate prompt" (beside Add; only its icon on a phone) opens `<FeedbackPromptPicker>`: every open note (backlog notes are
 left out), grouped by app with
 its Idea or Bug badge, all ticked, with Select all and Select none, a count and a live preview.
 Copy prompt puts the text on the clipboard and changes no note. The wording lives in

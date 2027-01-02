@@ -92,6 +92,9 @@ Schema `fitness` (ADR-0005). All tables have the household columns and soft dele
 | `body_entries` | a check-in for a day; private to its owner |
 | `body_feelings` | a marked part of a check-in: part, side and feeling; private to its owner |
 | `body_weights` | weight by date, used for calories |
+| `friend_sharing` | what one person lets friends see: a switch per item, paused or not, and their time zone; private to its owner |
+| `friend_invites` | the hash of an invite's code and when it stops working; private to its owner |
+| `friend_links` | a friend's name, their app's address, the key that opens their card and the hash of the key that opens mine; private to its owner |
 | `rest_alerts` | one pending rest-end push per person, private to them; sent by the 10-second job `/api/cron/fitness-rest` (ADR-0016) |
 
 ### Muscles
@@ -128,6 +131,7 @@ No ids or notes are sent, and asking writes nothing.
 - ADR-0005: data model.
 - ADR-0016: sets saved on the phone first; rest alerts by push every 10 seconds.
 - Finished workouts are changed through `reviseLifting` and `reviseCardio`, not `logSet`, which refuses them because the phone's set queue relies on that (ADR-0016).
+- ADR-0029: friends' apps, and what a friend's app may read.
 - ADR-0017: a finished workout's calories are shared with Macros through `core.activity_burns` (the workouts repository writes them).
 - Calories are **active** calories: what a workout added above resting, `(MET − 1) × kg × hours`, because Macros adds them to a target that already covers rest (ADR-0005 amendment, 30 Dec). Worked out at once; the coach can refine them; always editable. Workouts from before keep their old, higher figures.
 - MET values come from the 2024 Compendium of Physical Activities (https://pacompendium.com), with their codes in `domain/fitness.constants.ts` and `domain/fitness-calories.entity.ts`. Runs, walks and rides with a distance go by speed; everything else by intensity. Lifting goes by how hard its sets were, as far as known: 3.5 easy, 5 moderate, 6 hard, and 3.5 with nothing known. The part of a dance session not spent dancing counts as standing (1.3 MET).

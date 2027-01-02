@@ -39,7 +39,8 @@ test('money: friends fit every width in every look', async ({ page }, testInfo) 
   test.skip(testInfo.project.name !== 'desktop', 'sets its own sizes')
   test.slow()
   await signIn(page, 'looks@test.local', '/money/us/friends')
-  const name = 'Anastasia Wilhelmina the Third'
+  // Another name each time it is tried, as a second friend of the same name asks first.
+  const name = `Anastasia Wilhelmina the ${['Third', 'Fourth', 'Fifth'][testInfo.retry]}`
   await page.getByRole('button', { name: 'Add a friends’ bill' }).click()
   const form = page.getByRole('dialog', { name: 'Add a friends’ bill' })
   await form.getByLabel('What was it').fill('Supper with a rather long name')

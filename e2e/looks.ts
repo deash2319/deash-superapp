@@ -33,7 +33,9 @@ export const expectFits = async (page: Page) => {
   const problems = await page.evaluate(() => {
     const { scrollWidth, clientWidth } = document.documentElement
     const wide = scrollWidth > clientWidth ? [`page is ${scrollWidth} in ${clientWidth}`] : []
-    const cut = [...document.querySelectorAll<HTMLElement>('main *, [role=dialog] *')]
+    const cut = [
+      ...document.querySelectorAll<HTMLElement>('main *, [data-app-page] *, [role=dialog] *'),
+    ]
       .filter(({ children, textContent }) => children.length === 0 && /\$\d/.test(textContent))
       .filter((element) => element.scrollWidth > element.clientWidth + 1 && element.clientWidth > 0)
       .map(({ textContent }) => `cut off: ${textContent}`)
@@ -53,7 +55,8 @@ export const expectNoOverlap = async (page: Page) => {
       bottom: Math.min(one.bottom, other.bottom),
     })
     const root =
-      [...document.querySelectorAll('[role=dialog]')].at(-1) ?? document.querySelector('main')
+      [...document.querySelectorAll('[role=dialog]')].at(-1) ??
+      document.querySelector('main, [data-app-page]')
     if (!root) return ['nothing to look at']
     /** What is left of a box once everything that cuts it off has. */
     const seen = (box: Box, from: Element | null) => {
@@ -95,7 +98,8 @@ export const expectNoOverlap = async (page: Page) => {
 export const expectTappable = async (page: Page) => {
   const small = await page.evaluate(() => {
     const root =
-      [...document.querySelectorAll('[role=dialog]')].at(-1) ?? document.querySelector('main')
+      [...document.querySelectorAll('[role=dialog]')].at(-1) ??
+      document.querySelector('main, [data-app-page]')
     const controls = root?.querySelectorAll<HTMLElement>('button, input, select, textarea, summary')
     return [...(controls ?? [])]
       .filter((each) => each.checkVisibility())
@@ -105,9 +109,11 @@ export const expectTappable = async (page: Page) => {
         const target = (isTick && each.closest('label')) || each
         const { width, height } = target.getBoundingClientRect()
         const name = each.getAttribute('aria-label') ?? (target.textContent?.trim() || each.tagName)
-        return { name, width: Math.round(width), height: Math.round(height) }
+        // Five stops beside a slider that does the same: all at 44 they would cover each other.
+        const isShortcut = each.closest('[data-shortcuts]') !== null
+        return { name, width: Math.round(width), height: Math.round(height), isShortcut }
       })
-      .filter(({ width, height }) => width < 44 || height < 44)
+      .filter(({ width, height, isShortcut }) => width < (isShortcut ? 40 : 44) || height < 44)
       .map(({ name, width, height }) => `${name} is ${width} × ${height}`)
   })
   expect(small).toEqual([])

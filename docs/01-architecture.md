@@ -150,7 +150,7 @@ The soft-delete columns below apply to `core` tables too, except `heartbeat` (AD
 - **Friends' apps reach no table.** `/api/friends` runs on our server with the service role, as the scheduled jobs do, and reads for the one person a friend's key leads to (ADR-0029).
 - **Import-ready columns** on tables that may receive imported data: `source text not null default 'app'` (`app` | `telegram` | `legacy`) and `source_ref text`, with a partial unique index `unique (household_id, source, source_ref) where not is_deleted`. Imports upsert on that key and set `created_at` to the original timestamp. A re-import skips rows that are soft-deleted, so deleted items don't come back.
 - Add each app schema to Supabase **Data API → exposed schemas**, and grant usage to `authenticated`.
-- Types: `supabase gen types typescript --schema core,fitness,macros,calendar,crochet,travel,pins,inbox,nook` into `src/lib/supabase/types.ts`.
+- Types: `supabase gen types typescript --schema core,fitness,macros,calendar,crochet,travel,inbox,nook,pins` into `src/lib/supabase/types.ts`.
 - Cross-app references store the other row's id + app slug; no foreign keys across app schemas, so any app stays deletable.
 - Schema changes are additive first (add → backfill → switch → drop later).
 

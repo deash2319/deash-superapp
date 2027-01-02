@@ -4,7 +4,7 @@ import {
   itemisedSplit,
   type SharedExpenseDraft,
 } from './money-shared-expense-draft.entity'
-import type { SharedExpense } from './money-shared-expense.entity'
+import { isByItem, type SharedExpense } from './money-shared-expense.entity'
 import { cleanNote, cleanText } from './money-text.entity'
 import { KEEP_ITEMS, MAX_DESCRIPTION_LENGTH, NOTE_MAX_LENGTH } from './money.constants'
 
@@ -33,7 +33,7 @@ export const versionOf = (expense: SharedExpense): BillVersion => ({
   paidBy: expense.paidBy,
   amountCents: expense.amountCents,
   otherOwesCents: expense.otherOwesCents,
-  isItemised: expense.items.length > 0,
+  isItemised: isByItem(expense),
 })
 
 /** The version a draft leaves once it is saved. `before` has the amounts of an itemised bill. */
@@ -94,6 +94,7 @@ const mergeMoney = (
   draft: SharedExpenseDraft,
   { existing, seen, meId, now }: MergeContext,
 ): SharedExpense | null => {
+  if (existing.scanId) return draft.splitMode === KEEP_ITEMS ? existing : null
   if (draft.splitMode === KEEP_ITEMS) {
     const payers = seen.map(({ paidBy }) => paidBy)
     if (existing.items.length === 0) {
@@ -137,7 +138,10 @@ export const mergeBill = (
       stored[key],
       seen.map((version) => version[key]),
     )
-  const [spentOn, description] = [keep('spentOn'), keep('description')]
+  // A receipt with friends has its own name and day, for both its parts.
+  const [spentOn, description] = existing.scanId
+    ? [{ value: existing.spentOn }, { value: existing.description }]
+    : [keep('spentOn'), keep('description')]
   const [note, categoryId] = [keep('note'), keep('categoryId')]
   if (!spentOn || !description || !note || !categoryId) return null
   return {

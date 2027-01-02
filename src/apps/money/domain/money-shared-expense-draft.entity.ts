@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { forWhomIfOtherPaid, splitReceipt } from './money-receipt.entity'
-import { otherOwesFor, type SharedExpense } from './money-shared-expense.entity'
+import { isByItem, otherOwesFor, type SharedExpense } from './money-shared-expense.entity'
 import { otherPercentOf } from './money-split.entity'
 import { KEEP_ITEMS, SPLIT_MODES, type SplitMode } from './money.constants'
 
@@ -76,8 +76,10 @@ export const splitOfDraft = (
   draft: SharedExpenseDraft,
   existing: SharedExpense | null,
 ): Split | null => {
+  // The two of you's part of a receipt with friends only changes with the receipt.
+  if (existing?.scanId) return draft.splitMode === KEEP_ITEMS ? existing : null
   if (draft.splitMode !== KEEP_ITEMS) return plainSplit(draft, draft.splitMode)
-  return existing && existing.items.length > 0 ? itemisedSplit(existing, draft.paidBy) : null
+  return existing && isByItem(existing) ? itemisedSplit(existing, draft.paidBy) : null
 }
 
 /**
@@ -90,15 +92,19 @@ export const expenseFromDraft = (
 ): SharedExpense | null => {
   const split = splitOfDraft(draft, existing)
   if (!split) return null
+  // These say the same on both parts of a receipt with friends, so they change there.
+  const fixed = existing?.scanId ? existing : draft
   return {
     id: draft.id,
     createdBy: existing?.createdBy ?? meId,
     createdAt: existing?.createdAt ?? now,
-    spentOn: draft.spentOn,
-    description: draft.description,
+    spentOn: fixed.spentOn,
+    description: fixed.description,
     categoryId: draft.categoryId,
-    paidBy: draft.paidBy,
+    paidBy: fixed.paidBy,
     note: draft.note,
+    settledBy: existing?.settledBy ?? null,
+    scanId: existing?.scanId ?? null,
     amountCents: split.amountCents,
     otherOwesCents: split.otherOwesCents,
     otherOwesPercent: split.otherOwesPercent,

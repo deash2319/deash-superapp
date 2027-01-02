@@ -1,5 +1,7 @@
 'use client'
 
+import { ChevronRightIcon } from 'lucide-react'
+import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
@@ -9,7 +11,13 @@ import { toast } from '@/lib/ui/toast'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { versionOf } from '../../domain/money-bill-version.entity'
 import { centsToInput, formatMoney, toCents } from '../../domain/money-amount.entity'
-import { isDayKey, monthLabel, monthOfDay, toDayKey } from '../../domain/money-month.entity'
+import {
+  dayOrToday,
+  isDayKey,
+  monthLabel,
+  monthOfDay,
+  toDayKey,
+} from '../../domain/money-month.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
 import {
   readSplit,
@@ -19,10 +27,13 @@ import {
 } from '../../domain/money-split-draft.entity'
 import { KEEP_ITEMS, MAX_DESCRIPTION_LENGTH, NOTE_MAX_LENGTH } from '../../domain/money.constants'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
+import { MONEY_PATHS } from '../money-paths.constants'
 import { useOwesLine } from './money-expense-list.component'
 import { MoneyField, MoneyFormError } from './money-form.component'
+import { MoneyOptionRow } from './money-option-row.component'
 import { MoneySplitFields } from './money-split-fields.component'
 import { MoneyUnsentNotice } from './money-unsent-notice.component'
+import { MoneyWhoPaid } from './money-who-paid.component'
 
 /** The shared bill being edited, `'new'` for a new one, or null when the sheet is closed. */
 export type ExpenseSheetTarget = SharedExpense | 'new' | null
@@ -30,6 +41,27 @@ export type ExpenseSheetTarget = SharedExpense | 'new' | null
 type MoneyExpenseSheetProps = { target: ExpenseSheetTarget; onClose: () => void }
 
 const countItems = (count: number) => (count === 1 ? '1 item' : `${count} items`)
+
+/** What the two of you had of a receipt with friends on it, and the way to that receipt. */
+const ScannedPart = ({ expense }: { expense: SharedExpense }) => {
+  const owesLine = useOwesLine()
+  return (
+    <Link
+      href={MONEY_PATHS.savedScan(expense.scanId ?? '')}
+      className="flex items-center gap-3 rounded-lg bg-secondary p-3 text-sm text-secondary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{expense.description}</span>
+        <span className="block">
+          {formatMoney(expense.amountCents, { exact: true })} between the two of you.{' '}
+          {owesLine(expense)}.
+        </span>
+        <span className="block">Change the receipt</span>
+      </span>
+      <ChevronRightIcon aria-hidden className="size-4 shrink-0" />
+    </Link>
+  )
+}
 
 type ExpenseFormProps = { editing: SharedExpense | null; onDone: () => void }
 
@@ -40,6 +72,8 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   const owesLine = useOwesLine()
   const [amount, setAmount] = useState(editing ? centsToInput(editing.amountCents) : '')
   const [paidBy, setPaidBy] = useState(editing?.paidBy ?? me.id)
+  const [spentOn, setSpentOn] = useState(editing?.spentOn ?? toDayKey(today))
+  const [note, setNote] = useState(editing?.note ?? '')
   const [categoryId, setCategoryId] = useState(() => {
     // One removed since is no longer there to pick, and a bill filed under it is refused.
     const isThere = data.usCategories.some(({ id }) => id === editing?.categoryId)
@@ -58,21 +92,28 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   // An itemised bill keeps its items unless someone asks to split it another way.
   const [isResplitting, setIsResplitting] = useState(false)
   const itemised = editing && editing.items.length > 0 && !isResplitting ? editing : null
+  // Your part of a receipt with friends: everything but the category and note is on the receipt.
+  const scanned = editing?.scanId ? editing : null
+  const kept = itemised ?? scanned
 
   const unsent = queue.find(({ draft, state }) => draft.id === id && state !== 'saved')
   /** The bill as it is in the database, which the other person may have changed since. */
-  const current = data.us.expenses.find((expense) => expense.id === id) ?? null
+  const current =
+    [
+      ...data.us.expenses,
+      ...data.review.groups.flatMap(({ bills }) => bills.map(({ expense }) => expense)),
+      ...data.paidBack.flatMap(({ bills }) => bills),
+    ].find((expense) => expense.id === id) ?? null
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    const read = (name: string) => String(form.get(name) ?? '')
-    const amountCents = itemised ? itemised.amountCents : toCents(amount)
-    if (read('description').trim() === '') return setError('Say what it was.')
+    const typed = new FormData(event.currentTarget).get('description')
+    const description = scanned ? scanned.description : String(typed ?? '')
+    const amountCents = kept ? kept.amountCents : toCents(amount)
+    if (description.trim() === '') return setError('Say what it was.')
     if (amountCents === null || amountCents <= 0) return setError('Enter an amount above $0.')
-    const spentOn = read('spentOn')
     if (!isDayKey(spentOn)) return setError('Pick a date.')
-    const reading = itemised ? null : readSplit(split, { amountCents, paidBy, meId: me.id })
+    const reading = kept ? null : readSplit(split, { amountCents, paidBy, meId: me.id })
     if (reading && !reading.ok) return setError(reading.message)
     // Shown in the list at once and sent in the background, so the form never waits.
     const opened = unsent?.error === 'changed-meanwhile' ? current : editing
@@ -81,19 +122,20 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
         id,
         isNew: editing === null,
         spentOn,
-        description: read('description'),
+        description,
         amountCents,
         categoryId: categoryId || null,
         paidBy,
         splitMode: reading ? reading.mode : KEEP_ITEMS,
         customCents: reading?.customCents ?? 0,
         percentSplit: reading?.percentSplit ?? null,
-        note: read('note') || null,
+        note: note || null,
       },
       opened ? versionOf(opened) : undefined,
     )
     const savedMonth = monthOfDay(spentOn)
-    if (savedMonth !== month) toast(`Saving it in ${monthLabel(savedMonth, today)}`)
+    const expected = editing ? monthOfDay(editing.spentOn) : month
+    if (savedMonth !== expected) toast(`Saving it in ${monthLabel(savedMonth, today)}`)
     onDone()
   }
 
@@ -105,7 +147,11 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   }
 
   const remove = async () => {
-    if (!editing || !window.confirm('Delete this shared expense for both of you?')) return
+    if (!editing) return
+    const question = scanned
+      ? `Delete ${scanned.description} for both of you, with what friends owe for it?`
+      : 'Delete this bill for both of you?'
+    if (!window.confirm(question)) return
     if (unsent?.draft.isNew) {
       discardBill(id)
       return onDone()
@@ -137,43 +183,61 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
           }}
         />
       )}
-      <MoneyField label="What was it">
-        <Input
-          name="description"
-          defaultValue={editing?.description ?? ''}
-          maxLength={MAX_DESCRIPTION_LENGTH}
-          autoComplete="off"
-        />
-      </MoneyField>
-      <div className="flex gap-3">
-        {!itemised && (
-          <MoneyField label="Amount">
+      {scanned ? (
+        <ScannedPart expense={scanned} />
+      ) : (
+        <>
+          <MoneyField label="What was it">
             <Input
+              name="description"
+              defaultValue={editing?.description ?? ''}
+              maxLength={MAX_DESCRIPTION_LENGTH}
               autoComplete="off"
-              inputMode="decimal"
-              placeholder="0.00"
-              value={amount}
-              onChange={({ target }) => setAmount(target.value)}
             />
           </MoneyField>
-        )}
-        <MoneyField label="Date">
-          <Input name="spentOn" type="date" defaultValue={editing?.spentOn ?? toDayKey(today)} />
-        </MoneyField>
-      </div>
-      <div className="flex gap-3">
-        <MoneyField label="Paid by">
-          <Select
+          {!itemised && (
+            <MoneyField label="Amount (SGD)">
+              <Input
+                autoComplete="off"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={amount}
+                onChange={({ target }) => setAmount(target.value)}
+              />
+            </MoneyField>
+          )}
+          <MoneyWhoPaid
+            people={[{ id: me.id, name: 'You' }, ...(partner ? [partner] : [])]}
             value={paidBy}
-            onChange={({ target }) => setPaidBy(target.value)}
-            className="h-11"
-          >
-            <option value={me.id}>You</option>
-            {partner && <option value={partner.id}>{partner.name}</option>}
-          </Select>
-        </MoneyField>
-        <MoneyField label="Category">
+            onChange={setPaidBy}
+          />
+          {itemised ? (
+            <div className="flex flex-col gap-2 rounded-lg bg-secondary p-3 text-sm">
+              <p>
+                Split by {countItems(itemised.items.length)}:{' '}
+                {formatMoney(itemised.amountCents, { exact: true })} in all, with{' '}
+                {itemised.servicePercent ?? 0}% service and {itemised.gstPercent ?? 0}% GST. Your
+                changes here keep them.
+              </p>
+              <Button type="button" variant="ghost" onClick={dropItems}>
+                Change the amount or split
+              </Button>
+            </div>
+          ) : (
+            <MoneySplitFields
+              value={split}
+              onChange={setOwnSplit}
+              amountCents={toCents(amount)}
+              paidBy={paidBy}
+              category={category}
+            />
+          )}
+        </>
+      )}
+      <div className="flex flex-col border-t">
+        <MoneyOptionRow label="Category" value={category?.name ?? 'No category'}>
           <Select
+            aria-label="Category"
             value={categoryId}
             onChange={({ target }) => setCategoryId(target.value)}
             className="h-11"
@@ -185,40 +249,30 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
               </option>
             ))}
           </Select>
-        </MoneyField>
+        </MoneyOptionRow>
+        {!scanned && (
+          <MoneyOptionRow label="Date" value={dayOrToday(spentOn, today)}>
+            <Input
+              aria-label="Date"
+              type="date"
+              value={spentOn}
+              onChange={({ target }) => setSpentOn(target.value)}
+            />
+          </MoneyOptionRow>
+        )}
+        <MoneyOptionRow label="Note" value={note || 'Optional'}>
+          <Input
+            aria-label="Note"
+            value={note}
+            maxLength={NOTE_MAX_LENGTH}
+            autoComplete="off"
+            onChange={({ target }) => setNote(target.value)}
+          />
+        </MoneyOptionRow>
       </div>
-      {itemised ? (
-        <div className="flex flex-col gap-2 rounded-lg bg-secondary p-3 text-sm">
-          <p>
-            Split by {countItems(itemised.items.length)}:{' '}
-            {formatMoney(itemised.amountCents, { exact: true })} in all, with{' '}
-            {itemised.servicePercent ?? 0}% service and {itemised.gstPercent ?? 0}% GST. Your
-            changes here keep them.
-          </p>
-          <Button type="button" variant="ghost" onClick={dropItems}>
-            Change the amount or split
-          </Button>
-        </div>
-      ) : (
-        <MoneySplitFields
-          value={split}
-          onChange={setOwnSplit}
-          amountCents={toCents(amount)}
-          paidBy={paidBy}
-          category={category}
-        />
-      )}
-      <MoneyField label="Note (optional)">
-        <Input
-          name="note"
-          defaultValue={editing?.note ?? ''}
-          maxLength={NOTE_MAX_LENGTH}
-          autoComplete="off"
-        />
-      </MoneyField>
       <MoneyFormError message={error} />
       <Button type="submit" size="block" disabled={isBusy}>
-        Save to Us
+        Save
       </Button>
       {editing && (
         <Button
@@ -228,7 +282,7 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
           disabled={isBusy}
           onClick={remove}
         >
-          Delete shared expense
+          Delete bill
         </Button>
       )}
     </form>
@@ -243,7 +297,7 @@ export const MoneyExpenseSheet = ({ target, onClose }: MoneyExpenseSheetProps) =
     <Sheet
       open={target !== null}
       onOpenChange={(isOpen) => !isOpen && onClose()}
-      title={editing ? 'Edit shared expense' : 'Add shared expense'}
+      title={editing ? 'Edit bill' : 'Add a bill'}
       description={`You and ${partner?.name ?? 'your partner'} both see this.`}
     >
       {target !== null && (

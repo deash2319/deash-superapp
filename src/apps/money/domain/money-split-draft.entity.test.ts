@@ -27,6 +27,8 @@ const bill = (overrides: Partial<SharedExpense>): SharedExpense => ({
   gstPercent: null,
   items: [],
   note: null,
+  settledBy: null,
+  scanId: null,
   createdBy: 'me',
   createdAt: new Date(2026, 11, 10),
   ...overrides,

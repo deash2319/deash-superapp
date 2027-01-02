@@ -159,12 +159,21 @@ describe('the colours people can pick', () => {
   })
 })
 
+const fromHex = (hex: string): Rgb =>
+  [1, 3, 5].map((at) => {
+    const value = parseInt(hex.slice(at, at + 2), 16) / 255
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  }) as Rgb
+
+describe('the camera on Scan', () => {
+  it('has words and marks that stand out in every look', () => {
+    const colourOf = (token: string) =>
+      fromHex(new RegExp(`--${token}: (#\\w{6});`).exec(css)?.[1] ?? '')
+    expect(contrast(colourOf('money-camera-mark'), colourOf('money-camera'))).toBeGreaterThan(4.5)
+  })
+})
+
 describe('friends’ avatars', () => {
-  const fromHex = (hex: string): Rgb =>
-    [1, 3, 5].map((at) => {
-      const value = parseInt(hex.slice(at, at + 2), 16) / 255
-      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
-    }) as Rgb
   const letter = /--money-friend-letter: (#\w{6})/.exec(css)?.[1] ?? ''
 
   it.each([0, 1, 2, 3, 4, 5])('colour %i keeps the letter readable, light and dark', (colour) => {

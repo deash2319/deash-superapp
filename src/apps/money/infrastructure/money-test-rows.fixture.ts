@@ -26,7 +26,7 @@ export const withFriendBillFunction = (fake: ReturnType<typeof createFakeSupabas
     const before = bills.find(({ id }) => id === bill.id)
     if (before?.is_deleted) return 'not-found'
     if (before) Object.assign(before, { ...bill, created_at: before.created_at })
-    else bills.push({ ...bill, created_by: ME, is_deleted: false })
+    else bills.push({ ...bill, scan_id: null, created_by: ME, is_deleted: false })
     const rows = fake.rows('money.friend_shares')
     for (const row of rows.filter(({ bill_id }) => bill_id === bill.id)) {
       if (!shares.some(({ id }) => id === row.id)) row.is_deleted = true

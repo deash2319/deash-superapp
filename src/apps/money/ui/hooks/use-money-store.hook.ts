@@ -6,11 +6,13 @@ import type { MoneyContainer, MoneyMockStart, MoneyOverview } from '../../server
 
 /**
  * Runs one use case, tells the person how it went and refreshes the data. Gives back the
- * use case's result, so a screen can use what it returned.
+ * use case's result, so a screen can use what it returned. With `isReading` it only does the first:
+ * there is nothing new to refresh, and the screen says itself what it could not open.
  */
 export type MoneyRun = <T>(
   action: (app: MoneyContainer) => Promise<Result<T, MoneyError>>,
   success?: string | ((value: T) => string),
+  how?: { isReading: boolean },
 ) => Promise<Result<T, MoneyError>>
 
 export type MoneyStore = BillQueue & {

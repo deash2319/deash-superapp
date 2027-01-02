@@ -14,7 +14,6 @@ import {
   potContributionRowSchema,
   potRow,
   potRowSchema,
-  settlementRow,
   settlementRowSchema,
   sharedExpenseRow,
   sharedExpenseRowSchema,
@@ -179,6 +178,8 @@ describe('shared expenses', () => {
     other_owes_percent: null,
     service_percent: '10',
     gst_percent: '9',
+    settled_by: null,
+    scan_id: 'scan',
     note: null,
     created_by: null,
     created_at: at.toISOString(),
@@ -264,6 +265,7 @@ describe('friends’ bills', () => {
       amountCents: 9001,
       present: [PARTNER, 'robin', 'sam'],
       shares,
+      scanId: null,
       createdBy: ME,
       createdAt: at,
     }
@@ -275,7 +277,9 @@ describe('friends’ bills', () => {
       settled_by: null,
     }))
     const read = mapRows(friendShareRowSchema, [...rows].reverse(), toFriendShare)
-    expect(toFriendBill(friendBillRowSchema.parse({ ...row, created_by: ME }), read)).toEqual(bill)
+    expect(
+      toFriendBill(friendBillRowSchema.parse({ ...row, scan_id: null, created_by: ME }), read),
+    ).toEqual(bill)
   })
 
   it('never writes what settled a share, or the old app’s running total', () => {
@@ -286,8 +290,17 @@ describe('friends’ bills', () => {
 })
 
 describe('settlements and pots', () => {
-  it('round-trips a settlement', () => {
-    const settlement = {
+  it('reads a settlement', () => {
+    const row = {
+      id: 's1',
+      from_id: ME,
+      to_id: PARTNER,
+      amount_cents: 4000,
+      settled_on: '2026-12-03',
+      note: null,
+      created_at: at.toISOString(),
+    }
+    expect(toSettlement(settlementRowSchema.parse(row))).toEqual({
       id: 's1',
       fromId: ME,
       toId: PARTNER,
@@ -295,10 +308,7 @@ describe('settlements and pots', () => {
       settledOn: '2026-12-03',
       note: null,
       createdAt: at,
-    }
-    expect(toSettlement(settlementRowSchema.parse(settlementRow(settlement, owner)))).toEqual(
-      settlement,
-    )
+    })
   })
 
   it('round-trips a pot and a contribution', () => {

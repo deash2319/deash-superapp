@@ -32,6 +32,8 @@ const stored: SharedExpense = {
   gstPercent: null,
   items: [],
   note: null,
+  settledBy: null,
+  scanId: null,
   createdBy: 'me',
   createdAt: now,
 }
@@ -161,5 +163,25 @@ describe('mergeBill', () => {
     it('leaves a split that replaced the items when only the note was typed', () => {
       expect(merge(keep, stored, [versionOf(itemised)])).toEqual({ ...stored, note: 'Mine' })
     })
+  })
+
+  it('only takes the category and note of your part of a receipt with friends', () => {
+    const part = { ...stored, scanId: 'scan', settledBy: 'paid' }
+    const edit = {
+      ...typed,
+      splitMode: 'items' as const,
+      description: 'Another name',
+      spentOn: '2026-11-01',
+      paidBy: 'partner',
+      amountCents: 1,
+      note: 'Birthday',
+      categoryId: 'food',
+    }
+    expect(merge(edit, part, [versionOf(part)])).toEqual({
+      ...part,
+      note: 'Birthday',
+      categoryId: 'food',
+    })
+    expect(merge({ ...edit, splitMode: 'half' }, part, [versionOf(part)])).toBeNull()
   })
 })

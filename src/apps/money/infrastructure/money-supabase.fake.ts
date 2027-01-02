@@ -11,6 +11,11 @@ type Row = Record<string, unknown>
 type Op = 'select' | 'insert' | 'update'
 type FakeError = { message: string; code: string }
 
+/** What a column holds when an insert leaves it out, for the ones only a function ever fills in. */
+const DEFAULTS: Record<string, Row> = {
+  'money.shared_expenses': { settled_by: null, scan_id: null },
+}
+
 /** PostgREST's default cap on rows per request, which the repositories page around. */
 export const FAKE_MAX_ROWS = 1000
 
@@ -46,6 +51,7 @@ export const createFakeSupabase = (seed: Record<string, Row[]> = {}) => {
         const added = (Array.isArray(values) ? values : [values]).map((row): Row => ({
           id: crypto.randomUUID(),
           is_deleted: false,
+          ...DEFAULTS[name],
           ...row,
         }))
         if (added.some((row) => rows.some((existing) => existing.id === row.id))) {

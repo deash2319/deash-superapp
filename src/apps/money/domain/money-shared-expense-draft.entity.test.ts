@@ -39,6 +39,8 @@ const dinner: SharedExpense = {
     { id: 'i2', name: 'Squid', amountCents: 2000, forWhom: 'other', position: 1 },
   ],
   note: 'Birthday',
+  settledBy: null,
+  scanId: null,
   createdBy: 'partner',
   createdAt: new Date(2026, 11, 1),
 }
@@ -108,5 +110,19 @@ describe('expenseFromDraft', () => {
   it('is null when it should keep items that are not there', () => {
     const keep = draft({ splitMode: 'items' })
     expect(expenseFromDraft(keep, { meId: 'me', now, existing: null })).toBeNull()
+  })
+
+  it('keeps the name, day and payer of your part of a receipt with friends', () => {
+    const part = { ...dinner, items: [], scanId: 'scan', settledBy: 'paid' }
+    const edit = draft({ splitMode: 'items', description: 'Another name', paidBy: 'partner' })
+    expect(expenseFromDraft(edit, { meId: 'me', now, existing: part })).toMatchObject({
+      description: dinner.description,
+      spentOn: dinner.spentOn,
+      paidBy: dinner.paidBy,
+      otherOwesCents: dinner.otherOwesCents,
+      scanId: 'scan',
+      settledBy: 'paid',
+    })
+    expect(expenseFromDraft(draft(), { meId: 'me', now, existing: part })).toBeNull()
   })
 })

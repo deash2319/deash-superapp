@@ -3,13 +3,13 @@
 Purpose: see where your own money goes, keep track of what the two of you share, split bills fairly, and keep track of your cards.
 Status: building
 
-Money is a new app, not a port: it is built from Deon's design (Mine, Us and Split screens). Split lives inside Money rather than as its own app.
+Money is a new app, not a port: it is built from Deon's design (Mine, Record and Scan screens).
 
 ## Top tasks
 
 1. Add a charge, or upload a statement, and see this month's spending by category (Mine).
 2. Add a shared expense and see who owes whom (Us).
-3. Split a restaurant bill item by item, with service charge and GST shared in proportion (Split).
+3. Scan a receipt and split it item by item, with each other and with friends, service charge and GST shared in proportion (Scan).
 4. See which card checks are due (the bill, the annual fee waiver, a card about to expire), tick them off, and check whether a card earns on a shop's MCC (Cards).
 
 ## What it does beyond the design
@@ -65,7 +65,10 @@ Rules live in `domain/`, all with tests next to them:
 | `money-bill-queue.entity.ts`     | bills typed here that are not saved yet                            |
 | `money-shared-expense-draft.entity.ts` | checking a shared bill before it is saved                    |
 | `money-shared-expense.entity.ts` | Us expenses, split modes, each person's share, the running balance |
-| `money-receipt.entity.ts`        | item-by-item bill split with service and GST                       |
+| `money-receipt.entity.ts`        | item-by-item bill of the two of you, with service and GST          |
+| `money-scan.entity.ts`           | a receipt with friends: what each had, and what goes to Us and to Friends |
+| `money-scan-form.entity.ts`      | a receipt while it is checked and tagged                           |
+| `money-us-review.entity.ts`      | every open bill by how it was split, adjustments, what was paid back |
 | `money-friend.entity.ts`         | friends, groups, bills, payments; what is open and what is left    |
 | `money-friend-split.entity.ts`   | who owes whom for a bill with friends, evenly or by exact amounts  |
 | `money-friend-form.entity.ts`    | the friends form while it is typed                                 |
@@ -87,7 +90,8 @@ Amounts are whole cents in SGD. Tables in schema `money` (all with soft delete, 
 | `shared_expenses`   | an Us bill: who paid, what the other owes (and by what percentage), service and GST when itemised               | both                                              |
 | `split_presets`     | a stop on the split slider: who covers what percent | both |
 | `split_items`       | a bill's items and who each is for                                                     | both                                              |
-| `settlements`       | money paid back from one of you to the other                                           | both                                              |
+| `settlements`       | money paid back from one of you to the other; a bill it settled points at it (`settled_by`)                                           | both                                              |
+| `scans`, `scan_items` | a receipt with friends on it: who was there, who paid, its items and who had each; its bill in Us and its friends' bill point at it (`scan_id`) | both |
 | `pots`              | a savings goal and its date                                                            | both                                              |
 | `pot_contributions` | money put in or taken out of a pot                                                     | both                                              |
 | `friends`, `friend_groups`, `friend_group_members` | a friend (name, colour, PayNow name), and groups to pick them by | both |
@@ -101,22 +105,24 @@ The app assumes two people in the household: "the other person" on a bill is the
 
 ## Screens
 
-A bottom tab bar like Aligner's: Mine, Us, Split, Cards, Settings. Screens read and write the `money` tables in Supabase; without Supabase settings (local work, tests) they run on sample data held in the browser (ADR-0007).
+A bottom tab bar like Aligner's: Mine, Record, Scan, Cards, Settings. Screens read and write the `money` tables in Supabase; without Supabase settings (local work, tests) they run on sample data held in the browser (ADR-0007).
 
 | Route             | Screen   | Holds                                                                                                                                                                                        |
 | ----------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/money`          | Mine     | the month's total with your share of Us, spending by category against budgets, "Worth a look" tips, your charges (tap one with no category to sort it), add a charge, upload a CSV statement |
-| `/money/us`       | Us       | who owes whom across all months, who paid what this month, shared spending by category, pots, shared bills, settle up, what was paid back                                                    |
-| `/money/us/friends` | Us: Friends | what comes to you and what you owe, one net figure for each friend, what friends owe your partner, add a bill, and bring back a removed friend |
-| `/money/us/friends/[friendId]` | a friend | what is open, what was paid, mark as paid, the reminder, rename or remove them; what they and your partner owe each other, apart |
-| `/money/us/friends/groups` | Groups | shortcuts for picking friends: an emoji, a name, and who is in it |
-| `/money/split`    | Split    | who paid, scan a receipt (read by Gemini), items tagged Both or for one of you, service and GST, what the other person owes, add to Us                                                       |
+| `/money/record`   | Record: Us | who owes whom across all months, the month's shared bills, who paid what, spending by category, pots, what was paid back with its bills and Undo, add a bill |
+| `/money/record/settle` | Settle | every bill that is not settled, whatever its month, grouped by how it was split; tap one to fix it, then settle up in full or in part |
+| `/money/record/friends` | Record: Friends | what comes to you and what you owe, one net figure for each friend, what friends owe your partner, add a bill, and bring back a removed friend |
+| `/money/record/friends/[friendId]` | a friend | what is open, what was paid, mark as paid, the reminder, rename or remove them; what they and your partner owe each other, apart |
+| `/money/record/friends/groups` | Groups | shortcuts for picking friends: an emoji, a name, and who is in it |
+| `/money/scan`     | Scan     | the camera (or the phone's own, a photo, or typing), then who was there, who paid and the items, then who had what; read by Gemini, which never sees a friend's name |
+| `/money/scan/[scanId]` | a receipt | change or delete a saved receipt with friends; its bill in Us and its friends' bill follow |
 | `/money/cards`    | Cards    | what to check now and in the next 30 days on both people's cards (Done and Undo), "Does a card earn here?" for a four-digit MCC, your cards and the other person's; a card's sheet shows its checks, terms and MCC lists, and its holder can edit or remove it |
 | `/money/settings` | Settings | categories and budgets for Mine and Us, the stops on the slider, merchants you sorted, feedback notes for Our Hub, and on sample data only, reload or clear it                                                                             |
 | `/money/settings/splits` | Splits | the stops on the split slider: add, change or remove one |
-| `/money/settings/colours` | Colours | your own colour for each part (Mine with Settings, Us, Split, Cards), or a ready-made set |
+| `/money/settings/colours` | Colours | your own colour for each part (Mine with Settings, Record, Scan, Cards), or a ready-made set |
 
-Light and dark: each part keeps its colours (teal Mine, plum Us, blue Split) in both, as `light-dark()` pairs in `money.theme.css`, picked with the sun and moon pill or following the phone (ADR-0012).
+Light and dark: each part keeps its colours (teal Mine, plum Record, blue Scan) in both, as `light-dark()` pairs in `money.theme.css`, picked with the sun and moon pill or following the phone (ADR-0012).
 
 Your own colours: each person can give each part one of twelve colours in Settings → Colours. A colour is only a hue and a chroma (`domain/money-accent.entity.ts`, the same numbers in `money.theme.css`), and every token is worked out from them at a fixed lightness, so light and dark both follow and text stays readable; `money.theme.test.ts` checks a contrast of at least 4.5 to 1 for all of them. A part nobody picked for keeps its drawn colours exactly, and picking a part's own colour goes back to them. Red for over budget never changes, and in Glass only the accent follows. Picks are saved in `accents` on the person's Money row in `core.user_app_prefs`, read on the server with the light or dark choice, and given to the theme by an empty mark in the page (`MoneyColours`), so the old colour never shows first.
 
@@ -151,11 +157,11 @@ Details worth knowing:
 
 ## AI
 
-Receipt photos on Split are read by Gemini through the shared helper in `src/integrations/ai` (ADR-0002):
+Receipt photos on Scan are read by Gemini through the shared helper in `src/integrations/ai` (ADR-0002):
 
 - The phone shrinks the photo to a JPEG (`ui/hooks/use-money-receipt-photo.hook.ts`), since server actions take about 1 MB.
 - `server/money.actions.ts` checks the person is signed in, asks Gemini for the items, service and GST, and turns prices into cents. The key never reaches the browser.
-- Everything it fills in stays editable before the bill is added. If Gemini is busy, not set up or cannot read the photo, Split says so and the items can be typed.
+- Everything it fills in stays editable before the bill is added. If Gemini is busy, not set up or cannot read the photo, Scan says so and the items can be typed.
 - Tests and the sample data use `mockReceiptReader`, which always reads the design's receipt.
 
 PDF statements are still planned; statements are CSV for now.
@@ -192,7 +198,7 @@ Not built yet: ranking cards for a payment by caps, minimum spend or mile value 
 - ADR-0031 (proposed): friends are saved people, can be the payer, and pay back one payment at a time; friends' debts stay their own thing, seen by both of you and never sent to the assistant (from ADR-0024).
 - ADR-0022 (proposed): a percentage belongs to a person, not to whoever paid.
 - A half split gives the odd cent to the payer, and a percentage split any part of a cent.
-- Split (item by item) still shares "Both" items half and half; percentages are for bills logged in one go.
+- An item on a receipt is shared evenly by everyone who had it; percentages are for bills logged in one go.
 
 ## Hub widgets
 What Money offers the hub's home (ADR-0025), in `ui/widgets/`:

@@ -75,6 +75,8 @@ export const expectNoOverlap = async (page: Page) => {
       const parent = node.parentElement
       const text = node.textContent?.trim()
       if (!text || !parent || !parent.checkVisibility({ opacityProperty: true })) continue
+      // A main button that stays in reach covers what scrolls under it, on purpose.
+      if (parent.closest('[data-over-page]')) continue
       const range = document.createRange()
       range.selectNodeContents(node)
       for (const rect of range.getClientRects()) lines.push({ text, node, box: seen(rect, parent) })
@@ -103,20 +105,24 @@ export const expectTappable = async (page: Page) => {
       [...document.querySelectorAll('[role=dialog]')].at(-1) ??
       document.querySelector('main, [data-app-page]')
     const controls = root?.querySelectorAll<HTMLElement>('button, input, select, textarea, summary')
-    return [...(controls ?? [])]
-      .filter((each) => each.checkVisibility())
-      .map((each) => {
-        // A tap on its label counts too, which is how a tick box gets its size.
-        const isTick = each.matches('[type=checkbox], [type=radio]')
-        const target = (isTick && each.closest('label')) || each
-        const { width, height } = target.getBoundingClientRect()
-        const name = each.getAttribute('aria-label') ?? (target.textContent?.trim() || each.tagName)
-        // Five stops beside a slider that does the same: all at 44 they would cover each other.
-        const isShortcut = each.closest('[data-shortcuts]') !== null
-        return { name, width: Math.round(width), height: Math.round(height), isShortcut }
-      })
-      .filter(({ width, height, isShortcut }) => width < (isShortcut ? 40 : 44) || height < 44)
-      .map(({ name, width, height }) => `${name} is ${width} × ${height}`)
+    return (
+      [...(controls ?? [])]
+        // A button opens the photo picker; the field behind it is only there for that.
+        .filter((each) => each.checkVisibility() && !each.matches('[type=file]'))
+        .map((each) => {
+          // A tap on its label counts too, which is how a tick box gets its size.
+          const isTick = each.matches('[type=checkbox], [type=radio]')
+          const target = (isTick && each.closest('label')) || each
+          const { width, height } = target.getBoundingClientRect()
+          const name =
+            each.getAttribute('aria-label') ?? (target.textContent?.trim() || each.tagName)
+          // Five stops beside a slider that does the same: all at 44 they would cover each other.
+          const isShortcut = each.closest('[data-shortcuts]') !== null
+          return { name, width: Math.round(width), height: Math.round(height), isShortcut }
+        })
+        .filter(({ width, height, isShortcut }) => width < (isShortcut ? 40 : 44) || height < 44)
+        .map(({ name, width, height }) => `${name} is ${width} × ${height}`)
+    )
   })
   expect(small).toEqual([])
 }

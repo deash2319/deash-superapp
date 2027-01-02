@@ -37,6 +37,7 @@ const bill = (overrides: Partial<FriendBill> = {}): FriendBill => ({
   amountCents: 6000,
   present: ['me', 'mei', 'jun'],
   shares: [share('mei', 2000), share('jun', 2000)],
+  scanId: null,
   createdBy: 'me',
   createdAt: new Date(2026, 11, 8),
   ...overrides,

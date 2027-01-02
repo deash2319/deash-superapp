@@ -54,6 +54,8 @@ const bill = (paidBy: string, amountCents: number): SharedExpense => ({
   gstPercent: null,
   items: [],
   note: null,
+  settledBy: null,
+  scanId: null,
   createdBy: paidBy,
   createdAt: today,
 })
@@ -77,6 +79,7 @@ const hotpot: FriendBill = {
       position: 0,
     },
   ],
+  scanId: null,
   createdBy: 'me',
   createdAt: today,
 }

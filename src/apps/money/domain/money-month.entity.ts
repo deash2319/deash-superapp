@@ -38,6 +38,12 @@ export const monthLabel = (month: MonthKey, today: Date) => {
 export const dayLabel = (dayKey: string) =>
   fromDayKey(dayKey).toLocaleString('en-SG', { day: 'numeric', month: 'short' })
 
+/** The day in words: "Today" for today, as most things are added the day they happen. */
+export const dayOrToday = (dayKey: string, today: Date) => {
+  if (!isDayKey(dayKey)) return 'Pick a day'
+  return dayKey === toDayKey(today) ? 'Today' : dayLabel(dayKey)
+}
+
 /** Whole months from one month to a later one; 0 when it is the same month or earlier. */
 export const monthsBetween = (from: MonthKey, to: MonthKey) => {
   const [fromYear = 0, fromIndex = 1] = from.split('-').map(Number)

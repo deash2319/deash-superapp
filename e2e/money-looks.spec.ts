@@ -7,18 +7,18 @@ test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in serv
 test('money: fits every width in every look', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'sets its own sizes')
   test.slow()
-  await signIn(page, 'looks@test.local', '/money/us')
-  await expect(page.getByRole('button', { name: 'Add shared expense' })).toBeVisible()
+  await signIn(page, 'looks@test.local', '/money/record')
+  await expect(page.getByRole('button', { name: 'Add a bill' })).toBeVisible()
 
   await inEveryLook(page, async (snap) => {
-    await page.goto('/money/us')
-    await page.getByRole('button', { name: 'Add shared expense' }).click()
-    const form = page.getByRole('dialog', { name: 'Add shared expense' })
+    await page.goto('/money/record')
+    await page.getByRole('button', { name: 'Add a bill' }).click()
+    const form = page.getByRole('dialog', { name: 'Add a bill' })
     await form.getByLabel('What was it').fill('Supper with a rather long name')
-    await form.getByLabel('Amount', { exact: true }).fill('123456.78')
+    await form.getByLabel('Amount (SGD)').fill('123456.78')
     await form.getByRole('button', { name: '35/65' }).click()
     await expectThumbSized(form.getByRole('slider', { name: 'Split' }))
-    await snap('us-add')
+    await snap('record-add')
 
     await page.goto('/money/settings/splits')
     await expect(page.getByRole('list', { name: 'Splits' })).toBeVisible()
@@ -27,7 +27,7 @@ test('money: fits every width in every look', async ({ page }, testInfo) => {
     await page.goto('/money/settings/colours')
     await expect(page.getByRole('heading', { name: 'Colours', exact: true })).toBeVisible()
     await snap('settings-colours')
-    await page.getByRole('button', { name: /^Us/ }).click()
+    await page.getByRole('button', { name: /^Record/ }).click()
     await page.getByText('Rust', { exact: true }).click()
     await expect(page.getByRole('radio', { name: 'Rust' })).toBeChecked()
     await expect(page.getByRole('button', { name: 'Use Rust' })).toBeVisible()
@@ -38,7 +38,7 @@ test('money: fits every width in every look', async ({ page }, testInfo) => {
 test('money: friends fit every width in every look', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'sets its own sizes')
   test.slow()
-  await signIn(page, 'looks@test.local', '/money/us/friends')
+  await signIn(page, 'looks@test.local', '/money/record/friends')
   // Another name each time it is tried, as a second friend of the same name asks first.
   const name = `Anastasia Wilhelmina the ${['Third', 'Fourth', 'Fifth'][testInfo.retry]}`
   await page.getByRole('button', { name: 'Add a friends’ bill' }).click()
@@ -52,7 +52,7 @@ test('money: friends fit every width in every look', async ({ page }, testInfo) 
   await expect(form).toBeHidden()
 
   await inEveryLook(page, async (snap) => {
-    await page.goto('/money/us/friends')
+    await page.goto('/money/record/friends')
     const friend = page.getByRole('link', { name })
     await expect(friend).toBeVisible()
     await snap('friends')
@@ -69,10 +69,60 @@ test('money: friends fit every width in every look', async ({ page }, testInfo) 
     await page.getByRole('button', { name: 'Reminder' }).click()
     await snap('friend-reminder')
 
-    await page.goto('/money/us/friends/groups')
+    await page.goto('/money/record/friends/groups')
     await page.getByRole('button', { name: 'New group' }).click()
     await page.getByRole('button', { name: /^Icon/ }).click()
     await snap('friends-group')
+  })
+})
+
+test('money: Record, Settle and Scan fit every width in every look', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'sets its own sizes')
+  test.slow()
+  await signIn(page, 'looks@test.local', '/money/record')
+  // Made through the forms, so the pictures have bills of every kind.
+  for (const [what, amount, stop] of [
+    ['Supper with a rather long name', '123456.78', '35/65'],
+    ['Ramen', '42', '50/50'],
+  ] as const) {
+    await page.getByRole('button', { name: 'Add a bill' }).click()
+    const form = page.getByRole('dialog', { name: 'Add a bill' })
+    await form.getByLabel('What was it').fill(what)
+    await form.getByLabel('Amount (SGD)').fill(amount)
+    await form.getByRole('button', { name: stop }).click()
+    await form.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(form).toBeHidden()
+    await expect(page.getByRole('button', { name: new RegExp(`^${what}`) }).first()).toContainText(
+      'owes',
+    )
+  }
+
+  await inEveryLook(page, async (snap) => {
+    await page.goto('/money/record')
+    await expect(page.getByRole('link', { name: 'Settle' })).toBeVisible()
+    await snap('record')
+    await page.getByRole('link', { name: 'Settle' }).click()
+    await expect(page.getByRole('region', { name: '50/50' })).toBeVisible()
+    await snap('settle')
+    await page.getByRole('button', { name: /^Settle up/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Settle up' })).toBeVisible()
+    await snap('settle-confirm')
+    await page.keyboard.press('Escape')
+
+    await page.goto('/money/scan')
+    await expect(page.getByText('The camera can’t open in this page.')).toBeVisible()
+    await snap('scan')
+    await page.getByRole('button', { name: 'Type items' }).click()
+    await page.getByLabel('Where').fill('Steamboat House with a rather long name')
+    await page.getByRole('button', { name: 'Friend', exact: true }).click()
+    await page.getByLabel('Friend’s name').fill('Jun')
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await page.getByLabel('Item 1', { exact: true }).fill('Steamboat set for four people')
+    await page.getByLabel('Item 1 price').fill('98765.43')
+    await snap('scan-check')
+    await page.getByRole('button', { name: 'Next: who had what' }).click()
+    await expect(page.getByRole('group', { name: /^Who had/ })).toBeVisible()
+    await snap('scan-tags')
   })
 })
 
@@ -86,13 +136,13 @@ test('money: your own colours are there from the first paint', async ({ page }, 
     'true',
   )
   await page.waitForLoadState('networkidle')
-  const html = await (await page.request.get('/money/us')).text()
+  const html = await (await page.request.get('/money/record')).text()
   expect(html).toContain('data-money-colour="berry"')
 
   await inEveryLook(page, async (snap) => {
-    await page.goto('/money/us')
-    await expect(page.getByRole('button', { name: 'Add shared expense' })).toBeVisible()
-    await snap('us-in-berry')
+    await page.goto('/money/record')
+    await expect(page.getByRole('button', { name: 'Add a bill' })).toBeVisible()
+    await snap('record-in-berry')
   })
   await page.goto('/money/settings/colours')
   await page.getByRole('button', { name: /^As it was/ }).click()

@@ -2,6 +2,7 @@ import type { SharedExpenseRepository } from '../application/money-shared-expens
 import type { SplitItem } from '../domain/money-shared-expense.entity'
 import {
   mapRows,
+  scannedExpenseChanges,
   sharedExpenseChanges,
   sharedExpenseRow,
   sharedExpenseRowSchema,
@@ -21,7 +22,7 @@ import {
 } from './money-rows.supabase-repository'
 
 const EXPENSE_COLUMNS =
-  'id, spent_on, description, amount_cents, category_id, paid_by, other_owes_cents, other_owes_percent, service_percent, gst_percent, note, created_by, created_at'
+  'id, spent_on, description, amount_cents, category_id, paid_by, other_owes_cents, other_owes_percent, service_percent, gst_percent, settled_by, scan_id, note, created_by, created_at'
 const ITEM_COLUMNS = 'id, expense_id, name, amount_cents, for_whom, position'
 
 const groupByExpense = (rows: unknown[]) => {
@@ -49,6 +50,20 @@ export const createSupabaseSharedExpenseRepository = (db: MoneyDb): SharedExpens
       'list bill items',
     ) as unknown[]
 
+  const findOne = async (column: 'id' | 'scan_id', value: string) => {
+    const found = unwrap(
+      await moneyTable(db, 'shared_expenses')
+        .select(EXPENSE_COLUMNS)
+        .eq(column, value)
+        .eq('is_deleted', false)
+        .maybeSingle(),
+      'find shared expense',
+    )
+    if (!found) return null
+    const row = sharedExpenseRowSchema.parse(found)
+    return toSharedExpense(row, groupByExpense(await liveItemsOf(row.id)).get(row.id) ?? [])
+  }
+
   return {
     list: async () => {
       const expenses = await readAll('list shared expenses', (from, to) =>
@@ -72,19 +87,8 @@ export const createSupabaseSharedExpenseRepository = (db: MoneyDb): SharedExpens
       )
     },
 
-    findById: async (id) => {
-      const row = unwrap(
-        await moneyTable(db, 'shared_expenses')
-          .select(EXPENSE_COLUMNS)
-          .eq('id', id)
-          .eq('is_deleted', false)
-          .maybeSingle(),
-        'find shared expense',
-      )
-      if (!row) return null
-      const items = groupByExpense(await liveItemsOf(id)).get(id) ?? []
-      return toSharedExpense(sharedExpenseRowSchema.parse(row), items)
-    },
+    findById: (id) => findOne('id', id),
+    findByScan: (scanId) => findOne('scan_id', scanId),
 
     save: async (expense) => {
       // The bill first, as its items point at it; then the items, matched by id.
@@ -92,7 +96,7 @@ export const createSupabaseSharedExpenseRepository = (db: MoneyDb): SharedExpens
         db,
         'shared_expenses',
         expense.id,
-        sharedExpenseChanges(expense),
+        expense.scanId ? scannedExpenseChanges(expense) : sharedExpenseChanges(expense),
         sharedExpenseRow(expense, db),
       )
       const existing = new Set(

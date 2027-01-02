@@ -57,6 +57,10 @@ export const NOTE_MAX_LENGTH = 200
 export const MAX_PERCENT = 30
 /** How many versions of an unsent bill a phone keeps: its first and the latest ones. */
 export const MAX_BILL_VERSIONS = 20
+/** How many payments between the two of you show in Record, each with the bills it settled. */
+export const MAX_PAID_BACK = 12
+/** More lines than any receipt has; it only stops a runaway request. */
+export const MAX_SCAN_ITEMS = 200
 /** Far more friends than one bill ever has; it only stops a runaway request. */
 export const MAX_FRIENDS_ON_BILL = 50
 

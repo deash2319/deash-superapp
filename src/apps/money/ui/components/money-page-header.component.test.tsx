@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { MoneyPageHeader } from './money-page-header.component'
 
 it('names the page and leads back to the one before', () => {
@@ -9,4 +9,11 @@ it('names the page and leads back to the one before', () => {
     'href',
     '/money/settings',
   )
+})
+
+it('goes back a step on the same page', () => {
+  const onPress = vi.fn()
+  render(<MoneyPageHeader title="Who had what" back={{ label: 'the items', onPress }} />)
+  screen.getByRole('button', { name: 'Back to the items' }).click()
+  expect(onPress).toHaveBeenCalledOnce()
 })

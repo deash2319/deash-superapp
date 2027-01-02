@@ -334,6 +334,31 @@ describe('MoneyStore on the database', () => {
     expect(toast.error).toHaveBeenCalledWith(ERROR_COPY['save-failed'])
   })
 
+  it('only reads when asked to: nothing is refreshed, and the screen says what went wrong', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const actions = actionsOn()
+    const hook = renderOn(actions)
+    await waitFor(() => expect(hook.result.current).toBeTruthy())
+    const reads = vi.mocked(actions.getOverview).mock.calls.length
+    let results: unknown[] = []
+    await act(async () => {
+      const { run } = hook.result.current
+      const read = { isReading: true }
+      results = [
+        await run(async () => ({ ok: true, value: 1 }), undefined, read),
+        await run(async () => ({ ok: false, error: 'not-found' }), undefined, read),
+        await run(async () => Promise.reject(new Error('network')), undefined, read),
+      ]
+    })
+    expect(results).toEqual([
+      { ok: true, value: 1 },
+      { ok: false, error: 'not-found' },
+      { ok: false, error: 'save-failed' },
+    ])
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(actions.getOverview).toHaveBeenCalledTimes(reads)
+  })
+
   it('says receipt reading is not set up when no reader is given', async () => {
     const hook = renderOn(actionsOn())
     await waitFor(() => expect(hook.result.current).toBeTruthy())
@@ -352,10 +377,10 @@ describe('refusedLine', () => {
 
   it('says where to find the bill, and why it was not saved', () => {
     expect(refusedLine(draft, 'save-failed', today)).toBe(
-      '“Taxi” is not saved. Open it in Us, November, to try again.',
+      '“Taxi” is not saved. Open it in Record, November, to try again.',
     )
     expect(refusedLine(draft, 'changed-meanwhile', today)).toBe(
-      'You both changed “Taxi”. Open it in Us, November, to choose.',
+      'You both changed “Taxi”. Open it in Record, November, to choose.',
     )
     expect(refusedLine(draft, 'not-found', today)).toBe(
       '“Taxi” was deleted, so your change to it was not saved.',

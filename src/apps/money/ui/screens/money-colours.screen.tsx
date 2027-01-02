@@ -24,8 +24,8 @@ import { useMoneyNames } from '../hooks/use-money-store.hook'
 /** What each part is called where people see it. */
 const PART_NAMES: Record<AccentPart, string> = {
   mine: 'Mine, Settings',
-  record: 'Us',
-  scan: 'Split',
+  record: 'Record',
+  scan: 'Scan',
   cards: 'Cards',
 }
 

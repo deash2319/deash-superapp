@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  forWhomIfOtherPaid,
-  nextForWhom,
-  splitReceipt,
-  type ReceiptLine,
-} from './money-receipt.entity'
+import { forWhomIfOtherPaid, splitReceipt, type ReceiptLine } from './money-receipt.entity'
 
 const singapore = { servicePercent: 10, gstPercent: 9 }
 
@@ -54,14 +49,6 @@ describe('splitReceipt', () => {
       otherOwesCents: 0,
       payerShareCents: 0,
     })
-  })
-})
-
-describe('nextForWhom', () => {
-  it('cycles Both → theirs → mine → Both', () => {
-    expect(nextForWhom('both')).toBe('other')
-    expect(nextForWhom('other')).toBe('payer')
-    expect(nextForWhom('payer')).toBe('both')
   })
 })
 

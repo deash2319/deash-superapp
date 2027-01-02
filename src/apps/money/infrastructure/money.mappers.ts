@@ -14,6 +14,7 @@ import type {
 } from '../domain/money-friend.entity'
 import type { MerchantRule } from '../domain/money-merchant-rule.entity'
 import type { Pot, PotContribution } from '../domain/money-pot.entity'
+import type { Scan, ScanItem } from '../domain/money-scan.entity'
 import type { Settlement, SharedExpense, SplitItem } from '../domain/money-shared-expense.entity'
 import type { SplitPreset } from '../domain/money-split-preset.entity'
 import type { MoneyTransaction } from '../domain/money-transaction.entity'
@@ -167,6 +168,8 @@ export const sharedExpenseRowSchema = z.object({
   other_owes_percent: optionalPercent,
   service_percent: optionalPercent,
   gst_percent: optionalPercent,
+  settled_by: id.nullable(),
+  scan_id: id.nullable(),
   note: z.string().nullable(),
   created_by: id.nullable(),
   created_at: timestamp,
@@ -205,6 +208,8 @@ export const toSharedExpense = (
   servicePercent: row.service_percent,
   gstPercent: row.gst_percent,
   items: [...items].sort((a, b) => a.position - b.position),
+  settledBy: row.settled_by,
+  scanId: row.scan_id,
   note: row.note,
   // Every row is added by a signed-in person; the payer stands in if that was ever lost.
   createdBy: row.created_by ?? row.paid_by,
@@ -222,6 +227,12 @@ export const sharedExpenseChanges = (expense: SharedExpense) => ({
   service_percent: expense.servicePercent,
   gst_percent: expense.gstPercent,
   note: expense.note,
+})
+
+/** All that is ever changed on a receipt's part itself; the receipt has the rest. */
+export const scannedExpenseChanges = ({ categoryId, note }: SharedExpense) => ({
+  category_id: categoryId,
+  note,
 })
 
 export const sharedExpenseRow = (expense: SharedExpense, owner: RowOwner) => ({
@@ -289,22 +300,6 @@ export const toSettlement = (row: z.output<typeof settlementRowSchema>): Settlem
   settledOn: row.settled_on,
   note: row.note,
   createdAt: row.created_at,
-})
-
-export const settlementChanges = (settlement: Settlement) => ({
-  from_id: settlement.fromId,
-  to_id: settlement.toId,
-  amount_cents: settlement.amountCents,
-  settled_on: settlement.settledOn,
-  note: settlement.note,
-})
-
-export const settlementRow = (settlement: Settlement, owner: RowOwner) => ({
-  id: settlement.id,
-  household_id: owner.householdId,
-  created_by: owner.userId,
-  created_at: settlement.createdAt.toISOString(),
-  ...settlementChanges(settlement),
 })
 
 // Pots ---------------------------------------------------------------------------------------
@@ -470,6 +465,7 @@ export const friendBillRowSchema = z
     note: z.string().nullable(),
     amount_cents: cents.nullable(),
     present: z.array(id).nullable(),
+    scan_id: id.nullable(),
     created_by: id.nullable(),
     created_at: timestamp,
   })
@@ -514,6 +510,7 @@ export const toFriendBill = (
   amountCents: row.amount_cents,
   present: row.present,
   shares: [...shares].sort((a, b) => a.position - b.position),
+  scanId: row.scan_id,
   createdBy: row.created_by ?? row.payer.id,
   createdAt: row.created_at,
 })
@@ -540,4 +537,77 @@ export const friendShareRow = (share: FriendShare) => ({
   direction: share.direction,
   owes_cents: share.owesCents,
   position: share.position,
+})
+
+// Receipts with friends -----------------------------------------------------------------------
+
+export const scanRowSchema = z
+  .object({
+    id,
+    spent_on: day,
+    description: z.string(),
+    paid_by: id.nullable(),
+    paid_by_friend: id.nullable(),
+    service_percent: percent,
+    gst_percent: percent,
+    present: z.array(id),
+    created_by: id.nullable(),
+    created_at: timestamp,
+  })
+  .transform(({ paid_by, paid_by_friend, ...row }, context) => {
+    if (paid_by_friend) return { ...row, payer: { kind: 'friend' as const, id: paid_by_friend } }
+    if (paid_by) return { ...row, payer: { kind: 'member' as const, id: paid_by } }
+    context.addIssue({ code: 'custom', message: 'a receipt that nobody paid' })
+    return z.NEVER
+  })
+
+export const scanItemRowSchema = z.object({
+  id,
+  name: z.string(),
+  amount_cents: cents,
+  had: z.array(id),
+  position: z.number().int(),
+})
+
+export const toScanItem = (row: z.output<typeof scanItemRowSchema>): ScanItem => ({
+  id: row.id,
+  name: row.name,
+  amountCents: row.amount_cents,
+  had: row.had,
+  position: row.position,
+})
+
+/** A receipt row with its items; they come from their own table, in order. */
+export const toScan = (row: z.output<typeof scanRowSchema>, items: readonly ScanItem[]): Scan => ({
+  id: row.id,
+  spentOn: row.spent_on,
+  description: row.description,
+  payer: row.payer,
+  servicePercent: row.service_percent,
+  gstPercent: row.gst_percent,
+  present: row.present,
+  items: [...items].sort((a, b) => a.position - b.position),
+  createdBy: row.created_by ?? row.payer.id,
+  createdAt: row.created_at,
+})
+
+export const scanRow = (scan: Scan, owner: RowOwner) => ({
+  id: scan.id,
+  household_id: owner.householdId,
+  spent_on: scan.spentOn,
+  description: scan.description,
+  paid_by: scan.payer.kind === 'member' ? scan.payer.id : null,
+  paid_by_friend: scan.payer.kind === 'friend' ? scan.payer.id : null,
+  service_percent: scan.servicePercent,
+  gst_percent: scan.gstPercent,
+  present: scan.present,
+  created_at: scan.createdAt.toISOString(),
+})
+
+export const scanItemRow = (item: ScanItem) => ({
+  id: item.id,
+  name: item.name,
+  amount_cents: item.amountCents,
+  had: item.had,
+  position: item.position,
 })

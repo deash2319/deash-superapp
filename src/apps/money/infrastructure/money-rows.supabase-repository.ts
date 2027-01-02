@@ -27,6 +27,8 @@ export type MoneyTable =
   | 'friend_bills'
   | 'friend_shares'
   | 'split_presets'
+  | 'scans'
+  | 'scan_items'
 
 /** A table in the `money` schema. */
 export const moneyTable = (db: MoneyDb, table: MoneyTable) => db.client.schema('money').from(table)
@@ -34,7 +36,14 @@ export const moneyTable = (db: MoneyDb, table: MoneyTable) => db.client.schema('
 /** Calls one of the `money` schema's functions, for what has to be saved all at once. */
 export const callMoney = (
   db: MoneyDb,
-  name: 'save_friend_bill' | 'record_friend_payment' | 'undo_friend_payment',
+  name:
+    | 'save_friend_bill'
+    | 'record_friend_payment'
+    | 'undo_friend_payment'
+    | 'settle_up'
+    | 'undo_settlement'
+    | 'save_scan'
+    | 'delete_scan',
   values: Record<string, unknown>,
 ) => db.client.schema('money').rpc(name, values)
 

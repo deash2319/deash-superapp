@@ -4,6 +4,8 @@ import type { SharedExpenseDraft } from '../domain/money-shared-expense-draft.en
 import type { SharedExpense } from '../domain/money-shared-expense.entity'
 import { createMemoryCategoryRepository } from './money-category.memory-repository'
 import { deleteSharedExpense } from './money-delete-shared-expense.use-case'
+import { testFriendRepositories } from './money-friend.fixture'
+import { createMemoryScanRepository } from './money-scan.memory-repository'
 import { saveSharedExpense } from './money-save-shared-expense.use-case'
 import { createMemorySharedExpenseRepository } from './money-shared-expense.memory-repository'
 
@@ -27,6 +29,8 @@ const dinner: SharedExpense = {
     { id: 'i3', name: 'Tea', amountCents: 600, forWhom: 'both', position: 2 },
   ],
   note: null,
+  settledBy: null,
+  scanId: null,
   createdBy: 'me',
   createdAt: new Date(2026, 11, 1),
 }
@@ -276,7 +280,9 @@ describe('deleteSharedExpense', () => {
   it('removes a bill once', async () => {
     const { expenses, run } = setup()
     await run(draft())
-    const remove = deleteSharedExpense({ expenses })
+    const { friendBills } = testFriendRepositories()
+    const scans = createMemoryScanRepository([], { expenses, friendBills })
+    const remove = deleteSharedExpense({ expenses, scans })
     expect(await remove('e1')).toEqual({ ok: true, value: null })
     expect(await remove('e1')).toEqual({ ok: false, error: 'not-found' })
   })

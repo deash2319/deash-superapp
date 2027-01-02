@@ -9,9 +9,9 @@ import type { FriendAccount, FriendBill } from '../../domain/money-friend.entity
 import { dayLabel, toDayKey } from '../../domain/money-month.entity'
 import { useFriendPayment } from '../hooks/use-money-friend-payment.hook'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
-import { MoneyFriendPaymentRow } from './money-friend-payment-row.component'
 import { MoneyFriendPaymentSheet } from './money-friend-payment-sheet.component'
 import { MoneyFriendReminderSheet } from './money-friend-reminder-sheet.component'
+import { MoneyPaymentRow } from './money-payment-row.component'
 import { MoneySignedAmount } from './money-signed-amount.component'
 
 const exact = (cents: number) => formatMoney(cents, { exact: true })
@@ -122,19 +122,25 @@ export const MoneyFriendAccount = ({ account, onOpenBill }: MoneyFriendAccountPr
         <section aria-label={`Paid with ${member}`} className="flex flex-col gap-1">
           <h3 className="type-caption font-medium">Paid</h3>
           <ul className="flex flex-col">
-            {payments.map((entry) => (
-              <li key={entry.payment.id}>
-                <MoneyFriendPaymentRow
-                  {...entry}
+            {payments.map(({ payment, settled }) => (
+              <li key={payment.id}>
+                <MoneyPaymentRow
+                  amountCents={payment.amountCents}
+                  paidOn={payment.paidOn}
+                  settled={settled.map(({ bill, share, cents }) => ({
+                    id: share.id,
+                    title: bill.description,
+                    subtitle: `${dayLabel(bill.spentOn)} · ${payerName(bill)} paid`,
+                    amount: <MoneySignedAmount cents={cents} />,
+                    onOpen: () => onOpenBill(bill),
+                  }))}
                   title={
-                    entry.payment.direction === 'to-member'
+                    payment.direction === 'to-member'
                       ? `${friend.name} paid ${member}`
                       : `${Member} paid ${friend.name}`
                   }
-                  payerName={payerName}
                   isBusy={isBusy}
-                  onOpenBill={onOpenBill}
-                  onUndo={() => undoPayment(entry.payment.id, entry.payment.amountCents)}
+                  onUndo={() => undoPayment(payment.id, payment.amountCents)}
                 />
               </li>
             ))}

@@ -82,9 +82,9 @@ export const refusedLine = (
   if (error === 'not-found') return `${name} was deleted, so your change to it was not saved.`
   const when = monthLabel(monthOfDay(spentOn), today)
   if (error === 'changed-meanwhile') {
-    return `You both changed ${name}. Open it in Us, ${when}, to choose.`
+    return `You both changed ${name}. Open it in Record, ${when}, to choose.`
   }
-  return `${name} is not saved. Open it in Us, ${when}, to try again.`
+  return `${name} is not saved. Open it in Record, ${when}, to try again.`
 }
 
 /** Holds Money's data for every screen and runs the use cases that change it. */
@@ -175,16 +175,17 @@ export const MoneyStore = ({
   const store = useMemo(() => {
     const { data } = loaded
     if (!data) return null
-    const run: MoneyRun = async (action, success) => {
+    const run: MoneyRun = async (action, success, { isReading } = { isReading: false }) => {
       let result: Awaited<ReturnType<typeof action>>
       try {
         result = await action(app)
       } catch (error) {
         // Unexpected: the network dropped or the database said no. Nothing was saved.
         console.error('money: action failed', error instanceof Error ? error.message : error)
-        toast.error(ERROR_COPY['save-failed'])
+        if (!isReading) toast.error(ERROR_COPY['save-failed'])
         return { ok: false, error: 'save-failed' }
       }
+      if (isReading) return result
       if (!result.ok) {
         toast.error(ERROR_COPY[result.error])
         // This screen is behind the database, so show what is there now.

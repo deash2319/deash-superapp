@@ -49,8 +49,8 @@ describe('MoneyColoursScreen', () => {
   it('shows each part with the colour it has now, and says they are only yours', async () => {
     await renderScreen({ record: 'rust' })
     expect(part(/^Mine, Settings/)).toHaveTextContent('Teal')
-    expect(part(/^Us/)).toHaveTextContent('Rust')
-    expect(part(/^Split/)).toHaveTextContent('Blue')
+    expect(part(/^Record/)).toHaveTextContent('Rust')
+    expect(part(/^Scan/)).toHaveTextContent('Blue')
     expect(part(/^Cards/)).toHaveTextContent('Teal')
     expect(screen.getByText('Only yours. Ash’s stay as they are.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to Settings' })).toBeInTheDocument()
@@ -73,13 +73,13 @@ describe('MoneyColoursScreen', () => {
     expect(set(/^As it was/)).toHaveAttribute('aria-pressed', 'false')
     await user.click(set(/^Sunset/))
     expect(set(/^Sunset/)).toHaveAttribute('aria-pressed', 'true')
-    expect(part(/^Us/)).toHaveTextContent('Berry')
+    expect(part(/^Record/)).toHaveTextContent('Berry')
     await waitFor(() => expect(save).toHaveBeenCalledOnce())
     const [message, options] = vi.mocked(toast).mock.calls.at(-1) ?? []
     expect(message).toBe('Colours changed to Sunset')
     act(() => (options as unknown as { action: { onClick: () => void } }).action.onClick())
     expect(part(/^Mine/)).toHaveTextContent('Green')
-    expect(part(/^Us/)).toHaveTextContent('Plum')
+    expect(part(/^Record/)).toHaveTextContent('Plum')
     expect(save).toHaveBeenLastCalledWith(changesTo({ mine: 'green' }))
   })
 

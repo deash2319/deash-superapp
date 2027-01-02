@@ -94,6 +94,8 @@ const expense = (
   gstPercent: null,
   items: [],
   note: null,
+  settledBy: null,
+  scanId: null,
   createdBy: paidBy,
   createdAt: new Date('2026-12-10T00:00:00Z'),
 })
@@ -158,6 +160,7 @@ const friendBills: FriendBill[] = [
         position: 0,
       },
     ],
+    scanId: null,
     createdBy: 'deon',
     createdAt: new Date('2026-12-08'),
   },

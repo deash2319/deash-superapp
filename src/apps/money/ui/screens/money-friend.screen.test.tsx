@@ -34,7 +34,7 @@ describe('MoneyFriendScreen', () => {
     await renderWithFriends(<MoneyFriendScreen friendId="mock-friend-robin" />)
     await user.click(screen.getByRole('button', { name: 'Edit Robin' }))
     await user.click(screen.getByRole('button', { name: 'Remove friend' }))
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/money/us/friends'))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/money/record/friends'))
   })
 
   it('says so when there is no such friend', async () => {

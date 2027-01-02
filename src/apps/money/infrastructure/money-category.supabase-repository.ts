@@ -15,7 +15,8 @@ import {
   type MoneyDb,
 } from './money-rows.supabase-repository'
 
-const COLUMNS = 'id, owner_id, name, monthly_budget_cents, position, split_person_id, split_percent'
+const COLUMNS =
+  'id, owner_id, name, icon, parent_id, monthly_budget_cents, position, split_person_id, split_percent'
 
 /**
  * Categories in `money.categories`. RLS returns the household's shared ones and only your own
@@ -48,6 +49,28 @@ export const createSupabaseCategoryRepository = (db: MoneyDb): CategoryRepositor
       'check shared categories',
     ) as unknown[]
     return { mine: mine.length > 0, us: us.length > 0 }
+  },
+
+  findDeleted: async (id) => {
+    const found = unwrap(
+      await moneyTable(db, 'categories')
+        .select(COLUMNS)
+        .eq('id', id)
+        .eq('is_deleted', true)
+        .is('owner_id', null)
+        .maybeSingle(),
+      'find a deleted category',
+    )
+    return found ? toCategory(categoryRowSchema.parse(found)) : null
+  },
+
+  add: async (categories) => {
+    unwrap(
+      await moneyTable(db, 'categories').insert(
+        categories.map((category) => categoryRow(category, db)),
+      ),
+      'add categories',
+    )
   },
 
   save: (category) =>

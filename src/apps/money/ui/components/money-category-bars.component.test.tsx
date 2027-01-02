@@ -14,8 +14,8 @@ describe('MoneyCategoryBars', () => {
       />,
     )
     const items = within(screen.getByRole('list', { name: 'Spending' })).getAllByRole('listitem')
-    expect(items[0]).toHaveTextContent('Food$440 of $400')
-    expect(items[1]).toHaveTextContent('Fun$132.99')
+    expect(items[0]).toHaveTextContent('Food $440 of $400')
+    expect(items[1]).toHaveTextContent('Fun $132.99')
   })
 
   it('shows nothing for a month with no spending', () => {

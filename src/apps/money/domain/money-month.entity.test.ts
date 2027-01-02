@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  dayHeading,
   dayLabel,
   dayOrToday,
   fromDayKey,
@@ -88,5 +89,13 @@ describe('dayOrToday', () => {
     expect(dayOrToday('2026-12-20', today)).toBe('Today')
     expect(dayOrToday('2026-12-02', today)).toBe('2 Dec')
     expect(dayOrToday('', today)).toBe('Pick a day')
+  })
+})
+
+describe('dayHeading', () => {
+  it('names the day, and says when it is today', () => {
+    const today = new Date(2027, 0, 2, 9)
+    expect(dayHeading('2027-01-02', today)).toBe('Today, 2 Jan')
+    expect(dayHeading('2027-01-01', today)).toBe('1 Jan')
   })
 })

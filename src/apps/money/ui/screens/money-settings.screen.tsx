@@ -11,8 +11,10 @@ import { ListRow } from '@/lib/ui/list-row'
 import { toast } from '@/lib/ui/toast'
 import { formatMoney } from '../../domain/money-amount.entity'
 import { sendTestCardReminderAction } from '../../server/money-cards.actions'
-import type { MoneyCategory } from '../../domain/money-category.entity'
+import { groupCategories, type MoneyCategory } from '../../domain/money-category.entity'
 import { formatPercent, percentFor } from '../../domain/money-split.entity'
+import { MoneyCategoryChip } from '../components/money-category-chip.component'
+import { MoneyCategoryIcon } from '../components/money-category-icon.component'
 import {
   MoneyCategorySheet,
   type CategorySheetTarget,
@@ -68,11 +70,36 @@ const CategoryGroup = ({ title, caption, categories, onOpen, scope }: CategoryGr
       </div>
       <p className="type-caption">{caption}</p>
       <ul className="-mx-4 flex flex-col">
-        {categories.map((category) => (
-          <li key={category.id}>
-            <ListRow asChild title={category.name} subtitle={lineOf(category)}>
-              <button type="button" onClick={() => onOpen({ category })} />
+        {groupCategories(categories).map(({ big, small }) => (
+          <li key={big.id}>
+            <ListRow
+              asChild
+              title={big.name}
+              subtitle={lineOf(big)}
+              leading={scope === 'us' && <MoneyCategoryIcon category={big} />}
+            >
+              <button type="button" onClick={() => onOpen({ category: big })} />
             </ListRow>
+            {scope === 'us' && (
+              <div className="flex flex-wrap gap-2 px-4 pb-3 pl-17">
+                {small.map((category) => (
+                  <MoneyCategoryChip
+                    key={category.id}
+                    icon={category.icon}
+                    onClick={() => onOpen({ category })}
+                  >
+                    {category.name}
+                  </MoneyCategoryChip>
+                ))}
+                <MoneyCategoryChip
+                  aria-label={`Add a small category in ${big.name}`}
+                  className="border-dashed"
+                  onClick={() => onOpen({ category: null, scope, parentId: big.id })}
+                >
+                  <PlusIcon aria-hidden className="size-4" />
+                </MoneyCategoryChip>
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -123,7 +150,7 @@ export const MoneySettingsScreen = () => {
       />
       <CategoryGroup
         title="Us"
-        caption="You both see and use these. Tap one to set how its bills are usually split."
+        caption="You both see and use these. A bill in a small one counts toward its big one, which has the budget and the usual split."
         categories={data.usCategories}
         onOpen={setTarget}
         scope="us"

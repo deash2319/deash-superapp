@@ -27,6 +27,31 @@ type SaveSharedExpenseDeps = {
 }
 
 /**
+ * Where bills filed in these categories are now. A bill can come from a form or a queue that is
+ * behind: the bills of a small category deleted since are in its big one, and those of any other
+ * have none. One that is not a shared category, and never was, is left out.
+ */
+const filedNow = async (
+  categories: CategoryRepository,
+  bills: readonly { categoryId: string | null }[],
+) => {
+  const visible = await categories.listVisible()
+  const isLive = (id: string | null) =>
+    visible.some((category) => category.id === id && category.ownerId === null)
+  const now = new Map<string | null, string | null>([[null, null]])
+  for (const id of new Set(bills.map(({ categoryId }) => categoryId))) {
+    if (id === null) continue
+    if (isLive(id)) {
+      now.set(id, id)
+      continue
+    }
+    const deleted = await categories.findDeleted(id)
+    if (deleted) now.set(id, isLive(deleted.parentId) ? deleted.parentId : null)
+  }
+  return now
+}
+
+/**
  * Adds or edits something one of you paid for both of you.
  *
  * @param sentBy Who typed it. A bill can wait on a phone, and the other person may have signed in
@@ -59,24 +84,23 @@ export const saveSharedExpense =
           isSplitPercent(draft.percentSplit.percent)))
     if (!isValid) return { ok: false, error: 'invalid-input' }
 
-    if (draft.categoryId !== null) {
-      const visible = await categories.listVisible()
-      const isShared = visible.some(
-        (category) => category.id === draft.categoryId && category.ownerId === null,
-      )
-      if (!isShared) return { ok: false, error: 'invalid-input' }
-    }
+    const nowFiled = await filedNow(categories, [draft, ...seen])
+    if (!nowFiled.has(draft.categoryId)) return { ok: false, error: 'invalid-input' }
+    const filed = <T extends { categoryId: string | null }>(bill: T): T => ({
+      ...bill,
+      categoryId: nowFiled.get(bill.categoryId) ?? null,
+    })
 
     const existing = await expenses.findById(draft.id)
     if (!draft.isNew && !existing) return { ok: false, error: 'not-found' }
 
-    const clean = { ...draft, description, note }
+    const clean = filed({ ...draft, description, note })
     const at = { meId: people.me.id, now: now() }
     // A draft that keeps its items needs some to keep.
     const keepsNothing = draft.splitMode === KEEP_ITEMS && !existing
     if (keepsNothing) return { ok: false, error: 'invalid-input' }
     const expense = existing
-      ? mergeBill(clean, { ...at, existing, seen })
+      ? mergeBill(clean, { ...at, existing, seen: seen.map(filed) })
       : expenseFromDraft(clean, { ...at, existing })
     if (!expense) return { ok: false, error: 'changed-meanwhile' }
     await expenses.save(expense)

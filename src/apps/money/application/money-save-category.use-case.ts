@@ -1,6 +1,7 @@
 import type { Result } from '@/lib/result'
 import { isNameTaken, type MoneyCategory } from '../domain/money-category.entity'
 import { EVEN_PERCENT, isSplitPercent, type PersonSplit } from '../domain/money-split.entity'
+import { isEmoji } from '../domain/money-emoji.entity'
 import { cleanText } from '../domain/money-text.entity'
 import { MAX_NAME_LENGTH, type MoneyError } from '../domain/money.constants'
 import type { CategoryRepository } from './money-category.repository'
@@ -11,6 +12,10 @@ export type CategoryDraft = {
   id: string | null
   scope: 'mine' | 'us'
   name: string
+  /** One emoji. A small category always has one. */
+  icon: string | null
+  /** Us only: the big category this one goes in. Null makes it a big one. */
+  parentId: string | null
   monthlyBudgetCents: number | null
   /** Us only: how new bills here are split to start with. Null, or half each, splits evenly. */
   split: PersonSplit | null
@@ -20,7 +25,8 @@ type SaveCategoryDeps = { people: MoneyPeople; categories: CategoryRepository; n
 
 /**
  * Adds or renames a category, and sets its monthly budget and, in Us, how its bills are split to
- * start with. Bills already logged keep the split they were saved with.
+ * start with. A small category takes both from its big one, so it is saved with neither. Bills
+ * already logged keep the split they were saved with.
  */
 export const saveCategory =
   ({ people, categories, newId }: SaveCategoryDeps) =>
@@ -43,16 +49,37 @@ export const saveCategory =
         isSplitPercent(draft.split.percent))
     if (!isSplitValid) return { ok: false, error: 'invalid-input' }
     if (isNameTaken(visible, { name, ownerId, exceptId: existing?.id })) {
+      return { ok: false, error: 'name-taken' }
+    }
+    const { icon, parentId } = draft
+    if (icon === null ? parentId !== null : !isEmoji(icon)) {
       return { ok: false, error: 'invalid-input' }
     }
-    const sameSide = visible.filter((category) => category.ownerId === ownerId)
+    if (parentId !== null) {
+      const isBig = visible.some(
+        ({ id, ownerId: owner, parentId: above }) =>
+          id === parentId && id !== draft.id && owner === null && above === null,
+      )
+      if (ownerId !== null || !isBig) return { ok: false, error: 'invalid-input' }
+      if (visible.some((category) => existing && category.parentId === existing.id)) {
+        return { ok: false, error: 'has-small-categories' }
+      }
+    }
+    const beside = visible.filter(
+      (category) => category.ownerId === ownerId && category.parentId === parentId,
+    )
+    const isStaying = existing !== undefined && existing.parentId === parentId
     const category: MoneyCategory = {
       id: existing?.id ?? newId(),
       ownerId,
       name,
-      monthlyBudgetCents: budget,
-      position: existing?.position ?? Math.max(-1, ...sameSide.map(({ position }) => position)) + 1,
-      split: draft.split?.percent === EVEN_PERCENT ? null : draft.split,
+      icon,
+      parentId,
+      monthlyBudgetCents: parentId === null ? budget : null,
+      position: isStaying
+        ? existing.position
+        : Math.max(-1, ...beside.map(({ position }) => position)) + 1,
+      split: parentId !== null || draft.split?.percent === EVEN_PERCENT ? null : draft.split,
     }
     await categories.save(category)
     return { ok: true, value: category }

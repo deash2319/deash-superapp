@@ -5,12 +5,12 @@ import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
-import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { toast } from '@/lib/ui/toast'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { versionOf } from '../../domain/money-bill-version.entity'
 import { centsToInput, formatMoney, toCents } from '../../domain/money-amount.entity'
+import { bigOf } from '../../domain/money-category.entity'
 import {
   dayOrToday,
   isDayKey,
@@ -28,6 +28,7 @@ import {
 import { KEEP_ITEMS, MAX_DESCRIPTION_LENGTH, NOTE_MAX_LENGTH } from '../../domain/money.constants'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 import { MONEY_PATHS } from '../money-paths.constants'
+import { MoneyCategoryPicker } from './money-category-picker.component'
 import { useOwesLine } from './money-expense-list.component'
 import { MoneyField, MoneyFormError } from './money-form.component'
 import { MoneyOptionRow } from './money-option-row.component'
@@ -77,7 +78,7 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   const [categoryId, setCategoryId] = useState(() => {
     // One removed since is no longer there to pick, and a bill filed under it is refused.
     const isThere = data.usCategories.some(({ id }) => id === editing?.categoryId)
-    return isThere ? (editing?.categoryId ?? '') : ''
+    return isThere ? (editing?.categoryId ?? null) : null
   })
   // Null follows the category's usual split. Once it is changed by hand, or the bill was logged
   // before, a new category leaves it alone.
@@ -85,7 +86,9 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
     editing ? savedSplit(editing, me.id) : null,
   )
   const category = data.usCategories.find(({ id }) => id === categoryId) ?? null
-  const split = ownSplit ?? startingSplit(category, me.id)
+  // The usual split is its big one's, whichever of them the bill is in.
+  const bigCategory = bigOf(data.usCategories, categoryId)
+  const split = ownSplit ?? startingSplit(bigCategory, me.id)
   const [error, setError] = useState('')
   // Made once, so a second tap on Save sends the same bill and not another one.
   const [id] = useState(() => editing?.id ?? crypto.randomUUID())
@@ -124,7 +127,7 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
         spentOn,
         description,
         amountCents,
-        categoryId: categoryId || null,
+        categoryId,
         paidBy,
         splitMode: reading ? reading.mode : KEEP_ITEMS,
         customCents: reading?.customCents ?? 0,
@@ -229,26 +232,21 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
               onChange={setOwnSplit}
               amountCents={toCents(amount)}
               paidBy={paidBy}
-              category={category}
+              category={bigCategory}
             />
           )}
         </>
       )}
       <div className="flex flex-col border-t">
-        <MoneyOptionRow label="Category" value={category?.name ?? 'No category'}>
-          <Select
-            aria-label="Category"
-            value={categoryId}
-            onChange={({ target }) => setCategoryId(target.value)}
-            className="h-11"
-          >
-            <option value="">No category</option>
-            {data.usCategories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </Select>
+        <MoneyOptionRow
+          label="Category"
+          value={category ? [category.icon, category.name].filter(Boolean).join(' ') : 'None'}
+        >
+          <MoneyCategoryPicker
+            categories={data.usCategories}
+            value={category?.id ?? null}
+            onChange={setCategoryId}
+          />
         </MoneyOptionRow>
         {!scanned && (
           <MoneyOptionRow label="Date" value={dayOrToday(spentOn, today)}>

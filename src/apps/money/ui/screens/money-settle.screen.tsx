@@ -9,6 +9,7 @@ import { formatMoney } from '../../domain/money-amount.entity'
 import { dayLabel } from '../../domain/money-month.entity'
 import { formatPercent, restOf } from '../../domain/money-split.entity'
 import type { ReviewBill, ReviewGroup } from '../../domain/money-us-review.entity'
+import { MoneyBillRow } from '../components/money-bill-row.component'
 import {
   MoneyExpenseSheet,
   type ExpenseSheetTarget,
@@ -37,16 +38,10 @@ export const groupName = (
   )
 }
 
-/** Who owes what for one bill, in as few words as fit beside it. */
-export const owedWords = (owedCents: number, other: string) => {
-  if (owedCents === 0) return 'nothing owed'
-  return owedCents > 0 ? `${other} owes ${exact(owedCents)}` : `you owe ${exact(-owedCents)}`
-}
-
 /** Every bill that is not settled, to check how each was split before settling up. */
 export const MoneySettleScreen = () => {
   const { data, queue } = useMoneyStore()
-  const { partner } = useMoneyNames()
+  const { partner, nameOf } = useMoneyNames()
   const router = useRouter()
   const [expense, setExpense] = useState<ExpenseSheetTarget>(null)
   const [isSettling, setIsSettling] = useState(false)
@@ -55,17 +50,13 @@ export const MoneySettleScreen = () => {
   const back = { href: MONEY_PATHS.record, label: 'Record' }
   const unsaved = queue.filter(({ state }) => state !== 'saved').length
 
-  const row = ({ expense: bill, owedCents }: ReviewBill) => (
+  const row = ({ expense: bill }: ReviewBill) => (
     <li key={bill.id}>
-      <ListRow
-        asChild
-        title={bill.description}
-        subtitle={`${dayLabel(bill.spentOn)} · ${owedWords(owedCents, other)}`}
-        isSubtitleWhole
-        trailing={<span className="font-semibold">{exact(bill.amountCents)}</span>}
-      >
-        <button type="button" onClick={() => setExpense(bill)} />
-      </ListRow>
+      <MoneyBillRow
+        expense={bill}
+        line={`${dayLabel(bill.spentOn)} · ${nameOf(bill.paidBy)} paid`}
+        onOpen={() => setExpense(bill)}
+      />
     </li>
   )
 

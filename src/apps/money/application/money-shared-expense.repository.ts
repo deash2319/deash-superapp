@@ -8,5 +8,7 @@ export type SharedExpenseRepository = {
   findByScan: (scanId: string) => Promise<SharedExpense | null>
   /** Adds the expense with its items, or replaces the one with the same id. */
   save: (expense: SharedExpense) => Promise<void>
+  /** Moves every bill in one category to another. */
+  moveCategory: (fromId: string, toId: string) => Promise<void>
   softDelete: (id: string) => Promise<void>
 }

@@ -13,6 +13,11 @@ export const createMemorySharedExpenseRepository = (
     findByScan: async (scanId) =>
       rows.visible().find((expense) => expense.scanId === scanId) ?? null,
     save: async (expense) => rows.put(expense),
+    moveCategory: async (fromId, toId) =>
+      rows
+        .visible()
+        .filter(({ categoryId }) => categoryId === fromId)
+        .forEach((expense) => rows.put({ ...expense, categoryId: toId })),
     softDelete: async (id) => rows.softDelete(id),
   }
 }

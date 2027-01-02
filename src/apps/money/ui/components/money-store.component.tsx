@@ -27,6 +27,9 @@ import { useBillQueue } from '../hooks/use-money-bill-queue.hook'
 import { useMoneyReads } from '../hooks/use-money-reads.hook'
 import { MoneyStoreContext, type MoneyRun } from '../hooks/use-money-store.hook'
 
+/** Errors that mean the other person changed something this screen has not read yet. */
+const IS_BEHIND: readonly MoneyError[] = ['changed-meanwhile', 'not-found', 'has-small-categories']
+
 export const ERROR_COPY: Record<MoneyError, string> = {
   'not-found': 'That entry is gone. Try again.',
   'invalid-input': 'Something in that entry does not look right.',
@@ -35,6 +38,8 @@ export const ERROR_COPY: Record<MoneyError, string> = {
   'unreadable-statement': 'That file does not look like a bank or card statement.',
   'nothing-to-settle': 'There is nothing to settle up.',
   'unreadable-receipt': 'Could not read that receipt. Try a clearer photo, or type the items in.',
+  'name-taken': 'There is a category with that name already.',
+  'has-small-categories': 'Move or delete the small categories in it first.',
   'changed-meanwhile': 'That changed since you opened it. Check it, then try again.',
   'ai-unavailable': 'Receipt reading is not set up yet. Type the items in for now.',
   'ai-busy': 'Receipt reading is busy. Try again in a minute, or type the items in.',
@@ -189,7 +194,7 @@ export const MoneyStore = ({
       if (!result.ok) {
         toast.error(ERROR_COPY[result.error])
         // This screen is behind the database, so show what is there now.
-        if (result.error === 'changed-meanwhile' || result.error === 'not-found') await refresh()
+        if (IS_BEHIND.includes(result.error)) await refresh()
         return result
       }
       await refresh()

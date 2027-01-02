@@ -19,7 +19,9 @@ Money is a new app, not a port: it is built from Deon's design (Mine, Record and
 - Statement import from CSV in the browser. Rows are matched on date, amount and description, so importing the same statement twice adds nothing. Card bill payments are left out, both on the card's statement and on the bank account that paid them. Other bills paid from the bank (GIRO, Singtel) count as spending.
 - "Worth a look": up to three tips, such as over budget, the biggest rise on last month, charges with no category, and charges that repeat every month.
 - Splitting with a slider (ADR-0022): one bar, your part on the left, with a handle that stops only at the saved splits (0/100, 35/65, 50/50, 65/35 and 100/0 to start with). Each side says in dollars what it comes to and who will owe whom. "Enter exact amounts" takes two amounts that add up to the bill. The stops are shared and changed in Settings → Splits, two to seven of them; changing one never changes a saved bill.
-- Each Us category has a usual split (Settings, tap the category), such as you 65%, Ash 35%. It belongs to the person, whoever pays. A new bill starts from it and can be changed; logged bills never follow a later change.
+- Us has two levels of categories: big ones, and small ones with an icon in them, such as 🍜 Ramen in Food. A bill can be in either. A small one counts toward its big one's budget and takes its usual split. Mine has one level.
+- Record shows a month of Us by day, by category (big ones with totals, biggest first, what needs sorting last) or in bubbles, and opens on the view used last on that phone.
+- Each big Us category has a usual split (Settings, tap the category), such as you 65%, Ash 35%. It belongs to the person, whoever pays. A new bill starts from it and can be changed; logged bills never follow a later change.
 - Shared bills save behind the scenes: the form closes at once and the bill shows in the list as "Saving". With no signal it waits on the phone, "Waiting for signal", and goes by itself later, once. After a sign-out or a new version of the app it goes when Money is opened again. One that is refused stays in the list as "Not saved. Try again", with everything typed kept. If you both changed the same thing of a bill, the form shows both and asks which to keep; changes to different things are both kept.
 - Friends (inside Us): bills with friends, each its own entry, that net off to one figure per friend: plus comes to you, minus is yours to pay. Add a bill, tap who was in (a group adds everyone), and say who paid, also when it was a friend. A new name is saved for next time. A friend's page lists what is open and what was paid. "Mark as paid" opens with the whole amount, which settles everything; a part comes off what is left and shows as Adjustments. Each payment can be undone. "Reminder" writes what they owe you with dates and a total, to change, copy and send yourself: the app sends nothing. What friends owe your partner is kept apart. None of it counts in who owes whom between the two of you, or in your spending (ADR-0031).
 - Pots: shared savings goals (the wedding) with progress and how much a month gets you there on time.
@@ -55,7 +57,9 @@ Rules live in `domain/`, all with tests next to them:
 | `money-amount.entity.ts`         | reading typed amounts into cents, formatting `$2,318` and `$14.20` |
 | `money-month.entity.ts`          | `YYYY-MM` and `YYYY-MM-DD` keys, month labels                      |
 | `money-transaction.entity.ts`    | a Mine charge, refund or income; what it adds to spending          |
-| `money-category.entity.ts`       | Mine and Us categories, name clashes                               |
+| `money-category.entity.ts`       | Mine and Us categories, the two levels of Us, name clashes         |
+| `money-month-view.entity.ts`     | a month of shared bills by day, by category, and what each got     |
+| `money-bubbles.entity.ts`        | bubbles sized by amount, packed without touching                   |
 | `money-merchant-rule.entity.ts`  | merchant keys from statement text, rule matching                   |
 | `money-split.entity.ts`          | who covers what percent of a bill, and the rounding                |
 | `money-accent.entity.ts`         | the twelve colours, the parts they are for, the ready-made sets    |
@@ -84,7 +88,7 @@ Amounts are whole cents in SGD. Tables in schema `money` (all with soft delete, 
 
 | Table               | Holds                                                                                  | Who sees it                                       |
 | ------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `categories`        | name, monthly budget, order, an Us category's usual split                                                            | owner only when `owner_id` is set, both when null |
+| `categories`        | name, order; for a big one its monthly budget and, in Us, its usual split; in Us also an icon and the big one it is in                                                            | owner only when `owner_id` is set, both when null |
 | `transactions`      | your charges, refunds and income; `source = 'statement'` rows carry the statement line | owner only                                        |
 | `merchant_rules`    | lower-case words → category                                                            | owner only                                        |
 | `shared_expenses`   | an Us bill: who paid, what the other owes (and by what percentage), service and GST when itemised               | both                                              |
@@ -99,7 +103,7 @@ Amounts are whole cents in SGD. Tables in schema `money` (all with soft delete, 
 | `friend_shares`     | what one friend and one of you owe each other for a bill, which way, and the payment that settled it | both |
 | `friend_payments`   | money that went between a friend and one of you, either way | both |
 
-The database also stops a shared row pointing at a private category and the other way round, a private category turning shared, and payers or settlements naming someone outside the household.
+The database refuses a third level of categories, a private category with levels, and a budget or split on a small one. The database also stops a shared row pointing at a private category and the other way round, a private category turning shared, and payers or settlements naming someone outside the household.
 
 The app assumes two people in the household: "the other person" on a bill is the member who did not pay.
 
@@ -110,7 +114,7 @@ A bottom tab bar like Aligner's: Mine, Record, Scan, Cards, Settings. Screens re
 | Route             | Screen   | Holds                                                                                                                                                                                        |
 | ----------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/money`          | Mine     | the month's total with your share of Us, spending by category against budgets, "Worth a look" tips, your charges (tap one with no category to sort it), add a charge, upload a CSV statement |
-| `/money/record`   | Record: Us | who owes whom across all months, the month's shared bills, who paid what, spending by category, pots, what was paid back with its bills and Undo, add a bill |
+| `/money/record`   | Record: Us | who owes whom across all months, the month's shared bills by day, by category against budgets or in bubbles, who paid what, pots, what was paid back with its bills and Undo, add a bill |
 | `/money/record/settle` | Settle | every bill that is not settled, whatever its month, grouped by how it was split; tap one to fix it, then settle up in full or in part |
 | `/money/record/friends` | Record: Friends | what comes to you and what you owe, one net figure for each friend, what friends owe your partner, add a bill, and bring back a removed friend |
 | `/money/record/friends/[friendId]` | a friend | what is open, what was paid, mark as paid, the reminder, rename or remove them; what they and your partner owe each other, apart |
@@ -118,7 +122,7 @@ A bottom tab bar like Aligner's: Mine, Record, Scan, Cards, Settings. Screens re
 | `/money/scan`     | Scan     | the camera (or the phone's own, a photo, or typing), then who was there, who paid and the items, then who had what; read by Gemini, which never sees a friend's name |
 | `/money/scan/[scanId]` | a receipt | change or delete a saved receipt with friends; its bill in Us and its friends' bill follow |
 | `/money/cards`    | Cards    | what to check now and in the next 30 days on both people's cards (Done and Undo), "Does a card earn here?" for a four-digit MCC, your cards and the other person's; a card's sheet shows its checks, terms and MCC lists, and its holder can edit or remove it |
-| `/money/settings` | Settings | categories and budgets for Mine and Us, the stops on the slider, merchants you sorted, feedback notes for Our Hub, and on sample data only, reload or clear it                                                                             |
+| `/money/settings` | Settings | categories and budgets for Mine and Us, the small categories in each big one of Us, the stops on the slider, merchants you sorted, feedback notes for Our Hub, and on sample data only, reload or clear it                                                                             |
 | `/money/settings/splits` | Splits | the stops on the split slider: add, change or remove one |
 | `/money/settings/colours` | Colours | your own colour for each part (Mine with Settings, Record, Scan, Cards), or a ready-made set |
 
@@ -144,7 +148,8 @@ Details worth knowing:
 - The client always acts as the signed-in person, never the service role, so RLS keeps Mine private (ADR-0008).
 - "Save" updates the editable columns first and adds a full row only when none exists, so an edit never rewrites who added a row or its owner.
 - Lists are read in pages of 1,000, Supabase's limit per request.
-- Deleting a category clears it from transactions and bills that used it and stops its merchant rules, because the access rules only accept rows that point at a live category.
+- Deleting a small category moves its bills to its big one. A big one with small ones in it cannot be deleted in the app; if the database is told to anyway, its small ones become big ones.
+- Deleting any other category clears it from transactions and bills that used it and stops its merchant rules, because the access rules only accept rows that point at a live category.
 - A new household gets starter categories once, on first open; deleted ones count, so they don't come back.
 - `today` is sent as the phone's wall-clock time, because the server runs in UTC. It comes from `useToday`, so an app left open moves on after midnight, and to the new month unless you were looking at a past one.
 - Friends: the form makes the ids, so a save sent again after a dropped connection adds nothing twice. A bill goes through `money.save_friend_bill`, so it and its shares are never half saved, and an edit is refused when the other of you changed the bill since the form opened; the form then shows both and asks which to keep. A payment goes through `money.record_friend_payment`, with the balance and the open entries the screen showed; if either is not what is there now, nothing is saved and the newest shows.

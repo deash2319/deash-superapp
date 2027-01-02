@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
@@ -11,7 +11,9 @@ vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(
 const today = new Date(2026, 11, 20, 12)
 const categories = createMoneyMocks(today).categories
 const food = categories.find(({ id }) => id === 'mock-mine-food')
-const dining = categories.find(({ id }) => id === 'mock-us-dining')
+const wedding = categories.find(({ id }) => id === 'mock-us-wedding')
+const usFood = categories.find(({ id }) => id === 'mock-us-food')
+const ramen = categories.find(({ id }) => id === 'mock-us-ramen')
 
 const renderSheet = (target: CategorySheetTarget) => {
   const onClose = vi.fn()
@@ -37,7 +39,7 @@ describe('MoneyCategorySheet', () => {
   })
 
   it('says a shared category is seen by both', async () => {
-    renderSheet(dining ? { category: dining } : null)
+    renderSheet(wedding ? { category: wedding } : null)
     const sheet = await screen.findByRole('dialog', { name: 'Edit category' })
     expect(within(sheet).getByText('Shared: you both see it in Us.')).toBeInTheDocument()
   })
@@ -52,7 +54,7 @@ describe('MoneyCategorySheet', () => {
     }
     render(
       <MoneyStore start="sample" today={today} actions={actions}>
-        <MoneyCategorySheet target={dining ? { category: dining } : null} onClose={vi.fn()} />
+        <MoneyCategorySheet target={wedding ? { category: wedding } : null} onClose={vi.fn()} />
       </MoneyStore>,
     )
     const sheet = await screen.findByRole('dialog', { name: 'Edit category' })
@@ -69,10 +71,48 @@ describe('MoneyCategorySheet', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Save category' }))
     expect(save).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
-        id: 'mock-us-dining',
+        id: 'mock-us-wedding',
         split: { personId: 'mock-me', percent: 65 },
       }),
     )
+  })
+
+  it('adds a small category, which needs an icon and has no budget of its own', async () => {
+    const user = userEvent.setup()
+    const onClose = renderSheet({ category: null, scope: 'us', parentId: 'mock-us-food' })
+    const sheet = within(await screen.findByRole('dialog', { name: 'New category' }))
+    expect(sheet.getByLabelText('Inside')).toHaveValue('mock-us-food')
+    expect(sheet.queryByLabelText('Monthly budget (optional)')).not.toBeInTheDocument()
+    expect(sheet.queryByLabelText('You cover (%)')).not.toBeInTheDocument()
+    await user.type(sheet.getByLabelText('Name'), 'Hotpot')
+    await user.click(sheet.getByRole('button', { name: 'Save category' }))
+    expect(sheet.getByRole('alert')).toHaveTextContent('Pick an icon for it.')
+    await user.click(sheet.getByRole('button', { name: 'Choose an icon' }))
+    await user.click(sheet.getByRole('button', { name: '🍲' }))
+    await user.click(sheet.getByRole('button', { name: 'Save category' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('makes a small category a big one, which then has a budget and a split', async () => {
+    const user = userEvent.setup()
+    renderSheet(ramen ? { category: ramen } : null)
+    const sheet = within(await screen.findByRole('dialog', { name: 'Edit category' }))
+    await user.selectOptions(sheet.getByLabelText('Inside'), 'Nothing, it is a big category')
+    expect(sheet.getByLabelText('Monthly budget (optional)')).toBeInTheDocument()
+    expect(sheet.getByLabelText('You cover (%)')).toBeInTheDocument()
+  })
+
+  it('says where the bills of a small one go, and keeps a big one that has small ones', async () => {
+    const user = userEvent.setup()
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    renderSheet(ramen ? { category: ramen } : null)
+    await user.click(await screen.findByRole('button', { name: 'Delete category' }))
+    expect(confirm).toHaveBeenCalledWith('Delete Ramen? Its bills move to Food.')
+    cleanup()
+    renderSheet(usFood ? { category: usFood } : null)
+    expect(await screen.findByText(/^To delete it, first delete the small/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete category' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Inside')).not.toBeInTheDocument()
   })
 
   it('has no split for a category of your own', async () => {

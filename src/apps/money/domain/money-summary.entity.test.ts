@@ -1,21 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { MoneyCategory } from './money-category.entity'
+import { testCategory } from './money-category.fixture'
 import type { SharedExpense } from './money-shared-expense.entity'
 import { mineMonth, UNCATEGORISED_BAR, US_SHARE_BAR, usMonth } from './money-summary.entity'
 import type { MoneyTransaction } from './money-transaction.entity'
 
-const category = (
-  id: string,
-  ownerId: string | null,
-  budget: number | null = null,
-): MoneyCategory => ({
-  id,
-  ownerId,
-  name: id.charAt(0).toUpperCase() + id.slice(1),
-  monthlyBudgetCents: budget,
-  position: 0,
-  split: null,
-})
+const category = (id: string, ownerId: string | null, monthlyBudgetCents: number | null = null) =>
+  testCategory({ id, ownerId, monthlyBudgetCents })
 
 const categories = [
   category('food', 'me', 60000),
@@ -124,6 +114,26 @@ describe('usMonth', () => {
     expect(month.myShareCents).toBe(107000)
     expect(month.isEvenSplit).toBe(true)
     expect(month.bars.map(({ id }) => id)).toEqual(['groceries', 'dining'])
+  })
+
+  it('counts small categories toward their big one', () => {
+    const month = usMonth({
+      me: 'me',
+      month: '2026-11',
+      categories: [
+        testCategory({ id: 'food', monthlyBudgetCents: 40_000 }),
+        testCategory({ id: 'ramen', parentId: 'food' }),
+      ],
+      expenses: [
+        shared({ amountCents: 4_200, categoryId: 'ramen' }),
+        shared({ amountCents: 800, categoryId: 'food' }),
+        shared({ amountCents: 300, categoryId: null }),
+      ],
+    })
+    expect(month.bars).toEqual([
+      { id: 'food', name: 'Food', spentCents: 5_000, budgetCents: 40_000 },
+      { id: UNCATEGORISED_BAR, name: 'Needs sorting', spentCents: 300, budgetCents: null },
+    ])
   })
 
   it('does not call an uneven month 50/50', () => {

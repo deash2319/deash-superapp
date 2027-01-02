@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { BILL_QUEUE_KEY } from '../../domain/money-bill-queue.entity'
+import type { MonthView } from '../../domain/money-month-view.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
 import { createMoneyMocks } from '../../server/money.container'
 import { MoneyExpenseList, savingLine } from './money-expense-list.component'
@@ -12,41 +13,43 @@ const bills = createMoneyMocks(today).expenses
 const find = (description: string) =>
   bills.find((bill) => bill.description === description) as SharedExpense
 
-const renderList = (expenses: readonly SharedExpense[], onOpen = vi.fn()) => {
+const renderList = (expenses: readonly SharedExpense[], view: MonthView = 'day') => {
+  const onOpen = vi.fn()
   render(
     <MoneyStore start="sample" today={today}>
-      <MoneyExpenseList expenses={expenses} onOpen={onOpen} />
+      <MoneyExpenseList expenses={expenses} view={view} onOpen={onOpen} />
     </MoneyStore>,
   )
   return onOpen
 }
 
 describe('MoneyExpenseList', () => {
-  it('says who paid and who owes, and opens a bill when tapped', async () => {
+  it('lists bills under their day, and opens one when tapped', async () => {
     const user = userEvent.setup()
-    const onOpen = renderList([find('Mortgage'), find('Burnt Ends')])
-    expect(await screen.findByRole('button', { name: /^Mortgage/ })).toHaveTextContent(
-      'Mortgage1 Dec · Home and mortgage · You paid, Ash owes $600.00$1,200.00',
-    )
-    expect(screen.getByRole('button', { name: /^Burnt Ends/ })).toHaveTextContent(
-      'Dining · Ash paid, you owe $155.00',
-    )
-    await user.click(screen.getByRole('button', { name: /^Burnt Ends/ }))
-    expect(onOpen).toHaveBeenCalledWith(find('Burnt Ends'))
+    const onOpen = renderList([find('Mortgage'), { ...find('Burnt Ends'), spentOn: '2026-12-20' }])
+    const headings = await screen.findAllByRole('heading', { level: 3 })
+    expect(headings.map((heading) => heading.textContent)).toEqual(['Today, 20 Dec', '1 Dec'])
+    await user.click(screen.getByRole('button', { name: /^Mortgage/ }))
+    expect(onOpen).toHaveBeenCalledWith(find('Mortgage'))
+    expect(screen.queryByRole('list', { name: 'Spent in each category' })).not.toBeInTheDocument()
   })
 
-  it('shows the percentage a bill was split by', async () => {
-    renderList([{ ...find('Mortgage'), otherOwesCents: 42_000, otherOwesPercent: 35 }])
-    expect(await screen.findByRole('button', { name: /^Mortgage/ })).toHaveTextContent(
-      'You paid, Ash owes $420.00 (35%)',
-    )
+  it('adds up each big category, with what needs sorting last', async () => {
+    const loose = { ...find('Mortgage'), id: 'loose', description: 'Transfer', categoryId: null }
+    renderList([loose, find('Sheng Siong'), find('Burnt Ends')], 'category')
+    const headings = await screen.findAllByRole('heading', { level: 3 })
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      'Food $310.00',
+      'Groceries $140.00',
+      'Needs sorting $1,200.00',
+    ])
   })
 
-  it('says when nobody owes anything on a bill', async () => {
-    renderList([{ ...find('Mortgage'), otherOwesCents: 0 }])
-    expect(await screen.findByRole('button', { name: /^Mortgage/ })).toHaveTextContent(
-      'You paid, nothing owed',
-    )
+  it('shows a bubble for each category above the days', async () => {
+    renderList([find('Mortgage'), find('Burnt Ends')], 'bubbles')
+    const bubbles = within(await screen.findByRole('list', { name: 'Spent in each category' }))
+    expect(bubbles.getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByRole('heading', { level: 3, name: '1 Dec' })).toBeInTheDocument()
   })
 
   it('points to a refused bill of another month', async () => {

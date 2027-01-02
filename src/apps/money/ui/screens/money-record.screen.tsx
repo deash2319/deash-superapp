@@ -9,7 +9,6 @@ import { EmptyState } from '@/lib/ui/states'
 import { formatMoney } from '../../domain/money-amount.entity'
 import type { Pot } from '../../domain/money-pot.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
-import { MoneyCategoryBars } from '../components/money-category-bars.component'
 import { MoneyExpenseList } from '../components/money-expense-list.component'
 import {
   MoneyExpenseSheet,
@@ -20,7 +19,9 @@ import { MoneyPotCard } from '../components/money-pot-card.component'
 import { MoneyPotSheet, type PotSheetTarget } from '../components/money-pot-sheet.component'
 import { MoneyPaidBack } from '../components/money-paid-back.component'
 import { MoneyStickyAction } from '../components/money-sticky-action.component'
+import { MoneyViewToggle, VIEWS } from '../components/money-view-toggle.component'
 import { MoneyUsSwitch } from '../components/money-us-switch.component'
+import { useMonthView } from '../hooks/use-money-month-view.hook'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 import { MONEY_PATHS } from '../money-paths.constants'
 
@@ -38,6 +39,7 @@ export const MoneyRecordScreen = () => {
   const { partner } = useMoneyNames()
   const [expense, setExpense] = useState<ExpenseSheetTarget>(null)
   const [pot, setPot] = useState<PotSheetTarget>(null)
+  const { view, setView } = useMonthView()
   const { us, review, paidBack } = data
 
   if (!partner) {
@@ -75,15 +77,14 @@ export const MoneyRecordScreen = () => {
         )}
       </div>
 
-      <section aria-labelledby="money-record-bills" className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="money-record-bills" className="type-heading">
-            Shared bills
-          </h2>
-          <MoneyMonthSwitcher />
+      <section aria-label="Shared bills" className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <MoneyMonthSwitcher viewWords={VIEWS[view].words} />
+          <MoneyViewToggle value={view} onChange={setView} />
         </div>
         <MoneyExpenseList
           expenses={us.expenses}
+          view={view}
           onOpen={(chosen: SharedExpense) => setExpense(chosen)}
         />
       </section>
@@ -101,7 +102,6 @@ export const MoneyRecordScreen = () => {
           ))}
         </dl>
       )}
-      <MoneyCategoryBars bars={us.bars} label="Shared spending by category" />
 
       <section aria-labelledby="money-record-pots" className="flex flex-col gap-3">
         <div className="flex items-center justify-between">

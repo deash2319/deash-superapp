@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MoneyStore } from '../components/money-store.component'
 import { createMockMoneyContainer, type MoneyServerActions } from '../../server/money.container'
-import { groupName, MoneySettleScreen, owedWords } from './money-settle.screen'
+import { groupName, MoneySettleScreen } from './money-settle.screen'
 
 const push = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', async (original) => ({
@@ -118,13 +118,5 @@ describe('groupName', () => {
     expect(name('percent', 65)).toBe('You 65 / Ash 35')
     expect(name('exact', null)).toBe('Exact amounts')
     expect(name('items', null)).toBe('By item')
-  })
-})
-
-describe('owedWords', () => {
-  it('says who owes what', () => {
-    expect(owedWords(2100, 'Ash')).toBe('Ash owes $21.00')
-    expect(owedWords(-580, 'Ash')).toBe('you owe $5.80')
-    expect(owedWords(0, 'Ash')).toBe('nothing owed')
   })
 })

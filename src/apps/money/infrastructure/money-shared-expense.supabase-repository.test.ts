@@ -74,6 +74,18 @@ describe('Supabase shared expenses', () => {
     expect((await repository.findById('e1'))?.items.map((item) => item.id)).toEqual(['i2', 'i3'])
   })
 
+  it('moves the bills of one category to another, and no others', async () => {
+    const { db, rows } = fakeDb({
+      [EXPENSES]: [
+        { ...live, id: 'e1', category_id: 'ramen' },
+        { ...live, id: 'e2', category_id: 'travel' },
+        { ...live, id: 'e3', category_id: 'ramen', is_deleted: true },
+      ],
+    })
+    await createSupabaseSharedExpenseRepository(db).moveCategory('ramen', 'food')
+    expect(rows(EXPENSES).map((row) => row.category_id)).toEqual(['food', 'travel', 'ramen'])
+  })
+
   it('soft-deletes a bill and its items', async () => {
     const { db, rows } = fakeDb()
     const repository = createSupabaseSharedExpenseRepository(db)

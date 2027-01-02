@@ -43,7 +43,7 @@ describe('MoneySettingsScreen', () => {
     expect(within(mine).getByRole('button', { name: /^Fun/ })).toHaveTextContent('No budget')
     expect(within(mine).queryByRole('button', { name: /^Gifts/ })).not.toBeInTheDocument()
     const us = screen.getByRole('region', { name: 'Us' })
-    expect(within(us).getByRole('button', { name: /^Dining/ })).toHaveTextContent(
+    expect(within(us).getByRole('button', { name: /^Groceries/ })).toHaveTextContent(
       'You 50%, Ash 50% · No budget',
     )
     expect(within(us).getByRole('button', { name: /^Home and/ })).toHaveTextContent(
@@ -103,6 +103,19 @@ describe('MoneySettingsScreen', () => {
     await user.type(within(sheet).getByLabelText('Name'), 'Pets')
     await user.click(within(sheet).getByRole('button', { name: 'Save category' }))
     expect(await within(us).findByRole('button', { name: /^Pets/ })).toBeInTheDocument()
+  })
+
+  it('has the small categories of Us under their big one, to edit and add to', async () => {
+    const user = userEvent.setup()
+    await renderSettings()
+    const us = within(screen.getByRole('region', { name: 'Us' }))
+    await user.click(us.getByRole('button', { name: 'Ramen' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Edit category' })
+    expect(within(sheet).getByLabelText('Inside')).toHaveDisplayValue('Food')
+    await user.keyboard('{Escape}')
+    await user.click(us.getByRole('button', { name: 'Add a small category in Travel' }))
+    const added = await screen.findByRole('dialog', { name: 'New category' })
+    expect(within(added).getByLabelText('Inside')).toHaveDisplayValue('Travel')
   })
 
   it('opens a category to edit it', async () => {

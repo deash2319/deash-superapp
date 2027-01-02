@@ -23,3 +23,14 @@ it('goes back a month and stops at the current one', async () => {
   await user.click(screen.getByRole('button', { name: 'Next month' }))
   expect(await screen.findByText('December')).toBeInTheDocument()
 })
+
+it('is the heading of a list when it says how the month shows', async () => {
+  render(
+    <MoneyStore start="sample" today={today}>
+      <MoneyMonthSwitcher viewWords="by day" />
+    </MoneyStore>,
+  )
+  expect(
+    await screen.findByRole('heading', { level: 2, name: 'December by day' }),
+  ).toBeInTheDocument()
+})

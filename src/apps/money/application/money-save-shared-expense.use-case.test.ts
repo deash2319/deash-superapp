@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { versionOfDraft } from '../domain/money-bill-version.entity'
 import type { SharedExpenseDraft } from '../domain/money-shared-expense-draft.entity'
 import type { SharedExpense } from '../domain/money-shared-expense.entity'
+import { testCategory } from '../domain/money-category.fixture'
 import { createMemoryCategoryRepository } from './money-category.memory-repository'
 import { deleteSharedExpense } from './money-delete-shared-expense.use-case'
 import { testFriendRepositories } from './money-friend.fixture'
 import { createMemoryScanRepository } from './money-scan.memory-repository'
+import { deleteCategory } from './money-delete-category.use-case'
 import { saveSharedExpense } from './money-save-shared-expense.use-case'
 import { createMemorySharedExpenseRepository } from './money-shared-expense.memory-repository'
 
@@ -45,6 +47,8 @@ const setup = (seed: SharedExpense[] = []) => {
         id: 'groceries',
         ownerId: null,
         name: 'Groceries',
+        icon: null,
+        parentId: null,
         monthlyBudgetCents: null,
         position: 0,
         split: null,
@@ -53,6 +57,8 @@ const setup = (seed: SharedExpense[] = []) => {
         id: 'food',
         ownerId: 'me',
         name: 'Food',
+        icon: null,
+        parentId: null,
         monthlyBudgetCents: null,
         position: 0,
         split: null,
@@ -265,6 +271,54 @@ describe('saveSharedExpense', () => {
     expect(await run({ ...keep, id: 'e2', isNew: true })).toEqual({
       ok: false,
       error: 'invalid-input',
+    })
+  })
+
+  describe('a category deleted since', () => {
+    const setupDeleted = async () => {
+      const categories = createMemoryCategoryRepository('me', [
+        testCategory({ id: 'groceries' }),
+        testCategory({ id: 'dining' }),
+        testCategory({ id: 'ramen', parentId: 'dining' }),
+      ])
+      const expenses = createMemorySharedExpenseRepository()
+      const now = () => new Date(2026, 11, 12)
+      const run = saveSharedExpense({ people, expenses, categories, now })
+      const remove = deleteCategory({ categories, expenses })
+      return { expenses, run, remove }
+    }
+
+    it('files a bill typed before that in the big one', async () => {
+      const { run, remove } = await setupDeleted()
+      await remove('ramen')
+      const late = draft({ categoryId: 'ramen' })
+      expect(await run(late)).toMatchObject({ ok: true, value: { categoryId: 'dining' } })
+    })
+
+    it('saves an edit of something else, from a form opened before that', async () => {
+      const { run, remove } = await setupDeleted()
+      await run(draft({ categoryId: 'ramen' }))
+      const opened = [versionOfDraft(draft({ categoryId: 'ramen' }), null)]
+      await remove('ramen')
+      const edit = draft({ isNew: false, categoryId: 'ramen', amountCents: 5000 })
+      expect(await run(edit, 'me', opened)).toMatchObject({
+        ok: true,
+        value: { categoryId: 'dining', amountCents: 5000 },
+      })
+    })
+
+    it('leaves a bill of a deleted big one to be sorted', async () => {
+      const { run, remove } = await setupDeleted()
+      await remove('groceries')
+      expect(await run(draft())).toMatchObject({ ok: true, value: { categoryId: null } })
+    })
+
+    it('refuses one that never was', async () => {
+      const { run } = await setupDeleted()
+      expect(await run(draft({ categoryId: 'nowhere' }))).toEqual({
+        ok: false,
+        error: 'invalid-input',
+      })
     })
   })
 

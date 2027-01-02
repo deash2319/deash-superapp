@@ -127,6 +127,16 @@ export const createSupabaseSharedExpenseRepository = (db: MoneyDb): SharedExpens
       }
     },
 
+    moveCategory: async (fromId, toId) => {
+      unwrap(
+        await moneyTable(db, 'shared_expenses')
+          .update({ category_id: toId })
+          .eq('category_id', fromId)
+          .eq('is_deleted', false),
+        'move bills to another category',
+      )
+    },
+
     softDelete: async (id) => {
       unwrap(
         await moneyTable(db, 'shared_expenses').update(softDeleted(db)).eq('id', id),

@@ -24,7 +24,7 @@ test('money: split a bill by percentage', async ({ page }) => {
   await expense.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(expense).toBeHidden()
   const mortgage = page.getByRole('button', { name: new RegExp(`^Mortgage ${tag}`) })
-  await expect(mortgage).toContainText('Ash owes $700.00 (35%)')
+  await expect(mortgage).toContainText('You paid · Needs sorting $2,000.00 Ash owes $700.00')
 
   // The split shows once it is saved, behind the scenes. A fresh load finds it once, as it was.
   await page.reload()
@@ -38,7 +38,7 @@ test('money: split a bill by percentage', async ({ page }) => {
   await expect(edit.getByTestId('split-bar')).toContainText('You owe')
   await expect(edit.getByTestId('split-bar')).toContainText('$2,000.00')
   await edit.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(mortgage).toContainText('Ash paid, you owe $2,000.00')
+  await expect(mortgage).toContainText('Ash paid · Needs sorting $2,000.00 you owe $2,000.00')
 })
 
 test('money: friends owe you and you owe them, until a payment settles it', async ({
@@ -135,7 +135,7 @@ test('money: a bill added offline waits on the phone and is saved once, back onl
   await expect(noodles).toContainText('Waiting for signal')
 
   await context.setOffline(false)
-  await expect(noodles).toContainText('Ash owes $6.25', { timeout: 20_000 })
+  await expect(noodles).toContainText('You paid', { timeout: 20_000 })
   await page.reload()
   await expect(noodles).toHaveCount(1)
   await expect(noodles).toContainText('Ash owes $6.25')
@@ -158,8 +158,53 @@ test('money: a bill typed after signing out is saved after signing in again', as
   await expect(toast).toContainText('Open Money again to save')
 
   await signIn(page, 'one@test.local', '/money/record')
-  await expect(toast).toContainText('Ash owes $4.00')
+  await expect(toast).toContainText('You paid')
   await expect(toast).toHaveCount(1)
+})
+
+test('money: a small category counts toward its big one, in every view', async ({ page }) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  const tag = newTag()
+  await signIn(page, 'one@test.local', '/money/settings')
+  const us = page.getByRole('region', { name: 'Us' })
+  await us.getByRole('button', { name: 'Add a small category in Food' }).click()
+  const added = page.getByRole('dialog', { name: 'New category' })
+  await added.getByLabel('Name').fill(`Hotpot ${tag}`)
+  await added.getByRole('button', { name: 'Choose an icon' }).click()
+  await added.getByRole('button', { name: '🍲' }).click()
+  await added.getByRole('button', { name: 'Save category' }).click()
+  await expect(us.getByRole('button', { name: `Hotpot ${tag}` })).toBeVisible()
+
+  await page.goto('/money/record')
+  await page.getByRole('button', { name: 'Add a bill' }).click()
+  const form = page.getByRole('dialog', { name: 'Add a bill' })
+  await form.getByLabel('What was it').fill(`Supper ${tag}`)
+  await form.getByLabel('Amount (SGD)').fill('60')
+  await form.getByRole('button', { name: /^Category/ }).click()
+  await form.getByRole('button', { name: `Hotpot ${tag}` }).click()
+  await form.getByRole('button', { name: 'Save', exact: true }).click()
+  const supper = page.getByRole('button', { name: new RegExp(`^Supper ${tag}`) })
+  await expect(supper).toContainText('🍲')
+  await expect(supper).toContainText('You paid · 50/50')
+
+  await page.getByRole('button', { name: 'By category' }).click()
+  const food = page.getByRole('heading', { level: 3, name: /^Food/ })
+  await expect(food.locator('..')).toContainText(`Supper ${tag}`)
+  await page.getByRole('button', { name: 'In bubbles' }).click()
+  await page.reload()
+  const bubbles = page.getByRole('list', { name: 'Spent in each category' })
+  await expect(bubbles).toContainText(`Hotpot ${tag}`)
+
+  // Deleting it moves the bill to Food, where it can still be opened.
+  await page.goto('/money/settings')
+  await us.getByRole('button', { name: `Hotpot ${tag}` }).click()
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: 'Delete category' }).click()
+  await expect(us.getByRole('button', { name: `Hotpot ${tag}` })).toHaveCount(0)
+  await page.goto('/money/record')
+  await supper.click()
+  const edit = page.getByRole('dialog', { name: 'Edit bill' })
+  await expect(edit.getByRole('button', { name: /^Category/ })).toContainText('Food')
 })
 
 test('money: a receipt goes to Us and to friends, and changes on both', async ({ page }) => {
@@ -229,7 +274,7 @@ test('money: settle up after checking every split, and undo it', async ({ page }
     await form.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(form).toBeHidden()
     // Saved, and not only drawn.
-    await expect(page.getByRole('button', { name: new RegExp(`^${what}`) })).toContainText('owe')
+    await expect(page.getByRole('button', { name: new RegExp(`^${what}`) })).toContainText('paid ·')
   }
   await addBill(`Ramen ${tag}`, '42', 'You', '50/50')
   await addBill(`Power ${tag}`, '120', 'Ash', '65/35')

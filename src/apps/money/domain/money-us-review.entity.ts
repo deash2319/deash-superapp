@@ -6,7 +6,7 @@ import {
   type Settlement,
   type SharedExpense,
 } from './money-shared-expense.entity'
-import { EVEN_PERCENT, restOf } from './money-split.entity'
+import { EVEN_PERCENT, formatPercent, restOf } from './money-split.entity'
 import { byNewest } from './money-transaction.entity'
 
 /** A bill in the review. Plus: the other person owes you for it. Minus: you owe them. */
@@ -56,10 +56,20 @@ const myPercentOf = (expense: SharedExpense, me: string) => {
   }
 }
 
-const groupOf = (expense: SharedExpense, me: string): Pick<ReviewGroup, 'kind' | 'myPercent'> => {
+/** How a bill was split, from one person's side. */
+export type SplitKind = Pick<ReviewGroup, 'kind' | 'myPercent'>
+
+export const splitKindOf = (expense: SharedExpense, me: string): SplitKind => {
   if (isByItem(expense)) return { kind: 'items', myPercent: null }
   const myPercent = myPercentOf(expense, me)
   return { kind: myPercent === null ? 'exact' : 'percent', myPercent }
+}
+
+/** How a bill was split, your side first: "65/35". */
+export const shareWords = ({ kind, myPercent }: SplitKind) => {
+  if (kind === 'items') return 'by item'
+  if (myPercent === null) return 'exact amounts'
+  return `${formatPercent(myPercent)}/${formatPercent(restOf(myPercent))}`.replaceAll('%', '')
 }
 
 const KIND_ORDER = ['percent', 'exact', 'items'] as const
@@ -80,7 +90,7 @@ export const usReview = (
   const open = byNewest(expenses.filter(({ settledBy }) => settledBy === null))
   const groups = new Map<string, ReviewGroup>()
   for (const expense of open) {
-    const { kind, myPercent } = groupOf(expense, me)
+    const { kind, myPercent } = splitKindOf(expense, me)
     const key = `${kind} ${myPercent ?? ''}`.trim()
     const group = groups.get(key) ?? { key, kind, myPercent, totalCents: 0, bills: [] }
     const owedCents = expense.paidBy === me ? expense.otherOwesCents : -expense.otherOwesCents

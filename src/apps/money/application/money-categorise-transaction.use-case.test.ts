@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { testCategory } from '../domain/money-category.fixture'
 import type { MoneyTransaction } from '../domain/money-transaction.entity'
 import { categoriseTransaction } from './money-categorise-transaction.use-case'
 import { createMemoryCategoryRepository } from './money-category.memory-repository'
@@ -31,16 +32,7 @@ const setup = () => {
     people,
     transactions,
     rules,
-    categories: createMemoryCategoryRepository('me', [
-      {
-        id: 'food',
-        ownerId: 'me',
-        name: 'Food',
-        monthlyBudgetCents: null,
-        position: 0,
-        split: null,
-      },
-    ]),
+    categories: createMemoryCategoryRepository('me', [testCategory({ id: 'food', ownerId: 'me' })]),
     newId: () => 'rule-1',
   })
   return { transactions, rules, run }

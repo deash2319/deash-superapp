@@ -184,6 +184,8 @@ describe('Money data actions', () => {
       id: null,
       scope: 'us',
       name: 'Home',
+      icon: null,
+      parentId: null,
       monthlyBudgetCents: null,
       split: { personId: ME, percent: 65 },
     })

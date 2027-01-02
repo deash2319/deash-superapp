@@ -60,7 +60,7 @@ export const MoneyPaymentRow = ({
           <ul aria-label="Settled with it" className="flex flex-col">
             {settled.map(({ id, title: name, subtitle, amount: cents, onOpen }) => (
               <li key={id}>
-                <ListRow asChild title={name} subtitle={subtitle} trailing={cents}>
+                <ListRow asChild title={name} subtitle={subtitle} isSubtitleWhole trailing={cents}>
                   <button type="button" onClick={onOpen} />
                 </ListRow>
               </li>

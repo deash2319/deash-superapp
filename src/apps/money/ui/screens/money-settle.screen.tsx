@@ -61,6 +61,7 @@ export const MoneySettleScreen = () => {
         asChild
         title={bill.description}
         subtitle={`${dayLabel(bill.spentOn)} · ${owedWords(owedCents, other)}`}
+        isSubtitleWhole
         trailing={<span className="font-semibold">{exact(bill.amountCents)}</span>}
       >
         <button type="button" onClick={() => setExpense(bill)} />

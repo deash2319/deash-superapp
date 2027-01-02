@@ -234,6 +234,36 @@ test('money: a bill without a category is sorted while you watch', async ({ page
   await expect(bill).toContainText('☕')
 })
 
+test('money: a bill in yen is an estimate until the card amount is typed', async ({ page }) => {
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
+  const tag = newTag()
+  await signIn(page, 'one@test.local', '/money/record')
+  await page.getByRole('button', { name: 'Add a bill' }).click()
+  const form = page.getByRole('dialog', { name: 'Add a bill' })
+  await form.getByLabel('What was it').fill(`Shibuya ${tag}`)
+  await form.getByLabel('Currency').selectOption('JPY')
+  await form.getByLabel('Amount (JPY)').fill('3,200')
+  await expect(form.getByText('About S$25.60 (estimate)')).toBeVisible()
+  await form.getByRole('button', { name: 'Save', exact: true }).click()
+  const bill = page.getByRole('button', { name: new RegExp(`^Shibuya ${tag}`) })
+  await expect(bill).toContainText('JPY 3,200, estimate')
+  await expect(bill).toContainText('$25.60')
+
+  await bill.click()
+  const edit = page.getByRole('dialog', { name: 'Edit bill' })
+  await edit.getByRole('button', { name: 'Use card amount' }).click()
+  await edit.getByLabel('What the card charged (SGD)').fill('26.12')
+  await edit.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(bill).toContainText('$26.12')
+  await expect(bill).toContainText('Ash owes $13.06')
+  await expect(bill).not.toContainText('estimate')
+  // The next bill offers yen first, and still starts in SGD.
+  await page.reload()
+  await page.getByRole('button', { name: 'Add a bill' }).click()
+  await expect(form.getByLabel('Currency')).toHaveValue('SGD')
+  await expect(form.getByLabel('Currency').getByRole('option').first()).toHaveText('JPY ¥')
+})
+
 test('money: a receipt goes to Us and to friends, and changes on both', async ({ page }) => {
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
   const tag = newTag()

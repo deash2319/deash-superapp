@@ -24,6 +24,7 @@ const draft = (overrides: Partial<SharedExpenseDraft> = {}): SharedExpenseDraft 
   spentOn: '2026-12-10',
   description: 'Power bill',
   amountCents: 12_000,
+  overseas: null,
   categoryId: null,
   paidBy: 'me',
   splitMode: 'percent',
@@ -60,6 +61,7 @@ const saved = (overrides: Partial<SharedExpense> = {}): SharedExpense => ({
   gstPercent: null,
   items: [],
   note: null,
+  overseas: null,
   sortedBy: null,
   isToSort: false,
   settledBy: null,
@@ -197,6 +199,13 @@ describe('withQueued', () => {
 describe('the queue on the phone', () => {
   it('is kept for each person apart', () => {
     expect(BILL_QUEUE_KEY('me')).toBe('money-bill-queue:me')
+  })
+
+  it('reads a bill that has waited since before there were other currencies', () => {
+    const queue = queueBill([], draft(), now)
+    const before = JSON.parse(JSON.stringify(queue))
+    delete before[0].draft.overseas
+    expect(readBillQueue(JSON.stringify(before))).toEqual(queue)
   })
 
   it('reads back what was kept, and drops what it cannot read', () => {

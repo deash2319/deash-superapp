@@ -96,6 +96,7 @@ const expense = (
   gstPercent: null,
   items: [],
   note: null,
+  overseas: null,
   sortedBy: null,
   isToSort: false,
   settledBy: null,

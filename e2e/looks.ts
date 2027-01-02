@@ -12,6 +12,10 @@ const SIZES = [
 ] as const
 
 export const signIn = async (page: Page, email: string, path: string) => {
+  // Made-up exchange rates, so that no test asks the real service for them.
+  await page.route('**/api/money/rates', (route) =>
+    route.fulfill({ json: { date: '2027-01-02', perSgd: { JPY: 125, MYR: 3.2 } } }),
+  )
   await page.goto(path)
   await page.getByLabel('Email').fill(email)
   await page.getByRole('button', { name: 'Send code' }).click()

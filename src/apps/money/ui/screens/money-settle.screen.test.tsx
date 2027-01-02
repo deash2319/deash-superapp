@@ -86,6 +86,7 @@ describe('MoneySettleScreen', () => {
       spentOn: '2026-12-10',
       description: 'Lunch',
       amountCents: 2000,
+      overseas: null,
       categoryId: null,
       paidBy: 'mock-me',
       splitMode: 'half',

@@ -6,6 +6,7 @@ export const testBill = (id: string, overrides: Partial<SharedExpense> = {}): Sh
   spentOn: '2026-12-08',
   description: id,
   amountCents: 1000,
+  overseas: null,
   categoryId: null,
   sortedBy: null,
   isToSort: false,

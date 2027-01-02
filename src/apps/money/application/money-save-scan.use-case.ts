@@ -141,6 +141,7 @@ export const saveScan =
       description,
       ...part,
       ...filedByPerson(oldExpense?.categoryId ?? null, oldExpense),
+      overseas: null,
       otherOwesPercent: null,
       servicePercent,
       gstPercent,

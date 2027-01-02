@@ -19,6 +19,12 @@ test('money: fits every width in every look', async ({ page }, testInfo) => {
     await form.getByRole('button', { name: '35/65' }).click()
     await expectThumbSized(form.getByRole('slider', { name: 'Split' }))
     await snap('record-add')
+    await form.getByLabel('Currency').selectOption('JPY')
+    // Yen has no smaller unit, so what was typed in dollars and cents can't stay.
+    await form.getByLabel('Amount (JPY)').fill('15,432,098')
+    await expect(form.getByText(/^About S/)).toBeVisible()
+    await form.getByRole('button', { name: 'Use card amount' }).click()
+    await snap('record-add-overseas')
 
     await page.goto('/money/settings')
     await expect(page.getByRole('button', { name: 'Add a small category in Food' })).toBeVisible()

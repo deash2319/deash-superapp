@@ -103,6 +103,7 @@ describe('MoneySettleSheet', () => {
       spentOn: '2026-12-10',
       description: 'Lunch',
       amountCents: 2000,
+      overseas: null,
       categoryId: null,
       splitMode: 'half' as const,
       customCents: 0,

@@ -1,4 +1,5 @@
 import type { Result } from '@/lib/result'
+import type { DailyRates } from '../domain/money-currency.entity'
 
 /** Makes the id for a new row, so a row has its id before it is saved anywhere. */
 export type NewId = () => string
@@ -36,6 +37,14 @@ export type ReceiptReadError = 'ai-unavailable' | 'ai-busy' | 'unreadable' | 'si
  * `server/money.actions.ts`, on top of `src/integrations/ai`; tests and the sample data use a fake.
  */
 export type ReceiptReader = (photo: ReceiptPhoto) => Promise<Result<ReceiptDraft, ReceiptReadError>>
+
+/**
+ * Reads the newest daily exchange rates. The real one is in `server/money-rates.ts`, on top of
+ * `src/integrations/exchange-rates`.
+ *
+ * @param day Today, `YYYY-MM-DD`.
+ */
+export type RatesReader = (day: string) => Promise<DailyRates>
 
 /** The current time; a fixed clock in tests. */
 export type Clock = () => Date

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { overseasAmountSchema } from './money-currency.entity'
 import { forWhomIfOtherPaid, splitReceipt } from './money-receipt.entity'
 import {
   filedByPerson,
@@ -20,6 +21,8 @@ export const sharedExpenseDraftSchema = z.object({
   spentOn: text,
   description: text,
   amountCents: z.number().finite(),
+  /** What was paid in another currency. Bills that waited on a phone from before this have none. */
+  overseas: overseasAmountSchema.nullable().default(null),
   categoryId: id.nullable(),
   paidBy: id,
   /**
@@ -42,7 +45,13 @@ export type SharedExpenseDraft = z.output<typeof sharedExpenseDraftSchema>
 
 type Split = Pick<
   SharedExpense,
-  'amountCents' | 'otherOwesCents' | 'otherOwesPercent' | 'servicePercent' | 'gstPercent' | 'items'
+  | 'amountCents'
+  | 'overseas'
+  | 'otherOwesCents'
+  | 'otherOwesPercent'
+  | 'servicePercent'
+  | 'gstPercent'
+  | 'items'
 >
 
 /** The bill's own items under its new payer. Each person still had what they had. */
@@ -65,6 +74,7 @@ const plainSplit = (draft: SharedExpenseDraft, mode: SplitMode): Split => {
     mode === 'percent' && percentSplit ? otherPercentOf(percentSplit, paidBy) : null
   return {
     amountCents,
+    overseas: draft.overseas,
     otherOwesCents: otherOwesFor(amountCents, mode, {
       customCents,
       otherPercent: otherPercent ?? undefined,
@@ -111,6 +121,7 @@ export const expenseFromDraft = (
     settledBy: existing?.settledBy ?? null,
     scanId: existing?.scanId ?? null,
     amountCents: split.amountCents,
+    overseas: split.overseas,
     otherOwesCents: split.otherOwesCents,
     otherOwesPercent: split.otherOwesPercent,
     servicePercent: split.servicePercent,

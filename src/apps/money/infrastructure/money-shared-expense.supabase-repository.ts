@@ -22,7 +22,7 @@ import {
 } from './money-rows.supabase-repository'
 
 const EXPENSE_COLUMNS =
-  'id, spent_on, description, amount_cents, category_id, category_set_by, sort_tries, paid_by, other_owes_cents, other_owes_percent, service_percent, gst_percent, settled_by, scan_id, note, created_by, created_at'
+  'id, spent_on, description, amount_cents, original_currency, original_amount, original_rate, is_estimate, category_id, category_set_by, sort_tries, paid_by, other_owes_cents, other_owes_percent, service_percent, gst_percent, settled_by, scan_id, note, created_by, created_at'
 const ITEM_COLUMNS = 'id, expense_id, name, amount_cents, for_whom, position'
 
 const groupByExpense = (rows: unknown[]) => {

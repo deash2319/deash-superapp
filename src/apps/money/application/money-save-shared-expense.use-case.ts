@@ -1,5 +1,6 @@
 import type { Result } from '@/lib/result'
 import { mergeBill, type BillVersion } from '../domain/money-bill-version.entity'
+import { sgdCentsAt } from '../domain/money-currency.entity'
 import { isDayKey } from '../domain/money-month.entity'
 import {
   expenseFromDraft,
@@ -28,6 +29,11 @@ type SaveSharedExpenseDeps = {
   sharedRules: SharedRuleRepository
   now: Clock
 }
+
+/** An estimate has to be what its rate makes of it, so no other amount is ever called one. */
+const isEstimateRight = ({ overseas, amountCents }: SharedExpenseDraft) =>
+  !overseas?.isEstimate ||
+  (overseas.rate !== null && sgdCentsAt(overseas, overseas.rate) === amountCents)
 
 /**
  * Where bills filed in these categories are now. A bill can come from a form or a queue that is
@@ -80,6 +86,7 @@ export const saveSharedExpense =
       isDayKey(draft.spentOn) &&
       Number.isInteger(draft.amountCents) &&
       draft.amountCents > 0 &&
+      isEstimateRight(draft) &&
       (draft.splitMode === KEEP_ITEMS || SPLIT_MODES.includes(draft.splitMode)) &&
       members.includes(draft.paidBy) &&
       (draft.splitMode !== 'percent' ||

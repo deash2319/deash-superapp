@@ -22,6 +22,7 @@ const expense: SharedExpense = {
     { id: 'i2', name: 'Fish', amountCents: 2000, forWhom: 'both', position: 1 },
   ],
   note: null,
+  overseas: null,
   sortedBy: null,
   isToSort: false,
   settledBy: null,
@@ -47,6 +48,24 @@ describe('Supabase shared expenses', () => {
     expect(await repository.findById('e1')).toEqual(byPercent)
     await repository.save({ ...byPercent, otherOwesCents: 3000, otherOwesPercent: null })
     expect((await repository.findById('e1'))?.otherOwesPercent).toBeNull()
+  })
+
+  it('keeps what was paid in another currency, and can go back to SGD', async () => {
+    const { db, rows } = fakeDb()
+    const repository = createSupabaseSharedExpenseRepository(db)
+    const overseas = { currency: 'JPY', amount: 3200, rate: 125, isEstimate: true } as const
+    const abroad = { ...expense, items: [], amountCents: 2560, otherOwesCents: 1280, overseas }
+    await repository.save(abroad)
+    expect(rows(EXPENSES)[0]).toMatchObject({
+      amount_cents: 2560,
+      original_currency: 'JPY',
+      original_amount: 3200,
+      original_rate: 125,
+      is_estimate: true,
+    })
+    expect(await repository.findById('e1')).toEqual(abroad)
+    await repository.save({ ...abroad, overseas: null })
+    expect((await repository.findById('e1'))?.overseas).toBeNull()
   })
 
   it('only writes the category and note of a receipt’s part, whose amounts the receipt has', async () => {

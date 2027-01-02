@@ -17,6 +17,7 @@ const bill = (id: string, overrides: Partial<SharedExpenseDraft> = {}): SharedEx
   spentOn: '2026-12-10',
   description: `Bill ${id}`,
   amountCents: 1000,
+  overseas: null,
   categoryId: null,
   paidBy: ME,
   splitMode: 'percent',

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { overseasAmountSchema } from './money-currency.entity'
 import {
   expenseFromDraft,
   itemisedSplit,
@@ -20,6 +21,7 @@ export const billVersionSchema = z.object({
   categoryId: z.string().max(100).nullable(),
   paidBy: z.string().max(100),
   amountCents: z.number(),
+  overseas: overseasAmountSchema.nullable().default(null),
   otherOwesCents: z.number(),
   isItemised: z.boolean(),
 })
@@ -32,6 +34,7 @@ export const versionOf = (expense: SharedExpense): BillVersion => ({
   categoryId: expense.categoryId,
   paidBy: expense.paidBy,
   amountCents: expense.amountCents,
+  overseas: expense.overseas,
   otherOwesCents: expense.otherOwesCents,
   isItemised: isByItem(expense),
 })
@@ -52,7 +55,7 @@ export const versionOfDraft = (
   const expense = expenseFromDraft(draft, { meId: '', now: new Date(0), existing: null })
   if (expense) return { ...versionOf(expense), ...typed }
   const { amountCents, otherOwesCents } = before ?? { amountCents: 0, otherOwesCents: 0 }
-  return { ...typed, amountCents, otherOwesCents, isItemised: true }
+  return { ...typed, amountCents, overseas: null, otherOwesCents, isItemised: true }
 }
 
 /**
@@ -79,7 +82,10 @@ const isSameMoney = (a: BillVersion, b: BillVersion) =>
   a.paidBy === b.paidBy &&
   a.amountCents === b.amountCents &&
   a.otherOwesCents === b.otherOwesCents &&
-  a.isItemised === b.isItemised
+  a.isItemised === b.isItemised &&
+  a.overseas?.currency === b.overseas?.currency &&
+  a.overseas?.amount === b.overseas?.amount &&
+  a.overseas?.isEstimate === b.overseas?.isEstimate
 
 type MergeContext = {
   existing: SharedExpense

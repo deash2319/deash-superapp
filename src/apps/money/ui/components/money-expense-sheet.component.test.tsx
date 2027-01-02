@@ -7,6 +7,7 @@ import type { SharedExpense } from '../../domain/money-shared-expense.entity'
 import { testBill } from '../../domain/money-shared-expense.fixture'
 import { createMockMoneyContainer, createMoneyMocks } from '../../server/money.container'
 import { MoneyExpenseSheet, type ExpenseSheetTarget } from './money-expense-sheet.component'
+import { LAST_CURRENCY_KEY, RATES_KEY } from '../hooks/use-money-rates.hook'
 import { MoneyStore } from './money-store.component'
 
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
@@ -99,6 +100,69 @@ describe('MoneyExpenseSheet', () => {
     renderSheet({ ...(burntEnds as SharedExpense), sortedBy: 'person' })
     const sheet = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
     expect(sheet.queryByText(/^Sorted for you/)).toBeNull()
+  })
+
+  describe('in another currency', () => {
+    const keepRates = () =>
+      localStorage.setItem(
+        RATES_KEY,
+        JSON.stringify({
+          readOn: '2026-12-20',
+          rates: { date: '2026-12-20', perSgd: { JPY: 125 } },
+        }),
+      )
+    const yen = { currency: 'JPY', amount: 3200, rate: 125, isEstimate: true } as const
+
+    it('splits about what it comes to, and has the currency first next time', async () => {
+      keepRates()
+      const user = userEvent.setup()
+      const onClose = renderSheet('new')
+      const sheet = within(await screen.findByRole('dialog', { name: 'Add a bill' }))
+      await user.type(sheet.getByLabelText('What was it'), 'Ramen in Shibuya')
+      await user.selectOptions(sheet.getByLabelText('Currency'), 'JPY ¥')
+      await user.click(sheet.getByRole('button', { name: 'Save' }))
+      expect(sheet.getByRole('alert')).toHaveTextContent('Enter an amount in JPY.')
+      await user.type(sheet.getByLabelText('Amount (JPY)'), '3,200')
+      expect(sheet.getByText('About S$25.60 (estimate)')).toBeInTheDocument()
+      expect(sheet.getAllByText('$12.80')).toHaveLength(2)
+      await user.click(sheet.getByRole('button', { name: 'Save' }))
+      expect(onClose).toHaveBeenCalled()
+      expect(localStorage.getItem(LAST_CURRENCY_KEY)).toBe('JPY')
+    })
+
+    it('keeps exact amounts in proportion when the card amount is typed', async () => {
+      const user = userEvent.setup()
+      renderSheet(
+        testBill('Ramen', {
+          amountCents: 2560,
+          otherOwesCents: 640,
+          overseas: yen,
+          paidBy: 'mock-me',
+        }),
+      )
+      const sheet = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
+      expect(sheet.getByLabelText('Amount (JPY)')).toHaveValue('3200')
+      expect(sheet.getByLabelText('Ash owes you')).toHaveValue('6.40')
+      await user.click(sheet.getByRole('button', { name: 'Use card amount' }))
+      const card = sheet.getByLabelText('What the card charged (SGD)')
+      await user.type(card, '28')
+      expect(sheet.getByLabelText('Ash owes you')).toHaveValue('7.00')
+      expect(sheet.getByLabelText('Your share')).toHaveValue('21.00')
+    })
+
+    it('keeps them in proportion too when a bill was logged in the wrong currency', async () => {
+      keepRates()
+      const user = userEvent.setup()
+      renderSheet(
+        testBill('Ramen', { amountCents: 10_000, otherOwesCents: 3000, paidBy: 'mock-me' }),
+      )
+      const sheet = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
+      await user.selectOptions(sheet.getByLabelText('Currency'), 'JPY ¥')
+      expect(sheet.getByText('About S$0.80 (estimate)')).toBeInTheDocument()
+      expect(sheet.getByLabelText('Ash owes you')).toHaveValue('0.24')
+      await user.selectOptions(sheet.getByLabelText('Currency'), 'SGD S$')
+      expect(sheet.getByLabelText('Ash owes you')).toHaveValue('30.00')
+    })
   })
 
   describe('by percentage', () => {

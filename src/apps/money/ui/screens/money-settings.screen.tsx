@@ -1,6 +1,7 @@
 'use client'
 
-import { PlusIcon } from 'lucide-react'
+import { ChevronRightIcon, PlusIcon } from 'lucide-react'
+import Link from 'next/link'
 import { useState } from 'react'
 import { FeedbackEntry } from '@/lib/feedback/feedback-entry'
 import { PushEntry } from '@/lib/push/push-entry'
@@ -25,6 +26,7 @@ export const MONEY_FEEDBACK_SCREENS: readonly FeedbackScreen[] = [
   { path: '/money/us/friends', label: 'Us: friends' },
   { path: '/money/split', label: 'Split' },
   { path: '/money/cards', label: 'Cards' },
+  { path: '/money/settings/splits', label: 'Splits' },
 ]
 
 type CategoryGroupProps = {
@@ -80,6 +82,7 @@ const CategoryGroup = ({ title, caption, categories, onOpen, scope }: CategoryGr
  */
 export const MoneySettingsScreen = () => {
   const { data, isSample, restart } = useMoneyStore()
+  const { partner } = useMoneyNames()
   const [target, setTarget] = useState<CategorySheetTarget>(null)
   const categoryName = (id: string) =>
     data.mineCategories.find((category) => category.id === id)?.name ?? 'a deleted category'
@@ -107,6 +110,18 @@ export const MoneySettingsScreen = () => {
         onOpen={setTarget}
         scope="us"
       />
+
+      {partner && (
+        <ListRow
+          asChild
+          title="Splits"
+          subtitle="The stops on the slider"
+          trailing={<ChevronRightIcon aria-hidden className="size-4 text-muted-foreground" />}
+          className="-mx-4 w-auto"
+        >
+          <Link href="/money/settings/splits" />
+        </ListRow>
+      )}
 
       <section aria-label="Merchants you sorted" className="flex flex-col gap-1">
         <h2 className="type-heading">Merchants you sorted</h2>

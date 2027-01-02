@@ -13,6 +13,12 @@ export const stopsFor = (presets: readonly SplitPreset[], meId: string, current?
   return [...new Set(current === undefined ? mine : [...mine, current])].sort((a, b) => a - b)
 }
 
+/** The stops themselves in that order, for the list in Settings: of two the same, the first. */
+export const presetsInOrder = (presets: readonly SplitPreset[], meId: string) =>
+  stopsFor(presets, meId).flatMap(
+    (stop) => presets.find((preset) => percentFor(preset, meId) === stop) ?? [],
+  )
+
 /** The stop closest to a place on the slider; of two as near, the lower. */
 export const nearestStop = (percent: number, stops: readonly number[]) =>
   stops.reduce(

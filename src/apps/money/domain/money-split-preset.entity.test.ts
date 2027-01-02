@@ -3,6 +3,7 @@ import {
   isPresetTaken,
   labelledStops,
   nearestStop,
+  presetsInOrder,
   splitLabel,
   splitName,
   startingPresets,
@@ -66,5 +67,18 @@ describe('startingPresets', () => {
     expect(startingPresets(me, () => `id-${next++}`)).toEqual(
       [0, 35, 50, 65, 100].map((percent, index) => preset(`id-${index}`, me, percent)),
     )
+  })
+})
+
+describe('presetsInOrder', () => {
+  it('lists each stop once, lowest first from my side', () => {
+    const presets = [
+      { id: 'a', personId: 'me', percent: 100 },
+      { id: 'b', personId: 'partner', percent: 65 },
+      { id: 'c', personId: 'me', percent: 35 },
+      { id: 'd', personId: 'me', percent: 0 },
+    ]
+    expect(presetsInOrder(presets, 'me').map(({ id }) => id)).toEqual(['d', 'b', 'a'])
+    expect(presetsInOrder(presets, 'partner').map(({ id }) => id)).toEqual(['a', 'b', 'd'])
   })
 })

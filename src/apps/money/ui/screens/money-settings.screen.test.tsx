@@ -8,7 +8,7 @@ import { getFeedbackStore, startSampleFeedback } from '@/lib/feedback/use-feedba
 import { toast } from '@/lib/ui/toast'
 import { MoneyStore } from '../components/money-store.component'
 import { createMockMoneyContainer } from '../../server/money.container'
-import { MoneySettingsScreen } from './money-settings.screen'
+import { MONEY_FEEDBACK_SCREENS, MoneySettingsScreen } from './money-settings.screen'
 
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
@@ -51,6 +51,38 @@ describe('MoneySettingsScreen', () => {
     )
     const merchants = screen.getByRole('region', { name: 'Merchants you sorted' })
     expect(merchants).toHaveTextContent('grab trip → Transport')
+  })
+
+  it('leads to the stops on the split slider', async () => {
+    await renderSettings()
+    const link = screen.getByRole('link', { name: /^Splits/ })
+    expect(link).toHaveAttribute('href', '/money/settings/splits')
+    expect(link).toHaveTextContent('The stops on the slider')
+    expect(MONEY_FEEDBACK_SCREENS).toContainEqual({
+      path: '/money/settings/splits',
+      label: 'Splits',
+    })
+  })
+
+  it('has no splits to set while you are the only one', async () => {
+    const app = createMockMoneyContainer('sample', today)
+    render(
+      <MoneyStore
+        start="sample"
+        today={today}
+        actions={{
+          ...app,
+          getOverview: async ({ month }) => {
+            const overview = await app.getOverview({ month, today })
+            return { ...overview, people: { ...overview.people, partner: null } }
+          },
+        }}
+      >
+        <MoneySettingsScreen />
+      </MoneyStore>,
+    )
+    await screen.findByRole('heading', { level: 1, name: 'Settings' })
+    expect(screen.queryByRole('link', { name: /^Splits/ })).not.toBeInTheDocument()
   })
 
   it('adds a category to Us', async () => {

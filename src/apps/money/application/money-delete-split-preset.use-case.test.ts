@@ -32,12 +32,23 @@ describe('deleteSplitPreset', () => {
     expect(await presets.list()).toHaveLength(2)
   })
 
-  it('removes one of two that give the same split', async () => {
+  it('removes every copy of a split, as two phones can each add the starting stops', async () => {
+    const { presets, remove } = setup([
+      ['me', 35],
+      ['partner', 65],
+      ['me', 50],
+      ['me', 100],
+    ])
+    expect((await remove('s0')).ok).toBe(true)
+    expect((await presets.list()).map(({ id }) => id)).toEqual(['s2', 's3'])
+  })
+
+  it('counts two copies as one of the two that have to stay', async () => {
     const { remove } = setup([
       ['me', 35],
       ['partner', 65],
       ['me', 50],
     ])
-    expect((await remove('s0')).ok).toBe(true)
+    expect(await remove('s2')).toEqual({ ok: false, error: 'invalid-input' })
   })
 })

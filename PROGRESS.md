@@ -7,6 +7,12 @@
 - Health has Feedback, from a button beside the sun and moon; a new note on the hub starts on the app opened last on the device.
 - First of three steps of the plan of 2 Jan; the thread of remarks (ADR-0030) is next. No migration.
 
+## 2027-01-02 — Health: Friends on the laptop
+
+- Health has a sixth page, Friends: Fitness's Friends page, one click from the sidebar in Classic and Glass (Deon, 2 Jan). Until now a laptop reached it only through the Fitness tile on Our Hub.
+- The same column as on the phone, in Health's own colours, with its sheets on the right.
+- No migration.
+
 ## 2027-01-02 — Fitness: Friend Card, PR 3: the Friends page
 
 - Friends is a fifth tab: invite a friend or paste their invite, see their training and how close they are to their targets, and choose what they see of you, with a preview of the real card.

@@ -13,6 +13,7 @@ Status: beta. In the laptop sidebar in place of Macros and Fitness (`laptop` in 
 | `/health/history` | History, Macros tab: every day as a trail, newest first, with a column for each meal. `?day=` opens one | Macros (`MacrosTrailScreen`) |
 | `/health/history/training` | History, Fitness tab: every workout as hills in the order logged | Fitness (`FitnessHillsScreen`) |
 | `/health/body` | Body: what you trained beside how it feels, what stands out, and injuries over 12 weeks | Fitness (`FitnessBodyDesktopScreen`) |
+| `/health/friends` | Friends: how friends' days are going, and what they see of you (ADR-0029) | Fitness (`FitnessFriendsDesktopScreen`) |
 
 A screen of another app gets what is Health's as props: the switch between the two histories, the dates, and which days count.
 

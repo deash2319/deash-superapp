@@ -73,9 +73,15 @@ export const MoneyUsScreen = () => {
         <h1 id="money-us-balance" className="text-3xl font-semibold tracking-tight">
           {balanceHeadline(data.balanceCents, partner.name)}
         </h1>
-        <dl className="grid grid-cols-3 gap-2">
+        {/* Side by side, or on two lines where the amounts are too long for that. */}
+        <dl className="flex flex-wrap gap-2">
           {paid.map(({ label, cents }) => (
-            <StatTile key={label} label={label} value={formatMoney(cents)} />
+            <StatTile
+              key={label}
+              label={label}
+              value={formatMoney(cents)}
+              className="min-w-min flex-1"
+            />
           ))}
         </dl>
         <p className="type-caption">{monthLabel(month, today)}. The balance counts every month.</p>

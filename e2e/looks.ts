@@ -68,7 +68,7 @@ export const expectNoOverlap = async (page: Page) => {
       }
       return left
     }
-    const lines: { text: string; box: Box }[] = []
+    const lines: { text: string; box: Box; node: Node }[] = []
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
     while (walker.nextNode()) {
       const { currentNode: node } = walker
@@ -77,13 +77,15 @@ export const expectNoOverlap = async (page: Page) => {
       if (!text || !parent || !parent.checkVisibility({ opacityProperty: true })) continue
       const range = document.createRange()
       range.selectNodeContents(node)
-      for (const rect of range.getClientRects()) lines.push({ text, box: seen(rect, parent) })
+      for (const rect of range.getClientRects()) lines.push({ text, node, box: seen(rect, parent) })
     }
     // Letters are less tall than their line, so lines may touch a little.
     const SLACK = 4
-    return lines.flatMap(({ text, box }, index) =>
+    return lines.flatMap(({ text, box, node }, index) =>
       lines
         .slice(index + 1)
+        // Words shortened with dots count twice, whole and as shown.
+        .filter((other) => other.node !== node)
         .filter((other) => {
           const shared = cross(box, other.box)
           return shared.right - shared.left > SLACK && shared.bottom - shared.top > SLACK

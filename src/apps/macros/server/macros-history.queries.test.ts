@@ -11,6 +11,13 @@ vi.mock('../infrastructure/macros-food-totals.supabase-repository', () => ({
     { eatenOn: '2026-12-14', calories: personId === 'p1' ? 600 : 400, proteinG: 30 },
   ],
 }))
+vi.mock('../infrastructure/macros-day-mark.supabase-repository', () => ({
+  createSupabaseDayMarkRepository: () => ({
+    listForPerson: async (personId: string) => [
+      { personId, day: '2026-12-14', said: 'out', meal: null },
+    ],
+  }),
+}))
 vi.mock('../infrastructure/macros-burn.supabase-repository', () => ({
   createSupabaseBurnRepository: () => ({ listForPerson: async () => [] }),
 }))
@@ -40,6 +47,7 @@ it('reads each person’s own food and target', async () => {
       target: { calories: 2100, proteinG: 120 },
       foods: [{ eatenOn: '2026-12-14', calories: 600, proteinG: 30 }],
       burns: [],
+      marks: [{ personId: 'p1', day: '2026-12-14', said: 'out', meal: null }],
     },
     other: {
       name: 'Two',
@@ -47,6 +55,7 @@ it('reads each person’s own food and target', async () => {
         target: { calories: DEFAULT_TARGETS.calories, proteinG: DEFAULT_TARGETS.proteinG },
         foods: [{ eatenOn: '2026-12-14', calories: 400, proteinG: 30 }],
         burns: [],
+        marks: [{ personId: 'p2', day: '2026-12-14', said: 'out', meal: null }],
       },
     },
   })

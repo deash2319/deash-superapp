@@ -3,12 +3,14 @@ import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-reposit
 import { createMemoryBurnRepository } from '../application/macros-burn.memory-repository'
 import { generateObject } from '@/integrations/ai/ai'
 import { getViewer } from '@/lib/auth/viewer'
+import { createMemoryDayMarkRepository } from '../application/macros-day-mark.memory-repository'
 import { createMemoryFoodEntryRepository } from '../application/macros-food-entry.memory-repository'
 import { createMemoryTargetRepository } from '../application/macros-target.memory-repository'
 import {
   deleteFoodEntryAction,
   estimateMealAction,
   getMacrosOverviewAction,
+  markDayAction,
   restoreFoodEntryAction,
   saveFoodEntryAction,
   saveTargetsAction,
@@ -37,8 +39,8 @@ const AI_ANSWER = {
   isFood: true,
   name: '  Chicken rice  ',
   items: [
-    { name: 'Rice', grams: 250.4, calories: 310.4, kind: 'carbs', servedIn: 'plate' },
-    { name: ' ', grams: 0, calories: 10, kind: 'plain', servedIn: 'plate' },
+    { name: 'Rice', grams: 250.4, calories: 310.4, kind: 'carbs', isDrink: false },
+    { name: ' ', grams: 0, calories: 10, kind: 'plain', isDrink: false },
   ],
   calories: 610.4,
   proteinG: 30.04,
@@ -102,6 +104,22 @@ describe('estimateMealAction', () => {
     })
     expect(request?.schema.safeParse(withKind('fruit')).success).toBe(true)
     expect(request?.schema.safeParse(withKind('grain')).success).toBe(false)
+  })
+
+  it('asks only whether a part is a drink, and keeps the answer', async () => {
+    const teh = { name: 'Teh', grams: 200, calories: 10, kind: 'plain', isDrink: true }
+    vi.mocked(generateObject).mockResolvedValue({
+      ok: true,
+      value: { ...AI_ANSWER, items: [AI_ANSWER.items[0], teh] },
+    } as never)
+    const result = await estimateMealAction({ text: 'chicken rice, teh', photo: null })
+    expect(result.ok && result.value.items.map(({ servedIn }) => servedIn)).toEqual([
+      'plate',
+      'cup',
+    ])
+    const request = vi.mocked(generateObject).mock.calls[0]?.[0]
+    expect(request?.system).toContain('isDrink')
+    expect(request?.system).not.toMatch(/servedIn|bowl for/)
   })
 
   it('leaves out a weight the model did not give', async () => {
@@ -208,6 +226,7 @@ describe('data actions', () => {
           targets: createMemoryTargetRepository(),
           photos: createMemoryPhotoBucket(),
           burns: createMemoryBurnRepository(),
+          marks: createMemoryDayMarkRepository(),
         },
         { personId: userId, newId: () => ID },
       ),
@@ -250,6 +269,13 @@ describe('data actions', () => {
     expect(createSupabaseMacrosContainer).not.toHaveBeenCalled()
   })
 
+  it('marks a meal skipped and gives it back with the day', async () => {
+    const input = { day: '2026-12-14', meal: 'lunch', said: 'skipped' } as const
+    expect(await markDayAction(input)).toEqual({ ok: true, value: undefined })
+    signIn(null)
+    expect(await markDayAction(input)).toEqual({ ok: false, error: 'signed-out' })
+  })
+
   it('says when the person is in no household', async () => {
     vi.mocked(getViewer).mockResolvedValue({ ok: false, error: 'no-household' })
     expect(await deleteFoodEntryAction(ID)).toEqual({ ok: false, error: 'no-household' })
@@ -259,6 +285,10 @@ describe('data actions', () => {
   it('refuses input it was not built for, before touching the database', async () => {
     expect(await getMacrosOverviewAction('14 Dec')).toEqual({ ok: false, error: 'invalid-input' })
     expect(await deleteFoodEntryAction('mock-1')).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await markDayAction({ day: '2026-12-14', meal: null, said: 'skipped' })).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
     expect(await restoreFoodEntryAction('')).toEqual({ ok: false, error: 'invalid-input' })
     expect(await saveFoodEntryAction({ id: null, draft: { ...DRAFT, name: '' } })).toEqual({
       ok: false,

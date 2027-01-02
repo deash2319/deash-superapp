@@ -7,13 +7,15 @@ import { Button } from '@/lib/ui/button'
 import { Card } from '@/lib/ui/card'
 import { ListRow } from '@/lib/ui/list-row'
 import { EmptyState } from '@/lib/ui/states'
-import { EATEN_PERCENT, MEAL_LABELS } from '../../domain/macros.constants'
+import { EATEN_PERCENT, MEAL_LABELS, MEALS } from '../../domain/macros.constants'
 import { burnedOn } from '../../domain/macros-burn.entity'
 import { addDaysToKey, formatDayTitle, type DateKey } from '../../domain/macros-day.entity'
+import { isMainMeal } from '../../domain/macros-day-mark.entity'
 import type { FoodEntry } from '../../domain/macros-food-entry.entity'
 import { summarizeDay } from '../../domain/macros-summary.entity'
 import { MacrosCalorieBar } from '../components/macros-calorie-bar.component'
 import { dayFromAddress, dayHref } from '../components/macros-day-href'
+import { MacrosLeaveDayOut, MacrosMealGap } from '../components/macros-day-marks.component'
 import { MacrosDayNav } from '../components/macros-day-nav.component'
 import { MacrosEntrySheet } from '../components/macros-entry-sheet.component'
 import { MacrosBatchSheet } from '../components/macros-batch-sheet.component'
@@ -110,14 +112,26 @@ export const MacrosTodayScreen = ({ day }: TodayProps) => {
 
       <MacrosMacroBars totals={summary.totals} targets={data.targets} />
 
-      {summary.meals.length === 0 ? (
+      {summary.meals.length === 0 && (
         <EmptyState
           icon={<SparklesIcon aria-hidden className="size-6 text-muted-foreground" />}
           title="Nothing logged yet"
           message="Snap a meal or type what you ate, and the AI counts it."
         />
-      ) : (
-        summary.meals.map(({ meal, entries, calories }) => (
+      )}
+      {MEALS.map((meal) => {
+        const eaten = summary.meals.find((group) => group.meal === meal)
+        if (!eaten) {
+          return (
+            isMainMeal(meal) && (
+              <div key={meal} className="px-1">
+                <MacrosMealGap day={dateKey} meal={meal} />
+              </div>
+            )
+          )
+        }
+        const { entries, calories } = eaten
+        return (
           <section key={meal} aria-label={MEAL_LABELS[meal]} className="flex flex-col gap-1">
             <h2 className="flex justify-between px-1 text-sm font-semibold">
               <span>{MEAL_LABELS[meal]}</span>
@@ -152,8 +166,10 @@ export const MacrosTodayScreen = ({ day }: TodayProps) => {
               ))}
             </Card>
           </section>
-        ))
-      )}
+        )
+      })}
+
+      {dateKey < today && <MacrosLeaveDayOut key={dateKey} day={dateKey} />}
 
       {/* Keeps the last meal clear of the button and the tab bar. */}
       <div aria-hidden className="h-16" />

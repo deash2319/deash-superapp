@@ -58,6 +58,15 @@ describe('active calories by formula', () => {
     expect(hourOf('dance', { intensity: 'moderate', activePercent: 80 })).toBe(282)
   })
 
+  it('counts basketball by the time spent moving, the rest as standing', () => {
+    const game = { durationSeconds: 4 * HOUR, intensity: 'hard' as const }
+    // Compendium 15040, a game: MET 8.
+    expect(hourOf('basketball', game)).toBe(1680)
+    expect(hourOf('basketball', { ...game, activePercent: 60 })).toBe(1037)
+    expect(hourOf('basketball', { intensity: 'moderate' })).toBe(390)
+    expect(hourOf('basketball', { intensity: 'easy' })).toBe(300)
+  })
+
   it('never passes what a workout can hold', () => {
     expect(liftingCalories(100, 24 * 60)).toBe(MAX_WORKOUT_KCAL)
     expect(

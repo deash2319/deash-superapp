@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import type { Meal } from './macros.constants'
 import type { FoodEntry } from './macros-food-entry.entity'
-import {
-  matchesTrail,
-  plateRadius,
-  spreadMeals,
-  timeShare,
-  trailWeeks,
-} from './macros-trail.entity'
+import { matchesTrail, placeMeals, plateRadius, trailWeeks } from './macros-trail.entity'
 
 const entry = (
   day: number,
@@ -54,7 +49,8 @@ describe('trailWeeks', () => {
     expect(tuesday).toMatchObject({ from: -400, to: -300, proteinG: 40 })
     expect(tuesday?.entries.map(({ eatenAt }) => eatenAt.getHours())).toEqual([8, 19])
     expect(today).toMatchObject({ from: -300, to: -300, isCounted: false })
-    expect(weeks[0]?.total).toBe(-300)
+    expect(weeks[0]).toMatchObject({ total: -300, counted: 2, average: -150 })
+    expect(weeks[1]).toMatchObject({ total: 0, counted: 0, average: 0 })
   })
 })
 
@@ -68,21 +64,37 @@ it('matches names, parts and kinds of food', () => {
   expect(matchesTrail(entry(29, 12, 600), { search: '', kind: 'fruit' })).toBe(false)
 })
 
-it('places meals from 6 am to midnight, sized by calories', () => {
-  expect(timeShare(new Date(2026, 11, 29, 6))).toBe(0)
-  expect(timeShare(new Date(2026, 11, 29, 15))).toBe(0.5)
-  expect(timeShare(new Date(2026, 11, 29, 1))).toBe(0)
+it('sizes a plate by its calories', () => {
   expect([plateRadius(50), plateRadius(500), plateRadius(3000)]).toEqual([11, 19.2, 24])
 })
 
-it('keeps meals at the same time apart, and inside the row', () => {
-  const spread = spreadMeals(
-    [
-      { x: 190, r: 10 },
-      { x: 190, r: 10 },
-      { x: 0, r: 10 },
-    ],
-    200,
-  )
-  expect(spread.map(({ x }) => x)).toEqual([11, 164, 189])
+describe('placeMeals', () => {
+  const food = (meal: Meal, r = 10, reach = 1) => ({ meal, r, reach })
+  const xs = (foods: ReturnType<typeof food>[], width = 400) =>
+    placeMeals(foods, width).map(({ x }) => Math.round(x))
+
+  it('gives breakfast, lunch, dinner and snacks a column each, all as wide', () => {
+    expect(xs([food('breakfast'), food('lunch'), food('dinner'), food('snack')])).toEqual([
+      50, 150, 250, 350,
+    ])
+  })
+
+  it('keeps a column in place when a meal is missing, whatever the time or order', () => {
+    expect(xs([food('snack'), food('lunch')])).toEqual([350, 150])
+  })
+
+  it('stands foods of one meal side by side in the order they were eaten', () => {
+    expect(xs([food('snack'), food('snack', 20)])).toEqual([328, 363])
+  })
+
+  it('makes them smaller when a column is too narrow, so none leaves it', () => {
+    const many = Array.from({ length: 5 }, () => food('dinner', 20, 1.4))
+    const placed = placeMeals(many, 240)
+    expect(placed[0]?.r).toBeLessThan(20)
+    for (const { x, r } of placed) {
+      expect(x - r).toBeGreaterThanOrEqual(120)
+      expect(x + r * 1.4).toBeLessThanOrEqual(180)
+    }
+    expect(placed.map(({ x }) => x)).toEqual(placed.map(({ x }) => x).toSorted((a, b) => a - b))
+  })
 })

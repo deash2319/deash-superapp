@@ -9,6 +9,7 @@ import { addDaysToKey } from '../../domain/macros-day.entity'
 import {
   deleteFoodEntryAction,
   getMacrosOverviewAction,
+  markDayAction,
   restoreFoodEntryAction,
   saveFoodEntryAction,
   saveTargetsAction,
@@ -41,6 +42,7 @@ const DATABASE_CLIENT: MacrosClient = {
   saveFoodEntry: (input) => saveFoodEntryAction(input),
   deleteFoodEntry: (id) => deleteFoodEntryAction(id),
   restoreFoodEntry: (id) => restoreFoodEntryAction(id),
+  markDay: (input) => markDayAction(input),
   saveTargets: (input) => saveTargetsAction(input),
 }
 

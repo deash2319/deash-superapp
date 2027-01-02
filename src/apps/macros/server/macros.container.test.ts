@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-repository'
 import { createMemoryBurnRepository } from '../application/macros-burn.memory-repository'
+import { createMemoryDayMarkRepository } from '../application/macros-day-mark.memory-repository'
 import { createMemoryFoodEntryRepository } from '../application/macros-food-entry.memory-repository'
 import { createMemoryTargetRepository } from '../application/macros-target.memory-repository'
 import { DEFAULT_TARGETS } from '../domain/macros.constants'
@@ -34,6 +35,7 @@ describe('createMacrosContainer', () => {
         targets: createMemoryTargetRepository(),
         photos: createMemoryPhotoBucket(),
         burns: createMemoryBurnRepository(),
+        marks: createMemoryDayMarkRepository(),
       },
       { personId: 'p1', newId: () => 'new-id' },
     )
@@ -60,6 +62,14 @@ describe('createMacrosContainer', () => {
     expect((await app.getOverview('2026-12-12')).entries).toEqual([])
     await app.restoreFoodEntry('new-id')
     expect((await app.getOverview('2026-12-12')).entries).toHaveLength(1)
+  })
+
+  it('wires marking a meal skipped, which is no food', async () => {
+    const app = build()
+    await app.markDay({ day: '2026-12-12', meal: 'lunch', said: 'skipped' })
+    const { marks, entries } = await app.getOverview('2026-12-12')
+    expect(marks).toEqual([{ personId: 'p1', day: '2026-12-12', meal: 'lunch', said: 'skipped' }])
+    expect(entries).toEqual([])
   })
 
   it('wires saving targets', async () => {
@@ -97,6 +107,7 @@ describe('createSupabaseMacrosContainer', () => {
     expect(overview).toMatchObject({ entries: [], usesDefaultTargets: true })
     expect(tables.toSorted()).toEqual([
       'core.activity_burns',
+      'macros.day_marks',
       'macros.food_entries',
       'macros.targets',
     ])

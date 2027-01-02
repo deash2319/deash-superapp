@@ -1,5 +1,5 @@
 import type { DayKey } from './health-day.entity'
-import type { HealthLog } from './health-log.entity'
+import type { DayAnswer, HealthLog } from './health-log.entity'
 
 /** All that Health's own pages show, as `health-sources.ts` puts it together (ADR-0028). */
 export type HealthStart = {
@@ -19,3 +19,6 @@ export const FIRST_WORKOUT_KCAL = 250
 
 /** The hand-over from the server; null when signed out or nothing could be read. */
 export type LoadHealth = () => Promise<HealthStart | null>
+
+/** Saves what was said about a day, or takes it back with null; false when it could not. */
+export type SaveDayAnswer = (day: DayKey, answer: DayAnswer | null) => Promise<boolean>

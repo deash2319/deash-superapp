@@ -9,7 +9,14 @@ import {
   WEEKDAYS,
   type DayKey,
 } from '../../domain/health-day.entity'
-import { loggedOn, netOf, statusOf, type Ledger } from '../../domain/health-log.entity'
+import {
+  loggedOn,
+  needsLook,
+  netOf,
+  paceOf,
+  statusOf,
+  type Ledger,
+} from '../../domain/health-log.entity'
 import { inWeeks } from '../../domain/health-range.entity'
 import { against, amount, signed } from '../../domain/health-words.entity'
 
@@ -144,8 +151,9 @@ const Drawing = ({
           </text>
           {weeks.map((week, at) => {
             const y = head + row * at
-            const nets = week.map((day) => netOf(person.ledger, day))
-            const isCounted = nets.some((net) => net !== null)
+            const pace = paceOf(person.ledger, week)
+            // Room for the average under the total, which is what weeks are compared by.
+            const hasRoom = !isPair && row >= 56
             const named = week.find((day) => dayOfMonth(day) === 1) ?? (at === 0 ? week[0] : null)
             return (
               <g key={week[0]}>
@@ -165,16 +173,26 @@ const Drawing = ({
                     height={row}
                   />
                 ))}
-                {isCounted && (
+                {pace.counted > 0 && (
                   <text
                     x={each}
-                    y={y + row / 2 + 6}
+                    y={y + row / 2 + (hasRoom ? -8 : 6)}
                     textAnchor="end"
                     fill="var(--foreground)"
                     className="text-[17px] font-semibold"
                   >
-                    {signed(nets.reduce<number>((sum, net) => sum + (net ?? 0), 0))}
+                    {signed(pace.total)}
                   </text>
+                )}
+                {pace.counted > 0 && hasRoom && (
+                  <g textAnchor="end" fill="var(--muted-foreground)" className="text-[13px]">
+                    <text x={each} y={y + row / 2 + 9}>
+                      {signed(pace.average)} a day
+                    </text>
+                    <text x={each} y={y + row / 2 + 25}>
+                      {pace.counted} of {pace.of}
+                    </text>
+                  </g>
                 )}
               </g>
             )
@@ -206,7 +224,14 @@ const Patch = ({ person, day, x, y, left, width, height, onPickDay, onPoint }: P
   const words =
     net !== null
       ? against(net)
-      : { empty: 'nothing logged', low: 'not counted yet', today: 'today' }[status as string]
+      : {
+          empty: 'nothing logged',
+          skipped: 'only skipped meals, not counted yet',
+          low: 'not counted yet',
+          'left-out': 'left out',
+          today: 'today',
+        }[status as string]
+  const isAsked = needsLook(person.ledger, day)
   const middle = x + width / 2
   const point = () =>
     onPoint(
@@ -286,9 +311,7 @@ const Patch = ({ person, day, x, y, left, width, height, onPickDay, onPoint }: P
             height={Math.max(0, height - 6)}
             rx={7}
             fill="transparent"
-            stroke={
-              ['today', 'empty', 'low'].includes(status) ? 'var(--foreground)' : 'var(--border)'
-            }
+            stroke={status === 'today' || isAsked ? 'var(--foreground)' : 'var(--border)'}
             strokeWidth={status === 'today' ? 2 : 1.5}
             strokeDasharray={status === 'today' ? undefined : '4 5'}
             className="group-focus-visible:stroke-ring group-focus-visible:stroke-3"
@@ -312,9 +335,11 @@ const Patch = ({ person, day, x, y, left, width, height, onPickDay, onPoint }: P
             >
               {status === 'today'
                 ? 'today'
-                : canPick && ['empty', 'low'].includes(status)
-                  ? 'add food'
-                  : ''}
+                : status === 'left-out' || status === 'skipped'
+                  ? words?.split(',')[0]
+                  : canPick && isAsked
+                    ? 'add food'
+                    : ''}
             </text>
           )}
         </>

@@ -12,7 +12,7 @@ const setup = (...pages: unknown[]) => {
   const client = { schema: () => ({ from: () => query }) } as unknown as SupabaseClient
   return { query, context: { client, householdId: 'h1', userId: 'p1' } }
 }
-const row = { id: 'e1', eaten_on: '2026-12-14', calories: '610.5', protein_g: 30 }
+const row = { id: 'e1', eaten_on: '2026-12-14', calories: '610.5', protein_g: 30, meal: 'lunch' }
 
 it('reads every page, for the person asked for', async () => {
   const { query, context } = setup(
@@ -21,7 +21,7 @@ it('reads every page, for the person asked for', async () => {
   )
   const totals = await listFoodTotals(context, 'p2')
   expect(totals).toHaveLength(TOTALS_PAGE_SIZE + 1)
-  expect(totals[0]).toEqual({ eatenOn: '2026-12-14', calories: 610.5, proteinG: 30 })
+  expect(totals[0]).toEqual({ eatenOn: '2026-12-14', calories: 610.5, proteinG: 30, meal: 'lunch' })
   expect(query.eq).toHaveBeenCalledWith('person_id', 'p2')
   expect(query.range).toHaveBeenLastCalledWith(TOTALS_PAGE_SIZE, 2 * TOTALS_PAGE_SIZE - 1)
 })

@@ -69,6 +69,7 @@ it('reads from the database when Supabase is set up', async () => {
       targets: { calories: 2200, proteinG: 130, carbsG: 250, fatG: 70 },
       usesDefaultTargets: true,
       burns: [],
+      marks: [],
       entries: [],
     },
   })
@@ -98,6 +99,7 @@ it('shows the foods the server read straight away, without loading them again', 
     entries: [],
     usesDefaultTargets: true,
     burns: [],
+    marks: [],
   }
   render(
     <MacrosShell initial={initial}>

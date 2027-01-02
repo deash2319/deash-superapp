@@ -31,7 +31,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - ⬜ Retro after the pilots: update standards + scaffold before porting the rest
 
 ## Phase 2 — Port the rest (playbook each)
-- 🟨 Gym (`fitness`, lift + cardio workout kinds): schema merged (ADR-0005 proposed), Today/History/Plan/Me read and write Supabase through server actions, with a bottom tab bar; AI coach for routines, form tips and calories. Phone logging being improved (30 Dec): cardio and active calories, changing finished workouts, bodyweight and effort per set, 3-rep-max progress, and a workout for today from the coach, done. Left: try it on both phones after the next deploy
+- 🟨 Gym (`fitness`, lift + cardio workout kinds): schema merged (ADR-0005 proposed), Today/History/Plan/Me read and write Supabase through server actions, with a bottom tab bar; AI coach for routines, form tips and calories. Phone logging being improved (30 Dec): cardio and active calories, changing finished workouts, bodyweight and effort per set, 3-rep-max progress, and a workout for today from the coach, done. No new coach features until Claude can connect to the app (Phase 3, MCP server; Deon, 31 Dec): what is there stays, bug fixes only. Gemini keeps counting meals in Macros. Left: try it on both phones after the next deploy
 - 🟨 Aligner Tracker: ported on sample data (schema live in Supabase, Today/Photos/Progress/Compare/Settings, install icon, Feedback in Settings, a unit test for every file). Reads and writes Supabase (#13). Left: the real data migration
 - 🟨 Money (new, from Deon's design): Mine (private, ADR-0008), Us and Split read and write Supabase through server actions, with a bottom tab bar; receipt photos read with Gemini on Split. Left: try it on both phones after the next deploy; PDF statements
 - 🟨 Wedding Planner (new, from Deon's design): Home, Guests, Seating, Expenses, Vendors and To-do read and write Supabase through server actions, with a bottom tab bar and Settings with Feedback; guests grouped by invite (ADR-0011). Left: try it on both phones after the next deploy. Next: guest page at /rsvp with per-person codes and RSVP (plan of 20 Dec, ADR-0018 proposed); planner screens for groups, categories and templates after it. Church and dinner answered apart, dinner waitlist (ADR-0020). Desktop layouts for every screen beside a shared sidebar, from 1024 px (ADR-0021).
@@ -43,7 +43,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 ## Phase 3 — Integrations
 - ⬜ More AI uses on the existing helper (note → tags, social link → place)
 - ⬜ Telegram bot as quick-capture into inbox
-- ⬜ MCP server (`/api/mcp`) with read tools first, then write tools
+- ⬜ MCP server (`/api/mcp`), so Claude can connect to the app. Start with Macros and Fitness: read a day, log food, edit food, log a workout, edit a workout; then save a routine. It goes through the app's own actions, so checks and shared calories stay right, and replaces direct database edits from Claude chats. Afterwards decide whether to keep, shrink or remove the Gemini coach in Fitness
 - ⬜ ComfyUI job queue + local worker
 
 ## Phase 4 — Agents & second brain

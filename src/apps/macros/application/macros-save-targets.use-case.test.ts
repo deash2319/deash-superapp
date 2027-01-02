@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createMemoryPhotoBucket } from '@/lib/photo/photo-bucket.memory-repository'
 import { createMemoryBurnRepository } from './macros-burn.memory-repository'
+import { createMemoryDayMarkRepository } from './macros-day-mark.memory-repository'
 import { createMemoryFoodEntryRepository } from './macros-food-entry.memory-repository'
 import { getOverview } from './macros-get-overview.use-case'
 import { saveTargets } from './macros-save-targets.use-case'
@@ -11,6 +12,7 @@ const setup = () => {
   const overview = getOverview({
     photos: createMemoryPhotoBucket(),
     burns: createMemoryBurnRepository(),
+    marks: createMemoryDayMarkRepository(),
     entries: createMemoryFoodEntryRepository(),
     targets,
     personId: 'p1',
@@ -28,6 +30,7 @@ describe('saveTargets', () => {
       usesDefaultTargets: false,
       entries: [],
       burns: [],
+      marks: [],
     })
   })
 

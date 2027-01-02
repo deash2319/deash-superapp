@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { dayLabel, fromDayAndTime, timeLabel, toDayKey, toTimeKey } from './fitness-day.entity'
+import {
+  dayLabel,
+  fromDayAndTime,
+  timeLabel,
+  toDayKey,
+  toTimeKey,
+  weekLabel,
+} from './fitness-day.entity'
 
 describe('toDayKey', () => {
   it('uses local time and pads', () => {
@@ -37,5 +44,16 @@ describe('time inputs', () => {
     expect(fromDayAndTime('', '19:05')).toBeNull()
     expect(fromDayAndTime('2026-12-14', '')).toBeNull()
     expect(fromDayAndTime('2026-13-40', '19:05')).toBeNull()
+  })
+})
+
+describe('weekLabel', () => {
+  it('names a week by its Monday and Sunday', () => {
+    expect(weekLabel('2026-12-14')).toBe('14–20 Dec')
+  })
+
+  it('names both months when the week runs into the next one, over New Year too', () => {
+    expect(weekLabel('2026-11-30')).toBe('30 Nov – 6 Dec')
+    expect(weekLabel('2026-12-28')).toBe('28 Dec – 3 Jan')
   })
 })

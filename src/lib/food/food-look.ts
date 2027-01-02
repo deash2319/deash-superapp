@@ -1,9 +1,10 @@
 /**
  * How a meal is drawn, the same in every app: the colour says what kind of food a part is, the
- * shape what it is served in. Apps save the words below; only this folder knows the colours.
+ * shape whether it is food or a drink. Apps save the words below; only this folder knows the colours.
  */
 export type FoodKind = 'carbs' | 'protein' | 'vegetables' | 'fruit' | 'dairy' | 'sweets' | 'plain'
-export type ServedIn = 'plate' | 'bowl' | 'cup'
+/** Food is on a plate, a drink in a cup. */
+export type ServedIn = 'plate' | 'cup'
 
 /** What the drawing needs to know about one part of a meal. */
 export type FoodLookPart = {
@@ -24,8 +25,7 @@ export const FOOD_KIND_LABELS: Record<FoodKind, string> = {
 }
 
 export const SERVED_IN_LABELS: Record<ServedIn, string> = {
-  plate: 'Plate',
-  bowl: 'Bowl',
+  plate: 'Food',
   cup: 'Drink',
 }
 

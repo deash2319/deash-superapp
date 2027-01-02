@@ -6,13 +6,13 @@ import type { ReactNode } from 'react'
 import { FoodIcon } from '@/lib/food/food-plate'
 import { Button } from '@/lib/ui/button'
 import { Card } from '@/lib/ui/card'
-import { MEAL_LABELS } from '../../domain/macros.constants'
+import { MEAL_LABELS, MEALS } from '../../domain/macros.constants'
 import { formatDayTitle, type DateKey } from '../../domain/macros-day.entity'
+import { isMainMeal } from '../../domain/macros-day-mark.entity'
 import type { FoodEntry } from '../../domain/macros-food-entry.entity'
 import type { TrailDay } from '../../domain/macros-trail.entity'
+import { MacrosMealGap } from './macros-day-marks.component'
 import { againstTarget } from './macros-trail-row.component'
-
-const TIME = new Intl.DateTimeFormat('en-SG', { hour: 'numeric', minute: '2-digit' })
 
 type MacrosTrailDayProps = {
   day: TrailDay
@@ -26,9 +26,34 @@ type MacrosTrailDayProps = {
   question: ReactNode
   onEdit: (entry: FoodEntry) => void
   onAdd: () => void
+  /** After a meal was marked skipped, or that was taken back. */
+  onMarked: () => void
 }
 
-/** The day picked on the trail: its meals to fix, and a way to add what is missing. */
+const ROW =
+  '-mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-3 rounded-xl px-1.5 py-1.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50'
+
+const FoodButton = ({ entry, onEdit }: { entry: FoodEntry; onEdit: () => void }) => (
+  <button type="button" onClick={onEdit} className={ROW}>
+    {entry.photoUrl ? (
+      // eslint-disable-next-line @next/next/no-img-element -- a signed address, already a small thumbnail
+      <img src={entry.photoUrl} alt="" className="size-10 rounded-lg object-cover" />
+    ) : (
+      <FoodIcon parts={entry.parts ?? null} size={38} />
+    )}
+    <span className="min-w-0 flex-1 truncate font-medium">{entry.name}</span>
+    <span className="text-right tabular-nums">
+      <span className="block font-medium">
+        {Math.round(entry.nutrition.calories).toLocaleString('en-SG')}
+      </span>
+      <span className="text-[13px] text-muted-foreground">
+        {Math.round(entry.nutrition.proteinG)} g
+      </span>
+    </span>
+  </button>
+)
+
+/** The day picked on the trail: its foods by meal, to fix, and a way to add what is missing. */
 export const MacrosTrailDay = ({
   day,
   today,
@@ -38,6 +63,7 @@ export const MacrosTrailDay = ({
   question,
   onEdit,
   onAdd,
+  onMarked,
 }: MacrosTrailDayProps) => {
   const isToday = day.dateKey === today
   const summary = isToday
@@ -57,58 +83,43 @@ export const MacrosTrailDay = ({
         <p className="text-muted-foreground">{summary}</p>
       </div>
       {question}
-      <ul className="flex flex-col">
-        {day.entries.map((entry) => (
-          <li key={entry.id}>
-            <button
-              type="button"
-              onClick={() => onEdit(entry)}
-              className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-3 rounded-xl px-1.5 py-1.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {entry.photoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- a signed address, already a small thumbnail
-                <img src={entry.photoUrl} alt="" className="size-10 rounded-lg object-cover" />
-              ) : (
-                <FoodIcon parts={entry.parts ?? null} size={38} />
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{entry.name}</span>
-                <span className="text-[13px] text-muted-foreground">
-                  {MEAL_LABELS[entry.meal]}, {TIME.format(entry.eatenAt)}
-                </span>
-              </span>
-              <span className="text-right tabular-nums">
-                <span className="block font-medium">
-                  {Math.round(entry.nutrition.calories).toLocaleString('en-SG')}
-                </span>
-                <span className="text-[13px] text-muted-foreground">
-                  {Math.round(entry.nutrition.proteinG)} g
-                </span>
-              </span>
-            </button>
-          </li>
-        ))}
-        {burnt > 0 && (
-          <li>
-            <Link
-              href={trainingHref}
-              className="-mx-1.5 flex items-center gap-3 rounded-xl px-1.5 py-1.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <span className="grid size-10 place-items-center rounded-lg bg-secondary">
-                <DumbbellIcon aria-hidden className="size-5" />
-              </span>
-              <span className="flex-1">
-                <span className="block font-medium">Exercise</span>
-                <span className="text-[13px] text-muted-foreground">See it in Fitness</span>
-              </span>
-              <span className="text-right">
-                <span className="block font-medium">−{burnt.toLocaleString('en-SG')}</span>
-                <span className="text-[13px] text-muted-foreground">burnt</span>
-              </span>
-            </Link>
-          </li>
-        )}
-      </ul>
+      {MEALS.map((meal) => {
+        const eaten = day.entries.filter((entry) => entry.meal === meal)
+        if (eaten.length === 0) {
+          return (
+            isMainMeal(meal) && (
+              <MacrosMealGap key={meal} day={day.dateKey} meal={meal} onChanged={onMarked} />
+            )
+          )
+        }
+        return (
+          <section key={meal} aria-label={MEAL_LABELS[meal]}>
+            <h3 className="text-sm font-semibold">{MEAL_LABELS[meal]}</h3>
+            <ul className="flex flex-col">
+              {eaten.map((entry) => (
+                <li key={entry.id}>
+                  <FoodButton entry={entry} onEdit={() => onEdit(entry)} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })}
+      {burnt > 0 && (
+        <Link href={trainingHref} className={ROW}>
+          <span className="grid size-10 place-items-center rounded-lg bg-secondary">
+            <DumbbellIcon aria-hidden className="size-5" />
+          </span>
+          <span className="flex-1">
+            <span className="block font-medium">Exercise</span>
+            <span className="text-[13px] text-muted-foreground">See it in Fitness</span>
+          </span>
+          <span className="text-right">
+            <span className="block font-medium">−{burnt.toLocaleString('en-SG')}</span>
+            <span className="text-[13px] text-muted-foreground">burnt</span>
+          </span>
+        </Link>
+      )}
       {day.entries.length === 0 && (
         <p className="text-muted-foreground">Nothing is logged for this day.</p>
       )}

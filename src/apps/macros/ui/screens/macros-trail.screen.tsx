@@ -1,7 +1,12 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { COUNTED_KINDS, FOOD_KIND_LABELS, foodKindColor } from '@/lib/food/food-look'
+import {
+  COUNTED_KINDS,
+  FOOD_KIND_LABELS,
+  foodKindColor,
+  SERVED_IN_LABELS,
+} from '@/lib/food/food-look'
 import { FoodIcon } from '@/lib/food/food-plate'
 import { supabaseEnv } from '@/lib/supabase/env'
 import { AppThemePill } from '@/lib/ui/app-theme'
@@ -12,8 +17,9 @@ import { Input } from '@/lib/ui/input'
 import { SheetsOnTheRight } from '@/lib/ui/sheet'
 import { useSize } from '@/lib/ui/use-size.hook'
 import { cn } from '@/lib/utils'
-import type { FoodKind } from '../../domain/macros.constants'
+import { MEAL_LABELS, MEALS, SERVED_IN, type FoodKind } from '../../domain/macros.constants'
 import { addDaysToKey, fromDateKey, toDateKey, type DateKey } from '../../domain/macros-day.entity'
+import { skippedOn } from '../../domain/macros-day-mark.entity'
 import type { FoodEntry } from '../../domain/macros-food-entry.entity'
 import { matchesTrail, trailWeeks } from '../../domain/macros-trail.entity'
 import { MacrosEntrySheet } from '../components/macros-entry-sheet.component'
@@ -32,6 +38,8 @@ import { useMacrosStore } from '../hooks/use-macros-store.hook'
 export type TrailJudge = {
   /** Against target; null for a day that isn't counted. */
   netOf: (day: DateKey) => number | null
+  /** Days the person left out. */
+  isLeftOut: (day: DateKey) => boolean
   /** Days with little or nothing logged. */
   needsLook: (day: DateKey) => boolean
   /** What to ask about such a day, shown when it is picked. */
@@ -46,7 +54,7 @@ type MacrosTrailScreenProps = {
   trainingHref: string
   /** Opens on this day; today when left out. */
   day?: DateKey | null
-  /** After a food was added, changed or deleted. */
+  /** After a food was added, changed or deleted, or a meal marked skipped. */
   onChanged: () => void
   /** For tests: sample data in place of the database. */
   start?: 'database' | 'sample'
@@ -114,9 +122,10 @@ const Trail = ({
   const isFiltered = search.trim() !== '' || kind !== null
   const matches = (entry: FoodEntry) => matchesTrail(entry, { search, kind })
   const found = isFiltered ? data.entries.filter(matches) : []
-  const burnsOn = (dateKey: DateKey) =>
-    data.burns.filter((burn) => toDateKey(burn.burnedAt) === dateKey)
-  const burntOn = (dateKey: DateKey) => burnsOn(dateKey).reduce((sum, burn) => sum + burn.kcal, 0)
+  const burntOn = (dateKey: DateKey) =>
+    data.burns
+      .filter((burn) => toDateKey(burn.burnedAt) === dateKey)
+      .reduce((sum, burn) => sum + burn.kcal, 0)
   const open = weeks.flatMap((week) => week.days).find((day) => day.dateKey === picked)
   const eatenToday = weeks[0]?.days.find((day) => day.dateKey === today)?.calories ?? 0
   const shownWeeks = isLooking
@@ -195,35 +204,47 @@ const Trail = ({
                   <div
                     className={`${TRAIL_COLUMNS} sticky top-0 z-10 border-b bg-popover py-2 text-sm`}
                   >
-                    <h2 className="col-span-2 font-semibold">
-                      {shortDay(week.monday)} – {shortDay(addDaysToKey(week.monday, 6))}
-                    </h2>
-                    <div aria-hidden className="grid grid-cols-3 text-[13px] text-muted-foreground">
-                      <span>6am</span>
-                      <span>12pm</span>
-                      <span>6pm</span>
+                    <div className="col-span-2">
+                      <h2 className="font-semibold">
+                        {shortDay(week.monday)} – {shortDay(addDaysToKey(week.monday, 6))}
+                      </h2>
+                      <p className="text-xs text-muted-foreground">
+                        {week.counted} of 7 days counted
+                      </p>
                     </div>
-                    <p className="text-right text-muted-foreground">{againstTarget(week.total)}</p>
+                    <div
+                      aria-hidden
+                      className="grid grid-cols-4 text-center text-xs xl:text-[13px] text-muted-foreground"
+                    >
+                      {MEALS.map((meal) => (
+                        <span key={meal}>{MEAL_LABELS[meal]}</span>
+                      ))}
+                    </div>
+                    <div className="text-right whitespace-nowrap">
+                      <p className="font-medium">{againstTarget(week.total)}</p>
+                      {week.counted > 0 && (
+                        <p className="text-xs text-muted-foreground">
+                          {againstTarget(week.average)} a day
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  {week.days.map((day) => {
-                    const burns = burnsOn(day.dateKey)
-                    return (
-                      <MacrosTrailRow
-                        key={day.dateKey}
-                        day={day}
-                        today={today}
-                        isOpen={day.dateKey === picked}
-                        mealsWidth={mealsWidth}
-                        burnt={
-                          burns[0] ? { kcal: burntOn(day.dateKey), at: burns[0].burnedAt } : null
-                        }
-                        range={range}
-                        isFirstOfWeek={day.dateKey === week.monday}
-                        matches={matches}
-                        onOpen={() => setPicked(day.dateKey)}
-                      />
-                    )
-                  })}
+                  {week.days.map((day) => (
+                    <MacrosTrailRow
+                      key={day.dateKey}
+                      day={day}
+                      today={today}
+                      isOpen={day.dateKey === picked}
+                      mealsWidth={mealsWidth}
+                      burnt={burntOn(day.dateKey)}
+                      skipped={skippedOn(data.marks, day.dateKey)}
+                      isLeftOut={judge.isLeftOut(day.dateKey)}
+                      range={range}
+                      isFirstOfWeek={day.dateKey === week.monday}
+                      matches={matches}
+                      onOpen={() => setPicked(day.dateKey)}
+                    />
+                  ))}
                 </section>
               ))}
             {mayHaveOlder && (
@@ -251,16 +272,10 @@ const Trail = ({
               </button>
             ))}
             <p className="ml-auto flex items-center gap-3 text-muted-foreground">
-              {(
-                [
-                  ['plate', 'Plate'],
-                  ['bowl', 'Bowl'],
-                  ['cup', 'Drink'],
-                ] as const
-              ).map(([servedIn, label]) => (
+              {SERVED_IN.map((servedIn) => (
                 <span key={servedIn} className="flex items-center gap-1">
                   <FoodIcon size={22} parts={[{ kind: 'carbs', servedIn, grams: 1 }]} />
-                  {label}
+                  {SERVED_IN_LABELS[servedIn]}
                 </span>
               ))}
               <span className="flex items-center gap-1">
@@ -280,6 +295,7 @@ const Trail = ({
             question={judge.questionFor(open.dateKey)}
             onEdit={setEditing}
             onAdd={() => setIsAdding(true)}
+            onMarked={onChanged}
           />
         )}
       </div>

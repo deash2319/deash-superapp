@@ -36,3 +36,12 @@ export const shortDay = (key: string) => SHORT.format(noonOf(key))
 
 /** "Mon 28 Dec" for a YYYY-MM-DD. */
 export const dayWithWeekday = (key: string) => LONG.format(noonOf(key))
+
+/** A whole week by its Monday: "14–20 Dec", or "28 Dec – 3 Jan" across two months. */
+export const weekLabel = (monday: string) => {
+  const sunday = noonOf(monday)
+  sunday.setDate(sunday.getDate() + 6)
+  const last = SHORT.format(sunday)
+  const isOneMonth = toDayKey(sunday).slice(0, 7) === monday.slice(0, 7)
+  return isOneMonth ? `${Number(monday.slice(8))}–${last}` : `${shortDay(monday)} – ${last}`
+}

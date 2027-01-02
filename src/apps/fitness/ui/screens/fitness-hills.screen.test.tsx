@@ -32,6 +32,14 @@ describe('FitnessHillsScreen', () => {
     expect(screen.getByRole('region', { name: 'Picked workout' })).toHaveTextContent('Run')
   })
 
+  it('names each row by its whole week, so it cannot be read as one day', async () => {
+    renderHills()
+    const chart = within(await screen.findByRole('group', { name: /^Your training week by week/ }))
+    expect(chart.getByText('21–27 Dec')).toBeInTheDocument()
+    expect(chart.getByText('28 Dec – 3 Jan')).toBeInTheDocument()
+    expect(chart.queryByText('21 Dec')).not.toBeInTheDocument()
+  })
+
   it('says what a lift was and how it changed, and opens the workout to edit', async () => {
     renderHills()
     await userEvent.click(await screen.findByRole('button', { name: 'Bench press, Mon 21 Dec' }))

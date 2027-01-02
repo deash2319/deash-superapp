@@ -6,6 +6,37 @@
 - Pick one photo and it stays on the sheet; pick several and Check your meals opens with them already counting. Change photo on a logged meal opens the same menu straight away.
 - No migration.
 
+## 2026-12-31 — Macros and Health: missed and half-logged days
+
+- Macros: "Mark skipped" on breakfast, lunch or dinner without food, and "Leave this day out" on finished days, both with Undo. Neither is a food (Deon's note of 31 Dec).
+- Health: a small day isn't asked about when its missing meals are marked skipped; a day with only skipped marks waits for "Yes, count it"; every finished day can be left out in History; with fewer than four of a weekday to compare with, a day under half the target is asked about.
+- Weeks are compared by the average of the days counted, such as "100 under a day, 3 of 7 days", beside the total: This week, Trends and History. Macros' Week and Ask leave out the same days.
+- These marks are saved, so phone and laptop agree. Answers kept in a browser until now move over the first time Health opens there.
+- Fifth of five PRs for the notes of 31 Dec. Migration (additive): `20261231120000_macros_day_marks` (12 pgTAP tests). ADR-0028 amendment (proposed).
+
+## 2026-12-31 — Fitness: basketball, and the coach on hold
+
+- Basketball is a cardio activity, with the time spent moving (starts at 60%) and the rest counted as standing, as dance does. Other asks for it too, starting at 100%. A session with a name of its own keeps it when it is changed.
+- Four hours of a hard game at 60% comes to about 1,037 kcal at 60 kg, not 1,680 (MET 6, 7.5 and 8 from the 2024 Compendium).
+- No new Gemini coach features until Claude can connect to the app; the roadmap says what that connection starts with.
+- Fourth of five PRs for the notes of 31 Dec. Migration (additive): `20261231110000_fitness_basketball` (7 pgTAP tests). ADR-0005 amendment (proposed).
+
+## 2026-12-31 — Macros and Health: meals in columns, and only food or drink
+
+- Health's History has a fixed column each for breakfast, lunch, dinner and snacks in place of 6am, 12pm and 6pm, and the picked day lists its foods under the same names, without times (two of Deon's notes of 31 Dec).
+- Plate or bowl is gone: one "This is a drink" switch, all food on the same plate, and the AI is asked only whether a part is a drink. Older meals saved as a bowl are drawn as plates.
+- Third of five PRs for the notes of 31 Dec. No migration. The changed prompt has not been tried with Gemini.
+
+## 2026-12-31 — Health: workouts by week say the whole week
+
+- History's Fitness tab names each row "14–20 Dec" or "28 Dec – 3 Jan", not only its Monday, which read like one day (Deon's note of 31 Dec). The column is wider, so the hills start further right.
+- Second of five PRs for the notes of 31 Dec. No migration.
+
+## 2026-12-31 — Calendar: the arrows stay put
+
+- On a laptop, Month and Week have their arrows and the way back to today before the title, so a longer month name no longer moves them and you can click through quickly (Deon's note of 31 Dec). The small month and the phone already kept theirs in place.
+- First of five PRs for the notes of 31 Dec. No migration.
+
 ## 2026-12-30 — Health: Plan and Body, and into the sidebar
 
 - Plan: your lifts on the left, next week on the right, and a thread from each lift to its day. The coach drafts; drag a thread to another lift, or click, and the weight is worked out again. Naming a sore spot that isn't recorded asks whether to protect it first. The new plan starts on Monday and your plan now stays until then (ADR-0005 amendment, proposed).

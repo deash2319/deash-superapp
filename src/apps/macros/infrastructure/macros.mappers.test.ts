@@ -36,6 +36,12 @@ describe('food entry mappers', () => {
     expect(toFoodEntry({ ...row, parts: [{ name: 'Rice', kind: 'grain' }] })).toEqual(ENTRY)
   })
 
+  it('reads a bowl from an older meal as a plate: only food or drink is told apart now', () => {
+    const bowl = { name: 'Oats', kind: 'carbs', servedIn: 'bowl', grams: 90, calories: 340 }
+    const row = { ...fromFoodEntry(ENTRY), parts: [bowl, { ...bowl, servedIn: 'cup' }] }
+    expect(toFoodEntry(row).parts?.map(({ servedIn }) => servedIn)).toEqual(['plate', 'cup'])
+  })
+
   it('reads numbers that the database sends as text', () => {
     const row = { ...fromFoodEntry(ENTRY), protein_g: '30.0', carbs_g: '72.3' }
     expect(toFoodEntry(row).nutrition).toEqual(ENTRY.nutrition)

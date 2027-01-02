@@ -21,6 +21,7 @@ const renderTrail = (day?: string) => {
       tabs={<span>tabs</span>}
       judge={{
         netOf: (one) => (one === '2026-12-30' || one === '2026-12-27' ? null : -200),
+        isLeftOut: (one) => one === '2026-12-27',
         needsLook: (one) => one === '2026-12-27',
         questionFor: (one) => (one === '2026-12-27' ? <p>Was that everything?</p> : null),
       }}
@@ -42,6 +43,47 @@ describe('MacrosTrailScreen', () => {
     expect(rows[0]).toHaveTextContent('so far')
     expect(rows[1]).toHaveTextContent('200 under')
     expect(screen.getByRole('region', { name: 'Picked day' })).toHaveTextContent('Today')
+  })
+
+  it('gives each meal a column, with no times, and tells only food from drink', async () => {
+    renderTrail('2026-12-29')
+    const week = within(await screen.findByRole('region', { name: 'Week of 28 Dec' }))
+    expect(week.getByText('Breakfast')).toBeInTheDocument()
+    expect(week.getByText('Snack')).toBeInTheDocument()
+    expect(week.queryByText(/\d ?[ap]m/i)).not.toBeInTheDocument()
+    const day = within(screen.getByRole('region', { name: 'Picked day' }))
+    expect(day.getAllByRole('heading', { level: 3 }).map((title) => title.textContent)).toEqual([
+      'Breakfast',
+      'Lunch',
+      'Dinner',
+      'Snack',
+    ])
+    expect(day.queryByText(/\d ?[ap]m/i)).not.toBeInTheDocument()
+    expect(screen.getByText('Food')).toBeInTheDocument()
+    expect(screen.getByText('Drink')).toBeInTheDocument()
+    expect(screen.queryByText('Bowl')).not.toBeInTheDocument()
+  })
+
+  it('compares weeks by the average of the days counted, beside the total', async () => {
+    renderTrail()
+    const week = within(await screen.findByRole('region', { name: 'Week of 21 Dec' }))
+    expect(week.getByText('1,200 under')).toBeInTheDocument()
+    expect(week.getAllByText('200 under a day')).toHaveLength(1)
+    expect(week.getByText('6 of 7 days counted')).toBeInTheDocument()
+    expect(week.getByRole('button', { name: /^27/ })).toHaveTextContent('Left out')
+  })
+
+  it('marks a meal of the picked day skipped, in its column too, and takes it back', async () => {
+    const onChanged = renderTrail()
+    const day = within(await screen.findByRole('region', { name: 'Picked day' }))
+    await userEvent.click(day.getByRole('button', { name: 'Mark skipped: dinner' }))
+    const today = within(screen.getByRole('region', { name: 'Days' })).getByRole('button', {
+      name: /^30/,
+    })
+    expect(today).toHaveTextContent('Skipped')
+    expect(onChanged).toHaveBeenCalledTimes(1)
+    await userEvent.click(day.getByRole('button', { name: 'Undo: dinner skipped' }))
+    expect(today).not.toHaveTextContent('Skipped')
   })
 
   it('opens a day, and a meal of it to fix', async () => {

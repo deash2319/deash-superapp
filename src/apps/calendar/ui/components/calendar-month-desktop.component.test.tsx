@@ -27,6 +27,15 @@ const stubNarrowLaptop = () =>
   }))
 
 describe('CalendarMonthDesktop', () => {
+  it('puts the arrows before the month, so a longer name never moves them', () => {
+    renderMonth()
+    const title = screen.getByRole('heading', { name: 'August 2026' })
+    for (const name of ['Previous month', 'Next month', 'This month']) {
+      const button = screen.getByRole('button', { name })
+      expect(button.compareDocumentPosition(title)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    }
+  })
+
   it('writes the names in the cells and shows today on the right', () => {
     renderMonth()
     expect(screen.getByRole('heading', { name: 'August 2026' })).toBeInTheDocument()

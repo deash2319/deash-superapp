@@ -7,21 +7,26 @@ type Histories = NonNullable<Awaited<ReturnType<typeof loadFoodHistories>>>
 
 const logOf = (
   name: string,
-  { target, foods, burns }: Histories['own'],
+  { target, foods, burns, marks }: Histories['own'],
   names: Record<string, string>,
 ): HealthLog => ({
   name,
   target: { kcal: target.calories, proteinG: target.proteinG },
-  foods: foods.map(({ eatenOn, calories, proteinG }) => ({
+  foods: foods.map(({ eatenOn, calories, proteinG, meal }) => ({
     day: eatenOn,
     kcal: calories,
     proteinG,
+    meal,
   })),
   burns: burns.map(({ id, burnedAt, kcal }) => ({
     at: burnedAt,
     kcal,
     name: names[id] ?? 'Exercise',
   })),
+  skips: marks.flatMap(({ day, meal }) => (meal ? [{ day, meal }] : [])),
+  answers: Object.fromEntries(
+    marks.flatMap(({ day, said }) => (said === 'skipped' ? [] : [[day, said]])),
+  ),
 })
 
 /**

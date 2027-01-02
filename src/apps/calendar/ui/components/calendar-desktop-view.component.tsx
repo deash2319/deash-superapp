@@ -10,7 +10,7 @@ import { CalendarViewSwitch, type CalendarView } from './calendar-view-switch.co
 type CalendarDesktopViewProps = {
   view: CalendarView
   title: string
-  /** Beside the title: the arrows and the way back to today. */
+  /** Before the title: the arrows and the way back to today. */
   arrows?: ReactNode
   /** The view itself, which scrolls inside its own card. */
   children: ReactNode
@@ -22,7 +22,7 @@ type CalendarDesktopViewProps = {
 }
 
 /**
- * One of the laptop's views (ADR-0021): title, arrows and switch, then the view beside a right
+ * One of the laptop's views (ADR-0021): arrows, title and switch, then the view beside a right
  * column. An open event lies over that column, or over the view where the window has no room for it.
  */
 export const CalendarDesktopView = ({
@@ -39,10 +39,11 @@ export const CalendarDesktopView = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex min-h-11 items-center gap-1">
-        <h2 className="calendar-display mr-2 text-[1.75rem] leading-tight font-bold tracking-tight">
+        {/* Before the title, so a longer or shorter name never moves them under the pointer. */}
+        {arrows}
+        <h2 className="calendar-display ml-2 text-[1.75rem] leading-tight font-bold tracking-tight first:ml-0">
           {title}
         </h2>
-        {arrows}
         <CalendarViewSwitch current={view} className="ml-auto" />
       </div>
       <div className="relative flex min-h-0 flex-1 gap-4 [--calendar-corner:1.125rem] [--calendar-side:21rem] min-[1240px]:[--calendar-side:clamp(17rem,22vw,21rem)]">

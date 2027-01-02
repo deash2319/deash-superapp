@@ -14,7 +14,7 @@ const FakeTrail = ({ tabs, judge, day, onChanged }: TrailProps) => (
     {tabs}
     <p>
       {day}: {String(judge.netOf('2026-12-28'))}, {String(judge.netOf('2026-12-22'))},{' '}
-      {String(judge.needsLook('2026-12-22'))}
+      {String(judge.needsLook('2026-12-22'))}, {String(judge.isLeftOut('2026-12-21'))}
     </p>
     {judge.questionFor('2026-12-22')}
     <button type="button" onClick={onChanged}>
@@ -26,14 +26,18 @@ const FakeTrail = ({ tabs, judge, day, onChanged }: TrailProps) => (
 beforeEach(() => localStorage.clear())
 
 it('lends the trail its rules, and reads again after a change', async () => {
-  const start = testStart({ own: testLog('You', 40, { '2026-12-22': null }) })
+  const own = {
+    ...testLog('You', 40, { '2026-12-22': null }),
+    answers: { '2026-12-21': 'out' as const },
+  }
+  const start = testStart({ own })
   const load = vi.fn(async () => start)
   render(
     <HealthTestStore start={start} load={load}>
       <HealthFoodHistoryScreen Trail={FakeTrail} day="2026-12-28" />
     </HealthTestStore>,
   )
-  expect(screen.getByText('2026-12-28: -400, null, true')).toBeInTheDocument()
+  expect(screen.getByText('2026-12-28: -400, null, true, true')).toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent('Nothing is logged for Tue 22 Dec.')
   expect(screen.getByRole('link', { name: 'Macros' })).toHaveAttribute('aria-current', 'page')
   expect(screen.getByRole('link', { name: 'Fitness' })).toHaveAttribute(

@@ -21,7 +21,9 @@ describe('HealthWeekScreen', () => {
     // Monday 1,900 less 300 burnt, Tuesday 1,900, against 2,000.
     expect(screen.getByText('500', { selector: 'b' })).toBeInTheDocument()
     expect(screen.getByText('kcal under target so far')).toBeInTheDocument()
-    expect(screen.getByText('2 days counted, today joins tonight')).toBeInTheDocument()
+    expect(
+      screen.getByText('250 under a day, 2 of 7 days. Today joins tonight'),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Today 30: 1,200 kcal/ })).toHaveTextContent(
       '800 left',
     )
@@ -48,15 +50,27 @@ describe('HealthWeekScreen', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('counts a small day once told it was everything, and remembers', async () => {
+  it('compares with last week by the average day, up to the same weekday', () => {
+    renderWeek(testStart({ own: testLog('You', 40, { '2026-12-22': null }) }))
+    expect(screen.getByText('By Tuesday last week').nextSibling).toHaveTextContent(
+      '100 under a day, 1 of 2 days',
+    )
+    expect(screen.getByText('By Tuesday usually').nextSibling).toHaveTextContent('100 under a day')
+  })
+
+  it('counts a small day once told it was everything, and saves that', async () => {
     const own = testLog('You', 40, { '2026-12-29': 700 })
-    const view = renderWeek(testStart({ own }))
+    const save = vi.fn(async () => true)
+    render(
+      <HealthTestStore start={testStart({ own })} save={save}>
+        <HealthWeekScreen />
+      </HealthTestStore>,
+    )
     expect(screen.getByRole('status')).toHaveTextContent('Tue 29 Dec has only 700 kcal.')
     await userEvent.click(screen.getByRole('button', { name: 'Yes, count it' }))
     expect(screen.getByText('1,700', { selector: 'b' })).toBeInTheDocument()
-    view.unmount()
-    renderWeek(testStart({ own }))
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(save).toHaveBeenCalledExactlyOnceWith('2026-12-29', 'all')
   })
 
   it('opens the form for the day picked', async () => {

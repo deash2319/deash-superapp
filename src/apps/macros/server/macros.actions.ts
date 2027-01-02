@@ -17,16 +17,16 @@ import {
   AI_CONFIDENCES,
   FOOD_KINDS,
   FOOD_PARTS_MAX,
-  SERVED_IN,
   type MacrosError,
 } from '../domain/macros.constants'
 import { isDateKey } from '../domain/macros-day.entity'
+import { dayMarkInputSchema, type DayMarkInput } from '../domain/macros-day-mark.entity'
 import { foodEntryDraftSchema, type FoodEntry } from '../domain/macros-food-entry.entity'
 import type { MealEstimate } from '../domain/macros-meal-estimate.entity'
 import { targetsSchema, type Targets, type TargetsInput } from '../domain/macros-target.entity'
 import { openMacros } from './macros.queries'
 
-/** The estimate prompt (version 2026-12-30): item by item, with weights, hidden calories and kinds. */
+/** The estimate prompt (version 2026-12-31): item by item, with weights, hidden calories, kinds, food or drink. */
 const SYSTEM = `You estimate the calories and macros of food for a food log in Singapore.
 You get a description, a photo, or both. Estimate the amount actually shown in the photo or described,
 not a standard serving, and work it out step by step:
@@ -54,8 +54,8 @@ items lists each part from step 1 with its grams and calories, and:
   egg, tofu, beans, nuts, soya milk, protein powder), vegetables, fruit, dairy (milk, condensed milk,
   cheese, yoghurt), sweets (sugar, kaya, cake, pastry, chips, gravy, sauces, oil) or plain (water,
   tea, coffee, clear soup). Go by what it is, not how it is cooked: fried chicken is protein.
-- servedIn: cup for anything you drink, bowl for soup, soupy noodles, cereal and rice bowls, plate
-  for everything else. Give a kopi's milk and sugar their own parts, in the cup.
+- isDrink: true for anything you drink from a cup, glass, can or packet, false for all other food,
+  soup included. Give a kopi's milk and sugar their own parts, each marked as a drink too.
 checkTip is one short question about what would change
 the estimate most and that the photo cannot answer, like "Was there oil or gravy under the rice?".
 Do not ask about the portion size when the photo shows it.
@@ -76,7 +76,7 @@ const aiEstimateSchema = z.object({
         grams: number,
         calories: number,
         kind: z.enum(FOOD_KINDS),
-        servedIn: z.enum(SERVED_IN),
+        isDrink: z.boolean(),
       }),
     )
     .max(FOOD_PARTS_MAX),
@@ -102,7 +102,7 @@ const toEstimate = (ai: z.output<typeof aiEstimateSchema>): MealEstimate => ({
       name: clip(item.name, 120),
       calories: Math.round(item.calories),
       kind: item.kind,
-      servedIn: item.servedIn,
+      servedIn: item.isDrink ? ('cup' as const) : ('plate' as const),
       // Zero means the model gave no weight, so it is left out rather than shown as 0 g.
       ...(item.grams > 0 ? { grams: Math.round(item.grams) } : {}),
     }))
@@ -219,6 +219,14 @@ export const restoreFoodEntryAction = async (id: string): Promise<Result<void, M
   const app = await openMacros()
   if (!app.ok) return app
   return app.value.restoreFoodEntry(id)
+}
+
+/** Marks a meal of the signed-in person skipped, or a day left out or complete, or takes it back. */
+export const markDayAction = async (input: DayMarkInput): Promise<Result<void, MacrosError>> => {
+  if (!dayMarkInputSchema.safeParse(input).success) return { ok: false, error: 'invalid-input' }
+  const app = await openMacros()
+  if (!app.ok) return app
+  return app.value.markDay(input)
 }
 
 /** Sets the signed-in person's daily calories and macros. */

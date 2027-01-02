@@ -3,7 +3,6 @@ import {
   FOOD_KINDS,
   FOOD_NAME_MAX_LENGTH,
   FOOD_PARTS_MAX,
-  SERVED_IN,
   type FoodKind,
   type ServedIn,
 } from './macros.constants'
@@ -15,16 +14,22 @@ import {
 export type FoodPart = {
   name: string
   kind: FoodKind
+  /** `cup` for a drink, `plate` for any other food. */
   servedIn: ServedIn
   /** Null when nobody measured it: a food typed in by hand. */
   grams: number | null
   calories: number | null
 }
 
+/** Meals saved before 31 Dec 2026 may say `bowl`: that is food too, so it is read as a plate. */
+const servedInSchema = z
+  .enum(['plate', 'bowl', 'cup'])
+  .transform((word): ServedIn => (word === 'cup' ? 'cup' : 'plate'))
+
 export const foodPartSchema = z.object({
   name: z.string().trim().min(1).max(FOOD_NAME_MAX_LENGTH),
   kind: z.enum(FOOD_KINDS),
-  servedIn: z.enum(SERVED_IN),
+  servedIn: servedInSchema,
   grams: z.number().min(0).max(5000).nullable(),
   calories: z.number().min(0).max(10_000).nullable(),
 }) satisfies z.ZodType<FoodPart>

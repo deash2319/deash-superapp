@@ -68,7 +68,7 @@ const metOf = (entry: Effort) => {
   const kmh = kmPerHour(entry)
   const bySpeed = kmh === null ? null : metFromSpeed(entry.activity, kmh)
   const met = bySpeed ?? CARDIO_ACTIVITIES[entry.activity].met[entry.intensity ?? 'moderate']
-  // The rest of a dance session is standing and watching, not dancing.
+  // The rest of a dance or a game is standing and watching.
   const share = (entry.activePercent ?? 100) / 100
   return share * met + (1 - share) * STANDING_MET
 }

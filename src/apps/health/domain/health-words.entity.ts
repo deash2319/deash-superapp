@@ -1,5 +1,13 @@
 import { weekdayName, weekdayOf, weekOf, addDays, type DayKey } from './health-day.entity'
-import { finishedDays, loggedOn, netOf, runningTotal, type Ledger } from './health-log.entity'
+import {
+  finishedDays,
+  loggedOn,
+  netOf,
+  paceOf,
+  runningTotal,
+  type Ledger,
+  type Pace,
+} from './health-log.entity'
 
 /** 1,240, without a sign. */
 export const amount = (kcal: number) => Math.abs(Math.round(kcal)).toLocaleString('en-SG')
@@ -9,6 +17,14 @@ export const underOrOver = (kcal: number) => (kcal > 0 ? 'over' : 'under')
 /** "830 under", "120 over", or "on target". */
 export const against = (kcal: number) =>
   Math.round(kcal) === 0 ? 'on target' : `${amount(kcal)} ${underOrOver(kcal)}`
+
+/** "100 under a day", or "on target". */
+export const againstADay = (kcal: number) =>
+  Math.round(kcal) === 0 ? 'on target' : `${against(kcal)} a day`
+
+/** "100 under a day, 3 of 7 days": fair between weeks with more and fewer days counted. */
+export const paceWords = ({ average, counted, of }: Pace) =>
+  `${counted > 0 ? `${againstADay(average)}, ` : ''}${counted} of ${of} days`
 
 /** "−340", "+120" or "0". */
 export const signed = (kcal: number) => `${kcal > 0 ? '+' : kcal < 0 ? '−' : ''}${amount(kcal)}`
@@ -20,10 +36,8 @@ export const signed = (kcal: number) => `${kcal > 0 ? '+' : kcal < 0 ? '−' : '
 export const weekRecap = (ledger: Ledger) => {
   const counted = runningTotal(ledger, weekOf(ledger.today)).filter(({ net }) => net !== null)
   if (counted.length === 0) {
-    const last = runningTotal(ledger, weekOf(addDays(ledger.today, -7)))
-    const before = last.some(({ net }) => net !== null)
-      ? `Last week ended ${against(last.at(-1)?.total ?? 0)}. `
-      : ''
+    const last = paceOf(ledger, weekOf(addDays(ledger.today, -7)))
+    const before = last.counted > 0 ? `Last week was ${paceWords(last)}. ` : ''
     return `${before}Nothing is counted this week yet: a day joins once it is over.`
   }
   const total = counted.at(-1)?.total ?? 0

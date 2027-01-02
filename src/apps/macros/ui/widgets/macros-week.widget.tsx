@@ -7,7 +7,7 @@ import { loadBothLogs, type MacrosLog } from '../../server/macros-logs.queries'
 /** Calories eaten on each of the last seven days; null on a day with nothing logged. */
 const eatenByDay = (log: MacrosLog | undefined, today: string) =>
   log
-    ? summarizeWeek(log.entries, today, log.targets).days.map(({ totals, logged }) =>
+    ? summarizeWeek(log.entries, today, log.targets, log.marks).days.map(({ totals, logged }) =>
         logged ? totals.calories : null,
       )
     : []
@@ -17,11 +17,13 @@ const MacrosWeekBody = async () => {
   const { own, other } = await loadBothLogs(today)
   const theirs = eatenByDay(other?.log, today)
   const mine = eatenByDay(own, today)
-  const days = summarizeWeek(own.entries, today, own.targets).days.map(({ dateKey }, index) => ({
-    day: dateKey,
-    own: mine[index] ?? null,
-    other: theirs[index] ?? null,
-  }))
+  const days = summarizeWeek(own.entries, today, own.targets, own.marks).days.map(
+    ({ dateKey }, index) => ({
+      day: dateKey,
+      own: mine[index] ?? null,
+      other: theirs[index] ?? null,
+    }),
+  )
   return (
     <HubWeekBars
       title="Calories, last 7 days"

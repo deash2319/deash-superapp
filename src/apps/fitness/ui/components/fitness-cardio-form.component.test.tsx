@@ -71,6 +71,28 @@ describe('CardioForm', () => {
     })
   })
 
+  it('asks how much of a basketball session was spent moving', () => {
+    pick('basketball')
+    expect(screen.queryByLabelText(/Distance/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'What kind' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Time spent moving (%)')).toHaveValue('60')
+    expect(screen.getByRole('group', { name: 'Intensity while moving' })).toBeInTheDocument()
+    type('Minutes', '240')
+    save()
+    expect(onSave.mock.calls[0]?.[0]).toMatchObject({
+      activity: 'basketball',
+      danceStyle: null,
+      activePercent: 60,
+    })
+  })
+
+  it('starts Other at all the time, and asks nothing of HIIT', () => {
+    pick('other')
+    expect(screen.getByLabelText('Time spent moving (%)')).toHaveValue('100')
+    pick('hiit')
+    expect(screen.queryByLabelText(/Time spent/)).not.toBeInTheDocument()
+  })
+
   it('does not save when the share of dancing is stepped', () => {
     pick('dance')
     type('Minutes', '60')

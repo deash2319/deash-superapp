@@ -26,8 +26,8 @@ const SwitchRow = ({ title, about, isOn, isDisabled, onChange }: SwitchRowProps)
       checked={isOn}
       disabled={isDisabled}
       onChange={(event) => onChange(event.target.checked)}
-      // The dark lime: with the light one, browsers draw a switch that is off as a black box.
-      className="size-5 shrink-0 accent-(--fitness-accent-text)"
+      // Not the lime: with a light accent, browsers draw a switch that is off as a black box.
+      className="size-5 shrink-0 accent-(--app-bar)"
     />
   </label>
 )

@@ -20,4 +20,6 @@ Decision: B, inside Fitness, with the card's format exactly as the brief has it.
 - **Two apps:** calories live in Macros. `src/apps/friend-card.ts` reads Macros and Fitness through their `index.ts` and hands over the day, as `health-sources.ts` does (ADR-0028).
 - **Our shape, their format:** the brief's file became domain rules, use cases, a repository and a client in `src/integrations/friends`, with its 28 checks carried over as tests.
 
+- **On a laptop:** Health shows Fitness's Friends page too, at `/health/friends`, as it does Plan and Body (ADR-0028), because it takes Fitness's place in the sidebar (Deon, 2 Jan).
+
 Consequences: a friend can connect whatever their app is built with. The service role now also runs behind a public route, so a change to `createSupabaseFriendDoor` or to what the route passes on needs care: the tests feed it private fields to prove they never come out. Fields may only be added to the card, as optional, after agreeing with friends; none may be renamed. Anyone we share with can keep what they saw. To undo: delete the route and its line in `src/proxy.ts`, and every friend sees "could not reach their app".

@@ -40,7 +40,7 @@ const Quarters = ({ level }: { level: number }) => (
       <i
         key={quarter}
         data-filled={level >= quarter}
-        className="h-1.5 flex-1 rounded-full bg-(--fitness-planned) data-[filled=true]:bg-(--fitness-accent-text)"
+        className="h-1.5 flex-1 rounded-full bg-border data-[filled=true]:bg-(--app-bar)"
       />
     ))}
   </span>
@@ -66,7 +66,7 @@ const Session = ({ session }: { session: FriendSession }) => {
   const detail = sessionDetail(session)
   return (
     <li className="flex items-start gap-2.5">
-      <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-(--fitness-accent-text)" />
+      <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-(--app-bar)" />
       <span className="flex min-w-0 flex-col">
         <span className="font-medium break-words">{sessionTitle(session)}</span>
         {detail && <span className="type-caption tabular-nums">{detail}</span>}

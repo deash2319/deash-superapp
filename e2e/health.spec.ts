@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('Health opens its five pages on a laptop', async ({ page }, testInfo) => {
+test('Health opens its six pages on a laptop', async ({ page }, testInfo) => {
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
   await page.goto('/health')
   await page.getByLabel('Email').fill('one@test.local')
@@ -31,4 +31,9 @@ test('Health opens its five pages on a laptop', async ({ page }, testInfo) => {
 
   await pages.getByRole('link', { name: 'Body' }).click()
   await expect(page.getByRole('heading', { name: 'Body', level: 1 })).toBeVisible()
+
+  await pages.getByRole('link', { name: 'Friends' }).click()
+  await expect(page).toHaveURL('/health/friends')
+  await expect(page.getByRole('heading', { name: 'Friends', level: 1 })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Invite a friend' })).toBeVisible()
 })

@@ -9,33 +9,22 @@ import { toast } from '@/lib/ui/toast'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { centsToInput, formatMoney, toCents } from '../../domain/money-amount.entity'
 import { isDayKey, monthLabel, monthOfDay, toDayKey } from '../../domain/money-month.entity'
-import { splitModeOf, type SharedExpense } from '../../domain/money-shared-expense.entity'
-import { EVEN_PERCENT, restOf, splitChoiceFor } from '../../domain/money-split.entity'
+import type { SharedExpense } from '../../domain/money-shared-expense.entity'
+import {
+  readSplit,
+  savedSplit,
+  startingSplit,
+  type SplitDraft,
+} from '../../domain/money-split-draft.entity'
 import { KEEP_ITEMS, MAX_DESCRIPTION_LENGTH, NOTE_MAX_LENGTH } from '../../domain/money.constants'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 import { MoneyField, MoneyFormError } from './money-form.component'
-import { pairFrom } from './money-percent-fields.component'
-import {
-  MoneySplitFields,
-  readSplit,
-  startingSplit,
-  type SplitDraft,
-} from './money-split-fields.component'
+import { MoneySplitFields } from './money-split-fields.component'
 
 /** The shared bill being edited, `'new'` for a new one, or null when the sheet is closed. */
 export type ExpenseSheetTarget = SharedExpense | 'new' | null
 
 type MoneyExpenseSheetProps = { target: ExpenseSheetTarget; onClose: () => void }
-
-/** A saved bill's split as the form shows it: your percentage, whoever paid. */
-export const savedSplit = (expense: SharedExpense, meId: string): SplitDraft => {
-  const other = expense.otherOwesPercent ?? EVEN_PERCENT
-  return {
-    choice: splitChoiceFor(splitModeOf(expense), { paidBy: expense.paidBy, meId }),
-    percents: pairFrom(expense.paidBy === meId ? restOf(other) : other),
-    custom: centsToInput(expense.otherOwesCents),
-  }
-}
 
 const countItems = (count: number) => (count === 1 ? '1 item' : `${count} items`)
 

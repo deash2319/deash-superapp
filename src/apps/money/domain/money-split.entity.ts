@@ -1,5 +1,3 @@
-import type { SplitChoice, SplitMode } from './money.constants'
-
 /**
  * Who covers how much of a shared bill: `personId` covers `percent`, the other person the rest.
  * It names a person rather than "whoever paid", so 65/35 means the same whoever pays (ADR-0022).
@@ -47,24 +45,4 @@ export const otherPercentOf = (split: PersonSplit, paidBy: string) =>
 export const owedByPercent = (amountCents: number, percent: number) => {
   const parts = amountCents * Math.round(percent * 100)
   return (parts - (parts % 10_000)) / 10_000
-}
-
-/** The stored split mode for a choice in the form, which names people instead of the payer. */
-export const splitModeFor = (
-  choice: SplitChoice,
-  { paidBy, meId }: { paidBy: string; meId: string },
-): SplitMode => {
-  if (choice === 'all-me') return paidBy === meId ? 'all-mine' : 'all-theirs'
-  if (choice === 'all-partner') return paidBy === meId ? 'all-theirs' : 'all-mine'
-  return choice
-}
-
-/** The choice that shows a saved split again, from the signed-in person's side. */
-export const splitChoiceFor = (
-  mode: SplitMode,
-  { paidBy, meId }: { paidBy: string; meId: string },
-): SplitChoice => {
-  if (mode === 'all-mine') return paidBy === meId ? 'all-me' : 'all-partner'
-  if (mode === 'all-theirs') return paidBy === meId ? 'all-partner' : 'all-me'
-  return mode
 }

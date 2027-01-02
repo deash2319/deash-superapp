@@ -134,6 +134,7 @@ export const expectTappable = async (page: Page) => {
 
 /** All of a text can be read: nothing of it is cut off or shortened with dots. */
 export const expectWhole = async (text: Locator) => {
+  await expect(text.first()).toBeVisible()
   const cut = await text.evaluateAll((elements) =>
     elements
       .filter(
@@ -166,6 +167,16 @@ export const expectNothingUnder = async (button: Locator) => {
     const { left, bottom } = element.getBoundingClientRect()
     const under = document.elementFromPoint(left + 24, bottom + 6)
     return under?.matches('[data-over-page]')
+  })
+  expect.soft(isCovered).toBe(true)
+}
+
+/** The form does not show again under the button of a sheet, down to the sheet's edge. */
+export const expectNothingUnderInSheet = async (sheet: Locator) => {
+  const isCovered = await sheet.evaluate((element) => {
+    const { left, right, bottom } = element.getBoundingClientRect()
+    const under = document.elementFromPoint((left + right) / 2, bottom - 4)
+    return under?.closest('[data-over-page]') !== null
   })
   expect.soft(isCovered).toBe(true)
 }

@@ -89,7 +89,7 @@ const Finish = ({ book, review, partnerName }: Found) => {
           <button
             type="submit"
             disabled={isSaving || finishedOn === ''}
-            className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] mt-auto lg:bottom-6 h-12 w-full shrink-0 rounded-md bg-(--nook-cover-ink) font-semibold text-(--nook-cover) outline-none focus-visible:ring-3 focus-visible:ring-current/50 active:opacity-80 disabled:opacity-50"
+            className="bottom-[calc(5rem+env(safe-area-inset-bottom))] mt-auto [@media(min-height:740px)]:sticky lg:bottom-6 h-12 w-full shrink-0 rounded-md bg-(--nook-cover-ink) font-semibold text-(--nook-cover) outline-none focus-visible:ring-3 focus-visible:ring-current/50 active:opacity-80 disabled:opacity-50"
           >
             Save
           </button>

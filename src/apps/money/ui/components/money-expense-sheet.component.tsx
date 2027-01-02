@@ -63,7 +63,7 @@ const ScannedPart = ({ expense, onLeave }: ScannedPartProps) => {
     <Link
       href={MONEY_PATHS.savedScan(expense.scanId ?? '')}
       // The page behind is kept for the way back, and would still hold this sheet as it is now.
-      onClick={onLeave}
+      onNavigate={onLeave}
       className="flex items-center gap-3 rounded-lg bg-secondary p-3 text-sm text-secondary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <span className="min-w-0 flex-1">

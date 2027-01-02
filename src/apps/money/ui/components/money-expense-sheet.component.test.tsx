@@ -1,5 +1,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { RouterContext } from 'next/dist/shared/lib/router-context.shared-runtime'
+import type { ComponentProps } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
 import { versionOf } from '../../domain/money-bill-version.entity'
@@ -363,20 +365,29 @@ describe('MoneyExpenseSheet', () => {
     const save = vi.spyOn(app, 'saveSharedExpense').mockReturnValue(new Promise(() => {}))
     const scanned = { ...(burntEnds as SharedExpense), scanId: 'scan', items: [] }
     const onClose = vi.fn()
+    // Outside of Next, `next/link` is the one that asks this router.
+    const router = { prefetch: async () => {}, push: vi.fn() } as unknown as ComponentProps<
+      typeof RouterContext
+    >['value']
     const actions = {
       ...app,
       getOverview: ({ month }: { month: string }) => app.getOverview({ month, today }),
     }
     render(
-      <MoneyStore start="sample" today={today} actions={actions}>
-        <MoneyExpenseSheet target={scanned} onClose={onClose} />
-      </MoneyStore>,
+      <RouterContext value={router}>
+        <MoneyStore start="sample" today={today} actions={actions}>
+          <MoneyExpenseSheet target={scanned} onClose={onClose} />
+        </MoneyStore>
+      </RouterContext>,
     )
     const sheet = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
     const receipt = sheet.getByRole('link', { name: /Change the receipt/ })
     expect(receipt).toHaveAttribute('href', '/money/scan/scan')
     // The page behind is kept, so a sheet left open would still be there with the old amounts.
-    receipt.addEventListener('click', (event) => event.preventDefault())
+    await user.keyboard('{Control>}')
+    await user.click(receipt)
+    await user.keyboard('{/Control}')
+    expect(onClose, 'opened in a new tab').not.toHaveBeenCalled()
     await user.click(receipt)
     expect(onClose).toHaveBeenCalledOnce()
     expect(sheet.queryByLabelText('What was it')).not.toBeInTheDocument()

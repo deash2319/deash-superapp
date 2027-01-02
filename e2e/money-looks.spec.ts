@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import {
   expectInReach,
   expectNothingUnder,
+  expectNothingUnderInSheet,
   expectThumbSized,
   expectWhole,
   inEveryLook,
@@ -22,6 +23,7 @@ test('money: fits every width in every look', async ({ page }, testInfo) => {
     await page.getByRole('button', { name: 'Add a bill' }).click()
     const form = page.getByRole('dialog', { name: 'Add a bill' })
     await expectInReach(form.getByRole('button', { name: 'Save', exact: true }))
+    await expectNothingUnderInSheet(form)
     await expect.soft(form.getByLabel('Currency')).toHaveCSS('appearance', 'none')
     await form.getByLabel('What was it').fill('Supper with a rather long name')
     await form.getByLabel('Amount (SGD)').fill('123456.78')
@@ -77,6 +79,7 @@ test('money: friends fit every width in every look', async ({ page }, testInfo) 
     await snap('friends')
     await page.getByRole('button', { name: 'Add a friends’ bill' }).click()
     await expectInReach(form.getByRole('button', { name: 'Save', exact: true }))
+    await expectNothingUnderInSheet(form)
     await form.getByLabel('Amount (SGD)').fill('98765.43')
     await form.getByRole('group', { name: 'Who’s in' }).getByRole('button', { name }).click()
     await form.getByRole('button', { name: 'Enter exact amounts' }).click()

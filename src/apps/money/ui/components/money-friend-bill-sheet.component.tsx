@@ -134,24 +134,6 @@ const BillForm = ({ editing, onDone }: FriendBillFormProps) => {
           friendName={friendName}
         />
       )}
-      {isBehind && (
-        <div
-          role="alert"
-          className="flex flex-col gap-2 rounded-lg border border-input p-3 text-sm"
-        >
-          <p>
-            This bill was changed meanwhile: {newest.description},{' '}
-            {newest.amountCents !== null && `${formatMoney(newest.amountCents, { exact: true })}, `}
-            {dayLabel(newest.spentOn)}, {payerOf(newest)} paid.
-          </p>
-          <Button type="button" variant="secondary" onClick={() => setSeen(newest)}>
-            Keep what I typed
-          </Button>
-          <Button type="button" variant="ghost" onClick={onDone}>
-            Keep theirs
-          </Button>
-        </div>
-      )}
       <SheetAction
         after={
           editing && (
@@ -167,6 +149,25 @@ const BillForm = ({ editing, onDone }: FriendBillFormProps) => {
           )
         }
       >
+        {isBehind && (
+          <div
+            role="alert"
+            className="flex flex-col gap-2 rounded-lg border border-input p-3 text-sm"
+          >
+            <p>
+              This bill was changed meanwhile: {newest.description},{' '}
+              {newest.amountCents !== null &&
+                `${formatMoney(newest.amountCents, { exact: true })}, `}
+              {dayLabel(newest.spentOn)}, {payerOf(newest)} paid.
+            </p>
+            <Button type="button" variant="secondary" onClick={() => setSeen(newest)}>
+              Keep what I typed
+            </Button>
+            <Button type="button" variant="ghost" onClick={onDone}>
+              Keep theirs
+            </Button>
+          </div>
+        )}
         <MoneyFormError message={error} />
         <Button type="submit" size="block" disabled={isBusy || isBehind}>
           Save

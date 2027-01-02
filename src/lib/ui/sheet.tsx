@@ -55,7 +55,7 @@ export const Sheet = ({ trigger, title, description, children, ...state }: Sheet
           onInteractOutside={keepOpenForToast}
           data-placement={place}
           className={cn(
-            'fixed bottom-0 z-50 flex flex-col gap-4 overflow-y-auto bg-popover p-4 has-[[data-over-page]]:scroll-pb-24 pb-[calc(1rem+env(safe-area-inset-bottom))] text-popover-foreground data-[state=closed]:animate-out data-[state=open]:animate-in',
+            'fixed bottom-0 z-50 flex flex-col gap-4 overflow-y-auto bg-popover p-4 has-[[data-over-page]]:scroll-pb-[calc(6rem+env(safe-area-inset-bottom))] pb-[calc(1rem+env(safe-area-inset-bottom))] text-popover-foreground data-[state=closed]:animate-out data-[state=open]:animate-in',
             PLACES[place],
           )}
         >

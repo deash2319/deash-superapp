@@ -93,7 +93,7 @@ export const MoneyAmountField = ({
         />
         <Select
           aria-label="Currency"
-          className="absolute inset-y-0 right-0 w-28 appearance-none border-transparent bg-transparent pr-8 pl-3 text-muted-foreground"
+          className="absolute inset-y-0 right-0 w-28 appearance-none border-transparent bg-transparent pr-8 pl-2 text-muted-foreground"
           value={currency}
           onChange={({ target }) =>
             isCode(target.value) && onChange(inCurrency(value, target.value, saved))

@@ -44,18 +44,23 @@ export const MoneyBillRow = ({ expense, onOpen, line, saving }: MoneyBillRowProp
       className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left outline-none focus-visible:bg-accent active:bg-accent"
     >
       <MoneyCategoryIcon category={category} />
+      {/* Two lines and not two columns: what is owed is the longest, and would cut the name. */}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate">{expense.description}</span>{' '}
-        <span className="type-caption">
-          {saving ? <span className="text-(--app-link)">{saving}</span> : words + abroad}
-          {(saving || category) && (
-            <span className="sr-only"> · {category?.name ?? UNSORTED_NAME}</span>
-          )}
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="line-clamp-3 min-w-0 break-words">{expense.description}</span>{' '}
+          <span className="shrink-0 font-semibold">{exact(expense.amountCents)}</span>
+        </span>{' '}
+        <span className="flex items-baseline justify-between gap-3 type-caption">
+          <span className="min-w-0">
+            {saving ? <span className="text-(--app-link)">{saving}</span> : words + abroad}
+            {(saving || category) && (
+              <span className="sr-only"> · {category?.name ?? UNSORTED_NAME}</span>
+            )}
+          </span>{' '}
+          <span className="shrink-0">
+            {expense.settledBy ? 'Settled' : owedWords(owedCents, partner?.name ?? 'they')}
+          </span>
         </span>
-      </span>{' '}
-      <span className="flex shrink-0 flex-col items-end whitespace-nowrap">
-        <span className="font-semibold">{exact(expense.amountCents)}</span>{' '}
-        <span className="type-caption">{owedWords(owedCents, partner?.name ?? 'they')}</span>
       </span>
     </button>
   )

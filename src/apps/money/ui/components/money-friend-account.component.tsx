@@ -110,6 +110,7 @@ export const MoneyFriendAccount = ({ account, onOpenBill }: MoneyFriendAccountPr
                 <ListRow
                   title="Adjustments"
                   subtitle="Part payments, and changes to settled bills"
+                  isSubtitleWhole
                   trailing={<MoneySignedAmount cents={adjustmentCents} />}
                 />
               </li>

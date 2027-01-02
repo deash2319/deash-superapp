@@ -278,6 +278,10 @@ describe('MoneyExpenseSheet', () => {
     await user.clear(owes)
     await user.type(owes, '400')
     await user.click(within(sheet).getByRole('button', { name: 'Save' }))
+    // Beside the button, which stays in reach while the form scrolls.
+    expect(within(sheet).getByRole('alert').closest('[data-over-page]')).toContainElement(
+      within(sheet).getByRole('button', { name: 'Save' }),
+    )
     expect(within(sheet).getByRole('alert')).toHaveTextContent(
       'Each share has to be between $0 and the total.',
     )
@@ -358,20 +362,23 @@ describe('MoneyExpenseSheet', () => {
     const app = createMockMoneyContainer('sample', today)
     const save = vi.spyOn(app, 'saveSharedExpense').mockReturnValue(new Promise(() => {}))
     const scanned = { ...(burntEnds as SharedExpense), scanId: 'scan', items: [] }
+    const onClose = vi.fn()
     const actions = {
       ...app,
       getOverview: ({ month }: { month: string }) => app.getOverview({ month, today }),
     }
     render(
       <MoneyStore start="sample" today={today} actions={actions}>
-        <MoneyExpenseSheet target={scanned} onClose={vi.fn()} />
+        <MoneyExpenseSheet target={scanned} onClose={onClose} />
       </MoneyStore>,
     )
     const sheet = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
-    expect(sheet.getByRole('link', { name: /Change the receipt/ })).toHaveAttribute(
-      'href',
-      '/money/scan/scan',
-    )
+    const receipt = sheet.getByRole('link', { name: /Change the receipt/ })
+    expect(receipt).toHaveAttribute('href', '/money/scan/scan')
+    // The page behind is kept, so a sheet left open would still be there with the old amounts.
+    receipt.addEventListener('click', (event) => event.preventDefault())
+    await user.click(receipt)
+    expect(onClose).toHaveBeenCalledOnce()
     expect(sheet.queryByLabelText('What was it')).not.toBeInTheDocument()
     expect(sheet.queryByRole('slider')).not.toBeInTheDocument()
     expect(sheet.queryByLabelText('Date')).not.toBeInTheDocument()

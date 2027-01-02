@@ -1,5 +1,6 @@
 'use client'
 
+import { ChevronDownIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
@@ -92,7 +93,7 @@ export const MoneyAmountField = ({
         />
         <Select
           aria-label="Currency"
-          className="absolute inset-y-0 right-0 w-28 border-transparent bg-transparent text-right text-muted-foreground"
+          className="absolute inset-y-0 right-0 w-28 appearance-none border-transparent bg-transparent pr-8 pl-3 text-muted-foreground"
           value={currency}
           onChange={({ target }) =>
             isCode(target.value) && onChange(inCurrency(value, target.value, saved))
@@ -104,6 +105,10 @@ export const MoneyAmountField = ({
             </option>
           ))}
         </Select>
+        <ChevronDownIcon
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
+        />
       </div>
       {currency !== CURRENCY && !isSgdTyped(shown) && (
         <div className="flex items-center justify-between gap-3">

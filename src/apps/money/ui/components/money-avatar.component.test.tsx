@@ -7,6 +7,11 @@ it('shows the first letter of a name, as decoration', () => {
   expect(screen.getByText('M')).toHaveAttribute('aria-hidden')
 })
 
+it('has an edge where the other person is as pale as what is behind them', () => {
+  render(<MoneyAvatar name="Ash" />)
+  expect(screen.getByText('A')).toHaveClass('border')
+})
+
 it('has something to show for a name without letters', () => {
   render(<MoneyAvatar name="" tone="me" />)
   expect(screen.getByText('?')).toBeInTheDocument()

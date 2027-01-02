@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
+import { SheetAction } from '@/lib/ui/sheet-action'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { formatMoney } from '../../domain/money-amount.entity'
 import { isSameFriendBill, type FriendBill } from '../../domain/money-friend.entity'
@@ -151,21 +152,26 @@ const BillForm = ({ editing, onDone }: FriendBillFormProps) => {
           </Button>
         </div>
       )}
-      <MoneyFormError message={error} />
-      <Button type="submit" size="block" disabled={isBusy || isBehind}>
-        Save
-      </Button>
-      {editing && (
-        <Button
-          type="button"
-          variant="ghost"
-          className="text-destructive"
-          disabled={isBusy}
-          onClick={remove}
-        >
-          Delete
+      <SheetAction
+        after={
+          editing && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-destructive"
+              disabled={isBusy}
+              onClick={remove}
+            >
+              Delete
+            </Button>
+          )
+        }
+      >
+        <MoneyFormError message={error} />
+        <Button type="submit" size="block" disabled={isBusy || isBehind}>
+          Save
         </Button>
-      )}
+      </SheetAction>
     </form>
   )
 }

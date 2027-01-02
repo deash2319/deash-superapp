@@ -280,3 +280,10 @@
   --money-feature-bar: var(--money-bar);
   --money-feature-track: var(--money-track);
 }
+
+/* There the page is the picture and not a colour, so the sample shows only the accent too. */
+:root[data-hub-style='glass'] [data-app='money'] [data-money-sample] {
+  --background: transparent;
+  --foreground: inherit;
+  --muted-foreground: inherit;
+}

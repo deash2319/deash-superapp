@@ -10,7 +10,11 @@ import type { CardCheckInput } from '../application/money-tick-card-check.use-ca
 import { CARD_CHECK_KINDS } from '../domain/money-card-check.entity'
 import { CARD_REWARD_TYPES } from '../domain/money-card.entity'
 import { MCC_LISTS, MCC_RANGES_MAX } from '../domain/money-mcc.entity'
-import { accentsSchema, type Accents } from '../domain/money-accent.entity'
+import {
+  accentChangesSchema,
+  type AccentChanges,
+  type Accents,
+} from '../domain/money-accent.entity'
 import type { MoneyError } from '../domain/money.constants'
 import { createSupabaseMoneyPrefsRepository } from '../infrastructure/money-prefs.supabase-repository'
 import { sendMoneyTestReminder } from './money-card-reminders'
@@ -131,16 +135,16 @@ export const saveMoneyTimeZoneAction = async (
   return { ok: true, value: null }
 }
 
-/** Saves the signed-in person's own colours for the parts of Money. */
+/** Changes the signed-in person's own colours for some parts of Money; answers all of them. */
 export const saveMoneyAccentsAction = async (
-  accents: Accents,
-): Promise<Result<null, MoneyError>> => {
-  const picks = accentsSchema.safeParse(accents)
+  changes: AccentChanges,
+): Promise<Result<Accents, MoneyError>> => {
+  const picks = accentChangesSchema.safeParse(changes)
   if (!picks.success) return { ok: false, error: 'invalid-input' }
   const viewer = await getViewer()
   if (!viewer.ok) return { ok: false, error: 'signed-out' }
-  await createSupabaseMoneyPrefsRepository(viewer.value).saveAccents(picks.data)
-  return { ok: true, value: null }
+  const prefs = createSupabaseMoneyPrefsRepository(viewer.value)
+  return { ok: true, value: await prefs.saveAccents(picks.data) }
 }
 
 /** Sends a test card reminder to the signed-in person's own Money phones, from Settings. */

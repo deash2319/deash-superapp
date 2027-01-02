@@ -20,7 +20,7 @@ it('marks the part on screen and its colour, for the theme to read, and none whe
   }
   const draw = (part: 'mine' | 'record') => (
     <HubContextProvider value={hub}>
-      <MoneyColours part={part} save={async () => ({ ok: true, value: null })}>
+      <MoneyColours part={part} save={async (changes) => ({ ok: true, value: changes })}>
         <Pick />
       </MoneyColours>
     </HubContextProvider>

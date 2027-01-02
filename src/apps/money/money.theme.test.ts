@@ -56,12 +56,73 @@ const TEXT_ON = [
   ['primary', 'card'],
   ['primary-foreground', 'primary'],
   ['secondary-foreground', 'secondary'],
+  ['muted-foreground', 'secondary'],
   ['accent-foreground', 'accent'],
   ['money-feature-foreground', 'money-feature'],
   ['money-feature-muted', 'money-feature'],
 ] as const
 
+/** The design's table: lightness, and how much of the chroma, in light and dark. */
+const DESIGN = {
+  background: [
+    [0.968, 0.1],
+    [0.19, 0.2],
+  ],
+  foreground: [
+    [0.24, 0.35],
+    [0.95, 0.1],
+  ],
+  card: ['white', [0.245, 0.25]],
+  popover: ['white', [0.245, 0.25]],
+  primary: [
+    [0.45, 1],
+    [0.78, 0.75],
+  ],
+  'primary-foreground': ['white', [0.22, 0.5]],
+  secondary: [
+    [0.92, 0.24],
+    [0.31, 0.35],
+  ],
+  muted: [
+    [0.92, 0.24],
+    [0.31, 0.35],
+  ],
+  accent: [
+    [0.92, 0.24],
+    [0.31, 0.35],
+  ],
+  'secondary-foreground': [
+    [0.45, 1],
+    [0.95, 0.1],
+  ],
+  'muted-foreground': [
+    [0.47, 0.35],
+    [0.76, 0.3],
+  ],
+  border: [
+    [0.895, 0.24],
+    [0.32, 0.35],
+  ],
+  input: [
+    [0.85, 0.3],
+    [0.38, 0.4],
+  ],
+} as const
+
 describe('the colours people can pick', () => {
+  it('follow the formulas of the design', () => {
+    const write = (value: 'white' | readonly [number, number]) => {
+      if (value === 'white') return value
+      const [lightness, share] = value
+      const chroma = share === 1 ? 'var(--money-chroma)' : `calc(var(--money-chroma) * ${share})`
+      return `oklch(${lightness} ${chroma} var(--money-hue))`
+    }
+    const tidy = formulas.replace(/\s+/g, ' ').replaceAll('( ', '(').replaceAll(' )', ')')
+    for (const [token, [light, dark]] of Object.entries(DESIGN)) {
+      expect(tidy).toContain(` --${token}: light-dark(${write(light)}, ${write(dark)});`)
+    }
+  })
+
   it('are the same twelve in the theme as in the list', () => {
     const inTheme = [
       ...css.matchAll(

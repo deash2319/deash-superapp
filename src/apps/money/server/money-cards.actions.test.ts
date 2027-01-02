@@ -127,7 +127,10 @@ describe('Money time zone and test reminder actions', () => {
   it('saves your own colours, and nothing that is not one', async () => {
     const fake = createFakeSupabase()
     signIn(fake.client)
-    expect(await saveMoneyAccentsAction({ record: 'rust' })).toEqual({ ok: true, value: null })
+    expect(await saveMoneyAccentsAction({ record: 'rust' })).toEqual({
+      ok: true,
+      value: { record: 'rust' },
+    })
     expect(fake.rows('core.user_app_prefs')).toEqual([
       expect.objectContaining({ app_slug: 'money', accents: { record: 'rust' } }),
     ])

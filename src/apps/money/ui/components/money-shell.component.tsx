@@ -2,7 +2,7 @@
 
 import { CreditCardIcon, ReceiptIcon, SettingsIcon, UserIcon, UsersIcon } from 'lucide-react'
 import { usePathname } from 'next/navigation'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AppPage } from '@/lib/ui/app-page'
 import { AppTabBar } from '@/lib/ui/app-tab-bar'
@@ -47,7 +47,7 @@ import {
 } from '../../server/money-cards.actions'
 import type { MoneyCardsServerActions } from '../../server/money-cards.container'
 import type { MoneyServerActions, MoneyStart } from '../../server/money.container'
-import type { AccentPart } from '../../domain/money-accent.entity'
+import { withAccents, type AccentPart, type Accents } from '../../domain/money-accent.entity'
 import type { SaveAccents } from '../hooks/use-money-colours.hook'
 import { MoneyCardsStore } from './money-cards-store.component'
 import { MoneyColours } from './money-colours.component'
@@ -107,7 +107,10 @@ export const moneyPartOf = (pathname: string): AccentPart => {
 }
 
 /** On sample data the colours last as long as the page. */
-const keepNowhere: SaveAccents = async () => ({ ok: true, value: null })
+const keepHere = (): SaveAccents => {
+  let accents: Accents = {}
+  return async (changes) => ({ ok: true, value: (accents = withAccents(accents, changes)) })
+}
 
 type MoneyShellProps = { children: ReactNode; initial?: MoneyStart | null }
 
@@ -139,10 +142,11 @@ const Money = ({ children, initial }: MoneyShellProps) => (
 export const MoneyShell = ({ children, initial }: MoneyShellProps) => {
   const pathname = usePathname()
   const isInBrowser = useIsInBrowser()
+  const [keepSample] = useState(keepHere)
   return (
     <MoneyColours
       part={moneyPartOf(pathname)}
-      save={supabaseEnv() ? saveMoneyAccentsAction : keepNowhere}
+      save={supabaseEnv() ? saveMoneyAccentsAction : keepSample}
     >
       {isInBrowser ? <Money initial={initial}>{children}</Money> : <LoadingState />}
     </MoneyColours>

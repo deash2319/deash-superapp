@@ -49,13 +49,29 @@ export const withAccent = (accents: Accents, part: AccentPart, accent: Accent): 
 
 const accentSchema = z.enum(ACCENTS.map(({ key }) => key))
 
-/** Checks picks that are about to be saved. */
-export const accentsSchema = z.strictObject({
+/**
+ * New colours for some parts. A part left out stays as it is saved, because another phone or the
+ * laptop may have changed it since this one last looked.
+ */
+export type AccentChanges = Accents
+
+/** Checks changes that are about to be saved. */
+export const accentChangesSchema = z.strictObject({
   mine: accentSchema.optional(),
   record: accentSchema.optional(),
   scan: accentSchema.optional(),
   cards: accentSchema.optional(),
 })
+
+export const withAccents = (accents: Accents, changes: AccentChanges): Accents =>
+  ACCENT_PARTS.reduce((next, part) => {
+    const accent = changes[part]
+    return accent ? withAccent(next, part, accent) : next
+  }, accents)
+
+/** The changes that give all four parts these colours, whatever they have now. */
+export const changesTo = (accents: Accents): AccentChanges =>
+  Object.fromEntries(ACCENT_PARTS.map((part) => [part, colourOf(accents, part)]))
 
 /** Saved picks as they can be used now: a part or a colour that is not there any more is left out. */
 export const accentsFrom = (saved: unknown): Accents => {

@@ -1,4 +1,9 @@
-import type { Accents } from '../domain/money-accent.entity'
+import {
+  accentsFrom,
+  withAccents,
+  type AccentChanges,
+  type Accents,
+} from '../domain/money-accent.entity'
 import type { MoneyDb } from './money-rows.supabase-repository'
 import { unwrap } from './money-rows.supabase-repository'
 
@@ -37,6 +42,21 @@ export const createSupabaseMoneyPrefsRepository = ({ client, householdId, userId
   }
   return {
     saveTimeZone: (timeZone: string) => save({ time_zone: timeZone }),
-    saveAccents: (accents: Accents) => save({ accents }),
+    /** Answers the picks as they are now, with what was changed on another device too. */
+    saveAccents: async (changes: AccentChanges): Promise<Accents> => {
+      const row = unwrap(
+        await table()
+          .select('accents')
+          .eq('household_id', householdId)
+          .eq('user_id', userId)
+          .eq('app_slug', 'money')
+          .eq('is_deleted', false)
+          .maybeSingle(),
+        'read colours',
+      ) as { accents?: unknown } | null
+      const accents = withAccents(accentsFrom(row?.accents), changes)
+      await save({ accents })
+      return accents
+    },
   }
 }

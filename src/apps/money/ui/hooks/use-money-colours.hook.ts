@@ -4,15 +4,21 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState } fro
 import type { Result } from '@/lib/result'
 import { useHubContext } from '@/lib/hub-context/hub-context.provider'
 import { toast } from '@/lib/ui/toast'
-import { accentsFrom, type Accents } from '../../domain/money-accent.entity'
+import {
+  accentsFrom,
+  withAccents,
+  type AccentChanges,
+  type Accents,
+} from '../../domain/money-accent.entity'
 import type { MoneyError } from '../../domain/money.constants'
 
-export type SaveAccents = (accents: Accents) => Promise<Result<null, MoneyError>>
+/** Answers every pick as it is now, also those changed on another device. */
+export type SaveAccents = (changes: AccentChanges) => Promise<Result<Accents, MoneyError>>
 
 export type MoneyColours = {
   accents: Accents
-  /** Shows these picks at once and saves them; without a connection it goes back and says so. */
-  choose: (accents: Accents) => void
+  /** Shows these colours at once and saves them; without a connection it goes back and says so. */
+  choose: (changes: AccentChanges) => void
 }
 
 /** The colours the signed-in person picked, for every screen of Money. */
@@ -31,17 +37,19 @@ export const useMoneyColoursState = (save: SaveAccents): MoneyColours => {
   const [accents, setAccents] = useState<Accents>(() =>
     lastPick && lastPick.userId === userId ? lastPick.accents : accentsFrom(hub?.accents.money),
   )
-  const latest = useRef(0)
+  /** What the database is known to have: a pick that could not be saved goes back to this. */
+  const saved = useRef(accents)
+  const picks = useRef(0)
 
   const choose = useCallback(
-    (next: Accents) => {
-      const pick = (latest.current += 1)
+    (changes: AccentChanges) => {
+      const pick = (picks.current += 1)
       const show = (shown: Accents) => {
         setAccents(shown)
         lastPick = userId === null ? null : { userId, accents: shown }
       }
-      show(next)
-      void save(next)
+      show(withAccents(accents, changes))
+      void save(changes)
         .catch((error: unknown) => {
           console.error(
             'money: save colours failed',
@@ -50,9 +58,13 @@ export const useMoneyColoursState = (save: SaveAccents): MoneyColours => {
           return null
         })
         .then((result) => {
-          if (result?.ok || pick !== latest.current) return
-          show(accents)
-          toast.error('Your colours were not saved. Check your connection and try again.')
+          if (result?.ok) saved.current = result.value
+          // A newer pick is on the screen, and has its own answer coming.
+          if (pick !== picks.current) return
+          show(saved.current)
+          if (!result?.ok) {
+            toast.error('Your colours were not saved. Check your connection and try again.')
+          }
         })
     },
     [accents, save, userId],

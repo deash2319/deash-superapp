@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronRightIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Card } from '@/lib/ui/card'
 import { toastWithUndo } from '@/lib/ui/undo-toast'
 import { cn } from '@/lib/utils'
@@ -9,9 +9,9 @@ import {
   ACCENT_PARTS,
   ACCENT_SETS,
   accentName,
+  changesTo,
   colourOf,
   setShown,
-  withAccent,
   type AccentPart,
   type Accents,
 } from '../../domain/money-accent.entity'
@@ -36,9 +36,17 @@ export const MoneyColoursScreen = () => {
   const [part, setPart] = useState<AccentPart | null>(null)
   const shown = setShown(accents)
 
+  const latest = useRef(shown)
+  useEffect(() => {
+    latest.current = shown
+  }, [shown])
+
   const pickSet = (name: string, next: Accents) => {
-    choose(next)
-    toastWithUndo(`Colours changed to ${name}`, () => choose(accents))
+    choose(changesTo(next))
+    toastWithUndo(`Colours changed to ${name}`, () => {
+      // Not once a part was picked after it: that pick would be lost.
+      if (latest.current === name) choose(changesTo(accents))
+    })
   }
 
   return (
@@ -85,11 +93,10 @@ export const MoneyColoursScreen = () => {
             <span className="min-w-0 flex-1 truncate">{set.name}</span>
             <span className="flex -space-x-1.5">
               {ACCENT_PARTS.map((key) => (
-                <MoneyColourDot
-                  key={key}
-                  accent={colourOf(set.accents, key)}
-                  className="ring-2 ring-card"
-                />
+                // The ring is the card's colour, so it is outside the dot, which has its own.
+                <span key={key} className="rounded-full ring-2 ring-card">
+                  <MoneyColourDot accent={colourOf(set.accents, key)} />
+                </span>
               ))}
             </span>
           </Card>
@@ -101,7 +108,7 @@ export const MoneyColoursScreen = () => {
         isOpen={part !== null}
         current={colourOf(accents, part ?? 'mine')}
         partnerName={partner?.name ?? 'Your partner'}
-        onPick={(accent) => part && choose(withAccent(accents, part, accent))}
+        onPick={(accent) => part && choose({ [part]: accent })}
         onClose={() => setPart(null)}
       />
     </div>

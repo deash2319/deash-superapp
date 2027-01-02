@@ -5,9 +5,11 @@ import {
   ACCENT_SETS,
   accentName,
   accentsFrom,
+  changesTo,
   colourOf,
   setShown,
   withAccent,
+  withAccents,
 } from './money-accent.entity'
 
 describe('accents', () => {
@@ -39,6 +41,22 @@ describe('accents', () => {
     expect(withAccent({ mine: 'green', record: 'rust' }, 'record', 'plum')).toEqual({
       mine: 'green',
     })
+  })
+
+  it('changes only the parts it is told to, or all four', () => {
+    expect(withAccents({ mine: 'green', cards: 'sky' }, { record: 'rust', cards: 'teal' })).toEqual(
+      {
+        mine: 'green',
+        record: 'rust',
+      },
+    )
+    expect(changesTo({ mine: 'green' })).toEqual({
+      mine: 'green',
+      record: 'plum',
+      scan: 'blue',
+      cards: 'teal',
+    })
+    expect(withAccents({ record: 'rust' }, changesTo({ mine: 'green' }))).toEqual({ mine: 'green' })
   })
 
   it('has the five sets, and knows which one is on', () => {

@@ -19,6 +19,9 @@ describe('Supabase Money settings', () => {
     await repository.saveTimeZone('Europe/London')
     expect(rows('core.user_app_prefs')).toHaveLength(1)
     await repository.saveAccents({ mine: 'green' })
+    // Another device changed one part: the other stays.
+    expect(await repository.saveAccents({ cards: 'sky' })).toEqual({ mine: 'green', cards: 'sky' })
+    await repository.saveAccents({ cards: 'teal' })
     expect(rows('core.user_app_prefs')).toHaveLength(1)
     expect(rows('core.user_app_prefs')[0]).toMatchObject({
       time_zone: 'Europe/London',

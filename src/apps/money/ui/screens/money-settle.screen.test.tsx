@@ -99,6 +99,7 @@ describe('MoneySettleScreen', () => {
     renderSettle('empty', { getOverview: ({ month }) => app.getOverview({ month, today }) })
     const adjustments = await screen.findByRole('region', { name: 'Adjustments' })
     expect(adjustments).toHaveTextContent('−$4.00')
+    expect(within(adjustments).getByText(/^Part payments/)).not.toHaveClass('truncate')
     expect(screen.getByText(/^Needs sorting: 1 bill/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Settle up $6.00' })).toBeInTheDocument()
   })

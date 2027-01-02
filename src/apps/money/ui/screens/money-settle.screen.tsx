@@ -97,6 +97,7 @@ export const MoneySettleScreen = () => {
           <ListRow
             title="Adjustments"
             subtitle="Part payments, and changes to settled bills"
+            isSubtitleWhole
             trailing={<MoneySignedAmount cents={review.adjustmentCents} />}
           />
         </Card>

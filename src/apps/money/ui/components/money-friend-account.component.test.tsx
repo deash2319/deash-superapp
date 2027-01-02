@@ -55,6 +55,7 @@ describe('MoneyFriendAccount', () => {
       'Hotpot dinner8 Dec · you paid+$30.00',
       'AdjustmentsPart payments, and changes to settled bills−$10.00',
     ])
+    expect(screen.getByText(/^Part payments/)).not.toHaveClass('truncate')
   })
 
   it('says “I paid” when you owe, with no reminder', async () => {

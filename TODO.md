@@ -7,6 +7,8 @@
 - [ ] Wedding: planner screens for templates, codes and WhatsApp drafts (groups are done)
 - [ ] Our Hub assistant: record the model and token counts on each run once `src/integrations/ai` reports them (ADR-0014)
 - [ ] Integrations screen (after wireframe approval; Settings now holds the hub's home style)
+- [ ] All apps: the round Home button covers about 20 px of text at the left edge below 1024 px (`src/lib/ui/all-apps-link.tsx`, one button for every app; needs Deon's pick)
+- [ ] Money: friends' bills have no category, so a friend's page shows no icons as picture 4 does (categories are Us only in the design of 2 Jan; needs Deon's pick)
 - [ ] Money: read PDF statements with the AI helper
 - [ ] Money: once the saved friends have been live for a while, drop `friend_shares.name` and `paid_cents` and the triggers `adopt_typed_friend`, `adopt_paid_total` and `move_friend_debts` (ADR-0031)
 - [ ] Calendar: add Singapore's 2028 public holidays to `calendar-holiday.entity.ts` once MOM announces them (around June 2027)
@@ -23,6 +25,7 @@
 - [ ] Calendar, after the next deploy: tap ✕ on a repeat, pick just this one, then Undo; edit an event and press Undo; then change something on one phone, open Calendar on the other, and see it there; then edit one event on both phones and try Use the latest and Keep mine; then add something from 10pm to 10am and see "until 10am" on the next day
 - [ ] Glass in the apps, after the next deploy: open each app on the laptop, try one form in each, and the sun and moon switch; then set Phone to Glass for a day and see if scrolling stays smooth. Accept or change ADR-0026
 - [ ] A sharper copy of the Snowy valley photo (2,400 px or wider) for `public/hub/valley.webp`; today's is 1,023 px and looks soft on a large screen
+- [ ] Money and Nook, after the next deploy: open a scanned bill, tap "Change the receipt", change an item and save, and see the new amount with no sheet over it; settle up and see "Settled" on the bills, then Undo; add a bill and finish a book without scrolling to Save
 - [ ] Money, after the next deploy: in Record, add a bill with the slider, one with exact amounts, and one in flight mode, then turn the signal back on and see it saved once; change a stop in Settings → Splits and see it on both phones
 - [ ] Money, after the next deploy: add a bill in JPY and check the estimate against a rate you trust, tap "Use card amount" and type another, then look at Settle; try one in flight mode
 - [ ] Money, after the next deploy: add a shared bill without a category, such as a ramen shop, and watch its icon come; change it to another and add one with the same name to see it remembered. Accept or change ADR-0033

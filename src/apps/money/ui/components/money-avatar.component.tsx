@@ -2,7 +2,8 @@ import { cn } from '@/lib/utils'
 
 const TONES = {
   me: 'bg-primary text-primary-foreground',
-  partner: 'bg-secondary text-secondary-foreground',
+  // The edge keeps it a circle on a box, or a pill, of the same colour.
+  partner: 'border border-current/40 bg-secondary text-secondary-foreground',
 }
 
 type MoneyAvatarProps = { name: string; tone?: keyof typeof TONES; className?: string }

@@ -83,6 +83,8 @@ A friend has an app of their own, and the two apps swap one small card for today
 
 How it flows: the page calls server actions, which use the person's own session. A friend's app calls `/api/friends`, the one address outside the sign-in, and says who it is with its key. `src/apps/friend-card.ts` adds Macros' totals to the card, as apps never import each other. Keys and friends' addresses never reach the browser.
 
+On a laptop, Health shows the same page at `/health/friends` (`FitnessFriendsDesktopScreen`), because Health stands in the sidebar where Fitness would be. Both are `FriendsBoard` in a frame of their own: the column stays phone-wide, and its sheets open on the right.
+
 ## Domain
 
 Rules in `domain/`: library exercises and the body areas they load, estimated maxes (Epley; for three reps, from sets of up to ten), records and bests, active injuries and the limit they put on a lift, double-progression weight suggestions, active calories from MET values, routine week and next day, and checks on an AI routine (unknown lifts and `avoid` areas removed, `careful` lifts capped at 70%).

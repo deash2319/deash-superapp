@@ -14,6 +14,7 @@ export const healthManifest = {
     { href: '/health/plan', label: 'Plan' },
     { href: '/health/history', label: 'History' },
     { href: '/health/body', label: 'Body' },
+    { href: '/health/friends', label: 'Friends' },
   ],
   laptop: 'only',
   integrations: [],

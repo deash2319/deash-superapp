@@ -22,6 +22,16 @@ describe('proxy matcher', () => {
     expect(isChecked('/fitness/friends')).toBe(true)
   })
 
+  it('lets Claude’s connector reach its route and find its sign-in, and nothing beside them', () => {
+    expect(isChecked('/api/mcp')).toBe(false)
+    expect(isChecked('/.well-known/oauth-protected-resource')).toBe(false)
+    expect(isChecked('/.well-known/oauth-protected-resource/api/mcp')).toBe(false)
+    expect(isChecked('/api/mcp/anything')).toBe(true)
+    expect(isChecked('/api/mcpx')).toBe(true)
+    expect(isChecked('/.well-known/anything')).toBe(true)
+    expect(isChecked('/oauth/consent')).toBe(true)
+  })
+
   it('still checks the apps, and paths that only start with rsvp', () => {
     expect(isChecked('/wedding')).toBe(true)
     expect(isChecked('/wedding/guests')).toBe(true)

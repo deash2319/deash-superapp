@@ -14,8 +14,9 @@ const submit = async (state: LoginState, formData: FormData) =>
 export const LoginForm = () => {
   // Signed-out visitors see this form at the address they asked for, so that is where to return.
   const pathname = usePathname()
-  const query = useSearchParams().get('next')
-  const next = query ?? (pathname === '/login' ? '/' : pathname)
+  const query = useSearchParams()
+  const here = query.size > 0 ? `${pathname}?${query}` : pathname
+  const next = query.get('next') ?? (pathname === '/login' ? '/' : here)
   const [state, action, isPending] = useActionState(submit, { step: 'email' } as LoginState)
 
   return (

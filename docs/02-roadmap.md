@@ -25,7 +25,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 ## Phase 1 — AI helper + pilots (each app via `05-porting-playbook.md`)
 - ✅ **`ai` helper + Gemini key** (`src/integrations/ai`: `generateObject` with zod-checked output and `generateText`, a second model when the first is rate limited, a per-task guard; `GEMINI_API_KEY` set in Vercel) (ADR-0002)
 - 🟨 Pilot A (daily): Macros (calories), built new from Deon's design: schema merged, Today/Week/Settings read and write Supabase through server actions, meal estimate from a photo or a few words with Gemini. Left: try it on both phones after the next deploy
-- 🟨 Our Hub assistant (`/ask`): a chat that answers from the apps' data with Gemini. It reads all six apps (Aligner Tracker, Calendar, Fitness, Macros, Money, Wedding Planner) within ADR-0013's scope, so Money gives only the asker's own Mine plus Us. Left: try the new sources on both phones after the next deploy
+- 🟨 Our Hub assistant (`/ask`): a chat that answers from the apps' data with Gemini. It reads all seven apps with data (Aligner Tracker, Calendar, Fitness, Macros, Money, Nook, Wedding Planner) within ADR-0013's scope, so Money gives only the asker's own Mine plus Us. Left: try the new sources on both phones after the next deploy
 - ⬜ Pilot B (rare): travel planner
 - ⬜ Inbox (new, small): tagged notes + photos; replaces Telegram day-to-day
 - ⬜ Retro after the pilots: update standards + scaffold before porting the rest
@@ -36,6 +36,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - 🟨 Money (new, from Deon's design): Mine (private, ADR-0008), Record (Us and Friends) and Scan read and write Supabase through server actions, with a bottom tab bar; receipt photos read with Gemini on Scan. Shared bills made quicker (design of 2 Jan, seven steps): instant save and the split slider, your own colours, saved friends with groups and payments, Record and Scan with settling up, small categories with icons and three views of the month, sorting in the background, and bills in other currencies, done. Left: try it on both phones after the next deploy; PDF statements
 - 🟨 Wedding Planner (new, from Deon's design): Home, Guests, Seating, Expenses, Vendors and To-do read and write Supabase through server actions, with a bottom tab bar and Settings with Feedback; guests grouped by invite (ADR-0011). Left: try it on both phones after the next deploy. Next: guest page at /rsvp with per-person codes and RSVP (plan of 20 Dec, ADR-0018 proposed); planner screens for groups, categories and templates after it. Church and dinner answered apart, dinner waitlist (ADR-0020). Desktop layouts for every screen beside a shared sidebar, from 1024 px (ADR-0021).
 - 🟨 Calendar: ported; reads and writes Supabase through server actions (schema live in Supabase, list/week/month screens, quick add, bottom bar, Settings with Feedback, unit tests for every file, smart add with Gemini). Old events imported (14 Dec). Guardrails built (30 Dec). Desktop List, Week and Month, clash hint, badge filter, free evenings, public holidays (ADR-0027)
+- 🟨 Nook (new, from Deon and Ash's designs of 2 Jan, ahead of this order at his request): two PRs, in review. Left: add `nook` to the exposed schemas and try it with real books
 - ⬜ sleepyloops
 - ⬜ Pins, including visits/dishes (food diary) and links to trips
 - ⬜ **Telegram backfill:** dry run → review counts → import into inbox / travel / pins / calendar
@@ -52,6 +53,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - ⬜ Decide: second-brain/wiki on top of inbox + MCP?
 
 ## Parking lot
+- Nook: a hub widget with both current books; scan a barcode; read a quote from a photo of the page; remind me to read
 - Feedback: phone notification when someone replies or a fix is ready to test; unread dot on notes with new remarks; Claude's remark posted by itself when a PR merges
 - Friend Card, if wanted later (the brief's own list): a cheer, a week view, and Claude answering "did my friends train today?"
 - Wedding: send invite messages automatically (WhatsApp Business API or Telegram bot), Phase 3; one-tap drafts for now

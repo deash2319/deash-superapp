@@ -1,7 +1,8 @@
 import 'server-only'
 import { readSmallJson } from '@/lib/small-json'
 
-const TIMEOUT_MS = 8_000
+/** Someone is waiting on the other end, so a slow answer is worth less than none. */
+const TIMEOUT_MS = 6_000
 /** A hundred editions of a classic come to a few hundred kilobytes. */
 const MAX_JSON_BYTES = 2_000_000
 const MAX_PICTURE_BYTES = 3_000_000

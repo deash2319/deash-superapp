@@ -10,6 +10,7 @@ import type { BookList, ListBook } from '../domain/nook-list.entity'
 import type { Note } from '../domain/nook-note.entity'
 import type { Review } from '../domain/nook-review.entity'
 import type { ReadingDay } from '../domain/nook-streak.entity'
+import { drawCover, type Motif } from './nook-cover.mocks'
 
 const uuid = (kind: number, at: number) =>
   `00000000-0000-4000-8${String(kind).padStart(3, '0')}-${String(at).padStart(12, '0')}`
@@ -22,9 +23,9 @@ export const MOCK_OTHER_NAME = 'Sam'
 const bookId = (at: number) => uuid(1, at)
 
 type Sample = Pick<Book, 'title' | 'shelf'> &
-  Partial<Omit<Book, 'cover'>> & { colour: string; ink: string }
+  Partial<Omit<Book, 'cover'>> & { colour: string; ink: string; motif?: Motif }
 
-const book = (at: number, today: DateKey, { colour, ink, ...sample }: Sample): Book => ({
+const book = (at: number, today: DateKey, { colour, ink, motif, ...sample }: Sample): Book => ({
   id: bookId(at),
   ownerId: MOCK_PERSON_ID,
   author: null,
@@ -36,7 +37,13 @@ const book = (at: number, today: DateKey, { colour, ink, ...sample }: Sample): B
   startedOn: null,
   finishedOn: null,
   tags: [],
-  cover: { path: null, url: null, colour, ink },
+  // One has no picture, to show the plain cover.
+  cover: {
+    path: null,
+    url: motif ? drawCover({ title: sample.title, colour, ink, motif }) : null,
+    colour,
+    ink,
+  },
   addedAt: `${addDaysToKey(today, -60 + at)}T04:00:00.000Z`,
   ...sample,
 })
@@ -48,6 +55,7 @@ export const createNookMocks = (now: Date) => {
   const books: Book[] = [
     book(1, today, {
       title: 'The Salt Orchard',
+      motif: 'suns',
       author: 'Mara Ellin',
       pages: 320,
       shelf: 'reading',
@@ -62,6 +70,7 @@ export const createNookMocks = (now: Date) => {
     }),
     book(2, today, {
       title: 'Nine Letters Home',
+      motif: 'bands',
       author: 'Ines Park',
       pages: 412,
       shelf: 'want',
@@ -70,6 +79,7 @@ export const createNookMocks = (now: Date) => {
     }),
     book(3, today, {
       title: 'Greenhouse Rules',
+      motif: 'leaves',
       author: 'D. Abara',
       pages: 384,
       shelf: 'want',
@@ -78,6 +88,7 @@ export const createNookMocks = (now: Date) => {
     }),
     book(4, today, {
       title: 'Cold Kitchen',
+      motif: 'moon',
       author: 'M. Sato',
       pages: 268,
       shelf: 'want',
@@ -87,6 +98,7 @@ export const createNookMocks = (now: Date) => {
     }),
     book(5, today, {
       title: 'Tidewater',
+      motif: 'waves',
       author: 'R. Lane',
       pages: 300,
       shelf: 'finished',
@@ -98,6 +110,7 @@ export const createNookMocks = (now: Date) => {
     }),
     book(6, today, {
       title: 'The Understudy',
+      motif: 'bands',
       author: 'Tess Holm',
       pages: 346,
       shelf: 'finished',
@@ -111,6 +124,7 @@ export const createNookMocks = (now: Date) => {
     }),
     book(7, today, {
       title: 'Paper Moons',
+      motif: 'moon',
       author: 'J. Okafor',
       pages: 280,
       shelf: 'stopped',
@@ -121,6 +135,7 @@ export const createNookMocks = (now: Date) => {
     book(8, today, {
       ownerId: MOCK_OTHER_ID,
       title: 'Small Hours',
+      motif: 'grid',
       author: 'Lena Voss',
       pages: 240,
       shelf: 'reading',
@@ -134,6 +149,7 @@ export const createNookMocks = (now: Date) => {
     book(9, today, {
       ownerId: MOCK_OTHER_ID,
       title: 'Tidewater',
+      motif: 'waves',
       author: 'R. Lane',
       shelf: 'want',
       colour: '#a63f63',
@@ -142,6 +158,7 @@ export const createNookMocks = (now: Date) => {
     book(10, today, {
       ownerId: MOCK_OTHER_ID,
       title: 'The Last Lighthouse',
+      motif: 'waves',
       author: 'Piet Moor',
       pages: 198,
       shelf: 'finished',

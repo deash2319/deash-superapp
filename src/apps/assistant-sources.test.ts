@@ -14,13 +14,14 @@ describe('assistantSources', () => {
   })
 
   // A list, not the registry: a newly scaffolded app has no reads until it is built.
-  it('lets Ask read all six apps', () => {
+  it('lets Ask read all seven apps', () => {
     expect(assistantSources.map((source) => source.slug)).toEqual([
       'aligner',
       'calendar',
       'fitness',
       'macros',
       'money',
+      'nook',
       'wedding',
     ])
   })

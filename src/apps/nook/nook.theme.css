@@ -1,0 +1,68 @@
+/*
+ * White paper, black type and the covers themselves (Deon's pick of 2 Jan), as
+ * light-dark(light, dark) pairs (ADR-0012). `--primary` is only the start: NookLook swaps it for a
+ * colour from the cover of the book on the screen.
+ */
+[data-app='nook'] {
+  --radius: 0.5rem;
+  --app-tile: light-dark(#d9e8e6, #7fbcb8);
+  --app-bar: light-dark(#0f5a5e, #7fbcb8);
+  --overlay: light-dark(rgb(22 24 29 / 45%), rgb(0 0 0 / 60%));
+  --background: light-dark(#ffffff, #16181d);
+  --foreground: light-dark(#16181d, #f2f1ee);
+  --card: light-dark(#ffffff, #1e2127);
+  --card-foreground: light-dark(#16181d, #f2f1ee);
+  --popover: light-dark(#ffffff, #1e2127);
+  --popover-foreground: light-dark(#16181d, #f2f1ee);
+  --primary: light-dark(#0f5a5e, #7fbcb8);
+  --primary-foreground: light-dark(#ffffff, #16181d);
+  --secondary: light-dark(#eff0f1, #2b2f37);
+  --secondary-foreground: light-dark(#16181d, #f2f1ee);
+  --muted: light-dark(#eff0f1, #2b2f37);
+  --muted-foreground: light-dark(#565b63, #b1b6bf);
+  --accent: light-dark(#eff0f1, #2b2f37);
+  --accent-foreground: light-dark(#16181d, #f2f1ee);
+  --destructive: light-dark(#b3202c, #ff9a93);
+  --border: light-dark(#dcdee1, #363b44);
+  --input: light-dark(#c4c8cd, #4a505b);
+  --ring: var(--primary);
+  --app-link: var(--primary);
+
+  --nook-serif: var(--font-nook-serif), Georgia, serif;
+  font-family: var(--font-nook-sans), system-ui, sans-serif;
+
+  /* The edge of each shelf, and the words on it. */
+  --nook-board: light-dark(#2c3431, #0c0e11);
+  --nook-on-board: #ffffff;
+  /* Where the bookmark sits. */
+  --nook-ribbon: light-dark(#d8432f, #ff8a72);
+  /* A star not given. */
+  --nook-star-off: light-dark(#c9ccd1, #4a505b);
+  --nook-shadow: 0 5px 12px light-dark(rgb(22 24 29 / 20%), rgb(0 0 0 / 50%));
+
+  /* Lists, by the name of their colour. */
+  --nook-list-leaf: light-dark(#2f6b3f, #86c795);
+  --nook-list-rose: light-dark(#b8406c, #f19bb9);
+  --nook-list-plum: light-dark(#6a4a9c, #c0a5ec);
+  --nook-list-sea: light-dark(#1f6690, #86c3ea);
+  --nook-list-sun: light-dark(#b07a00, #f4cb57);
+  --nook-list-clay: light-dark(#a8502a, #f0a47d);
+}
+
+/* The stars are a slider with its knob unseen: a thin one, so a tap lands on the star under it. */
+.nook-stars-range {
+  appearance: none;
+  touch-action: pan-y;
+}
+
+.nook-stars-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 2.75rem;
+}
+
+.nook-stars-range::-moz-range-thumb {
+  width: 1px;
+  height: 2.75rem;
+  border: 0;
+}

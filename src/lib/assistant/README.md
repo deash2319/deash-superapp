@@ -15,7 +15,7 @@ Ask on Our Hub (`/ask`) answers questions from the apps' data. This folder holds
 
 ## What Ask can read
 
-Every app in the registry has reads, built in `src/apps/<slug>/server/<slug>.assistant.ts`, exported from the app's `index.ts` and listed in `src/apps/assistant-sources.ts` (a test checks all six are listed; a newly scaffolded app joins once it has reads). All run as the person asking, write nothing, and send no ids, notes, photos, phone numbers or guest codes. Days are the asker's, in their time zone.
+Every app in the registry has reads, built in `src/apps/<slug>/server/<slug>.assistant.ts`, exported from the app's `index.ts` and listed in `src/apps/assistant-sources.ts` (a test checks all seven are listed; a newly scaffolded app joins once it has reads). All run as the person asking, write nothing, and send no ids, photos, private notes, phone numbers or guest codes. Days are the asker's, in their time zone.
 
 | App | Read | Holds | Whose (ADR-0013) |
 | --- | --- | --- | --- |
@@ -30,6 +30,8 @@ Every app in the registry has reads, built in `src/apps/<slug>/server/<slug>.ass
 | | `macros.week` | the last 7 days' totals, averages, days near target | both, labelled |
 | Money | `money.mine` | Mine this month and last: categories, budgets, tips, newest charges | the asker's own only, never the other person's Mine (ADR-0008) |
 | | `money.us` | shared bills, who owes whom, settle-ups, pots | shared |
+| Nook | `nook.library` | books on each shelf with place, stars and a line, the year against its goal, days read in a row | both, labelled; never the other person's private ratings (ADR-0032) |
+| | `nook.notes` | the latest notes and quotes, with their place | both, labelled; never the other person's private ones |
 | Wedding Planner | `wedding.plan` | date, budget, guest and dinner numbers, to-dos, payments, vendors | shared |
 | | `wedding.guests` | one line per guest: group, RSVP, dinner, table, dietary, side | shared |
 

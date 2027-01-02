@@ -145,17 +145,17 @@ The soft-delete columns below apply to `core` tables too, except `heartbeat` (AD
 - Schema name = app slug, lowercase (`fitness`, `macros`, …). Postgres folds unquoted names to lowercase, so no mixed-case names (ADR-0001).
 - Every table: `id uuid`, `household_id`, `created_by`, `created_at`, `updated_at`, `is_deleted boolean not null default false`, `deleted_at timestamptz`, `deleted_by uuid`.
 - **Deletes are soft** (ADR-0003). Repositories set `is_deleted` and filter `is_deleted = false` on reads. `DELETE` is revoked from `authenticated`; only the service role (imports, retention jobs) can hard delete. RLS stays membership-only and does not hide deleted rows (keeps undelete and imports possible).
-- **Everything is household-owned.** RLS on every table: `core.is_household_member(household_id)`. `created_by` is for "who added this", not access control. The one exception is a private row (ADR-0008): a table that needs one adds `owner_id`, and only its owner can read or write it (Money's Mine). Server code reads private tables with the user's session, never the service role.
+- **Everything is household-owned.** RLS on every table: `core.is_household_member(household_id)`. `created_by` is for "who added this", not access control. The exceptions are a private row (ADR-0008), which adds `owner_id` and only its owner can read or write (Money's Mine), and Nook's libraries (ADR-0032), which the household reads and only the owner writes. Server code reads private tables with the user's session, never the service role.
 - **`anon` reaches no table.** The only thing `anon` may do is run the `wedding_public` functions of the wedding guest page, which take a code session's token and touch only that guest's group (ADR-0018).
 - **Friends' apps reach no table.** `/api/friends` runs on our server with the service role, as the scheduled jobs do, and reads for the one person a friend's key leads to (ADR-0029).
 - **Import-ready columns** on tables that may receive imported data: `source text not null default 'app'` (`app` | `telegram` | `legacy`) and `source_ref text`, with a partial unique index `unique (household_id, source, source_ref) where not is_deleted`. Imports upsert on that key and set `created_at` to the original timestamp. A re-import skips rows that are soft-deleted, so deleted items don't come back.
 - Add each app schema to Supabase **Data API → exposed schemas**, and grant usage to `authenticated`.
-- Types: `supabase gen types typescript --schema core,fitness,macros,calendar,crochet,travel,pins,inbox` into `src/lib/supabase/types.ts`.
+- Types: `supabase gen types typescript --schema core,fitness,macros,calendar,crochet,travel,pins,inbox,nook` into `src/lib/supabase/types.ts`.
 - Cross-app references store the other row's id + app slug; no foreign keys across app schemas, so any app stays deletable.
 - Schema changes are additive first (add → backfill → switch → drop later).
 
 ### Storage
-One bucket per app, named `<slug>-<kind>` (`crochet-photos`, `macros-photos`, `inbox-files`, `pins-media`), paths `<household_id>/<yyyy>/<file>`. Compress images client-side before upload (and in import scripts). Files of soft-deleted rows stay until a retention job exists (Parking lot).
+One bucket per app, named `<slug>-<kind>` (`crochet-photos`, `macros-photos`, `inbox-files`, `pins-media`, `nook-covers`), paths `<household_id>/<yyyy>/<file>`. Compress images client-side before upload (and in import scripts). Files of soft-deleted rows stay until a retention job exists (Parking lot).
 
 ## Data imports
 - One script per source under `scripts/import/`, run locally with the service-role key (never shipped to the client).

@@ -51,6 +51,28 @@ export const createSupabaseCategoryRepository = (db: MoneyDb): CategoryRepositor
     return { mine: mine.length > 0, us: us.length > 0 }
   },
 
+  findDeleted: async (id) => {
+    const found = unwrap(
+      await moneyTable(db, 'categories')
+        .select(COLUMNS)
+        .eq('id', id)
+        .eq('is_deleted', true)
+        .is('owner_id', null)
+        .maybeSingle(),
+      'find a deleted category',
+    )
+    return found ? toCategory(categoryRowSchema.parse(found)) : null
+  },
+
+  add: async (categories) => {
+    unwrap(
+      await moneyTable(db, 'categories').insert(
+        categories.map((category) => categoryRow(category, db)),
+      ),
+      'add categories',
+    )
+  },
+
   save: (category) =>
     saveRow(db, 'categories', category.id, categoryChanges(category), categoryRow(category, db)),
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MoneyCategory } from '../domain/money-category.entity'
+import { testCategory } from '../domain/money-category.fixture'
 import { createSupabaseCategoryRepository } from './money-category.supabase-repository'
 import { fakeDb, HOUSEHOLD, live, ME, transactionDbRow } from './money-test-rows.fixture'
 
@@ -81,6 +82,29 @@ describe('Supabase categories', () => {
     expect(await repository.listVisible()).toEqual([home])
     await repository.save({ ...home, split: null })
     expect(await repository.listVisible()).toEqual([{ ...home, split: null }])
+  })
+
+  it('finds a deleted one, to tell where its bills went', async () => {
+    const { db } = fakeDb({
+      'money.categories': [
+        categoryDbRow('ramen', { parent_id: 'food', is_deleted: true }),
+        categoryDbRow('food'),
+      ],
+    })
+    const repository = createSupabaseCategoryRepository(db)
+    expect(await repository.findDeleted('ramen')).toMatchObject({ id: 'ramen', parentId: 'food' })
+    expect(await repository.findDeleted('food')).toBeNull()
+  })
+
+  it('adds many at once', async () => {
+    const { db, rows } = fakeDb()
+    const food = testCategory({ id: 'food' })
+    const ramen = testCategory({ id: 'ramen', parentId: 'food', icon: '🍜' })
+    await createSupabaseCategoryRepository(db).add([food, ramen])
+    expect(rows('money.categories')).toMatchObject([
+      { id: 'food', parent_id: null, created_by: ME, household_id: HOUSEHOLD },
+      { id: 'ramen', parent_id: 'food', icon: '🍜' },
+    ])
   })
 
   it('on delete, clears it from rows that used it and stops its merchant rules', async () => {

@@ -140,6 +140,17 @@ describe('MoneyStore on the database', () => {
       ),
     })
 
+  it('shows the newest when small categories it did not know of are in the way', async () => {
+    const actions = actionsOn()
+    const hook = renderOn(actions)
+    await waitFor(() => expect(hook.result.current).toBeTruthy())
+    const reads = vi.mocked(actions.getOverview).mock.calls.length
+    await act(async () => {
+      await hook.result.current.run(async () => ({ ok: false, error: 'has-small-categories' }))
+    })
+    expect(vi.mocked(actions.getOverview).mock.calls.length).toBeGreaterThan(reads)
+  })
+
   it('shows the newest when the other person changed something meanwhile', async () => {
     const app = createMockMoneyContainer('sample', today)
     const actions = actionsOn(app)

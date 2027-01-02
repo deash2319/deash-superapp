@@ -4,7 +4,7 @@
 
 - Us has two levels of categories: big ones with the budget and usual split, and small ones with an icon in them. A bill can be in either (Deon's design of 2 Jan). Settings adds, moves and deletes them.
 - Record shows a month by day, by category or in bubbles, and keeps the last one on that phone.
-- Fifth of seven steps. Migration (additive): `20270102140000_money_add_small_categories` (20 pgTAP tests). It adds the starting list beside what you have; Dining goes only if nobody used or changed it.
+- Fifth of seven steps. Migration (additive): `20270102140000_money_add_small_categories` (21 pgTAP tests). It adds the starting list beside what you have; Dining goes only if nobody used or changed it.
 
 ## 2027-01-02 — Money: Record, Scan and settling up
 

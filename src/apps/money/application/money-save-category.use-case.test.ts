@@ -85,7 +85,7 @@ describe('saveCategory', () => {
 
   it('refuses a clashing name, an empty name and a zero budget', async () => {
     const { run } = setup()
-    expect(await run(draft({ name: ' food ' }))).toEqual({ ok: false, error: 'invalid-input' })
+    expect(await run(draft({ name: ' food ' }))).toEqual({ ok: false, error: 'name-taken' })
     expect(await run(draft({ name: '' }))).toEqual({ ok: false, error: 'invalid-input' })
     expect(await run(draft({ monthlyBudgetCents: 0 }))).toEqual({
       ok: false,

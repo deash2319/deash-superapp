@@ -60,8 +60,8 @@ export const addStarterCategories =
       ...(made.mine ? [] : starterMine(people.me.id, newId)),
       ...(made.us ? [] : starterUs(newId)),
     ]
-    for (const category of toAdd) await categories.save(category)
     // All at once: a few of them would count as made, and the rest would never come.
+    if (toAdd.length > 0) await categories.add(toAdd)
     if (!hasStops) await presets.add(startingPresets(people.me.id, newId))
     return { ok: true, value: { added: toAdd.length } }
   }

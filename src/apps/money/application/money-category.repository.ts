@@ -9,6 +9,10 @@ export type CategoryRepository = {
    * deleted ones included, so starter categories are only ever added once.
    */
   everMade: () => Promise<{ mine: boolean; us: boolean }>
+  /** A shared category that was deleted, which still says which big one it was in. */
+  findDeleted: (id: string) => Promise<MoneyCategory | null>
+  /** Adds new categories, all of them or none. A small one comes after its big one. */
+  add: (categories: readonly MoneyCategory[]) => Promise<void>
   /** Adds the category, or replaces the one with the same id. */
   save: (category: MoneyCategory) => Promise<void>
   /**

@@ -49,7 +49,7 @@ export const saveCategory =
         isSplitPercent(draft.split.percent))
     if (!isSplitValid) return { ok: false, error: 'invalid-input' }
     if (isNameTaken(visible, { name, ownerId, exceptId: existing?.id })) {
-      return { ok: false, error: 'invalid-input' }
+      return { ok: false, error: 'name-taken' }
     }
     const { icon, parentId } = draft
     if (icon === null ? parentId !== null : !isEmoji(icon)) {

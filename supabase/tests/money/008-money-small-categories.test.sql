@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(21);
 
 -- Fixtures: two people share a household; the outsider has a household of their own.
 insert into auth.users (id, email) values
@@ -76,6 +76,13 @@ select lives_ok(
   $$update money.categories set parent_id = null
     where id = 'c0000000-0000-0000-0000-000000000011'$$,
   'or become a big one');
+
+select lives_ok(
+  $$insert into money.categories (id, household_id, parent_id, name) values
+    ('c0000000-0000-0000-0000-000000000021', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', null, 'Pets'),
+    ('c0000000-0000-0000-0000-000000000022', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+      'c0000000-0000-0000-0000-000000000021', 'Vet')$$,
+  'a big one and its small one can be added together');
 
 -- Deleting -----------------------------------------------------------------------------------------
 update money.categories set parent_id = 'c0000000-0000-0000-0000-000000000001'

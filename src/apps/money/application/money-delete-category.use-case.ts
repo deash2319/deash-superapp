@@ -18,7 +18,8 @@ export const deleteCategory =
     if (visible.some(({ parentId }) => parentId === id)) {
       return { ok: false, error: 'has-small-categories' }
     }
-    if (category.parentId) await expenses.moveCategory(id, category.parentId)
+    const big = visible.find((each) => each.id === category.parentId)
+    if (big) await expenses.moveCategory(id, big.id)
     await categories.softDelete(id)
     return { ok: true, value: null }
   }

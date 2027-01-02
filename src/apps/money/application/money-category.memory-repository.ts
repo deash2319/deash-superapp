@@ -15,6 +15,11 @@ export const createMemoryCategoryRepository = (
       mine: rows.everything().some((row) => row.ownerId === viewerId),
       us: rows.everything().some((row) => row.ownerId === null),
     }),
+    findDeleted: async (id) =>
+      rows.find(id) === null
+        ? (rows.everything().find((row) => row.id === id && row.ownerId === null) ?? null)
+        : null,
+    add: async (categories) => categories.forEach(rows.put),
     save: async (category) => rows.put(category),
     softDelete: async (id) => rows.softDelete(id),
   }

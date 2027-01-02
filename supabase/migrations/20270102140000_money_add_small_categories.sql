@@ -1,6 +1,7 @@
 -- Money: a second level of categories for Us, each with an icon.
--- Additive: the app that is live now reads neither column. It lists the small categories beside the
--- big ones until the new app is out, and a bill it files under either keeps its category.
+-- Additive: the app that is live now reads neither column. Until the new app is out it lists the small
+-- categories beside the big ones, refuses a budget or a split on one, and leaves the bills of one it
+-- deletes to be sorted, as it does for any category.
 
 alter table money.categories
   add column parent_id uuid,
@@ -45,6 +46,8 @@ create function money.keep_small_categories() returns trigger
 language plpgsql security invoker set search_path = ''
 as $$
 begin
+  -- One that is being added to it at this moment is waited for.
+  perform pg_advisory_xact_lock(hashtextextended('money.categories ' || new.household_id, 0));
   update money.categories set parent_id = null where parent_id = new.id and not is_deleted;
   return null;
 end;
@@ -100,7 +103,8 @@ begin
   set icon = big.icon
   from (values
     ('food', '🍴'), ('groceries', '🧺'), ('transport', '🚗'), ('home and mortgage', '🏡'),
-    ('travel', '🧳'), ('wedding', '💍'), ('other', '🗂️')
+    ('shopping', '🛍️'), ('entertainment', '🎉'), ('travel', '🧳'), ('wedding', '💍'),
+    ('other', '🗂️')
   ) as big (name, icon)
   where c.owner_id is null and not c.is_deleted and c.icon is null and lower(c.name) = big.name;
 

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { testBill } from '../../domain/money-shared-expense.fixture'
@@ -6,18 +6,18 @@ import { MoneyBillRow, owedWords } from './money-bill-row.component'
 import { MoneyStore } from './money-store.component'
 
 const today = new Date(2026, 11, 20, 12)
-const ramen = testBill('Ramen', {
+const ramen = testBill('Supper', {
   amountCents: 4200,
   otherOwesCents: 2100,
   paidBy: 'mock-me',
   categoryId: 'mock-us-ramen',
 })
 
-const renderRow = async (bill = ramen, line?: string) => {
+const renderRow = async (bill = ramen, words: { line?: string; saving?: string } = {}) => {
   const onOpen = vi.fn()
   render(
     <MoneyStore start="sample" today={today}>
-      <MoneyBillRow expense={bill} onOpen={onOpen} line={line} />
+      <MoneyBillRow expense={bill} onOpen={onOpen} {...words} />
     </MoneyStore>,
   )
   return { onOpen, row: await screen.findByRole('button') }
@@ -27,8 +27,8 @@ describe('MoneyBillRow', () => {
   it('has the icon, who paid and how, the amount and who owes what, and opens', async () => {
     const user = userEvent.setup()
     const { onOpen, row } = await renderRow()
-    expect(row).toHaveTextContent('🍜Ramen You paid · 50/50 $42.00 Ash owes $21.00')
-    expect(row).toHaveAccessibleName('Ramen You paid · 50/50 $42.00 Ash owes $21.00')
+    expect(row).toHaveTextContent('🍜Supper You paid · 50/50')
+    expect(row.textContent).toContain('You paid · 50/50 · Ramen $42.00 Ash owes $21.00')
     await user.click(row)
     expect(onOpen).toHaveBeenCalledOnce()
   })
@@ -38,9 +38,12 @@ describe('MoneyBillRow', () => {
     expect(row).toHaveTextContent('Ash paid · Needs sorting $42.00 you owe $21.00')
   })
 
-  it('can say something else about a bill', async () => {
-    const { row } = await renderRow(ramen, 'Saving')
-    expect(row).toHaveTextContent('Ramen Saving $42.00')
+  it('can say something else about a bill, and what it waits for, with its category still', async () => {
+    const { row } = await renderRow({ ...ramen, categoryId: null }, { line: '2 Jan · You paid' })
+    expect(row).toHaveTextContent('Supper 2 Jan · You paid · Needs sorting $42.00')
+    cleanup()
+    const unsaved = await renderRow(ramen, { saving: 'Saving' })
+    expect(unsaved.row).toHaveTextContent('Supper Saving · Ramen $42.00')
   })
 })
 

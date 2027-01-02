@@ -64,18 +64,15 @@ export const MoneyExpenseList = ({ expenses, view, onOpen }: MoneyExpenseListPro
 
   const list = (bills: typeof rows) => (
     <ul className="-mx-4 flex flex-col">
-      {bills.map(({ expense, state }) => {
-        const saving = savingLine(state, blockedBy)
-        return (
-          <li key={expense.id}>
-            <MoneyBillRow
-              expense={expense}
-              line={saving && <span className="text-(--app-link)">{saving}</span>}
-              onOpen={() => onOpen(expense)}
-            />
-          </li>
-        )
-      })}
+      {bills.map(({ expense, state }) => (
+        <li key={expense.id}>
+          <MoneyBillRow
+            expense={expense}
+            saving={savingLine(state, blockedBy)}
+            onOpen={() => onOpen(expense)}
+          />
+        </li>
+      ))}
     </ul>
   )
   const sections =

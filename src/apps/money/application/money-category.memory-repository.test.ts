@@ -23,6 +23,17 @@ describe('createMemoryCategoryRepository', () => {
     expect(await repo.listVisible()).toEqual([])
   })
 
+  it('finds a deleted shared one, and adds many', async () => {
+    const repo = createMemoryCategoryRepository('me')
+    await repo.add([category('food', null), category('mine', 'me')])
+    expect(await repo.findDeleted('food')).toBeNull()
+    await repo.softDelete('food')
+    await repo.softDelete('mine')
+    expect(await repo.findDeleted('food')).toMatchObject({ id: 'food' })
+    expect(await repo.findDeleted('mine')).toBeNull()
+    expect(await repo.listVisible()).toEqual([])
+  })
+
   it('remembers categories that were ever made, deleted ones included', async () => {
     const repo = createMemoryCategoryRepository('me', [category('theirs', 'partner')])
     expect(await repo.everMade()).toEqual({ mine: false, us: false })

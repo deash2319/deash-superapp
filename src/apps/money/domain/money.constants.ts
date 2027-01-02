@@ -141,6 +141,7 @@ export const MONEY_ERRORS = [
   'unreadable-statement',
   'nothing-to-settle',
   'unreadable-receipt',
+  'name-taken',
   /** A big category cannot go while it has small ones in it. */
   'has-small-categories',
   /** Someone else changed it since this screen read it; the newest is shown instead. */

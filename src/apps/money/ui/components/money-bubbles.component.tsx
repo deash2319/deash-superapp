@@ -5,8 +5,8 @@ import type { MoneyCategory } from '../../domain/money-category.entity'
 import { UNSORTED_NAME } from '../../domain/money.constants'
 import { cn } from '@/lib/utils'
 
-/** As wide as the narrowest phone has room for. */
-const WIDTH = 320
+/** What the narrowest phone, 320 px, has room for between the page's edges. */
+const WIDTH = 272
 /** The width of one letter of an amount, to tell whether it fits in its bubble. */
 const LETTER_WIDTH = 7.5
 /** A bubble this big has room for an amount under its icon. */

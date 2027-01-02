@@ -18,7 +18,7 @@ import type { Scan, ScanItem } from '../domain/money-scan.entity'
 import type { Settlement, SharedExpense, SplitItem } from '../domain/money-shared-expense.entity'
 import type { SplitPreset } from '../domain/money-split-preset.entity'
 import type { MoneyTransaction } from '../domain/money-transaction.entity'
-import { SPLIT_FOR, TRANSACTION_KINDS } from '../domain/money.constants'
+import { MAX_SORT_TRIES, SPLIT_FOR, TRANSACTION_KINDS } from '../domain/money.constants'
 
 /** Who is writing, and into which household; every insert needs both. */
 export type RowOwner = { householdId: string; userId: string }
@@ -169,6 +169,8 @@ export const sharedExpenseRowSchema = z.object({
   description: z.string(),
   amount_cents: cents,
   category_id: id.nullable(),
+  category_set_by: z.enum(['person', 'auto']).nullable(),
+  sort_tries: z.number().int().nullable(),
   paid_by: id,
   other_owes_cents: cents,
   other_owes_percent: optionalPercent,
@@ -208,6 +210,8 @@ export const toSharedExpense = (
   description: row.description,
   amountCents: row.amount_cents,
   categoryId: row.category_id,
+  sortedBy: row.category_set_by,
+  isToSort: row.category_id === null && row.sort_tries !== null && row.sort_tries < MAX_SORT_TRIES,
   paidBy: row.paid_by,
   otherOwesCents: row.other_owes_cents,
   otherOwesPercent: row.other_owes_percent,

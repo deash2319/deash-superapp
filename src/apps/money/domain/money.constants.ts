@@ -107,6 +107,9 @@ export const DEFAULT_US_CATEGORIES = [
 /** What a bill of Us with no category is called, wherever it shows. */
 export const UNSORTED_NAME = 'Needs sorting'
 
+/** How often sorting a bill by itself is tried; the database counts, and stops there too. */
+export const MAX_SORT_TRIES = 3
+
 /** Shown in Mine as its own bar: your share of what you both spent in Us. */
 export const US_SHARE_LABEL = 'Your share of Us'
 

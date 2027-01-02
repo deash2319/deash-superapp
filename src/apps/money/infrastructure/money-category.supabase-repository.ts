@@ -15,7 +15,7 @@ import {
   type MoneyDb,
 } from './money-rows.supabase-repository'
 
-const COLUMNS =
+export const CATEGORY_COLUMNS =
   'id, owner_id, name, icon, parent_id, monthly_budget_cents, position, split_person_id, split_percent'
 
 /**
@@ -26,7 +26,7 @@ export const createSupabaseCategoryRepository = (db: MoneyDb): CategoryRepositor
   listVisible: async () => {
     const rows = await readAll('list categories', (from, to) =>
       moneyTable(db, 'categories')
-        .select(COLUMNS)
+        .select(CATEGORY_COLUMNS)
         .eq('is_deleted', false)
         .order('id')
         .range(from, to),
@@ -54,7 +54,7 @@ export const createSupabaseCategoryRepository = (db: MoneyDb): CategoryRepositor
   findDeleted: async (id) => {
     const found = unwrap(
       await moneyTable(db, 'categories')
-        .select(COLUMNS)
+        .select(CATEGORY_COLUMNS)
         .eq('id', id)
         .eq('is_deleted', true)
         .is('owner_id', null)

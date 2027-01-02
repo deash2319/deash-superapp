@@ -150,7 +150,10 @@ describe('deleteCategory', () => {
     const run = deleteCategory({ categories, expenses })
     expect(await run('dining')).toEqual({ ok: false, error: 'has-small-categories' })
     expect(await run('ramen')).toEqual({ ok: true, value: null })
-    expect(await expenses.list()).toEqual([{ ...bills[0], categoryId: 'dining' }, bills[1]])
+    expect(await expenses.list()).toEqual([
+      { ...bills[0], categoryId: 'dining', sortedBy: 'person' },
+      bills[1],
+    ])
     expect(await run('dining')).toEqual({ ok: true, value: null })
   })
 })

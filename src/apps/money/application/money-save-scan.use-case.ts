@@ -10,7 +10,7 @@ import {
   type ScanBill,
   type ScanItem,
 } from '../domain/money-scan.entity'
-import type { SharedExpense } from '../domain/money-shared-expense.entity'
+import { filedByPerson, type SharedExpense } from '../domain/money-shared-expense.entity'
 import { cleanText } from '../domain/money-text.entity'
 import { friendsFromTyped, type TypedFriend } from '../domain/money-typed-friend.entity'
 import {
@@ -140,7 +140,7 @@ export const saveScan =
       spentOn,
       description,
       ...part,
-      categoryId: oldExpense?.categoryId ?? null,
+      ...filedByPerson(oldExpense?.categoryId ?? null, oldExpense),
       otherOwesPercent: null,
       servicePercent,
       gstPercent,

@@ -21,6 +21,10 @@ export type SharedExpense = {
   description: string
   amountCents: number
   categoryId: string | null
+  /** Who chose, or cleared, its category: one of you, or the sorting. Null while nobody has. */
+  sortedBy: 'person' | 'auto' | null
+  /** Still blank, and about to be sorted by itself. */
+  isToSort: boolean
   paidBy: string
   otherOwesCents: number
   /** Set when the bill was split by percentage: the share `otherOwesCents` was worked out from. */
@@ -36,6 +40,18 @@ export type SharedExpense = {
   note: string | null
   createdBy: string
   createdAt: Date
+}
+
+/** Where a bill is filed, and by whom. */
+export type Filing = Pick<SharedExpense, 'categoryId' | 'sortedBy' | 'isToSort'>
+
+/** How a bill is filed once a person saves it with this category; `before` is null for a new one. */
+export const filedByPerson = (categoryId: string | null, before: Filing | null): Filing => {
+  if (before && before.categoryId === categoryId) {
+    return { categoryId, sortedBy: before.sortedBy, isToSort: before.isToSort }
+  }
+  const isLeftToSort = before === null && categoryId === null
+  return { categoryId, sortedBy: isLeftToSort ? null : 'person', isToSort: isLeftToSort }
 }
 
 /** Money paid back from one of you to the other. It moves no money; it records that it moved. */

@@ -1,9 +1,10 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
 import { versionOf } from '../../domain/money-bill-version.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
+import { testBill } from '../../domain/money-shared-expense.fixture'
 import { createMockMoneyContainer, createMoneyMocks } from '../../server/money.container'
 import { MoneyExpenseSheet, type ExpenseSheetTarget } from './money-expense-sheet.component'
 import { MoneyStore } from './money-store.component'
@@ -58,7 +59,40 @@ describe('MoneyExpenseSheet', () => {
     await pickCategory(user, sheet, 'Ramen')
     expect(category).toHaveTextContent('🍜 Ramen')
     await pickCategory(user, sheet, 'No category')
-    expect(category).toHaveTextContent('None')
+    expect(category).toHaveTextContent('No category')
+  })
+
+  it('leaves a new bill to be sorted, and a waiting one too', async () => {
+    const user = userEvent.setup()
+    renderSheet('new')
+    const added = within(await screen.findByRole('dialog', { name: 'Add a bill' }))
+    const category = added.getByRole('button', { name: /^Category/ })
+    expect(category).toHaveTextContent('Sorted for you')
+    await pickCategory(user, added, 'Ramen')
+    await pickCategory(user, added, 'Sorted for you')
+    expect(category).toHaveTextContent('Sorted for you')
+    expect(added.queryByText(/will be remembered/)).toBeNull()
+    cleanup()
+    renderSheet(testBill('Shopee', { isToSort: true }))
+    const waiting = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
+    expect(waiting.getByRole('button', { name: /^Category/ })).toHaveTextContent('Sorted for you')
+  })
+
+  it('says what it was sorted as, until another is picked', async () => {
+    const user = userEvent.setup()
+    renderSheet({ ...(burntEnds as SharedExpense), sortedBy: 'auto' })
+    const sheet = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
+    await user.click(sheet.getByRole('button', { name: /^Category/ }))
+    const caption = 'Sorted for you as Restaurant. Pick another and it will be remembered.'
+    expect(sheet.getByText(caption)).toBeInTheDocument()
+    await pickCategory(user, sheet, 'Ramen')
+    expect(sheet.queryByText(caption)).toBeNull()
+  })
+
+  it('says nothing of sorting for a category that one of you picked', async () => {
+    renderSheet({ ...(burntEnds as SharedExpense), sortedBy: 'person' })
+    const sheet = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
+    expect(sheet.queryByText(/^Sorted for you/)).toBeNull()
   })
 
   describe('by percentage', () => {

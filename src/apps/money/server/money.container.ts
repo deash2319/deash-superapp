@@ -46,6 +46,8 @@ import { createMemoryTransactionRepository } from '../application/money-transact
 import type { TransactionRepository } from '../application/money-transaction.repository'
 import { undoFriendPayment } from '../application/money-undo-friend-payment.use-case'
 import { undoSettlement } from '../application/money-undo-settlement.use-case'
+import { createMemorySharedRuleRepository } from '../application/money-shared-rule.memory-repository'
+import type { SharedRuleRepository } from '../application/money-shared-rule.repository'
 import type { Clock, MoneyPeople, NewId, ReceiptReader } from '../application/money.ports'
 import { toLocalDateTime } from '../domain/money-month.entity'
 import { createSupabaseCategoryRepository } from '../infrastructure/money-category.supabase-repository'
@@ -57,6 +59,7 @@ import type { MoneyDb } from '../infrastructure/money-rows.supabase-repository'
 import { createSupabaseScanRepository } from '../infrastructure/money-scan.supabase-repository'
 import { createSupabaseSettlementRepository } from '../infrastructure/money-settlement.supabase-repository'
 import { createSupabaseSharedExpenseRepository } from '../infrastructure/money-shared-expense.supabase-repository'
+import { createSupabaseSharedRuleRepository } from '../infrastructure/money-shared-rule.supabase-repository'
 import { createSupabaseSplitPresetRepository } from '../infrastructure/money-split-preset.supabase-repository'
 import { createSupabaseTransactionRepository } from '../infrastructure/money-transaction.supabase-repository'
 import {
@@ -92,6 +95,7 @@ export type MoneyRepositories = {
   transactions: TransactionRepository
   rules: MerchantRuleRepository
   expenses: SharedExpenseRepository
+  sharedRules: SharedRuleRepository
   settlements: SettlementRepository
   pots: PotRepository
   friends: FriendRepository
@@ -123,6 +127,7 @@ export const createMoneyContainer = (
     transactions,
     rules,
     expenses,
+    sharedRules,
     settlements,
     pots,
     friends,
@@ -145,7 +150,7 @@ export const createMoneyContainer = (
     importStatement: importStatement({ people, transactions, rules, newId, now }),
     saveCategory: saveCategory({ people, categories, newId }),
     deleteCategory: deleteCategory({ categories, expenses }),
-    saveSharedExpense: saveSharedExpense({ people, expenses, categories, now }),
+    saveSharedExpense: saveSharedExpense({ people, expenses, categories, sharedRules, now }),
     deleteSharedExpense: deleteSharedExpense({ expenses, scans }),
     settleUp: settleUp({ people, settlements, now }),
     undoSettlement: undoSettlement({ settlements }),
@@ -185,6 +190,7 @@ const fromSeed = (seed: MoneySeed, reader: ReceiptReader) => {
       transactions: createMemoryTransactionRepository(viewer, seed.transactions),
       rules: createMemoryMerchantRuleRepository(viewer, seed.rules),
       expenses,
+      sharedRules: createMemorySharedRuleRepository(),
       settlements: createMemorySettlementRepository(seed.settlements, expenses),
       pots: createMemoryPotRepository({ pots: seed.pots, contributions: seed.contributions }),
       ...friends,
@@ -232,6 +238,7 @@ export const createSupabaseMoneyContainer = (
       transactions: createSupabaseTransactionRepository(db),
       rules: createSupabaseMerchantRuleRepository(db),
       expenses: createSupabaseSharedExpenseRepository(db),
+      sharedRules: createSupabaseSharedRuleRepository(db),
       settlements: createSupabaseSettlementRepository(db),
       pots: createSupabasePotRepository(db),
       friends: createSupabaseFriendRepository(db),

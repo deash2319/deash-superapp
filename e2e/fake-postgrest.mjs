@@ -45,7 +45,12 @@ const COLUMN_DEFAULTS = {
     accents: {},
   },
   'money.categories': { icon: null, parent_id: null },
-  'money.shared_expenses': { settled_by: null, scan_id: null },
+  'money.shared_expenses': {
+    settled_by: null,
+    scan_id: null,
+    category_set_by: null,
+    sort_tries: null,
+  },
   'fitness.friend_sharing': {
     is_paused: false,
     time_zone: 'Asia/Singapore',
@@ -56,6 +61,34 @@ const COLUMN_DEFAULTS = {
     shows_fat: false,
     shows_progress: false,
   },
+}
+
+/** How long the sorting of a new bill takes here. */
+const SORTING_MS = 1_500
+
+/**
+ * Stands in for the sorting of bills: one without a category that names a ramen shop goes in Ramen
+ * a moment later, if nobody filed it by then. Every other one is left for a person.
+ */
+const sortLater = (row) => {
+  row.sort_tries = 0
+  setTimeout(() => {
+    const ramen = tableOf('money.categories').find(
+      ({ name, household_id, is_deleted }) =>
+        name === 'Ramen' && household_id === row.household_id && !is_deleted,
+    )
+    if (row.sort_tries === null || row.is_deleted) return
+    row.sort_tries = null
+    if (!row.description.startsWith('Ippudo') || !ramen) return
+    Object.assign(row, { category_id: ramen.id, category_set_by: 'auto' })
+  }, SORTING_MS).unref()
+}
+
+/** Keeps who filed a bill, as the trigger on `money.shared_expenses` does. */
+const noteCategory = (row, before) => {
+  if (!before && !row.category_id) return sortLater(row)
+  if (before && before.category_id === row.category_id) return
+  Object.assign(row, { category_set_by: 'person', sort_tries: null })
 }
 
 /** What is owed for a bill, as it is now. */
@@ -380,6 +413,7 @@ const answer = (request, url, body, send) => {
           created_by: currentUserId,
           ...row,
         })
+        if (name === 'money.shared_expenses') noteCategory(table.at(-1), null)
       } else table[index] = { ...table[index], ...row }
     }
     return send(201, null)
@@ -390,7 +424,11 @@ const answer = (request, url, body, send) => {
     const changed = matching(table, params)
     // Like the real tables' trigger; Calendar uses it to tell that a row was saved in between.
     const now = new Date().toISOString()
-    for (const row of changed) Object.assign(row, change, { updated_at: now })
+    for (const row of changed) {
+      const before = { ...row }
+      Object.assign(row, change, { updated_at: now })
+      if (name === 'money.shared_expenses') noteCategory(row, before)
+    }
     // `.select()` after an update asks for the changed rows; Money uses it to tell edits from adds.
     if (headers.prefer?.includes('return=representation')) return send(200, changed)
     return send(204, null)

@@ -5,6 +5,8 @@ import { toast } from '@/lib/ui/toast'
 import { fromLocalDateTime } from '../../domain/money-month.entity'
 import type { SharedExpenseDraft } from '../../domain/money-shared-expense-draft.entity'
 import { MONEY_ERRORS } from '../../domain/money.constants'
+import type { SharedExpense } from '../../domain/money-shared-expense.entity'
+import { testBill } from '../../domain/money-shared-expense.fixture'
 import { createMockMoneyContainer, type MoneyServerActions } from '../../server/money.container'
 import { useMoneyStore } from '../hooks/use-money-store.hook'
 import { ERROR_COPY, MoneyStore, refusedLine } from './money-store.component'
@@ -213,6 +215,32 @@ describe('MoneyStore on the database', () => {
     await act(async () => {})
     expect(actions.addStarterCategories).not.toHaveBeenCalled()
     expect(actions.getOverview).not.toHaveBeenCalled()
+  })
+
+  it('shows the category of a bill that is sorted while you are away', async () => {
+    const actions = actionsOn()
+    const overview = await actions.getOverview({ month: '2026-12', today: '2026-12-20T12:00:00' })
+    const withBill = (bill: SharedExpense) => ({
+      ...overview,
+      us: { ...overview.us, expenses: [bill] },
+    })
+    vi.mocked(actions.getOverview).mockResolvedValue(
+      withBill(testBill('Ippudo', { categoryId: 'ramen', sortedBy: 'auto' })),
+    )
+    const initial = {
+      overview: withBill(testBill('Ippudo', { isToSort: true })),
+      today: '2026-12-20T12:00:00',
+    }
+    const hook = renderHook(() => useMoneyStore(), {
+      wrapper: ({ children }) => (
+        <MoneyStore start="sample" actions={actions} initial={initial}>
+          {children}
+        </MoneyStore>
+      ),
+    })
+    expect(hook.result.current.data.us.expenses[0]?.categoryId).toBeNull()
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    await waitFor(() => expect(hook.result.current.data.us.expenses[0]?.categoryId).toBe('ramen'))
   })
 
   it('loads another month, and the first one again, from the browser after starting ready', async () => {

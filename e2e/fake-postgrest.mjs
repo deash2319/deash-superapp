@@ -279,13 +279,14 @@ const FUNCTIONS = {
       if (row) Object.assign(row, { ...p_expense, created_at: row.created_at })
       else {
         expenses.push({
+          ...COLUMN_DEFAULTS['money.shared_expenses'],
           ...p_expense,
           household_id,
           scan_id: p_scan.id,
-          settled_by: null,
           created_by: userId,
           is_deleted: false,
         })
+        noteCategory(expenses.at(-1), null)
       }
     } else {
       dropScanPart('money.shared_expenses', p_scan.id)

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
 import { createMoneyMocks } from '../../server/money.container'
-import { MoneyExpenseList } from './money-expense-list.component'
+import { MoneyExpenseList, savingLine } from './money-expense-list.component'
 import { MoneyStore } from './money-store.component'
 
 const today = new Date(2026, 11, 20, 12)
@@ -51,5 +51,16 @@ describe('MoneyExpenseList', () => {
   it('says when the month has nothing shared', async () => {
     renderList([])
     expect(await screen.findByText('Nothing shared this month yet.')).toBeInTheDocument()
+  })
+})
+
+describe('savingLine', () => {
+  it('says what a bill waits for, and nothing once it is saved', () => {
+    expect(savingLine('saving', false)).toBe('Saving')
+    expect(savingLine('waiting', false)).toBe('Waiting for signal')
+    expect(savingLine('waiting', true)).toBe('Sign in again to save')
+    expect(savingLine('refused', false)).toBe('Not saved. Try again')
+    expect(savingLine('saved', false)).toBeNull()
+    expect(savingLine(null, false)).toBeNull()
   })
 })

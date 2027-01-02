@@ -1,32 +1,39 @@
+import { z } from 'zod'
 import { forWhomIfOtherPaid, splitReceipt } from './money-receipt.entity'
 import { otherOwesFor, type SharedExpense } from './money-shared-expense.entity'
-import { otherPercentOf, type PersonSplit } from './money-split.entity'
-import { KEEP_ITEMS, type SplitMode } from './money.constants'
+import { otherPercentOf } from './money-split.entity'
+import { KEEP_ITEMS, SPLIT_MODES, type SplitMode } from './money.constants'
+
+const text = z.string().max(1_000)
+const id = z.string().min(1).max(100)
+
+/** Checks the shape only; the use case checks the rules. */
+export const sharedExpenseDraftSchema = z.object({
+  id,
+  /** False when editing: the bill has to be there still. */
+  isNew: z.boolean(),
+  spentOn: text,
+  description: text,
+  amountCents: z.number().finite(),
+  categoryId: id.nullable(),
+  paidBy: id,
+  /**
+   * `items` edits an itemised bill and keeps its items, service, GST and total, so `amountCents`
+   * and `customCents` are not read. Any other mode replaces the items with a plain split.
+   */
+  splitMode: z.enum([...SPLIT_MODES, KEEP_ITEMS]),
+  /** What the other person owes, when `splitMode` is `custom`. */
+  customCents: z.number().finite(),
+  /** Who covers how much, when `splitMode` is `percent`. */
+  percentSplit: z.object({ personId: id, percent: z.number().min(0).max(100) }).nullable(),
+  note: text.nullable(),
+})
 
 /**
  * A shared bill typed in one go. The form makes the id, so a bill sent again after the connection
  * dropped lands on the same row instead of being added twice.
  */
-export type SharedExpenseDraft = {
-  id: string
-  /** False when editing: the bill has to be there still. */
-  isNew: boolean
-  spentOn: string
-  description: string
-  amountCents: number
-  categoryId: string | null
-  paidBy: string
-  /**
-   * `items` edits an itemised bill and keeps its items, service, GST and total, so `amountCents`
-   * and `customCents` are not read. Any other mode replaces the items with a plain split.
-   */
-  splitMode: SplitMode | typeof KEEP_ITEMS
-  /** What the other person owes, when `splitMode` is `custom`. */
-  customCents: number
-  /** Who covers how much, when `splitMode` is `percent`. */
-  percentSplit: PersonSplit | null
-  note: string | null
-}
+export type SharedExpenseDraft = z.output<typeof sharedExpenseDraftSchema>
 
 type Split = Pick<
   SharedExpense,

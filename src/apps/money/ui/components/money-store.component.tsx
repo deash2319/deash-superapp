@@ -5,6 +5,7 @@ import { ErrorState, LoadingState } from '@/lib/ui/states'
 import { toast } from '@/lib/ui/toast'
 import { useToday } from '@/lib/ui/use-today.hook'
 import { fromLocalDateTime, monthOf, toDayKey } from '../../domain/money-month.entity'
+import type { SharedExpenseDraft } from '../../domain/money-shared-expense-draft.entity'
 import type { MoneyError } from '../../domain/money.constants'
 import {
   createDatabaseMoneyContainer,
@@ -16,6 +17,8 @@ import {
   type MoneyStart,
   type ReceiptReader,
 } from '../../server/money.container'
+import { useBillQueue } from '../hooks/use-money-bill-queue.hook'
+import { useMoneyReads } from '../hooks/use-money-reads.hook'
 import { MoneyStoreContext, type MoneyRun } from '../hooks/use-money-store.hook'
 
 export const ERROR_COPY: Record<MoneyError, string> = {
@@ -62,6 +65,10 @@ type Loaded = {
 
 /** With the database but no receipt reader given, reading a receipt says it is not set up. */
 const NO_READER: ReceiptReader = async () => ({ ok: false, error: 'ai-unavailable' })
+
+/** A bill that could not be saved in the background, wherever in Money the person is by then. */
+const sayRefused = ({ description }: SharedExpenseDraft) =>
+  toast.error(`“${description}” is not saved. Open it in Us to try again.`)
 
 /** Holds Money's data for every screen and runs the use cases that change it. */
 export const MoneyStore = ({
@@ -110,6 +117,14 @@ export const MoneyStore = ({
   const [preparedApp, setPreparedApp] = useState<typeof app | null>(() => (served ? app : null))
   const isFresh = loaded.from === app && loaded.data?.month === month && loaded.day === day
 
+  const show = useCallback(
+    (data: MoneyOverview) => setLoaded({ data, failed: false, from: app, day }),
+    [app, day],
+  )
+  const refresh = useMoneyReads({ app, month, today, day, show })
+  const userId = loaded.data?.people.me.id ?? null
+  const bills = useBillQueue(app, { userId, onSaved: refresh, onRefused: sayRefused })
+
   useEffect(() => {
     let isCurrent = true
     const failed = (error: unknown) => {
@@ -125,27 +140,18 @@ export const MoneyStore = ({
         if (isCurrent) setPreparedApp(app)
       }, failed)
     } else {
-      app.getOverview({ month, today }).then((overview) => {
-        if (isCurrent) setLoaded({ data: overview, failed: false, from: app, day })
-      }, failed)
+      void refresh().then((didRead) => {
+        if (!didRead && isCurrent) setLoaded({ data: null, failed: true })
+      })
     }
     return () => {
       isCurrent = false
     }
-  }, [app, preparedApp, month, isFresh, day, today, attempt])
+  }, [app, preparedApp, month, isFresh, day, attempt, refresh])
 
   const store = useMemo(() => {
     const { data } = loaded
     if (!data) return null
-    const refresh = async () => {
-      try {
-        const data = await app.getOverview({ month, today })
-        setLoaded({ data, failed: false, from: app, day })
-      } catch (error) {
-        // Only the refresh failed, so the next change or a reload shows it.
-        console.error('money: refresh failed', error instanceof Error ? error.message : error)
-      }
-    }
     const run: MoneyRun = async (action, success) => {
       let result: Awaited<ReturnType<typeof action>>
       try {
@@ -173,8 +179,8 @@ export const MoneyStore = ({
       setMonth(thisMonth)
       setApp(build(next))
     }
-    return { data, month, thisMonth, today, setMonth, run, isSample, restart }
-  }, [actions, app, build, day, loaded, month, setMonth, thisMonth, today])
+    return { ...bills, data, month, thisMonth, today, setMonth, run, isSample, restart }
+  }, [actions, app, bills, build, loaded, month, refresh, setMonth, thisMonth, today])
 
   if (!store && loaded.failed) {
     return (

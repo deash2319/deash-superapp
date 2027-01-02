@@ -23,12 +23,13 @@ import {
   type ReceiptReadError,
 } from '../application/money.ports'
 import { fromLocalDateTime } from '../domain/money-month.entity'
-import type { SharedExpenseDraft } from '../domain/money-shared-expense-draft.entity'
 import {
-  KEEP_ITEMS,
+  sharedExpenseDraftSchema,
+  type SharedExpenseDraft,
+} from '../domain/money-shared-expense-draft.entity'
+import {
   MAX_FRIENDS_ON_BILL,
   SPLIT_FOR,
-  SPLIT_MODES,
   TRANSACTION_KINDS,
   type MoneyError,
 } from '../domain/money.constants'
@@ -181,20 +182,6 @@ const splitPresetDraftSchema = z.object({
   ...splitSchema.shape,
 }) satisfies z.ZodType<SplitPresetDraft>
 
-const sharedExpenseDraftSchema = z.object({
-  id: newRowId,
-  isNew: z.boolean(),
-  spentOn: text,
-  description: text,
-  amountCents: amount,
-  categoryId: id.nullable(),
-  paidBy: id,
-  splitMode: z.enum([...SPLIT_MODES, KEEP_ITEMS]),
-  customCents: amount,
-  percentSplit: splitSchema.nullable(),
-  note,
-}) satisfies z.ZodType<SharedExpenseDraft>
-
 const receiptSplitDraftSchema = z.object({
   spentOn: text,
   description: text,
@@ -293,7 +280,7 @@ export const deleteCategoryAction = async (categoryId: string) =>
 /** `sentBy` is who typed the bill, which may not be who is signed in on that phone by now. */
 export const saveSharedExpenseAction = async (draft: SharedExpenseDraft, sentBy?: string) =>
   parsed(
-    z.object({ draft: sharedExpenseDraftSchema, sentBy: id.optional() }),
+    z.object({ draft: sharedExpenseDraftSchema.extend({ id: newRowId }), sentBy: id.optional() }),
     { draft, sentBy },
     (app, value) => app.saveSharedExpense(value.draft, value.sentBy),
   )

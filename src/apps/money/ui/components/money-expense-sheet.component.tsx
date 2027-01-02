@@ -5,12 +5,13 @@ import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
+import { toast } from '@/lib/ui/toast'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { centsToInput, formatMoney, toCents } from '../../domain/money-amount.entity'
-import { toDayKey } from '../../domain/money-month.entity'
+import { isDayKey, monthLabel, monthOfDay, toDayKey } from '../../domain/money-month.entity'
 import { splitModeOf, type SharedExpense } from '../../domain/money-shared-expense.entity'
 import { EVEN_PERCENT, restOf, splitChoiceFor } from '../../domain/money-split.entity'
-import { KEEP_ITEMS } from '../../domain/money.constants'
+import { KEEP_ITEMS, MAX_DESCRIPTION_LENGTH, NOTE_MAX_LENGTH } from '../../domain/money.constants'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 import { MoneyField, MoneyFormError } from './money-form.component'
 import { pairFrom } from './money-percent-fields.component'
@@ -41,12 +42,16 @@ const countItems = (count: number) => (count === 1 ? '1 item' : `${count} items`
 type ExpenseFormProps = { editing: SharedExpense | null; onDone: () => void }
 
 const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
-  const { data, today, run } = useMoneyStore()
+  const { data, month, today, run, queue, saveBill, retryBill, discardBill } = useMoneyStore()
   const { isBusy, once } = useOneAtATime()
   const { me, partner } = useMoneyNames()
   const [amount, setAmount] = useState(editing ? centsToInput(editing.amountCents) : '')
   const [paidBy, setPaidBy] = useState(editing?.paidBy ?? me.id)
-  const [categoryId, setCategoryId] = useState(editing?.categoryId ?? '')
+  const [categoryId, setCategoryId] = useState(() => {
+    // One removed since is no longer there to pick, and a bill filed under it is refused.
+    const isThere = data.usCategories.some(({ id }) => id === editing?.categoryId)
+    return isThere ? (editing?.categoryId ?? '') : ''
+  })
   // Null follows the category's usual split. Once it is changed by hand, or the bill was logged
   // before, a new category leaves it alone.
   const [ownSplit, setOwnSplit] = useState<SplitDraft | null>(
@@ -61,35 +66,36 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   const [isResplitting, setIsResplitting] = useState(false)
   const itemised = editing && editing.items.length > 0 && !isResplitting ? editing : null
 
-  const save = async (event: FormEvent<HTMLFormElement>) => {
+  const unsent = queue.find(({ draft, state }) => draft.id === id && state !== 'saved')
+
+  const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const read = (name: string) => String(form.get(name) ?? '')
     const amountCents = itemised ? itemised.amountCents : toCents(amount)
     if (read('description').trim() === '') return setError('Say what it was.')
     if (amountCents === null || amountCents <= 0) return setError('Enter an amount above $0.')
+    const spentOn = read('spentOn')
+    if (!isDayKey(spentOn)) return setError('Pick a date.')
     const reading = itemised ? null : readSplit(split, { amountCents, paidBy, meId: me.id })
     if (reading && !reading.ok) return setError(reading.message)
-    const result = await once(() =>
-      run(
-        (app) =>
-          app.saveSharedExpense({
-            id,
-            isNew: editing === null,
-            spentOn: read('spentOn'),
-            description: read('description'),
-            amountCents,
-            categoryId: categoryId || null,
-            paidBy,
-            splitMode: reading ? reading.mode : KEEP_ITEMS,
-            customCents: reading?.customCents ?? 0,
-            percentSplit: reading?.percentSplit ?? null,
-            note: read('note') || null,
-          }),
-        'Saved to Us',
-      ),
-    )
-    if (result?.ok) onDone()
+    // Shown in the list at once and sent in the background, so the form never waits.
+    saveBill({
+      id,
+      isNew: editing === null,
+      spentOn,
+      description: read('description'),
+      amountCents,
+      categoryId: categoryId || null,
+      paidBy,
+      splitMode: reading ? reading.mode : KEEP_ITEMS,
+      customCents: reading?.customCents ?? 0,
+      percentSplit: reading?.percentSplit ?? null,
+      note: read('note') || null,
+    })
+    const savedMonth = monthOfDay(spentOn)
+    if (savedMonth !== month) toast(`Saving it in ${monthLabel(savedMonth, today)}`)
+    onDone()
   }
 
   const dropItems = () => {
@@ -101,14 +107,43 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
 
   const remove = async () => {
     if (!editing || !window.confirm('Delete this shared expense for both of you?')) return
-    const result = await once(() => run((app) => app.deleteSharedExpense(editing.id), 'Deleted'))
-    if (result?.ok) onDone()
+    if (unsent?.draft.isNew) {
+      discardBill(id)
+      return onDone()
+    }
+    const result = await once(() => run((app) => app.deleteSharedExpense(id), 'Deleted'))
+    // Already gone is as good as deleted; an edit of it that waits here has nothing left to change.
+    if (!result?.ok && result?.error !== 'not-found') return
+    discardBill(id)
+    onDone()
   }
 
   return (
     <form onSubmit={save} className="flex flex-col gap-3">
+      {unsent?.state === 'refused' && (
+        <div className="flex items-center gap-3 rounded-lg bg-secondary p-3 text-sm">
+          <p className="flex-1">
+            This is not saved yet. Check it and save it, or send it again as it is.
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              retryBill(id)
+              onDone()
+            }}
+          >
+            Try again
+          </Button>
+        </div>
+      )}
       <MoneyField label="What was it">
-        <Input name="description" defaultValue={editing?.description ?? ''} autoComplete="off" />
+        <Input
+          name="description"
+          defaultValue={editing?.description ?? ''}
+          maxLength={MAX_DESCRIPTION_LENGTH}
+          autoComplete="off"
+        />
       </MoneyField>
       <div className="flex gap-3">
         {!itemised && (
@@ -174,7 +209,12 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
         />
       )}
       <MoneyField label="Note (optional)">
-        <Input name="note" defaultValue={editing?.note ?? ''} autoComplete="off" />
+        <Input
+          name="note"
+          defaultValue={editing?.note ?? ''}
+          maxLength={NOTE_MAX_LENGTH}
+          autoComplete="off"
+        />
       </MoneyField>
       <MoneyFormError message={error} />
       <Button type="submit" size="block" disabled={isBusy}>

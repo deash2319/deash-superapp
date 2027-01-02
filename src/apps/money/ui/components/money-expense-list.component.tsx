@@ -3,6 +3,7 @@
 import { ListRow } from '@/lib/ui/list-row'
 import { formatMoney } from '../../domain/money-amount.entity'
 import { dayLabel } from '../../domain/money-month.entity'
+import { withQueued, type QueuedBill } from '../../domain/money-bill-queue.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
 import { formatPercent } from '../../domain/money-split.entity'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
@@ -25,24 +26,39 @@ export const useOwesLine = () => {
   }
 }
 
+/** What a bill typed here says until the database has it; null once it does. */
+export const savingLine = (state: QueuedBill['state'] | null, needsSignIn: boolean) => {
+  if (state === 'saving') return 'Saving'
+  if (state === 'waiting') return needsSignIn ? 'Sign in again to save' : 'Waiting for signal'
+  return state === 'refused' ? 'Not saved. Try again' : null
+}
+
 /** The month's shared bills, newest first. Either of you can open one to fix it. */
 export const MoneyExpenseList = ({ expenses, onOpen }: MoneyExpenseListProps) => {
-  const { data } = useMoneyStore()
+  const { data, queue, needsSignIn, month } = useMoneyStore()
+  const { me } = useMoneyNames()
   const owesLine = useOwesLine()
   const nameOf = (categoryId: string | null) =>
     data.usCategories.find(({ id }) => id === categoryId)?.name ?? 'No category'
 
-  if (expenses.length === 0) {
+  const rows = withQueued(expenses, queue, { month, meId: me.id })
+  if (rows.length === 0) {
     return <p className="type-caption">Nothing shared this month yet.</p>
   }
   return (
     <ul className="-mx-4 flex flex-col">
-      {expenses.map((expense) => (
+      {rows.map(({ expense, state }) => (
         <li key={expense.id}>
           <ListRow
             asChild
             title={expense.description}
-            subtitle={`${dayLabel(expense.spentOn)} · ${nameOf(expense.categoryId)} · ${owesLine(expense)}`}
+            subtitle={[
+              // First, as the end of a long line is cut off on a phone.
+              ...[savingLine(state, needsSignIn)].filter((line) => line !== null),
+              dayLabel(expense.spentOn),
+              nameOf(expense.categoryId),
+              ...(savingLine(state, needsSignIn) === null ? [owesLine(expense)] : []),
+            ].join(' · ')}
             trailing={
               <span className="font-semibold">
                 {formatMoney(expense.amountCents, { exact: true })}

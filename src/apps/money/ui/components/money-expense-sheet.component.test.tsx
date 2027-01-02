@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
 import { createMockMoneyContainer, createMoneyMocks } from '../../server/money.container'
@@ -27,6 +27,8 @@ const renderSheet = (target: ExpenseSheetTarget) => {
   return onClose
 }
 
+beforeEach(() => localStorage.clear())
+
 describe('MoneyExpenseSheet', () => {
   it('adds a shared bill split in half', async () => {
     const user = userEvent.setup()
@@ -36,7 +38,6 @@ describe('MoneyExpenseSheet', () => {
     await user.type(within(sheet).getByLabelText('What was it'), 'IKEA')
     await user.type(within(sheet).getByLabelText('Amount'), '240')
     await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
-    expect(toast).toHaveBeenCalledWith('Saved to Us')
     expect(onClose).toHaveBeenCalled()
   })
 
@@ -76,6 +77,7 @@ describe('MoneyExpenseSheet', () => {
           splitMode: 'percent',
           percentSplit: { personId: 'mock-me', percent: 65 },
         }),
+        'mock-me',
       )
       expect(await save.mock.results[0]?.value).toMatchObject({
         value: { otherOwesCents: 130_000 },
@@ -191,6 +193,7 @@ describe('MoneyExpenseSheet', () => {
       await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
       expect(save).toHaveBeenCalledWith(
         expect.objectContaining({ description: 'Burnt Ends again', splitMode: 'items' }),
+        'mock-me',
       )
     })
 
@@ -210,6 +213,7 @@ describe('MoneyExpenseSheet', () => {
       await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
       expect(save).toHaveBeenCalledWith(
         expect.objectContaining({ amountCents: 20_000, splitMode: 'half' }),
+        'mock-me',
       )
     })
   })

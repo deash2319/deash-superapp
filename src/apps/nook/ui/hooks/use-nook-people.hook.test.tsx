@@ -31,7 +31,9 @@ it.each([
 ])('names the other person in the household', (people, name) => {
   const members = people.map((person) => ({ ...person, colour: null, isYou: person.id === 'me' }))
   render(
-    <HubContextProvider value={{ userId: 'me', householdId: 'h', members, themes: {} }}>
+    <HubContextProvider
+      value={{ userId: 'me', householdId: 'h', members, themes: {}, accents: {} }}
+    >
       <NookStoreContext.Provider value={{ data: { personId: 'me' } } as never}>
         <Name />
       </NookStoreContext.Provider>

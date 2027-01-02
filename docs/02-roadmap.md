@@ -52,6 +52,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - ⬜ Decide: second-brain/wiki on top of inbox + MCP?
 
 ## Parking lot
+- Feedback: phone notification when someone replies or a fix is ready to test; unread dot on notes with new remarks; Claude's remark posted by itself when a PR merges
 - Friend Card, if wanted later (the brief's own list): a cheer, a week view, and Claude answering "did my friends train today?"
 - Wedding: send invite messages automatically (WhatsApp Business API or Telegram bot), Phase 3; one-tap drafts for now
 - Wedding guest page: wish list, and wishes and advice box (closer to the day)

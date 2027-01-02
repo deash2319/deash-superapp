@@ -1,5 +1,12 @@
 # Progress
 
+## 2027-01-02 — Feedback: grouped by app, without filters
+
+- Feedback is plain rows under each app's name, the app with the newest note first; the filters are gone and the tabs are underlined (Deon chose option 3 on 2 Jan). An app's Settings shows the same rows.
+- Editing a remark and then closing the note keeps the new remark. Before, closing put the old one back.
+- Health has Feedback, from a button beside the sun and moon; a new note on the hub starts on the app opened last on the device.
+- First of three steps of the plan of 2 Jan; the thread of remarks (ADR-0030) is next. No migration.
+
 ## 2027-01-02 — Fitness: Friend Card, PR 3: the Friends page
 
 - Friends is a fifth tab: invite a friend or paste their invite, see their training and how close they are to their targets, and choose what they see of you, with a preview of the real card.

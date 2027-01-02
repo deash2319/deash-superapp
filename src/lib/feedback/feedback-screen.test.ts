@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { closestScreen, lastScreen, rememberScreen } from './feedback-screen'
+import { closestScreen, lastApp, lastScreen, rememberScreen } from './feedback-screen'
 
 const screens = [
   { path: '/aligner', label: 'Today' },
@@ -32,5 +32,20 @@ describe('rememberScreen', () => {
 
   it('knows nothing before any screen was seen', () => {
     expect(lastScreen('aligner')).toBeNull()
+  })
+})
+
+describe('lastApp', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('is the app opened last on this device, its Settings included', () => {
+    rememberScreen('aligner', '/aligner/photos')
+    rememberScreen('calendar', '/calendar/settings')
+    sessionStorage.clear()
+    expect(lastApp()).toBe('calendar')
+  })
+
+  it('is none before any app was opened', () => {
+    expect(lastApp()).toBeNull()
   })
 })

@@ -13,7 +13,7 @@ const noFirstScreen = async () => null
 const HealthLayout = ({ children }: LayoutProps<'/health'>) => (
   <Suspense fallback={<LoadingState />}>
     <AppFrame slug="health" pill="inline" load={noFirstScreen}>
-      {() => <HealthShell>{children}</HealthShell>}
+      {() => <HealthShell pages={healthManifest.tabs}>{children}</HealthShell>}
     </AppFrame>
   </Suspense>
 )

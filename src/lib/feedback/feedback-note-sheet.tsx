@@ -436,7 +436,10 @@ const NoteSheetBody = ({
             onDone={onClose}
             to={note.status === 'backlog' ? 'open' : 'backlog'}
           />
-          <CloseForm key={note.id} note={note} storeAppSlug={storeAppSlug} onDone={onClose} />
+          {/* Hidden while editing, so it starts again from the remark saved there. */}
+          {!isEditing && (
+            <CloseForm key={note.id} note={note} storeAppSlug={storeAppSlug} onDone={onClose} />
+          )}
         </>
       )}
       <Button variant="ghost" onClick={() => void remove()}>

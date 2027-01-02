@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  appsWithNotes,
   close,
   countByView,
   countOpen,
@@ -9,10 +8,12 @@ import {
   feedbackStatusChangeSchema,
   filterNotes,
   followUp,
+  groupNotesByApp,
   isBacklog,
   isClosed,
   isFollowUp,
   isOpen,
+  latestRemark,
   park,
   reopen,
   viewOf,
@@ -225,11 +226,10 @@ describe('filterNotes', () => {
     expect(filterNotes(notes, { view: 'open' }).map((n) => n.id)).toEqual(['new', 'idea', 'old'])
   })
 
-  it('narrows to one app and one kind', () => {
+  it('narrows to one app', () => {
     expect(filterNotes(notes, { view: 'open', appSlug: 'calendar' }).map((n) => n.id)).toEqual([
       'idea',
     ])
-    expect(filterNotes(notes, { view: 'open', kind: 'bug' })).toHaveLength(2)
   })
 
   it('keeps backlog notes in their own list, out of open and closed', () => {
@@ -246,8 +246,8 @@ describe('filterNotes', () => {
   })
 })
 
-describe('counts and apps', () => {
-  it('counts open notes and lists each app once', () => {
+describe('counts', () => {
+  it('counts open notes, and the notes in each tab', () => {
     const notes = [
       note(),
       note({ id: 'b', appSlug: 'calendar' }),
@@ -257,7 +257,41 @@ describe('counts and apps', () => {
     ]
     expect(countOpen(notes)).toBe(2)
     expect(countByView(notes)).toEqual({ open: 2, backlog: 1, closed: 2 })
-    expect(appsWithNotes(notes)).toEqual(['aligner', 'calendar'])
+  })
+})
+
+describe('groupNotesByApp', () => {
+  it('puts the app with the newest note first, newest first inside each app', () => {
+    const on = (day: number) => new Date(Date.UTC(2026, 11, day))
+    const notes = [
+      note({ id: 'a-old', appSlug: 'aligner', createdAt: on(1) }),
+      note({ id: 'm', appSlug: 'macros', createdAt: on(3) }),
+      note({ id: 'c', appSlug: 'calendar', createdAt: on(9) }),
+      note({ id: 'a-new', appSlug: 'aligner', createdAt: on(5) }),
+    ]
+    const groups = groupNotesByApp(filterNotes(notes, { view: 'open' }))
+    expect(groups.map(({ appSlug, notes: mine }) => [appSlug, mine.map((n) => n.id)])).toEqual([
+      ['calendar', ['c']],
+      ['aligner', ['a-new', 'a-old']],
+      ['macros', ['m']],
+    ])
+  })
+
+  it('has no groups without notes', () => {
+    expect(groupNotesByApp([])).toEqual([])
+  })
+})
+
+describe('latestRemark', () => {
+  it('is the close remark, kept on an open note too', () => {
+    expect(latestRemark(note({ closeRemark: 'Done that' }))).toBe('Done that')
+    expect(latestRemark(note())).toBeNull()
+  })
+
+  it('is what is still wrong while a note is a follow-up, and the new close remark after', () => {
+    const back = followUp(note({ closeRemark: 'First try' }), 'No buzz')
+    expect(latestRemark(back)).toBe('No buzz')
+    expect(latestRemark(close(back, 'done', 'Second try', new Date()))).toBe('Second try')
   })
 })
 

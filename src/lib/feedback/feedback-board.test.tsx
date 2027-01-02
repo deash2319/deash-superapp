@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { FeedbackBoard, kindForNewNote } from './feedback-board'
+import { FeedbackBoard } from './feedback-board'
 import { getFeedbackStore, startSampleFeedback } from './use-feedback.hook'
 
 const apps = [
@@ -12,7 +13,10 @@ const apps = [
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }))
 vi.mock('@/lib/ui/toast', () => ({ toast }))
 
-const cards = () => within(screen.getByRole('list', { name: 'Notes' })).getAllByRole('listitem')
+const rows = () => screen.getAllByRole('listitem')
+const tab = (name: string) => screen.findByRole('tab', { name })
+// Radix picks a tab on mouse down, which a bare click event leaves out.
+const pickTab = async (name: string) => userEvent.click(await tab(name))
 const openNote = async (text: RegExp | string) => {
   fireEvent.click(await screen.findByRole('button', { name: text }))
   return screen.findByRole('dialog')
@@ -28,61 +32,52 @@ beforeEach(async () => {
 describe('FeedbackBoard on the hub', () => {
   it('shows parked notes in Backlog, with an empty state until there are some', async () => {
     render(<FeedbackBoard apps={apps} />)
-    fireEvent.click(await screen.findByRole('radio', { name: 'Backlog (0)' }))
+    await pickTab('Backlog')
     expect(screen.getByText('Nothing in the backlog')).toBeInTheDocument()
     await getFeedbackStore().setStatus('sample-1', { status: 'backlog' })
-    expect(await screen.findByRole('radio', { name: 'Backlog (1)' })).toBeChecked()
-    expect(screen.getByRole('radio', { name: 'Open (1)' })).toBeInTheDocument()
-    expect(within(cards()[0]!).getByText('Backlog')).toBeInTheDocument()
+    expect(await tab('Backlog 1')).toHaveAttribute('aria-selected', 'true')
+    expect(await tab('Open 1')).toBeInTheDocument()
+    expect(rows()).toHaveLength(1)
   })
 
-  it('lists open notes with their kind, app and screen', async () => {
+  it('lists open notes under the app they are about', async () => {
     render(<FeedbackBoard apps={apps} />)
-    expect(await screen.findByRole('radio', { name: 'Open (2)' })).toBeChecked()
-    expect(screen.getByRole('radio', { name: 'Closed (2)' })).toBeInTheDocument()
-    expect(cards()).toHaveLength(2)
-    expect(within(cards()[0]!).getByText('Bug')).toBeInTheDocument()
-    expect(screen.getByText('Aligner Tracker · Photos')).toBeInTheDocument()
-    expect(screen.getByText('Calendar · Week')).toBeInTheDocument()
+    expect(await tab('Open 2')).toHaveAttribute('aria-selected', 'true')
+    expect(await tab('Closed 2')).toBeInTheDocument()
+    expect(rows()).toHaveLength(2)
+    const aligner = screen.getByRole('region', { name: 'Aligner Tracker 1' })
+    expect(
+      within(aligner).getByRole('button', { name: /^Bug: ?Sample: the compare/ }),
+    ).toBeVisible()
   })
 
-  it('narrows the list to bugs, or to one app', async () => {
+  it('has no filters, and puts the app with the newest note first', async () => {
     render(<FeedbackBoard apps={apps} />)
-    fireEvent.click(await screen.findByRole('radio', { name: 'Bugs' }))
-    expect(cards()).toHaveLength(1)
+    await tab('Open 2')
+    const names = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(names()).toEqual(['Aligner Tracker 1', 'Calendar 1'])
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('radio', { name: 'All' }))
-    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by app' }), {
-      target: { value: 'calendar' },
-    })
-    expect(cards()).toHaveLength(1)
-    expect(screen.getByText('Calendar · Week')).toBeInTheDocument()
-  })
-
-  it('tells the page which kind and app it is filtered to', async () => {
-    const onFilterChange = vi.fn()
-    render(<FeedbackBoard apps={apps} onFilterChange={onFilterChange} />)
-    fireEvent.click(await screen.findByRole('radio', { name: 'Bugs' }))
-    expect(onFilterChange).toHaveBeenLastCalledWith({ kind: 'bug', appSlug: '' })
-    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by app' }), {
-      target: { value: 'aligner' },
-    })
-    expect(onFilterChange).toHaveBeenLastCalledWith({ kind: 'bug', appSlug: 'aligner' })
+    const draft = { screen: null, kind: 'idea' as const }
+    await getFeedbackStore().add({ ...draft, appSlug: 'calendar', body: 'Newest of all' })
+    await waitFor(() => expect(names()).toEqual(['Calendar 2', 'Aligner Tracker 1']))
+    expect(rows()[0]).toHaveTextContent('Newest of all')
   })
 
   it('lists a follow-up with the open notes', async () => {
     await getFeedbackStore().setStatus('sample-3', { status: 'follow_up', note: 'Still no count' })
     render(<FeedbackBoard apps={apps} />)
-    expect(await screen.findByRole('radio', { name: 'Open (3)' })).toBeChecked()
+    expect(await tab('Open 3')).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByText('Still wrong: Still no count')).toBeInTheDocument()
   })
 
   it('shows closed notes with how they were closed and the remark', async () => {
     render(<FeedbackBoard apps={apps} />)
-    fireEvent.click(await screen.findByRole('radio', { name: 'Closed (2)' }))
+    await pickTab('Closed 2')
     expect(screen.getByText('Sample: only the wearer logs trays.')).toBeInTheDocument()
     expect(screen.getByText("Won't do")).toBeInTheDocument()
-    expect(screen.getByText('Done')).toBeInTheDocument()
+    expect(screen.getByText('Sample: added the count to the Feedback tab.')).toBeInTheDocument()
   })
 
   it('opens a note and closes it as done with a remark, with Undo', async () => {
@@ -94,11 +89,37 @@ describe('FeedbackBoard on the hub', () => {
     })
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close note' }))
 
-    expect(await screen.findByRole('radio', { name: 'Open (1)' })).toBeInTheDocument()
+    expect(await tab('Open 1')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(toast).toHaveBeenCalledWith('Closed as Done', expect.anything())
-    fireEvent.click(screen.getByRole('radio', { name: 'Closed (3)' }))
+    await pickTab('Closed 3')
     expect(screen.getByText('It remembers the tray now')).toBeInTheDocument()
+  })
+
+  it('closes with the remark just saved in Edit note, not the one from before', async () => {
+    await getFeedbackStore().edit('sample-1', {
+      kind: 'bug',
+      body: 'Compare',
+      remark: 'Old remark',
+    })
+    render(<FeedbackBoard apps={apps} />)
+    const sheet = await openNote(/Compare/)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Edit note' }))
+    const form = within(sheet).getByRole('form', { name: 'Edit note' })
+    fireEvent.change(within(form).getByRole('textbox', { name: 'Remark (optional)' }), {
+      target: { value: 'New remark' },
+    })
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(form).not.toBeInTheDocument())
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close note' }))
+
+    await waitFor(() =>
+      expect(
+        getFeedbackStore()
+          .getSnapshot()
+          .notes?.find((note) => note.id === 'sample-1'),
+      ).toMatchObject({ status: 'done', closeRemark: 'New remark' }),
+    )
   })
 
   it("needs a remark before closing as won't do", async () => {
@@ -122,11 +143,11 @@ describe('FeedbackBoard on the hub', () => {
 
   it('opens a closed note again', async () => {
     render(<FeedbackBoard apps={apps} />)
-    fireEvent.click(await screen.findByRole('radio', { name: 'Closed (2)' }))
+    await pickTab('Closed 2')
     const sheet = await openNote(/log my trays/)
     expect(within(sheet).getByText('Sample: only the wearer logs trays.')).toBeInTheDocument()
     fireEvent.click(within(sheet).getByRole('button', { name: 'Reopen' }))
-    expect(await screen.findByRole('radio', { name: 'Open (3)' })).toBeInTheDocument()
+    expect(await tab('Open 3')).toBeInTheDocument()
     expect(toast).toHaveBeenCalledWith('Opened again', expect.anything())
   })
 
@@ -134,10 +155,10 @@ describe('FeedbackBoard on the hub', () => {
     render(<FeedbackBoard apps={apps} />)
     const sheet = await openNote(/coloured dot/)
     fireEvent.click(within(sheet).getByRole('button', { name: 'Delete note' }))
-    await waitFor(() => expect(cards()).toHaveLength(1))
+    await waitFor(() => expect(rows()).toHaveLength(1))
     const [, options] = toast.mock.calls.find(([text]) => text === 'Note deleted')!
     ;(options as { action: { onClick: () => void } }).action.onClick()
-    await waitFor(() => expect(cards()).toHaveLength(2))
+    await waitFor(() => expect(rows()).toHaveLength(2))
   })
 
   it('says so when a change cannot reach the database', async () => {
@@ -168,18 +189,18 @@ describe('FeedbackBoard on the hub', () => {
 })
 
 describe("FeedbackBoard in one app's Settings", () => {
-  it("shows that app's notes only, with no way to pick another app", async () => {
+  it("shows that app's notes only, with no app names", async () => {
     render(<FeedbackBoard appSlug="aligner" />)
-    expect(await screen.findByRole('radio', { name: 'Open (1)' })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'Closed (1)' })).toBeInTheDocument()
-    expect(screen.queryByRole('combobox', { name: 'Filter by app' })).not.toBeInTheDocument()
+    expect(await tab('Open 1')).toBeInTheDocument()
+    expect(await tab('Closed 1')).toBeInTheDocument()
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
     expect(screen.queryByText(/coloured dot/)).not.toBeInTheDocument()
-    expect(screen.getByText('Photos')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Notes' })).toBeInTheDocument()
   })
 
   it('reads through its own list, never the hub’s', async () => {
     render(<FeedbackBoard appSlug="aligner" />)
-    await screen.findByRole('radio', { name: 'Open (1)' })
+    await tab('Open 1')
     expect(
       getFeedbackStore('aligner')
         .getSnapshot()
@@ -193,16 +214,8 @@ describe("FeedbackBoard in one app's Settings", () => {
     for (const body of ['One', 'Two', 'Three'])
       await store.add({ appSlug: 'aligner', screen: null, kind: 'idea', body })
     render(<FeedbackBoard appSlug="aligner" limit={2} />)
-    await waitFor(() => expect(cards()).toHaveLength(2))
+    await waitFor(() => expect(rows()).toHaveLength(2))
     fireEvent.click(screen.getByRole('button', { name: 'Show all 3' }))
-    expect(cards()).toHaveLength(3)
-  })
-})
-
-describe('kindForNewNote', () => {
-  it('is a bug while looking at bugs, otherwise an idea', () => {
-    expect(kindForNewNote('bug')).toBe('bug')
-    expect(kindForNewNote('idea')).toBe('idea')
-    expect(kindForNewNote('all')).toBe('idea')
+    expect(rows()).toHaveLength(3)
   })
 })

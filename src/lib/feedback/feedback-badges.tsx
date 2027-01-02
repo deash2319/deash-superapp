@@ -1,20 +1,13 @@
-import {
-  ArchiveIcon,
-  BanIcon,
-  BugIcon,
-  CheckIcon,
-  LightbulbIcon,
-  RotateCcwIcon,
-} from 'lucide-react'
+import { BanIcon, BugIcon, CheckIcon, LightbulbIcon, RotateCcwIcon } from 'lucide-react'
 import type { ClosedStatus, FeedbackKind } from './feedback-note.entity'
 
 /** What each kind is called, and its icon, so an idea never reads like a bug. */
 export const KIND_COPY: Record<
   FeedbackKind,
-  { label: string; plural: string; Icon: typeof BugIcon; tone: string }
+  { label: string; Icon: typeof BugIcon; tone: string }
 > = {
-  idea: { label: 'Idea', plural: 'Ideas', Icon: LightbulbIcon, tone: 'text-primary' },
-  bug: { label: 'Bug', plural: 'Bugs', Icon: BugIcon, tone: 'text-destructive' },
+  idea: { label: 'Idea', Icon: LightbulbIcon, tone: 'text-primary' },
+  bug: { label: 'Bug', Icon: BugIcon, tone: 'text-destructive' },
 }
 
 /** How each way of closing a note is shown. */
@@ -53,13 +46,5 @@ export const FollowUpBadge = () => (
   <span className={`${pill} text-destructive`}>
     <RotateCcwIcon aria-hidden className="size-3.5" />
     Follow up
-  </span>
-)
-
-/** Shown on a parked note, so it reads as "later", not forgotten. */
-export const BacklogBadge = () => (
-  <span className={`${pill} text-muted-foreground`}>
-    <ArchiveIcon aria-hidden className="size-3.5" />
-    Backlog
   </span>
 )

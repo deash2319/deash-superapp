@@ -122,7 +122,10 @@ const FUNCTIONS = {
     for (const share of p_shares) {
       const row = shares.find(({ id }) => id === share.id)
       if (row) Object.assign(row, share)
-      else shares.push({ ...share, bill_id: p_bill.id, settled_by: null, is_deleted: false })
+      else {
+        const { household_id, id: bill_id } = p_bill
+        shares.push({ ...share, household_id, bill_id, settled_by: null, is_deleted: false })
+      }
     }
     return 'saved'
   },
@@ -147,8 +150,10 @@ const FUNCTIONS = {
       values.p_settles.length > 0 && open.sort().join() !== [...values.p_settles].sort().join()
     const balance = friendBalance(values.p_friend, values.p_member)
     if (balance !== values.p_balance || settlesOthers) return 'changed-meanwhile'
+    const friend = tableOf('money.friends').find(({ id }) => id === values.p_friend)
     payments.push({
       id: values.p_id,
+      household_id: friend.household_id,
       friend_id: values.p_friend,
       member_id: values.p_member,
       direction: values.p_direction,
@@ -225,7 +230,8 @@ const FUNCTIONS = {
     dropWhere('money.scan_items', (row) => row.scan_id === p_scan.id)
     for (const item of p_items) {
       const row = tableOf('money.scan_items').find(({ id }) => id === item.id)
-      const live = { ...item, scan_id: p_scan.id, is_deleted: false }
+      const { household_id, id: scan_id } = p_scan
+      const live = { ...item, household_id, scan_id, is_deleted: false }
       if (row) Object.assign(row, live)
       else tableOf('money.scan_items').push(live)
     }

@@ -24,6 +24,17 @@ const renderSheet = (target: ExpenseSheetTarget) => {
   return onClose
 }
 
+/** Opens the category row and taps one. */
+const pickCategory = async (
+  user: ReturnType<typeof userEvent.setup>,
+  sheet: ReturnType<typeof within>,
+  name: string,
+) => {
+  const row = sheet.getByRole('button', { name: /^Category/ })
+  if (row.getAttribute('aria-expanded') === 'false') await user.click(row)
+  await user.click(sheet.getByRole('button', { name }))
+}
+
 beforeEach(() => localStorage.clear())
 
 describe('MoneyExpenseSheet', () => {
@@ -36,6 +47,18 @@ describe('MoneyExpenseSheet', () => {
     await user.type(within(sheet).getByLabelText('Amount (SGD)'), '240')
     await user.click(within(sheet).getByRole('button', { name: 'Save' }))
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('files a bill under a small category, and can take it out again', async () => {
+    const user = userEvent.setup()
+    renderSheet(burntEnds as SharedExpense)
+    const sheet = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
+    const category = sheet.getByRole('button', { name: /^Category/ })
+    expect(category).toHaveTextContent('🍽️ Restaurant')
+    await pickCategory(user, sheet, 'Ramen')
+    expect(category).toHaveTextContent('🍜 Ramen')
+    await pickCategory(user, sheet, 'No category')
+    expect(category).toHaveTextContent('None')
   })
 
   describe('by percentage', () => {
@@ -62,7 +85,7 @@ describe('MoneyExpenseSheet', () => {
       await user.type(sheet.getByLabelText('Amount (SGD)'), '2000')
       expect(sheet.getByRole('slider')).toHaveAttribute('aria-valuenow', '50')
       expect(sheet.getByText('Ash owes you').parentElement).toHaveTextContent('$1,000.00')
-      await user.selectOptions(sheet.getByLabelText('Category'), 'Home and mortgage')
+      await pickCategory(user, sheet, 'Utilities')
       expect(sheet.getByRole('slider')).toHaveAttribute('aria-valuenow', '65')
       expect(sheet.getByText('Ash owes you').parentElement).toHaveTextContent('$700.00')
       await user.click(sheet.getByRole('button', { name: 'Ash' }))
@@ -86,7 +109,7 @@ describe('MoneyExpenseSheet', () => {
       const user = userEvent.setup()
       const { sheet } = await openNew()
       await user.click(sheet.getByRole('button', { name: '35/65' }))
-      await user.selectOptions(sheet.getByLabelText('Category'), 'Home and mortgage')
+      await pickCategory(user, sheet, 'Home and mortgage')
       expect(sheet.getByRole('slider')).toHaveAttribute('aria-valuenow', '35')
     })
 
@@ -134,7 +157,7 @@ describe('MoneyExpenseSheet', () => {
         otherOwesPercent: 80,
       }
       const { sheet } = await openNew(logged)
-      await user.selectOptions(sheet.getByLabelText('Category'), 'Home and mortgage')
+      await pickCategory(user, sheet, 'Home and mortgage')
       expect(sheet.getByRole('slider')).toHaveAttribute('aria-valuenow', '80')
       expect(sheet.getByText('You owe Ash').parentElement).toHaveTextContent('$160.00')
     })

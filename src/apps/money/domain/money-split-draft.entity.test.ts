@@ -39,6 +39,8 @@ describe('startingSplit', () => {
     id: 'home',
     ownerId: null,
     name: 'Home',
+    icon: null,
+    parentId: null,
     monthlyBudgetCents: null,
     position: 0,
     split: { personId: 'partner', percent: 35 },

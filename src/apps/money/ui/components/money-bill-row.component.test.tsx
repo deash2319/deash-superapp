@@ -1,0 +1,53 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { testBill } from '../../domain/money-shared-expense.fixture'
+import { MoneyBillRow, owedWords } from './money-bill-row.component'
+import { MoneyStore } from './money-store.component'
+
+const today = new Date(2026, 11, 20, 12)
+const ramen = testBill('Ramen', {
+  amountCents: 4200,
+  otherOwesCents: 2100,
+  paidBy: 'mock-me',
+  categoryId: 'mock-us-ramen',
+})
+
+const renderRow = async (bill = ramen, line?: string) => {
+  const onOpen = vi.fn()
+  render(
+    <MoneyStore start="sample" today={today}>
+      <MoneyBillRow expense={bill} onOpen={onOpen} line={line} />
+    </MoneyStore>,
+  )
+  return { onOpen, row: await screen.findByRole('button') }
+}
+
+describe('MoneyBillRow', () => {
+  it('has the icon, who paid and how, the amount and who owes what, and opens', async () => {
+    const user = userEvent.setup()
+    const { onOpen, row } = await renderRow()
+    expect(row).toHaveTextContent('🍜Ramen You paid · 50/50 $42.00 Ash owes $21.00')
+    expect(row).toHaveAccessibleName('Ramen You paid · 50/50 $42.00 Ash owes $21.00')
+    await user.click(row)
+    expect(onOpen).toHaveBeenCalledOnce()
+  })
+
+  it('says what needs sorting, and what you owe', async () => {
+    const { row } = await renderRow({ ...ramen, categoryId: null, paidBy: 'mock-partner' })
+    expect(row).toHaveTextContent('Ash paid · Needs sorting $42.00 you owe $21.00')
+  })
+
+  it('can say something else about a bill', async () => {
+    const { row } = await renderRow(ramen, 'Saving')
+    expect(row).toHaveTextContent('Ramen Saving $42.00')
+  })
+})
+
+describe('owedWords', () => {
+  it('says who owes what', () => {
+    expect(owedWords(2100, 'Ash')).toBe('Ash owes $21.00')
+    expect(owedWords(-580, 'Ash')).toBe('you owe $5.80')
+    expect(owedWords(0, 'Ash')).toBe('nothing owed')
+  })
+})

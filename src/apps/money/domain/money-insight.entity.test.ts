@@ -9,6 +9,8 @@ const category = (id: string, budget: number | null = null): MoneyCategory => ({
   id,
   ownerId: 'me',
   name: id.charAt(0).toUpperCase() + id.slice(1),
+  icon: null,
+  parentId: null,
   monthlyBudgetCents: budget,
   position: 0,
   split: null,

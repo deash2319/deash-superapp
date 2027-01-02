@@ -1,19 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import type { MoneyCategory } from '../domain/money-category.entity'
+import { testCategory } from '../domain/money-category.fixture'
 import { createMemoryCategoryRepository } from './money-category.memory-repository'
 import { createMemoryMerchantRuleRepository } from './money-merchant-rule.memory-repository'
 import { saveTransaction, type TransactionDraft } from './money-save-transaction.use-case'
 import { createMemoryTransactionRepository } from './money-transaction.memory-repository'
 
 const people = { me: { id: 'me', name: 'Deon' }, partner: { id: 'partner', name: 'Ash' } }
-const category = (id: string, ownerId: string | null): MoneyCategory => ({
-  id,
-  ownerId,
-  name: id,
-  monthlyBudgetCents: null,
-  position: 0,
-  split: null,
-})
+const category = (id: string, ownerId: string | null) => testCategory({ id, ownerId })
 
 const setup = () => {
   const transactions = createMemoryTransactionRepository('me')

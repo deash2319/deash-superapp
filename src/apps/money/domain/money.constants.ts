@@ -34,17 +34,78 @@ export const DEFAULT_MINE_CATEGORIES = [
   'Other',
 ] as const
 
-/** Categories the two of you start with in Us. */
+/**
+ * Categories the two of you start with in Us: big ones, each with the small ones in it. The
+ * migration that added the second level holds the same list for a household from before.
+ */
 export const DEFAULT_US_CATEGORIES = [
-  'Home and mortgage',
-  'Groceries',
-  'Dining',
-  'Food',
-  'Transport',
-  'Wedding',
-  'Travel',
-  'Other',
-] as const
+  {
+    name: 'Home and mortgage',
+    icon: '🏡',
+    small: [
+      ['Mortgage', '🏦'],
+      ['Utilities', '💡'],
+      ['Repairs', '🔧'],
+    ],
+  },
+  { name: 'Groceries', icon: '🧺', small: [['Supermarket', '🛒']] },
+  {
+    name: 'Food',
+    icon: '🍴',
+    small: [
+      ['Ramen', '🍜'],
+      ['Bubble tea', '🧋'],
+      ['Cafe', '☕'],
+      ['Restaurant', '🍽️'],
+      ['Hawker and takeaway', '🍱'],
+    ],
+  },
+  {
+    name: 'Transport',
+    icon: '🚗',
+    small: [
+      ['Taxi and Grab', '🚕'],
+      ['Train and bus', '🚇'],
+      ['Car and charging', '⚡'],
+    ],
+  },
+  {
+    name: 'Shopping',
+    icon: '🛍️',
+    small: [
+      ['Online', '📦'],
+      ['Clothes', '👕'],
+      ['Household', '🏠'],
+    ],
+  },
+  {
+    name: 'Entertainment',
+    icon: '🎉',
+    small: [
+      ['Movies', '🎬'],
+      ['Couple activities', '💑'],
+      ['Shows and events', '🎤'],
+    ],
+  },
+  { name: 'Wedding', icon: '💍', small: [] },
+  {
+    name: 'Travel',
+    icon: '🧳',
+    small: [
+      ['Flights', '✈️'],
+      ['Stays', '🏨'],
+      ['Attractions', '🎟️'],
+    ],
+  },
+  { name: 'Other', icon: '🗂️', small: [] },
+] as const satisfies readonly {
+  name: string
+  icon: string
+  small: readonly (readonly [name: string, icon: string])[]
+}[]
+
+/** What a bill of Us with no category is called, wherever it shows. */
+export const UNSORTED_NAME = 'Needs sorting'
 
 /** Shown in Mine as its own bar: your share of what you both spent in Us. */
 export const US_SHARE_LABEL = 'Your share of Us'
@@ -80,6 +141,8 @@ export const MONEY_ERRORS = [
   'unreadable-statement',
   'nothing-to-settle',
   'unreadable-receipt',
+  /** A big category cannot go while it has small ones in it. */
+  'has-small-categories',
   /** Someone else changed it since this screen read it; the newest is shown instead. */
   'changed-meanwhile',
   'ai-unavailable',

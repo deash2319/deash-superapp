@@ -44,6 +44,7 @@ const COLUMN_DEFAULTS = {
     shows_free_evenings: false,
     accents: {},
   },
+  'money.categories': { icon: null, parent_id: null },
   'money.shared_expenses': { settled_by: null, scan_id: null },
   'fitness.friend_sharing': {
     is_paused: false,

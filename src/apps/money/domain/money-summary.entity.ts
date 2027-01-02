@@ -1,4 +1,4 @@
-import { categoriesFor, type MoneyCategory } from './money-category.entity'
+import { bigOf, categoriesFor, type MoneyCategory } from './money-category.entity'
 import { isEvenSplit, shareOf, type SharedExpense } from './money-shared-expense.entity'
 import {
   byNewest,
@@ -7,7 +7,7 @@ import {
   spendCents,
   type MoneyTransaction,
 } from './money-transaction.entity'
-import { US_SHARE_LABEL } from './money.constants'
+import { UNSORTED_NAME, US_SHARE_LABEL } from './money.constants'
 
 /** One bar on a month's breakdown. `id` is a category id or one of the two ids below. */
 export type CategoryBar = {
@@ -106,14 +106,9 @@ export const usMonth = (input: {
 }) => {
   const rows = inMonth(input.expenses, input.month)
   const usCategories = categoriesFor(input.categories, 'us')
-  const known = new Set(usCategories.map(({ id }) => id))
   const spentBy = new Map<string | null, number>()
   for (const row of rows) {
-    addTo(
-      spentBy,
-      row.categoryId !== null && known.has(row.categoryId) ? row.categoryId : null,
-      row.amountCents,
-    )
+    addTo(spentBy, bigOf(usCategories, row.categoryId)?.id ?? null, row.amountCents)
   }
   const sum = (pick: (expense: SharedExpense) => number) =>
     rows.reduce((total, row) => total + pick(row), 0)
@@ -124,7 +119,7 @@ export const usMonth = (input: {
     myShareCents: sum((row) => shareOf(row, input.me)),
     /** True when every bill this month was split down the middle, so the screen can say 50/50. */
     isEvenSplit: rows.length > 0 && rows.every(isEvenSplit),
-    bars: byMostSpent(barsFrom(usCategories, spentBy, 'No category')),
+    bars: byMostSpent(barsFrom(usCategories, spentBy, UNSORTED_NAME)),
     expenses: byNewest(rows),
   }
 }

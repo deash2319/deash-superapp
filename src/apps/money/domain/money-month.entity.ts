@@ -38,6 +38,10 @@ export const monthLabel = (month: MonthKey, today: Date) => {
 export const dayLabel = (dayKey: string) =>
   fromDayKey(dayKey).toLocaleString('en-SG', { day: 'numeric', month: 'short' })
 
+/** A day above its bills: "Today, 2 Jan". */
+export const dayHeading = (dayKey: string, today: Date) =>
+  dayKey === toDayKey(today) ? `Today, ${dayLabel(dayKey)}` : dayLabel(dayKey)
+
 /** The day in words: "Today" for today, as most things are added the day they happen. */
 export const dayOrToday = (dayKey: string, today: Date) => {
   if (!isDayKey(dayKey)) return 'Pick a day'

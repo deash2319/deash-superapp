@@ -3,19 +3,22 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
+import { Select } from '@/lib/ui/select'
 import { Sheet } from '@/lib/ui/sheet'
 import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { centsToInput, toCents } from '../../domain/money-amount.entity'
-import type { MoneyCategory } from '../../domain/money-category.entity'
+import { bigOf, groupCategories, type MoneyCategory } from '../../domain/money-category.entity'
 import { percentFor, toPercent } from '../../domain/money-split.entity'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
+import { MoneyEmojiField } from './money-emoji-field.component'
 import { MoneyField, MoneyFormError } from './money-form.component'
 import { MoneyPercentFields, pairFrom, type PercentPair } from './money-percent-fields.component'
 
 /** A category to edit, or a new one for Mine or Us; null when the sheet is closed. */
 type CategoryScope = 'mine' | 'us'
 type EditCategory = { category: MoneyCategory }
-type NewCategory = { category: null; scope: CategoryScope }
+/** `parentId` starts a small one in that big category. */
+type NewCategory = { category: null; scope: CategoryScope; parentId?: string }
 export type CategorySheetTarget = EditCategory | NewCategory | null
 
 type MoneyCategorySheetProps = { target: CategorySheetTarget; onClose: () => void }
@@ -47,22 +50,23 @@ const UsualSplitFields = ({ category }: { category: MoneyCategory | null }) => {
   )
 }
 
-/**
- * Renames a category, or sets its monthly budget and, in Us, its usual split. Mine's are yours;
- * Us's are shared.
- */
-export const MoneyCategorySheet = ({ target, onClose }: MoneyCategorySheetProps) => {
-  const { run } = useMoneyStore()
+type CategoryFormProps = { target: NonNullable<CategorySheetTarget>; onDone: () => void }
+
+const CategoryForm = ({ target, onDone }: CategoryFormProps) => {
+  const { data, run } = useMoneyStore()
   const { me } = useMoneyNames()
   const { isBusy, once } = useOneAtATime()
-  const [error, setError] = useState('')
-  const category = target?.category ?? null
+  const { category } = target
   const scope = scopeOf(target)
-
-  const close = () => {
-    setError('')
-    onClose()
-  }
+  const isShared = scope === 'us'
+  const [icon, setIcon] = useState(category?.icon ?? '')
+  const [parentId, setParentId] = useState(
+    category ? category.parentId : ((target as NewCategory).parentId ?? null),
+  )
+  const [error, setError] = useState('')
+  const groups = groupCategories(data.usCategories)
+  const big = groups.find((group) => group.big.id === parentId)?.big ?? null
+  const hasSmall = groups.some((group) => group.big.id === category?.id && group.small.length > 0)
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -71,9 +75,10 @@ export const MoneyCategorySheet = ({ target, onClose }: MoneyCategorySheetProps)
     const budgetText = String(form.get('budget') ?? '').trim()
     const budget = budgetText === '' ? null : toCents(budgetText)
     if (name.trim() === '') return setError('Give the category a name.')
+    if (big && icon === '') return setError('Pick an icon for it.')
     if (budget !== null && budget <= 0) return setError('Leave the budget empty, or above $0.')
     if (budgetText !== '' && budget === null) return setError('The budget should be an amount.')
-    // Left out in Mine, and in Us while there is nobody to split with.
+    // Left out in Mine, in a small category, and in Us while there is nobody to split with.
     const mineText = form.get('minePercent')
     const minePercent = mineText === null ? null : toPercent(String(mineText))
     if (mineText !== null && minePercent === null) {
@@ -88,35 +93,61 @@ export const MoneyCategorySheet = ({ target, onClose }: MoneyCategorySheetProps)
             id: category?.id ?? null,
             scope,
             name,
+            icon: icon || null,
+            parentId: big?.id ?? null,
             monthlyBudgetCents: budget,
-            split,
+            split: big ? null : split,
           }),
         'Saved',
       ),
     )
-    if (result?.ok) close()
+    if (result?.ok) onDone()
   }
 
   const remove = async () => {
-    if (!category || !window.confirm(`Delete ${category.name}? Its charges stay, uncategorised.`)) {
-      return
-    }
+    if (!category) return
+    const left = bigOf(data.usCategories, category.id)
+    const goesTo =
+      left && left.id !== category.id
+        ? `Its bills move to ${left.name}.`
+        : `Its ${isShared ? 'bills' : 'charges'} stay, uncategorised.`
+    if (!window.confirm(`Delete ${category.name}? ${goesTo}`)) return
     const result = await once(() => run((app) => app.deleteCategory(category.id), 'Deleted'))
-    if (result?.ok) close()
+    if (result?.ok) onDone()
   }
 
   return (
-    <Sheet
-      open={target !== null}
-      onOpenChange={(isOpen) => !isOpen && close()}
-      title={category ? 'Edit category' : 'New category'}
-      description={scope === 'us' ? 'Shared: you both see it in Us.' : 'Only you see it, in Mine.'}
-    >
-      {target !== null && (
-        <form key={category?.id ?? scope} onSubmit={save} className="flex flex-col gap-3">
-          <MoneyField label="Name">
-            <Input name="name" defaultValue={category?.name ?? ''} autoComplete="off" />
-          </MoneyField>
+    <form onSubmit={save} className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+        {isShared && <MoneyEmojiField value={icon} onChange={setIcon} />}
+        <MoneyField label="Name">
+          <Input name="name" defaultValue={category?.name ?? ''} autoComplete="off" />
+        </MoneyField>
+      </div>
+      {isShared && !hasSmall && (
+        <MoneyField label="Inside">
+          <Select
+            value={big?.id ?? ''}
+            onChange={({ target: { value } }) => setParentId(value || null)}
+            className="h-11"
+          >
+            <option value="">Nothing, it is a big category</option>
+            {groups
+              .filter((group) => group.big.id !== category?.id)
+              .map((group) => (
+                <option key={group.big.id} value={group.big.id}>
+                  {group.big.name}
+                </option>
+              ))}
+          </Select>
+        </MoneyField>
+      )}
+      {big ? (
+        <p className="type-caption">
+          It counts toward {big.name}, with its budget and usual split.
+        </p>
+      ) : (
+        <>
           <MoneyField label="Monthly budget (optional)">
             <Input
               name="budget"
@@ -127,24 +158,48 @@ export const MoneyCategorySheet = ({ target, onClose }: MoneyCategorySheetProps)
               }
             />
           </MoneyField>
-          {scope === 'us' && <UsualSplitFields category={category} />}
-          <MoneyFormError message={error} />
-          <Button type="submit" size="block" disabled={isBusy}>
-            Save category
-          </Button>
-          {category && (
-            <Button
-              type="button"
-              variant="ghost"
-              className="text-destructive"
-              disabled={isBusy}
-              onClick={remove}
-            >
-              Delete category
-            </Button>
-          )}
-        </form>
+          {isShared && <UsualSplitFields category={category} />}
+        </>
       )}
-    </Sheet>
+      <MoneyFormError message={error} />
+      <Button type="submit" size="block" disabled={isBusy}>
+        Save category
+      </Button>
+      {hasSmall && (
+        <p className="type-caption">
+          To delete it, first delete the small categories in it or move them.
+        </p>
+      )}
+      {category && !hasSmall && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="text-destructive"
+          disabled={isBusy}
+          onClick={remove}
+        >
+          Delete category
+        </Button>
+      )}
+    </form>
   )
 }
+
+/**
+ * Renames a category, or sets its monthly budget and, in Us, its icon, its usual split and which
+ * big category it is in. Mine's are yours; Us's are shared.
+ */
+export const MoneyCategorySheet = ({ target, onClose }: MoneyCategorySheetProps) => (
+  <Sheet
+    open={target !== null}
+    onOpenChange={(isOpen) => !isOpen && onClose()}
+    title={target?.category ? 'Edit category' : 'New category'}
+    description={
+      scopeOf(target) === 'us' ? 'Shared: you both see it in Us.' : 'Only you see it, in Mine.'
+    }
+  >
+    {target !== null && (
+      <CategoryForm key={target.category?.id ?? 'new'} target={target} onDone={onClose} />
+    )}
+  </Sheet>
+)

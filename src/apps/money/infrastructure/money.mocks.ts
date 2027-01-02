@@ -3,6 +3,7 @@
  * database, so it lives with the other outside-world code. Dates move with today, so the
  * month on screen always has data.
  */
+import { starterMine, starterUs } from '../application/money-add-starter-categories.use-case'
 import type { MoneyPeople, ReceiptDraft, ReceiptReader } from '../application/money.ports'
 import type { MoneyCategory } from '../domain/money-category.entity'
 import type { Friend, FriendBill, FriendShare, FriendsInput } from '../domain/money-friend.entity'
@@ -12,11 +13,7 @@ import type { Pot, PotContribution } from '../domain/money-pot.entity'
 import type { Settlement, SharedExpense } from '../domain/money-shared-expense.entity'
 import { startingPresets, type SplitPreset } from '../domain/money-split-preset.entity'
 import type { MoneyTransaction } from '../domain/money-transaction.entity'
-import {
-  DEFAULT_MINE_CATEGORIES,
-  DEFAULT_US_CATEGORIES,
-  type TransactionKind,
-} from '../domain/money.constants'
+import { type TransactionKind } from '../domain/money.constants'
 
 /** The two of you in the sample, until sign-in gives the real household. */
 export const MOCK_PEOPLE: MoneyPeople = {
@@ -43,22 +40,8 @@ const PARTNER = 'mock-partner'
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, '-')
 
 const defaultCategories = (): MoneyCategory[] => [
-  ...DEFAULT_MINE_CATEGORIES.map((name, position) => ({
-    id: `mock-mine-${slug(name)}`,
-    ownerId: ME,
-    name,
-    monthlyBudgetCents: null,
-    position,
-    split: null,
-  })),
-  ...DEFAULT_US_CATEGORIES.map((name, position) => ({
-    id: `mock-us-${slug(name)}`,
-    ownerId: null,
-    name,
-    monthlyBudgetCents: null,
-    position,
-    split: null,
-  })),
+  ...starterMine(ME, (name) => `mock-mine-${slug(name)}`),
+  ...starterUs((name) => `mock-us-${slug(name)}`),
 ]
 
 const defaultPresets = () => {
@@ -321,6 +304,8 @@ export const createMoneyMocks = (now: Date): MoneySeed => {
         id: 'mock-partner-gifts',
         ownerId: PARTNER,
         name: 'Gifts',
+        icon: null,
+        parentId: null,
         monthlyBudgetCents: null,
         position: 0,
         split: null,
@@ -342,13 +327,13 @@ export const createMoneyMocks = (now: Date): MoneySeed => {
       { id: 'mock-rule-spotify', ownerId: ME, match: 'spotify', categoryId: mine('Subscriptions') },
     ],
     expenses: [
-      bill(1, month, 'Mortgage', 1200, 'Home and mortgage', ME),
-      bill(4, month, 'NTUC FairPrice', 280, 'Groceries', ME),
+      bill(1, month, 'Mortgage', 1200, 'Mortgage', ME),
+      bill(4, month, 'NTUC FairPrice', 280, 'Supermarket', ME),
       bill(6, month, 'Sheng Siong', 140, 'Groceries', PARTNER),
-      bill(9, month, 'Burnt Ends', 310, 'Dining', PARTNER),
+      bill(9, month, 'Burnt Ends', 310, 'Restaurant', PARTNER),
       bill(10, month, 'Florist deposit', 210, 'Wedding', PARTNER),
       {
-        ...bill(20, lastMonth, 'SP utilities', 600, 'Home and mortgage', ME),
+        ...bill(20, lastMonth, 'SP utilities', 600, 'Utilities', ME),
         settledBy: LAST_PAYMENT,
       },
     ],

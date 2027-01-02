@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { testBill } from './money-shared-expense.fixture'
 import type { Settlement } from './money-shared-expense.entity'
-import { paidBack, usReview } from './money-us-review.entity'
+import { paidBack, shareWords, splitKindOf, usReview } from './money-us-review.entity'
 
 const paid = (amountCents: number, overrides: Partial<Settlement> = {}): Settlement => ({
   id: 'pay',
@@ -93,6 +93,16 @@ describe('usReview', () => {
       netCents: 1100,
       adjustmentCents: -1000,
     })
+  })
+})
+
+describe('shareWords', () => {
+  it('says how a bill was split, your side first', () => {
+    const words = [ramen, power, shopee, steamboat].map((bill) =>
+      shareWords(splitKindOf(bill, 'me')),
+    )
+    expect(words).toEqual(['50/50', '65/35', 'exact amounts', 'by item'])
+    expect(shareWords(splitKindOf(power, 'ash'))).toBe('35/65')
   })
 })
 

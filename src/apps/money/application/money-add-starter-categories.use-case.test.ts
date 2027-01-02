@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MoneyCategory } from '../domain/money-category.entity'
+import { groupCategories } from '../domain/money-category.entity'
+import { testCategory } from '../domain/money-category.fixture'
 import { DEFAULT_MINE_CATEGORIES, DEFAULT_US_CATEGORIES } from '../domain/money.constants'
 import { addStarterCategories } from './money-add-starter-categories.use-case'
 import { createMemoryCategoryRepository } from './money-category.memory-repository'
@@ -15,27 +17,26 @@ const setup = (seed: MoneyCategory[] = []) => {
   return { categories, presets, run }
 }
 
-const category = (id: string, ownerId: string | null): MoneyCategory => ({
-  id,
-  ownerId,
-  name: id,
-  monthlyBudgetCents: null,
-  position: 0,
-  split: null,
-})
+const category = (id: string, ownerId: string | null) => testCategory({ id, ownerId })
 
 describe('addStarterCategories', () => {
   it('adds the starter Mine and Us categories the first time, in order', async () => {
     const { categories, run } = setup()
-    const total = DEFAULT_MINE_CATEGORIES.length + DEFAULT_US_CATEGORIES.length
+    const small = DEFAULT_US_CATEGORIES.flatMap((big) => [...big.small])
+    const total = DEFAULT_MINE_CATEGORIES.length + DEFAULT_US_CATEGORIES.length + small.length
     expect(await run()).toEqual({ ok: true, value: { added: total } })
     const visible = await categories.listVisible()
     expect(visible.filter((c) => c.ownerId === 'me').map((c) => c.name)).toEqual([
       ...DEFAULT_MINE_CATEGORIES,
     ])
-    expect(visible.filter((c) => c.ownerId === null).map((c) => c.position)).toEqual(
-      DEFAULT_US_CATEGORIES.map((_, position) => position),
-    )
+    const groups = groupCategories(visible.filter((c) => c.ownerId === null))
+    expect(
+      groups.map((group) => ({
+        name: group.big.name,
+        icon: group.big.icon,
+        small: group.small.map(({ name, icon }) => [name, icon]),
+      })),
+    ).toEqual(DEFAULT_US_CATEGORIES)
   })
 
   it('adds nothing the second time', async () => {

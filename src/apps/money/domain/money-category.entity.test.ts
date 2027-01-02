@@ -1,19 +1,15 @@
 import { describe, expect, it } from 'vitest'
+import { testCategory } from './money-category.fixture'
 import {
+  bigOf,
   categoriesFor,
+  groupCategories,
   isNameTaken,
   isSharedCategory,
-  type MoneyCategory,
 } from './money-category.entity'
 
-const category = (id: string, ownerId: string | null, position = 0): MoneyCategory => ({
-  id,
-  ownerId,
-  name: id,
-  monthlyBudgetCents: null,
-  position,
-  split: null,
-})
+const category = (id: string, ownerId: string | null, position = 0) =>
+  testCategory({ id, ownerId, position })
 
 const categories = [
   category('Transport', 'me', 2),
@@ -29,6 +25,32 @@ describe('categoriesFor', () => {
       'Transport',
     ])
     expect(categoriesFor(categories, 'us').map(({ id }) => id)).toEqual(['Groceries'])
+  })
+})
+
+describe('two levels', () => {
+  const food = testCategory({ id: 'food', position: 1 })
+  const home = testCategory({ id: 'home', position: 0 })
+  const ramen = testCategory({ id: 'ramen', parentId: 'food', position: 1 })
+  const cafe = testCategory({ id: 'cafe', parentId: 'food', position: 0 })
+  const lost = testCategory({ id: 'lost', parentId: 'deleted', position: 2 })
+  const all = [ramen, lost, food, cafe, home]
+
+  it('groups small ones in their big one, and never loses one', () => {
+    expect(groupCategories(all)).toEqual([
+      { big: home, small: [] },
+      { big: food, small: [cafe, ramen] },
+      { big: lost, small: [] },
+    ])
+    expect(categoriesFor(all, 'us')).toEqual([home, food, cafe, ramen, lost])
+  })
+
+  it('finds the big one that a bill counts toward', () => {
+    expect(bigOf(all, 'ramen')).toBe(food)
+    expect(bigOf(all, 'food')).toBe(food)
+    expect(bigOf(all, 'lost')).toBe(lost)
+    expect(bigOf(all, 'gone')).toBeNull()
+    expect(bigOf(all, null)).toBeNull()
   })
 })
 

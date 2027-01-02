@@ -38,6 +38,8 @@ const category = (
   id,
   ownerId,
   name,
+  icon: null,
+  parentId: null,
   monthlyBudgetCents: budget,
   position: 0,
   split: null,

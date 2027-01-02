@@ -44,6 +44,8 @@ describe('mapRows', () => {
         id: 'c1',
         owner_id: null,
         name: 'Food',
+        icon: '🍴',
+        parent_id: 'c0',
         monthly_budget_cents: null,
         position: 0,
         split_person_id: null,
@@ -51,7 +53,16 @@ describe('mapRows', () => {
       },
     ]
     expect(mapRows(categoryRowSchema, rows, toCategory)).toEqual([
-      { id: 'c1', ownerId: null, name: 'Food', monthlyBudgetCents: null, position: 0, split: null },
+      {
+        id: 'c1',
+        ownerId: null,
+        name: 'Food',
+        icon: '🍴',
+        parentId: 'c0',
+        monthlyBudgetCents: null,
+        position: 0,
+        split: null,
+      },
     ])
   })
 
@@ -76,6 +87,8 @@ describe('categories', () => {
     id: 'c1',
     ownerId: ME,
     name: 'Food',
+    icon: null,
+    parentId: null,
     monthlyBudgetCents: 50000,
     position: 2,
     split: null,
@@ -89,9 +102,11 @@ describe('categories', () => {
     expect(toCategory(read)).toEqual(home)
   })
 
-  it('edits only name, budget, order and usual split', () => {
+  it('edits everything but the owner', () => {
     expect(categoryChanges(category)).toEqual({
       name: 'Food',
+      icon: null,
+      parent_id: null,
       monthly_budget_cents: 50000,
       position: 2,
       split_person_id: null,
@@ -106,6 +121,8 @@ describe('categories', () => {
       owner_id: ME,
       created_by: ME,
       name: 'Food',
+      icon: null,
+      parent_id: null,
       monthly_budget_cents: 50000,
       position: 2,
       split_person_id: null,

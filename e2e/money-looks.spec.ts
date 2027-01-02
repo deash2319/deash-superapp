@@ -20,6 +20,10 @@ test('money: fits every width in every look', async ({ page }, testInfo) => {
     await expectThumbSized(form.getByRole('slider', { name: 'Split' }))
     await snap('record-add')
 
+    await page.goto('/money/settings')
+    await expect(page.getByRole('button', { name: 'Add a small category in Food' })).toBeVisible()
+    await snap('settings')
+
     await page.goto('/money/settings/splits')
     await expect(page.getByRole('list', { name: 'Splits' })).toBeVisible()
     await snap('settings-splits')
@@ -81,26 +85,42 @@ test('money: Record, Settle and Scan fit every width in every look', async ({ pa
   test.slow()
   await signIn(page, 'looks@test.local', '/money/record')
   // Made through the forms, so the pictures have bills of every kind.
-  for (const [what, amount, stop] of [
-    ['Supper with a rather long name', '123456.78', '35/65'],
-    ['Ramen', '42', '50/50'],
+  for (const [what, amount, stop, category] of [
+    ['Flights with a rather long name', '123456.78', '35/65', 'Flights'],
+    ['Ramen', '42', '50/50', 'Ramen'],
+    ['Taxi', '18.40', '50/50', 'Taxi and Grab'],
+    ['Transfer', '16', '100/0', 'No category'],
   ] as const) {
     await page.getByRole('button', { name: 'Add a bill' }).click()
     const form = page.getByRole('dialog', { name: 'Add a bill' })
     await form.getByLabel('What was it').fill(what)
     await form.getByLabel('Amount (SGD)').fill(amount)
+    await form.getByRole('button', { name: /^Category/ }).click()
+    await form.getByRole('button', { name: category, exact: true }).click()
     await form.getByRole('button', { name: stop }).click()
     await form.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(form).toBeHidden()
     await expect(page.getByRole('button', { name: new RegExp(`^${what}`) }).first()).toContainText(
-      'owes',
+      'paid ·',
     )
   }
 
   await inEveryLook(page, async (snap) => {
     await page.goto('/money/record')
     await expect(page.getByRole('link', { name: 'Settle' })).toBeVisible()
+    await page.getByRole('button', { name: 'By category' }).click()
+    await snap('record-by-category')
+    await page.getByRole('button', { name: 'In bubbles' }).click()
+    await snap('record-in-bubbles')
+    await page.getByRole('button', { name: 'By day' }).click()
     await snap('record')
+    await page
+      .getByRole('button', { name: /^Ramen/ })
+      .first()
+      .click()
+    await page.getByRole('button', { name: /^Category/ }).click()
+    await snap('record-category')
+    await page.keyboard.press('Escape')
     await page.getByRole('link', { name: 'Settle' }).click()
     await expect(page.getByRole('region', { name: '50/50' })).toBeVisible()
     await snap('settle')

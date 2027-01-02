@@ -66,9 +66,25 @@ describe('MoneyRecordScreen', () => {
     expect(screen.getByText('You paid').nextSibling).toHaveTextContent('$1,480')
     expect(screen.getByText('Ash paid').nextSibling).toHaveTextContent('$660')
     expect(screen.getByText('Total, split 50/50').nextSibling).toHaveTextContent('$2,140')
-    expect(screen.getByRole('list', { name: 'Shared spending by category' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Wedding pot' })).toBeInTheDocument()
     expect(screen.getByText('28 Nov · 1 bill')).toBeInTheDocument()
+  })
+
+  it('shows the month by day, by category or in bubbles, and keeps the last one used', async () => {
+    const user = userEvent.setup()
+    renderUs()
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'December by day' }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'By category' }))
+    expect(screen.getByRole('heading', { level: 3, name: /^Groceries/ })).toHaveTextContent(
+      '$420.00',
+    )
+    cleanup()
+    renderUs()
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'December by category' }),
+    ).toBeInTheDocument()
   })
 
   it('leads to what friends owe', async () => {
@@ -150,7 +166,7 @@ describe('MoneyRecordScreen', () => {
       expect(
         await screen.findByRole('heading', { level: 1, name: 'Ash owes you $460.00' }),
       ).toBeVisible()
-      expect(row()).toHaveTextContent('You paid, Ash owes $50.00')
+      expect(row()).toHaveTextContent('Ash owes $50.00')
     })
 
     it('a form with a mistake stays open and queues nothing', async () => {

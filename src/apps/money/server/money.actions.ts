@@ -179,6 +179,8 @@ const categoryDraftSchema = z.object({
   id: id.nullable(),
   scope: z.enum(['mine', 'us']),
   name: text,
+  icon: text.nullable(),
+  parentId: id.nullable(),
   monthlyBudgetCents: amount.nullable(),
   split: splitSchema.nullable(),
 }) satisfies z.ZodType<CategoryDraft>

@@ -1,13 +1,24 @@
 import type { Result } from '@/lib/result'
 import type { MoneyError } from '../domain/money.constants'
 import type { CategoryRepository } from './money-category.repository'
+import type { SharedExpenseRepository } from './money-shared-expense.repository'
 
-/** Removes a category; what was in it shows as needing a category again. */
+type DeleteCategoryDeps = { categories: CategoryRepository; expenses: SharedExpenseRepository }
+
+/**
+ * Removes a category. What was in a small one moves to its big one; what was in any other shows as
+ * needing a category again. A big one with small ones in it stays until they are gone.
+ */
 export const deleteCategory =
-  ({ categories }: { categories: CategoryRepository }) =>
+  ({ categories, expenses }: DeleteCategoryDeps) =>
   async (id: string): Promise<Result<null, MoneyError>> => {
     const visible = await categories.listVisible()
-    if (!visible.some((category) => category.id === id)) return { ok: false, error: 'not-found' }
+    const category = visible.find((each) => each.id === id)
+    if (!category) return { ok: false, error: 'not-found' }
+    if (visible.some(({ parentId }) => parentId === id)) {
+      return { ok: false, error: 'has-small-categories' }
+    }
+    if (category.parentId) await expenses.moveCategory(id, category.parentId)
     await categories.softDelete(id)
     return { ok: true, value: null }
   }

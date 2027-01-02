@@ -44,6 +44,8 @@ export const categoryRowSchema = z.object({
   id,
   owner_id: id.nullable(),
   name: z.string(),
+  icon: z.string().nullable(),
+  parent_id: id.nullable(),
   monthly_budget_cents: cents.nullable(),
   position: z.number().int(),
   split_person_id: id.nullable(),
@@ -54,6 +56,8 @@ export const toCategory = (row: z.output<typeof categoryRowSchema>): MoneyCatego
   id: row.id,
   ownerId: row.owner_id,
   name: row.name,
+  icon: row.icon,
+  parentId: row.parent_id,
   monthlyBudgetCents: row.monthly_budget_cents,
   position: row.position,
   split:
@@ -65,6 +69,8 @@ export const toCategory = (row: z.output<typeof categoryRowSchema>): MoneyCatego
 /** What can change on a category. Its owner never does (ADR-0008, enforced by a trigger). */
 export const categoryChanges = (category: MoneyCategory) => ({
   name: category.name,
+  icon: category.icon,
+  parent_id: category.parentId,
   monthly_budget_cents: category.monthlyBudgetCents,
   position: category.position,
   split_person_id: category.split?.personId ?? null,

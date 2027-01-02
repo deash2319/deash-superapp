@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { MoneyCategory } from '../domain/money-category.entity'
+import { testCategory } from '../domain/money-category.fixture'
 import type { SharedExpense } from '../domain/money-shared-expense.entity'
 import type { MoneyTransaction } from '../domain/money-transaction.entity'
 import { createMemoryCategoryRepository } from './money-category.memory-repository'
@@ -16,14 +16,7 @@ import { createMemoryTransactionRepository } from './money-transaction.memory-re
 const people = { me: { id: 'me', name: 'Deon' }, partner: { id: 'partner', name: 'Ash' } }
 const today = new Date(2026, 11, 12)
 
-const category = (id: string, ownerId: string | null): MoneyCategory => ({
-  id,
-  ownerId,
-  name: id,
-  monthlyBudgetCents: null,
-  position: 0,
-  split: null,
-})
+const category = (id: string, ownerId: string | null) => testCategory({ id, ownerId })
 
 const charge = (id: string, ownerId: string, amountCents: number): MoneyTransaction => ({
   id,

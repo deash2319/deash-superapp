@@ -38,7 +38,7 @@ test('money: split a bill by percentage', async ({ page }) => {
   await expect(edit.getByTestId('split-bar')).toContainText('You owe')
   await expect(edit.getByTestId('split-bar')).toContainText('$2,000.00')
   await edit.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(mortgage).toContainText('Ash paid · Needs sorting $2,000.00 you owe $2,000.00')
+  await expect(mortgage).toContainText('$2,000.00 Ash paid · Needs sorting you owe $2,000.00')
 })
 
 test('money: friends owe you and you owe them, until a payment settles it', async ({

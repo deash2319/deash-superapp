@@ -26,6 +26,14 @@ export const seedPostgrest = ({ userId, householdId }) => {
   })
 }
 
+/** Money's rows are only for the person's own household, as its access rules have it. */
+const isVisible = (schema, userId) => {
+  // A job signs in as nobody and sees everything.
+  if (schema !== 'money' || !userId) return () => true
+  const own = tableOf('core.household_members').find((row) => row.user_id === userId)?.household_id
+  return (row) => row.household_id === own
+}
+
 const unquote = (value) => value.replace(/^"(.*)"$/, '$1')
 
 /** Columns that the database fills in and an app reads back, by table. */
@@ -330,7 +338,7 @@ const answer = (request, url, body, send) => {
   const table = tableOf(name)
 
   if (request.method === 'GET') {
-    let found = matching(table, params)
+    let found = matching(table, params).filter(isVisible(schema, personOf(request)))
     const order = params.get('order')
     if (order) {
       const [column, direction] = order.split('.')

@@ -1,5 +1,12 @@
 # Progress
 
+## 2027-01-02 — Fitness: Friend Card, PR 1: friends, invites and what a card may hold
+
+- The rules and tables behind seeing friends' days from their own apps (Deon's brief of 1 Jan, ADR-0029, proposed). Nothing shows yet: the route and the page are the next two PRs.
+- A card holds only what is switched on, and only what the apps agreed. Names of workouts that hint at an injury are swapped for a plain one.
+- Removing a friend is a soft delete that wipes both keys; the database refuses one that keeps them.
+- Migration (additive): `20270102090000_fitness_friend_card` (40 pgTAP tests). It turns on workouts, calories, protein and progress for Deon; everyone else starts with everything off.
+
 ## 2026-12-31 — Macros: one button for photos
 
 - Log food has one row inside the words box: a camera icon (instead of Take photo, Choose photo and Add several photos), By hand and Count with AI. The phone's own menu asks camera or library.

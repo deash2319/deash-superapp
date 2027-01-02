@@ -6,7 +6,7 @@ Everything belongs to the household, except private rows like Money's Mine (ADR-
 ## Index
 | Slug | Name | Status | Usage | Old home | Notes |
 |---|---|---|---|---|---|
-| fitness | Fitness (workouts: lift + cardio; was Gym) | live | at the gym / on a run | LOCKD (Next.js + Supabase) | Strong-style lifting plus cardio as a second workout kind: routines, sets/reps/weight, duration/distance, history, PRs, body weight. AI coach: calories burnt, form tips, routines from 3-rep maxes around injuries (ADR-0005). |
+| fitness | Fitness (workouts: lift + cardio; was Gym) | live | at the gym / on a run | LOCKD (Next.js + Supabase) | Strong-style lifting plus cardio as a second workout kind: routines, sets/reps/weight, duration/distance, history, PRs, body weight. AI coach: calories burnt, form tips, routines from 3-rep maxes around injuries (ADR-0005). Friends' days from fitness apps of their own (ADR-0029). |
 | macros | Macros (calories) | live | every meal | LOCKD (Next.js + Supabase); first version built new from Deon's design | Log food + calories/macros, daily target. **First AI consumer:** a photo or a few words → calorie and macro estimate (ADR-0002). |
 | health | Health | beta | weekly, on a laptop | New | Looks back on food and training together and plans the next week, over Macros and Fitness, with no data of its own (ADR-0028). Laptop only. |
 | calendar | Calendar (was deashcal) | live | daily | Next.js + Supabase | List, week and month, on a phone or across a laptop; quick add in plain words; who it is for shown by colour badges. Bottom bar for the three views; Feedback in Settings. Old deashcal events imported (14 Dec); summaries at 7:30 AM and 9 PM. |

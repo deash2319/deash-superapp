@@ -19,7 +19,7 @@ describe('FitnessShell', () => {
     expect(screen.getByRole('main')).toHaveTextContent('Screen')
   })
 
-  it('lists the four tabs and marks the one on screen', async () => {
+  it('lists the five tabs and marks the one on screen', async () => {
     render(
       <FitnessShell>
         <p>Screen</p>
@@ -27,7 +27,13 @@ describe('FitnessShell', () => {
     )
     await screen.findByText('Screen')
     const links = within(screen.getByRole('navigation', { name: 'Gym' })).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual(['Today', 'History', 'Plan', 'Me'])
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Today',
+      'History',
+      'Plan',
+      'Friends',
+      'Me',
+    ])
     expect(links[2]).toHaveAttribute('aria-current', 'page')
     expect(links[0]).not.toHaveAttribute('aria-current')
   })

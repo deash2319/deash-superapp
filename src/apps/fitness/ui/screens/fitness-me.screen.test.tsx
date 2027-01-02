@@ -86,6 +86,7 @@ it('offers feedback about each Gym tab', async () => {
     'Today',
     'History',
     'Plan',
+    'Friends',
     'Me',
   ])
 })

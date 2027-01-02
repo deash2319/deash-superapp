@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { Result } from '@/lib/result'
 import type { MoneyError } from '../../domain/money.constants'
+import type { BillQueue } from './use-money-bill-queue.hook'
 import type { MoneyContainer, MoneyMockStart, MoneyOverview } from '../../server/money.container'
 
 /**
@@ -12,7 +13,7 @@ export type MoneyRun = <T>(
   success?: string | ((value: T) => string),
 ) => Promise<Result<T, MoneyError>>
 
-export type MoneyStore = {
+export type MoneyStore = BillQueue & {
   data: MoneyOverview
   /** The month on screen, `YYYY-MM`. */
   month: string

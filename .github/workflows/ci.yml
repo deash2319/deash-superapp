@@ -83,6 +83,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      # Made-up data only: what each screen looks like at every width, light and dark.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-pictures
+          path: e2e-pictures
+          if-no-files-found: ignore
+          retention-days: 14
 
   # The Phase 0 exit test: a freshly generated app passes every check.
   scaffold:

@@ -19,6 +19,7 @@ import {
   deletePotContributionAction,
   deleteSettlementAction,
   deleteSharedExpenseAction,
+  deleteSplitPresetAction,
   deleteTransactionAction,
   getMoneyOverviewAction,
   importStatementAction,
@@ -29,6 +30,7 @@ import {
   savePotAction,
   saveReceiptSplitAction,
   saveSharedExpenseAction,
+  saveSplitPresetAction,
   saveTransactionAction,
   settleUpAction,
 } from '../../server/money.actions'
@@ -69,6 +71,8 @@ export const MONEY_SERVER_ACTIONS: MoneyServerActions = {
   saveFriendBill: saveFriendBillAction,
   recordFriendPayment: recordFriendPaymentAction,
   deleteFriendBill: deleteFriendBillAction,
+  saveSplitPreset: saveSplitPresetAction,
+  deleteSplitPreset: deleteSplitPresetAction,
 }
 
 /** The Cards tab's use cases as server actions. */

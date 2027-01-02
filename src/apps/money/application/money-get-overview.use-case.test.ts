@@ -10,6 +10,7 @@ import { createMemoryMerchantRuleRepository } from './money-merchant-rule.memory
 import { createMemoryPotRepository } from './money-pot.memory-repository'
 import { createMemorySettlementRepository } from './money-settlement.memory-repository'
 import { createMemorySharedExpenseRepository } from './money-shared-expense.memory-repository'
+import { createMemorySplitPresetRepository } from './money-split-preset.memory-repository'
 import { createMemoryTransactionRepository } from './money-transaction.memory-repository'
 
 const people = { me: { id: 'me', name: 'Deon' }, partner: { id: 'partner', name: 'Ash' } }
@@ -37,6 +38,8 @@ const charge = (id: string, ownerId: string, amountCents: number): MoneyTransact
   sourceRef: null,
   createdAt: today,
 })
+
+const stop = { id: 'stop', personId: 'me', percent: 65 }
 
 const bill = (paidBy: string, amountCents: number): SharedExpense => ({
   id: `${paidBy}-${amountCents}`,
@@ -113,6 +116,7 @@ const overviewFor = (viewer: 'me' | 'partner') =>
       ],
     }),
     friends: createMemoryFriendBillRepository([hotpot]),
+    presets: createMemorySplitPresetRepository([stop]),
   })({ month: '2026-12', today })
 
 describe('getOverview', () => {
@@ -135,6 +139,11 @@ describe('getOverview', () => {
     // $70 owed to Ash by a friend changes neither the balance nor anyone's spending.
     expect(mine.balanceCents).toBe(41000)
     expect(theirs.mine.totalCents).toBe(99000 + 107000)
+  })
+
+  it('gives both of you the same stops for the split slider', async () => {
+    expect((await overviewFor('me')).splitPresets).toEqual([stop])
+    expect((await overviewFor('partner')).splitPresets).toEqual([stop])
   })
 
   it('works out the design’s numbers: Ash owes $410 and the pot is 31% there', async () => {

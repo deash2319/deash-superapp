@@ -6,6 +6,7 @@ import { createMemoryMerchantRuleRepository } from '../application/money-merchan
 import { createMemoryPotRepository } from '../application/money-pot.memory-repository'
 import { createMemorySettlementRepository } from '../application/money-settlement.memory-repository'
 import { createMemorySharedExpenseRepository } from '../application/money-shared-expense.memory-repository'
+import { createMemorySplitPresetRepository } from '../application/money-split-preset.memory-repository'
 import { createMemoryTransactionRepository } from '../application/money-transaction.memory-repository'
 import { monthOf } from '../domain/money-month.entity'
 import {
@@ -27,6 +28,7 @@ const overviewOf = (seed: MoneySeed, today: Date) =>
     settlements: createMemorySettlementRepository(seed.settlements),
     pots: createMemoryPotRepository({ pots: seed.pots, contributions: seed.contributions }),
     friends: createMemoryFriendBillRepository(seed.friendBills),
+    presets: createMemorySplitPresetRepository(seed.splitPresets),
   })({ month: monthOf(today), today })
 
 describe('createMoneyMocks', () => {

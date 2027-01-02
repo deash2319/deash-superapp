@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { versionOfDraft } from '../domain/money-bill-version.entity'
+import type { SharedExpenseDraft } from '../domain/money-shared-expense-draft.entity'
 import type { SharedExpense } from '../domain/money-shared-expense.entity'
 import { createMemoryCategoryRepository } from './money-category.memory-repository'
 import { deleteSharedExpense } from './money-delete-shared-expense.use-case'
-import { saveSharedExpense, type SharedExpenseDraft } from './money-save-shared-expense.use-case'
-
+import { saveSharedExpense } from './money-save-shared-expense.use-case'
 import { createMemorySharedExpenseRepository } from './money-shared-expense.memory-repository'
 
 const people = { me: { id: 'me', name: 'Deon' }, partner: { id: 'partner', name: 'Ash' } }
@@ -53,14 +54,14 @@ const setup = (seed: SharedExpense[] = []) => {
         split: null,
       },
     ]),
-    newId: () => 'e1',
     now: () => new Date(2026, 11, 12),
   })
   return { expenses, run }
 }
 
 const draft = (overrides: Partial<SharedExpenseDraft> = {}): SharedExpenseDraft => ({
-  id: null,
+  id: 'e1',
+  isNew: true,
   spentOn: '2026-12-10',
   description: 'Sheng Siong',
   amountCents: 4201,
@@ -85,6 +86,65 @@ describe('saveSharedExpense', () => {
     expect(await expenses.list()).toHaveLength(1)
   })
 
+  it('adds a new bill under the id it was given', async () => {
+    const { run } = setup()
+    expect(await run(draft({ id: 'made-here' }))).toMatchObject({
+      ok: true,
+      value: { id: 'made-here' },
+    })
+  })
+
+  it('sending the same new bill twice leaves one', async () => {
+    const { expenses, run } = setup()
+    await run(draft())
+    expect((await run(draft())).ok).toBe(true)
+    expect(await expenses.list()).toHaveLength(1)
+  })
+
+  it('a new bill sent again after the other person deleted it stays deleted', async () => {
+    const { expenses, run } = setup()
+    await run(draft())
+    await expenses.softDelete('e1')
+    expect((await run(draft())).ok).toBe(true)
+    expect(await expenses.list()).toEqual([])
+  })
+
+  it('a retried add after the other person edited it leaves their edit', async () => {
+    const { expenses, run } = setup()
+    await run(draft({ paidBy: 'me' }))
+    await run(draft({ paidBy: 'me', isNew: false, splitMode: 'custom', customCents: 1470 }))
+    const again = await run(draft({ paidBy: 'me' }), 'me', [
+      versionOfDraft(draft({ paidBy: 'me' }), null),
+    ])
+    expect(again).toMatchObject({ ok: true, value: { otherOwesCents: 1470 } })
+    expect((await expenses.findById('e1'))?.otherOwesCents).toBe(1470)
+  })
+
+  it('refuses an edit of what the other person changed since it was opened', async () => {
+    const { expenses, run } = setup()
+    await run(draft())
+    const opened = [versionOfDraft(draft(), null)]
+    await run(draft({ isNew: false, amountCents: 9000 }))
+    const late = draft({ isNew: false, amountCents: 5000 })
+    expect(await run(late, 'me', opened)).toEqual({ ok: false, error: 'changed-meanwhile' })
+    expect((await expenses.findById('e1'))?.amountCents).toBe(9000)
+    // Only the note: both changes stay.
+    expect((await run(draft({ isNew: false, note: 'Milk' }), 'me', opened)).ok).toBe(true)
+    expect(await expenses.findById('e1')).toMatchObject({ amountCents: 9000, note: 'Milk' })
+  })
+
+  it('an edit of a bill that is gone is not-found', async () => {
+    const { run } = setup()
+    expect(await run(draft({ isNew: false }))).toEqual({ ok: false, error: 'not-found' })
+  })
+
+  it('never saves what someone else typed before you signed in on their phone', async () => {
+    const { expenses, run } = setup()
+    expect(await run(draft(), 'partner')).toEqual({ ok: false, error: 'signed-out' })
+    expect(await expenses.list()).toEqual([])
+    expect((await run(draft(), 'me')).ok).toBe(true)
+  })
+
   it('splits by who covers what, whichever of you paid', async () => {
     const { expenses, run } = setup()
     const deonCovers65 = { personId: 'me', percent: 65 }
@@ -99,13 +159,13 @@ describe('saveSharedExpense', () => {
       value: { otherOwesCents: 70_000, otherOwesPercent: 35 },
     })
     // Ash turns out to have paid: Deon still covers 65%, so now he owes it.
-    await run({ ...mortgage, id: 'e1', paidBy: 'partner' })
+    await run({ ...mortgage, isNew: false, paidBy: 'partner' })
     expect(await expenses.findById('e1')).toMatchObject({
       otherOwesCents: 130_000,
       otherOwesPercent: 65,
     })
     // The same split, told from Ash's side.
-    await run({ ...mortgage, id: 'e1', percentSplit: { personId: 'partner', percent: 35 } })
+    await run({ ...mortgage, isNew: false, percentSplit: { personId: 'partner', percent: 35 } })
     expect((await expenses.findById('e1'))?.otherOwesCents).toBe(70_000)
   })
 
@@ -117,12 +177,12 @@ describe('saveSharedExpense', () => {
       percentSplit: { personId: 'me', percent: 65 },
     })
     await run(byPercent)
-    await run({ ...byPercent, id: 'e1', amountCents: 9999 })
+    await run({ ...byPercent, isNew: false, amountCents: 9999 })
     expect(await expenses.findById('e1')).toMatchObject({
       otherOwesCents: 3499,
       otherOwesPercent: 35,
     })
-    await run({ ...byPercent, id: 'e1', splitMode: 'all-theirs' })
+    await run({ ...byPercent, isNew: false, splitMode: 'all-theirs' })
     expect(await expenses.findById('e1')).toMatchObject({
       otherOwesCents: 4201,
       otherOwesPercent: null,
@@ -157,7 +217,7 @@ describe('saveSharedExpense', () => {
   it('edits the split', async () => {
     const { expenses, run } = setup()
     await run(draft())
-    await run(draft({ id: 'e1', splitMode: 'custom', customCents: 1000 }))
+    await run(draft({ isNew: false, splitMode: 'custom', customCents: 1000 }))
     expect((await expenses.findById('e1'))?.otherOwesCents).toBe(1000)
   })
 
@@ -165,6 +225,7 @@ describe('saveSharedExpense', () => {
     const { expenses, run } = setup([dinner])
     const edit = draft({
       id: 'dinner',
+      isNew: false,
       paidBy: 'me',
       splitMode: 'items',
       description: 'Jumbo East',
@@ -180,7 +241,7 @@ describe('saveSharedExpense', () => {
 
   it('keeps who had what when the other person turns out to have paid', async () => {
     const { expenses, run } = setup([dinner])
-    await run(draft({ id: 'dinner', paidBy: 'partner', splitMode: 'items' }))
+    await run(draft({ id: 'dinner', isNew: false, paidBy: 'partner', splitMode: 'items' }))
     const saved = await expenses.findById('dinner')
     expect(saved).toMatchObject({ amountCents: 3960, otherOwesCents: 3960 - 2530 })
     expect(saved?.items.map(({ forWhom }) => forWhom)).toEqual(['other', 'payer', 'both'])
@@ -188,16 +249,19 @@ describe('saveSharedExpense', () => {
 
   it('replaces the items with a plain split when asked to, and has no items to keep otherwise', async () => {
     const { expenses, run } = setup([dinner])
-    await run(draft({ id: 'dinner', paidBy: 'me', amountCents: 5000 }))
+    await run(draft({ id: 'dinner', isNew: false, paidBy: 'me', amountCents: 5000 }))
     expect(await expenses.findById('dinner')).toMatchObject({
       amountCents: 5000,
       otherOwesCents: 2500,
       servicePercent: null,
       items: [],
     })
-    const keep = draft({ id: 'dinner', splitMode: 'items' })
-    expect(await run(keep)).toEqual({ ok: false, error: 'invalid-input' })
-    expect(await run({ ...keep, id: null })).toEqual({ ok: false, error: 'invalid-input' })
+    const keep = draft({ id: 'dinner', isNew: false, splitMode: 'items' })
+    expect(await run(keep)).toEqual({ ok: false, error: 'changed-meanwhile' })
+    expect(await run({ ...keep, id: 'e2', isNew: true })).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
   })
 
   it('refuses a private category, a payer outside the household and a zero amount', async () => {

@@ -13,8 +13,9 @@ export const createMemoryRows = <T extends { id: string }>(seed: readonly T[] = 
       const row = rows.get(id)
       return row && !row.isDeleted ? row.value : null
     },
+    /** Adds or replaces. One that was deleted stays deleted, as in the database. */
     put: (value: T) => {
-      rows.set(value.id, { value, isDeleted: false })
+      rows.set(value.id, { value, isDeleted: rows.get(value.id)?.isDeleted ?? false })
     },
     softDelete: (id: string) => {
       const row = rows.get(id)

@@ -10,11 +10,11 @@ export const SPLIT_FOR = ['both', 'payer', 'other'] as const
 /** How a shared expense is split when there is no itemised receipt. */
 export const SPLIT_MODES = ['percent', 'half', 'all-theirs', 'all-mine', 'custom'] as const
 
-/**
- * The same splits as the form offers them. "All for" names a person, so it keeps its meaning when
- * the payer changes: Ash pays for your wallet and it is all for you, so you owe all of it.
- */
-export const SPLIT_CHOICES = ['percent', 'half', 'all-me', 'all-partner', 'custom'] as const
+/** Where the split slider stops to begin with, as what one person covers; Settings changes them. */
+export const DEFAULT_SPLIT_PERCENTS = [0, 35, 50, 65, 100] as const
+/** With fewer there is nothing to slide to; with more the labels no longer fit on a phone. */
+export const MIN_SPLIT_PRESETS = 2
+export const MAX_SPLIT_PRESETS = 7
 
 /** Sent in place of a split mode to edit an itemised bill and leave its items as they are. */
 export const KEEP_ITEMS = 'items'
@@ -54,6 +54,8 @@ export const MAX_NAME_LENGTH = 40
 export const MAX_ITEM_NAME_LENGTH = 80
 export const NOTE_MAX_LENGTH = 200
 export const MAX_PERCENT = 30
+/** How many versions of an unsent bill a phone keeps: its first and the latest ones. */
+export const MAX_BILL_VERSIONS = 20
 /** Far more friends than one bill ever has; it only stops a runaway request. */
 export const MAX_FRIENDS_ON_BILL = 50
 
@@ -86,4 +88,3 @@ export type MoneyError = (typeof MONEY_ERRORS)[number]
 export type TransactionKind = (typeof TRANSACTION_KINDS)[number]
 export type SplitFor = (typeof SPLIT_FOR)[number]
 export type SplitMode = (typeof SPLIT_MODES)[number]
-export type SplitChoice = (typeof SPLIT_CHOICES)[number]

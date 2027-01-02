@@ -74,6 +74,17 @@ describe('Supabase shared expenses', () => {
     expect(await repository.findById('e1')).toBeNull()
   })
 
+  it('a retried new bill that was deleted meanwhile stays deleted', async () => {
+    const { db, rows } = fakeDb()
+    const repository = createSupabaseSharedExpenseRepository(db)
+    const plain = { ...expense, items: [] }
+    await repository.save(plain)
+    await repository.softDelete('e1')
+    await repository.save(plain)
+    expect(rows(EXPENSES)).toEqual([expect.objectContaining({ id: 'e1', is_deleted: true })])
+    expect(await repository.list()).toEqual([])
+  })
+
   it('leaves out deleted rows when listing', async () => {
     const { db } = fakeDb({
       [EXPENSES]: [

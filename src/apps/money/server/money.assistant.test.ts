@@ -166,6 +166,7 @@ const leakyOverview = (month: string) =>
     settlements: { list: async () => settlements } as never,
     pots: { listPots: async () => pots, listContributions: async () => contributions } as never,
     friends: { list: async () => friendBills } as never,
+    presets: { list: async () => [] } as never,
   })({ month, today: new Date(2026, 11, 21, 10) })
 
 const ZONE = 'Asia/Singapore'

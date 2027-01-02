@@ -27,6 +27,7 @@ vi.mock('../../server/money.actions', () => {
     'deletePotContributionAction',
     'deleteSettlementAction',
     'deleteSharedExpenseAction',
+    'deleteSplitPresetAction',
     'deleteTransactionAction',
     'getMoneyOverviewAction',
     'importStatementAction',
@@ -37,6 +38,7 @@ vi.mock('../../server/money.actions', () => {
     'savePotAction',
     'saveReceiptSplitAction',
     'saveSharedExpenseAction',
+    'saveSplitPresetAction',
     'saveTransactionAction',
     'settleUpAction',
   ]

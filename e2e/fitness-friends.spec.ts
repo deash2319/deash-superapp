@@ -59,6 +59,8 @@ test('a friend’s app connects with an invite and reads only what is switched o
 
   await friend.getByRole('button', { name: /Options for/ }).click()
   await page.getByRole('button', { name: `Remove ${name}` }).click()
+  // The sheet closes once the link has ended; until then it hides the list behind it anyway.
+  await expect(page.getByRole('dialog')).toBeHidden()
   await expect(friend).toBeHidden()
   expect((await readCard()).status()).toBe(401)
 })

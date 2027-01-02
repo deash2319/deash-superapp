@@ -19,6 +19,7 @@
 - [ ] Calendar, after the next deploy: tap ✕ on a repeat, pick just this one, then Undo; edit an event and press Undo; then change something on one phone, open Calendar on the other, and see it there; then edit one event on both phones and try Use the latest and Keep mine; then add something from 10pm to 10am and see "until 10am" on the next day
 - [ ] Glass in the apps, after the next deploy: open each app on the laptop, try one form in each, and the sun and moon switch; then set Phone to Glass for a day and see if scrolling stays smooth. Accept or change ADR-0026
 - [ ] A sharper copy of the Snowy valley photo (2,400 px or wider) for `public/hub/valley.webp`; today's is 1,023 px and looks soft on a large screen
+- [ ] Money, after the next deploy: in Us, add a bill with the slider, one with exact amounts, and one in flight mode, then turn the signal back on and see it saved once; change a stop in Settings → Splits and see it on both phones
 - [ ] Money, after the next deploy: Settings → Us, set the usual split of each category (all start at 50/50); then log one bill you paid and one Ash paid. Accept or change ADR-0022
 - [ ] Money, after the next deploy: Us → Friends, add one thing friends owe you and record a part payment; check it shows on both phones. Accept or change ADR-0024
 - [ ] Wedding: set the wedding date, reply-by date and dinner limit; put the waitlist in order

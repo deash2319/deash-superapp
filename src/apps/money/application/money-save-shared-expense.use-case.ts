@@ -1,8 +1,12 @@
 import type { Result } from '@/lib/result'
+import { mergeBill, type BillVersion } from '../domain/money-bill-version.entity'
 import { isDayKey } from '../domain/money-month.entity'
-import { forWhomIfOtherPaid, splitReceipt } from '../domain/money-receipt.entity'
-import { otherOwesFor, type SharedExpense } from '../domain/money-shared-expense.entity'
-import { isSplitPercent, otherPercentOf, type PersonSplit } from '../domain/money-split.entity'
+import {
+  expenseFromDraft,
+  type SharedExpenseDraft,
+} from '../domain/money-shared-expense-draft.entity'
+import type { SharedExpense } from '../domain/money-shared-expense.entity'
+import { isSplitPercent } from '../domain/money-split.entity'
 import { cleanNote, cleanText } from '../domain/money-text.entity'
 import {
   KEEP_ITEMS,
@@ -10,80 +14,34 @@ import {
   NOTE_MAX_LENGTH,
   SPLIT_MODES,
   type MoneyError,
-  type SplitMode,
 } from '../domain/money.constants'
 import type { CategoryRepository } from './money-category.repository'
 import type { SharedExpenseRepository } from './money-shared-expense.repository'
-import type { Clock, MoneyPeople, NewId } from './money.ports'
-
-/** A shared bill typed in one go: `id` null adds one, an id edits that one. */
-export type SharedExpenseDraft = {
-  id: string | null
-  spentOn: string
-  description: string
-  amountCents: number
-  categoryId: string | null
-  paidBy: string
-  /**
-   * `items` edits an itemised bill and keeps its items, service, GST and total, so `amountCents`
-   * and `customCents` are not read. Any other mode replaces the items with a plain split.
-   */
-  splitMode: SplitMode | typeof KEEP_ITEMS
-  /** What the other person owes, when `splitMode` is `custom`. */
-  customCents: number
-  /** Who covers how much, when `splitMode` is `percent`. */
-  percentSplit: PersonSplit | null
-  note: string | null
-}
+import type { Clock, MoneyPeople } from './money.ports'
 
 type SaveSharedExpenseDeps = {
   people: MoneyPeople
   expenses: SharedExpenseRepository
   categories: CategoryRepository
-  newId: NewId
   now: Clock
 }
 
-type Split = Pick<
-  SharedExpense,
-  'amountCents' | 'otherOwesCents' | 'otherOwesPercent' | 'servicePercent' | 'gstPercent' | 'items'
->
-
-/** The bill's own items under its new payer. Each person still had what they had. */
-const itemisedSplit = (existing: SharedExpense, paidBy: string): Split => {
-  if (existing.paidBy === paidBy) return existing
-  const items = existing.items.map((item) => ({
-    ...item,
-    forWhom: forWhomIfOtherPaid(item.forWhom),
-  }))
-  const split = splitReceipt(items, {
-    servicePercent: existing.servicePercent ?? 0,
-    gstPercent: existing.gstPercent ?? 0,
-  })
-  return { ...existing, otherOwesCents: split.otherOwesCents, items }
-}
-
-const plainSplit = (draft: SharedExpenseDraft, mode: SplitMode): Split => {
-  const { amountCents, customCents, percentSplit, paidBy } = draft
-  const otherPercent =
-    mode === 'percent' && percentSplit ? otherPercentOf(percentSplit, paidBy) : null
-  return {
-    amountCents,
-    otherOwesCents: otherOwesFor(amountCents, mode, {
-      customCents,
-      otherPercent: otherPercent ?? undefined,
-    }),
-    otherOwesPercent: otherPercent,
-    servicePercent: null,
-    gstPercent: null,
-    items: [],
-  }
-}
-
-/** Adds or edits something one of you paid for both of you. */
+/**
+ * Adds or edits something one of you paid for both of you.
+ *
+ * @param sentBy Who typed it. A bill can wait on a phone, and the other person may have signed in
+ * there since; it then waits for the one who typed it instead of being saved as the other's.
+ * @param seen The versions of the bill that phone knew of, oldest first. What the other person
+ * changed since is kept, and a bill you both changed the same thing of is `changed-meanwhile`.
+ */
 export const saveSharedExpense =
-  ({ people, expenses, categories, newId, now }: SaveSharedExpenseDeps) =>
-  async (draft: SharedExpenseDraft): Promise<Result<SharedExpense, MoneyError>> => {
+  ({ people, expenses, categories, now }: SaveSharedExpenseDeps) =>
+  async (
+    draft: SharedExpenseDraft,
+    sentBy: string = people.me.id,
+    seen: readonly BillVersion[] = [],
+  ): Promise<Result<SharedExpense, MoneyError>> => {
+    if (sentBy !== people.me.id) return { ok: false, error: 'signed-out' }
     const description = cleanText(draft.description, MAX_DESCRIPTION_LENGTH)
     const note = cleanNote(draft.note, NOTE_MAX_LENGTH)
     const members = [people.me.id, people.partner?.id].filter(Boolean)
@@ -109,31 +67,18 @@ export const saveSharedExpense =
       if (!isShared) return { ok: false, error: 'invalid-input' }
     }
 
-    const existing = draft.id ? await expenses.findById(draft.id) : null
-    if (draft.id && !existing) return { ok: false, error: 'not-found' }
+    const existing = await expenses.findById(draft.id)
+    if (!draft.isNew && !existing) return { ok: false, error: 'not-found' }
 
-    let split: Split
-    if (draft.splitMode === KEEP_ITEMS) {
-      if (!existing || existing.items.length === 0) return { ok: false, error: 'invalid-input' }
-      split = itemisedSplit(existing, draft.paidBy)
-    } else {
-      split = plainSplit(draft, draft.splitMode)
-    }
-
-    const expense: SharedExpense = {
-      ...(existing ?? { id: newId(), createdBy: people.me.id, createdAt: now() }),
-      spentOn: draft.spentOn,
-      description,
-      categoryId: draft.categoryId,
-      paidBy: draft.paidBy,
-      amountCents: split.amountCents,
-      otherOwesCents: split.otherOwesCents,
-      otherOwesPercent: split.otherOwesPercent,
-      servicePercent: split.servicePercent,
-      gstPercent: split.gstPercent,
-      items: split.items,
-      note,
-    }
+    const clean = { ...draft, description, note }
+    const at = { meId: people.me.id, now: now() }
+    // A draft that keeps its items needs some to keep.
+    const keepsNothing = draft.splitMode === KEEP_ITEMS && !existing
+    if (keepsNothing) return { ok: false, error: 'invalid-input' }
+    const expense = existing
+      ? mergeBill(clean, { ...at, existing, seen })
+      : expenseFromDraft(clean, { ...at, existing })
+    if (!expense) return { ok: false, error: 'changed-meanwhile' }
     await expenses.save(expense)
     return { ok: true, value: expense }
   }

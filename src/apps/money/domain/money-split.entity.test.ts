@@ -7,11 +7,8 @@ import {
   percentFor,
   restOf,
   roundPercent,
-  splitChoiceFor,
-  splitModeFor,
   toPercent,
 } from './money-split.entity'
-import { SPLIT_CHOICES } from './money.constants'
 
 const deonCovers65 = { personId: 'deon', percent: 65 }
 
@@ -99,24 +96,5 @@ describe('owedByPercent', () => {
       }
     }
     expect(wrong).toEqual([])
-  })
-})
-
-describe('choices in the form', () => {
-  it('names a person, so "All for you" means you owe it only when they paid', () => {
-    expect(splitModeFor('all-me', { paidBy: 'ash', meId: 'deon' })).toBe('all-theirs')
-    expect(splitModeFor('all-me', { paidBy: 'deon', meId: 'deon' })).toBe('all-mine')
-    expect(splitModeFor('all-partner', { paidBy: 'deon', meId: 'deon' })).toBe('all-theirs')
-    expect(splitModeFor('all-partner', { paidBy: 'ash', meId: 'deon' })).toBe('all-mine')
-    expect(splitModeFor('percent', { paidBy: 'ash', meId: 'deon' })).toBe('percent')
-  })
-
-  it('shows every saved split as the choice it was made with, whoever paid', () => {
-    for (const paidBy of ['deon', 'ash']) {
-      for (const choice of SPLIT_CHOICES) {
-        const who = { paidBy, meId: 'deon' }
-        expect(splitChoiceFor(splitModeFor(choice, who), who)).toBe(choice)
-      }
-    }
   })
 })

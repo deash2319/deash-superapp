@@ -28,7 +28,7 @@ What Deon has chosen and turned down, in one place. Read it before designing a s
 | Health: This week, Trends | Ridge line for the week; blanket or one long ridge for Trends | `claude/handover/2026-12-30-health-desktop-design.md` |
 | Health: Plan, History, Body | Threads he can drag; hills for lifts and a food trail with a fixed legend; trained on the left, how it feels on the right | same |
 | Fitness, phone | Just what's needed to log. Analysis goes to the laptop | `claude/handover/2026-12-30-fitness-phone-logging.md` |
-| Money, shared bills | Like Splitwise or Tricount: quick to add, sorted later, with icons. **Design not approved yet** | `claude/plans/2027-01-02-money-us-split-design.md` |
+| Money, shared bills | Like Splitwise or Tricount: quick to add, sorted later, with icons. Approved 2 Jan 2027, built in seven steps | `claude/plans/2027-01-02-money-us-split-design.md` |
 | Feedback | Grouped list and thread | `claude/plans/2027-01-02-feedback-grouped-list-and-thread.md` |
 
 ## Patterns Claude noticed (not said by Deon; correct these)

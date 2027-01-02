@@ -1,14 +1,11 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
+import { versionOf } from '../../domain/money-bill-version.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
 import { createMockMoneyContainer, createMoneyMocks } from '../../server/money.container'
-import {
-  MoneyExpenseSheet,
-  savedSplit,
-  type ExpenseSheetTarget,
-} from './money-expense-sheet.component'
+import { MoneyExpenseSheet, type ExpenseSheetTarget } from './money-expense-sheet.component'
 import { MoneyStore } from './money-store.component'
 
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
@@ -27,6 +24,8 @@ const renderSheet = (target: ExpenseSheetTarget) => {
   return onClose
 }
 
+beforeEach(() => localStorage.clear())
+
 describe('MoneyExpenseSheet', () => {
   it('adds a shared bill split in half', async () => {
     const user = userEvent.setup()
@@ -36,7 +35,6 @@ describe('MoneyExpenseSheet', () => {
     await user.type(within(sheet).getByLabelText('What was it'), 'IKEA')
     await user.type(within(sheet).getByLabelText('Amount'), '240')
     await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
-    expect(toast).toHaveBeenCalledWith('Saved to Us')
     expect(onClose).toHaveBeenCalled()
   })
 
@@ -62,13 +60,13 @@ describe('MoneyExpenseSheet', () => {
       const { save, sheet } = await openNew()
       await user.type(sheet.getByLabelText('What was it'), 'Mortgage')
       await user.type(sheet.getByLabelText('Amount'), '2000')
-      expect(sheet.getByLabelText('You cover (%)')).toHaveValue('50')
-      expect(sheet.getByRole('status')).toHaveTextContent('Ash owes you $1,000.00 of $2,000.00.')
+      expect(sheet.getByRole('slider')).toHaveAttribute('aria-valuenow', '50')
+      expect(sheet.getByText('Ash owes you').parentElement).toHaveTextContent('$1,000.00')
       await user.selectOptions(sheet.getByLabelText('Category'), 'Home and mortgage')
-      expect(sheet.getByLabelText('You cover (%)')).toHaveValue('65')
-      expect(sheet.getByRole('status')).toHaveTextContent('Ash owes you $700.00 of $2,000.00.')
+      expect(sheet.getByRole('slider')).toHaveAttribute('aria-valuenow', '65')
+      expect(sheet.getByText('Ash owes you').parentElement).toHaveTextContent('$700.00')
       await user.selectOptions(sheet.getByLabelText('Paid by'), 'Ash')
-      expect(sheet.getByRole('status')).toHaveTextContent('You owe Ash $1,300.00 of $2,000.00.')
+      expect(sheet.getByText('You owe Ash').parentElement).toHaveTextContent('$1,300.00')
       await user.click(sheet.getByRole('button', { name: 'Save to Us' }))
       expect(save).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
@@ -76,31 +74,20 @@ describe('MoneyExpenseSheet', () => {
           splitMode: 'percent',
           percentSplit: { personId: 'mock-me', percent: 65 },
         }),
+        'mock-me',
+        [],
       )
       expect(await save.mock.results[0]?.value).toMatchObject({
         value: { otherOwesCents: 130_000 },
       })
     })
 
-    it('keeps a split you typed when the category changes after it', async () => {
+    it('keeps a split you picked when the category changes after it', async () => {
       const user = userEvent.setup()
       const { sheet } = await openNew()
-      await user.clear(sheet.getByLabelText('You cover (%)'))
-      await user.type(sheet.getByLabelText('You cover (%)'), '80')
+      await user.click(sheet.getByRole('button', { name: '35/65' }))
       await user.selectOptions(sheet.getByLabelText('Category'), 'Home and mortgage')
-      expect(sheet.getByLabelText('You cover (%)')).toHaveValue('80')
-      expect(sheet.getByLabelText('Ash covers (%)')).toHaveValue('20')
-    })
-
-    it('does not save a percentage that is not one', async () => {
-      const user = userEvent.setup()
-      const { save, sheet } = await openNew()
-      await user.type(sheet.getByLabelText('What was it'), 'Mortgage')
-      await user.type(sheet.getByLabelText('Amount'), '2000')
-      await user.clear(sheet.getByLabelText('You cover (%)'))
-      await user.click(sheet.getByRole('button', { name: 'Save to Us' }))
-      expect(sheet.getByRole('alert')).toHaveTextContent('Each percentage has to be from 0 to 100.')
-      expect(save).not.toHaveBeenCalled()
+      expect(sheet.getByRole('slider')).toHaveAttribute('aria-valuenow', '35')
     })
 
     it('records the wallet Ash bought as all for you', async () => {
@@ -109,15 +96,36 @@ describe('MoneyExpenseSheet', () => {
       await user.type(sheet.getByLabelText('What was it'), 'Wallet')
       await user.type(sheet.getByLabelText('Amount'), '70')
       await user.selectOptions(sheet.getByLabelText('Paid by'), 'Ash')
-      await user.selectOptions(sheet.getByLabelText('Split'), 'All for you')
-      expect(sheet.getByRole('status')).toHaveTextContent('You owe Ash $70.00 of $70.00.')
+      await user.click(sheet.getByRole('button', { name: '100/0' }))
+      expect(sheet.getByText('You owe Ash').parentElement).toHaveTextContent('$70.00')
       await user.click(sheet.getByRole('button', { name: 'Save to Us' }))
       expect(await save.mock.results[0]?.value).toMatchObject({
         value: { paidBy: 'mock-partner', otherOwesCents: 7000 },
       })
     })
 
-    it('opens a logged bill on its own split, and leaves it when the category changes', async () => {
+    it('opening and saving an old 70/30 bill changes nothing', async () => {
+      const user = userEvent.setup()
+      const logged = {
+        ...(burntEnds as SharedExpense),
+        amountCents: 20_001,
+        otherOwesCents: 14_000,
+        otherOwesPercent: 70,
+      }
+      const { save, sheet } = await openNew(logged)
+      expect(sheet.getByRole('slider')).toHaveAttribute('aria-valuenow', '70')
+      await user.click(sheet.getByRole('button', { name: 'Save to Us' }))
+      expect(save).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          amountCents: 20_001,
+          percentSplit: { personId: 'mock-me', percent: 70 },
+        }),
+        'mock-me',
+        [versionOf(logged)],
+      )
+    })
+
+    it('leaves a logged bill’s own split when the category changes', async () => {
       const user = userEvent.setup()
       const logged = {
         ...(burntEnds as SharedExpense),
@@ -126,26 +134,25 @@ describe('MoneyExpenseSheet', () => {
         otherOwesPercent: 80,
       }
       const { sheet } = await openNew(logged)
-      expect(sheet.getByLabelText('You cover (%)')).toHaveValue('80')
       await user.selectOptions(sheet.getByLabelText('Category'), 'Home and mortgage')
-      expect(sheet.getByLabelText('You cover (%)')).toHaveValue('80')
-      expect(sheet.getByRole('status')).toHaveTextContent('You owe Ash $160.00 of $200.00.')
+      expect(sheet.getByRole('slider')).toHaveAttribute('aria-valuenow', '80')
+      expect(sheet.getByText('You owe Ash').parentElement).toHaveTextContent('$160.00')
     })
   })
 
-  it('takes a set amount, and refuses one above the total', async () => {
+  it('takes exact amounts, and refuses a share above the total', async () => {
     const user = userEvent.setup()
     const onClose = renderSheet('new')
     const sheet = await screen.findByRole('dialog', { name: 'Add shared expense' })
     await user.type(within(sheet).getByLabelText('What was it'), 'Concert tickets')
     await user.type(within(sheet).getByLabelText('Amount'), '300')
-    expect(within(sheet).queryByLabelText('What Ash owes')).not.toBeInTheDocument()
-    await user.selectOptions(within(sheet).getByLabelText('Split'), 'Ash owes a set amount')
-    const owes = within(sheet).getByLabelText('What Ash owes')
+    await user.click(within(sheet).getByRole('button', { name: 'Enter exact amounts' }))
+    const owes = within(sheet).getByLabelText('Ash owes you')
+    await user.clear(owes)
     await user.type(owes, '400')
     await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
     expect(within(sheet).getByRole('alert')).toHaveTextContent(
-      'The set amount has to be between $0 and the total.',
+      'Each share has to be between $0 and the total.',
     )
     await user.clear(owes)
     await user.type(owes, '120')
@@ -191,6 +198,8 @@ describe('MoneyExpenseSheet', () => {
       await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
       expect(save).toHaveBeenCalledWith(
         expect.objectContaining({ description: 'Burnt Ends again', splitMode: 'items' }),
+        'mock-me',
+        [versionOf(itemised as SharedExpense)],
       )
     })
 
@@ -209,7 +218,9 @@ describe('MoneyExpenseSheet', () => {
       await user.type(within(sheet).getByLabelText('Amount'), '200')
       await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
       expect(save).toHaveBeenCalledWith(
-        expect.objectContaining({ amountCents: 20_000, splitMode: 'half' }),
+        expect.objectContaining({ amountCents: 20_000, splitMode: 'percent' }),
+        'mock-me',
+        [versionOf(itemised as SharedExpense)],
       )
     })
   })
@@ -221,31 +232,9 @@ describe('MoneyExpenseSheet', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Edit shared expense' })
     expect(within(sheet).getByLabelText('What was it')).toHaveValue('Burnt Ends')
     expect(within(sheet).getByLabelText(/^Paid by/)).toHaveValue('mock-partner')
-    expect(within(sheet).getByLabelText('Split')).toHaveValue('half')
+    expect(within(sheet).getByRole('slider')).toHaveAttribute('aria-valuenow', '50')
     await user.click(within(sheet).getByRole('button', { name: 'Delete shared expense' }))
     expect(toast).toHaveBeenCalledWith('Deleted')
     expect(onClose).toHaveBeenCalled()
-  })
-})
-
-describe('savedSplit', () => {
-  const bill = { ...(burntEnds as SharedExpense), amountCents: 10_000 }
-
-  it('gives your side of the percentage, whoever paid', () => {
-    const saved = { otherOwesCents: 3500, otherOwesPercent: 35 }
-    expect(savedSplit({ ...bill, ...saved, paidBy: 'mock-me' }, 'mock-me').percents).toEqual({
-      mine: '65',
-      theirs: '35',
-    })
-    expect(savedSplit({ ...bill, ...saved, paidBy: 'mock-partner' }, 'mock-me').percents).toEqual({
-      mine: '35',
-      theirs: '65',
-    })
-  })
-
-  it('names who a whole bill was for', () => {
-    const all = { ...bill, otherOwesCents: 10_000 }
-    expect(savedSplit({ ...all, paidBy: 'mock-partner' }, 'mock-me').choice).toBe('all-me')
-    expect(savedSplit({ ...all, paidBy: 'mock-me' }, 'mock-me').choice).toBe('all-partner')
   })
 })

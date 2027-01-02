@@ -1,5 +1,11 @@
 # Progress
 
+## 2027-01-02 — Money: instant save and the split slider
+
+- A shared bill shows in Us the moment you press Save and is sent behind the scenes. With no signal it waits on the phone and goes once, later; one that is refused stays in the list with all you typed (Deon's design of 2 Jan).
+- The split is one bar with a handle that stops at your saved splits, or two exact amounts. The stops are in Settings → Splits and changing one never changes a saved bill.
+- First of seven steps of the design. Migration (additive): `20270102100000_money_add_split_presets` (20 pgTAP tests).
+
 ## 2027-01-02 — Feedback: grouped by app, without filters
 
 - Feedback is plain rows under each app's name, the app with the newest note first; the filters are gone and the tabs are underlined (Deon chose option 3 on 2 Jan). An app's Settings shows the same rows.

@@ -10,6 +10,7 @@ import type { MerchantRule } from '../domain/money-merchant-rule.entity'
 import { monthOf, shiftMonth } from '../domain/money-month.entity'
 import type { Pot, PotContribution } from '../domain/money-pot.entity'
 import type { Settlement, SharedExpense } from '../domain/money-shared-expense.entity'
+import { startingPresets, type SplitPreset } from '../domain/money-split-preset.entity'
 import type { MoneyTransaction } from '../domain/money-transaction.entity'
 import {
   DEFAULT_MINE_CATEGORIES,
@@ -33,6 +34,7 @@ export type MoneySeed = {
   pots: Pot[]
   contributions: PotContribution[]
   friendBills: FriendBill[]
+  splitPresets: SplitPreset[]
 }
 
 const ME = MOCK_PEOPLE.me.id
@@ -59,6 +61,11 @@ const defaultCategories = (): MoneyCategory[] => [
   })),
 ]
 
+const defaultPresets = () => {
+  let next = 0
+  return startingPresets(ME, () => `mock-split-${next++}`)
+}
+
 /** Nothing spent yet: the categories a new household starts with. */
 export const createEmptyMoneySeed = (): MoneySeed => ({
   people: MOCK_PEOPLE,
@@ -70,6 +77,7 @@ export const createEmptyMoneySeed = (): MoneySeed => ({
   pots: [],
   contributions: [],
   friendBills: [],
+  splitPresets: defaultPresets(),
 })
 
 const mine = (name: string) => `mock-mine-${slug(name)}`
@@ -254,6 +262,7 @@ export const createMoneyMocks = (now: Date): MoneySeed => {
         createdAt: created,
       },
     ],
+    splitPresets: defaultPresets(),
     // Made-up friends: one has paid part, one nothing, and the older bill is all collected.
     friendBills: [
       {

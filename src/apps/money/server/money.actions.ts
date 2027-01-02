@@ -12,7 +12,7 @@ import type { CategoryDraft } from '../application/money-save-category.use-case'
 import type { FriendBillDraft } from '../application/money-save-friend-bill.use-case'
 import type { PotDraft } from '../application/money-save-pot.use-case'
 import type { ReceiptSplitDraft } from '../application/money-save-receipt-split.use-case'
-import type { SharedExpenseDraft } from '../application/money-save-shared-expense.use-case'
+import type { SplitPresetDraft } from '../application/money-save-split-preset.use-case'
 import type { TransactionDraft } from '../application/money-save-transaction.use-case'
 import type { SettleUpInput } from '../application/money-settle-up.use-case'
 import {
@@ -22,12 +22,16 @@ import {
   type ReceiptReader,
   type ReceiptReadError,
 } from '../application/money.ports'
+import { billVersionSchema, type BillVersion } from '../domain/money-bill-version.entity'
 import { fromLocalDateTime } from '../domain/money-month.entity'
 import {
-  KEEP_ITEMS,
+  sharedExpenseDraftSchema,
+  type SharedExpenseDraft,
+} from '../domain/money-shared-expense-draft.entity'
+import {
+  MAX_BILL_VERSIONS,
   MAX_FRIENDS_ON_BILL,
   SPLIT_FOR,
-  SPLIT_MODES,
   TRANSACTION_KINDS,
   type MoneyError,
 } from '../domain/money.constants'
@@ -146,6 +150,8 @@ const id = z.string().min(1).max(100)
 const text = z.string().max(1_000)
 const note = text.nullable()
 const amount = z.number().finite()
+/** The forms make these ids, and the tables only take uuids. */
+const newRowId = z.uuid()
 
 const transactionDraftSchema = z.object({
   id: id.nullable(),
@@ -173,18 +179,10 @@ const categoryDraftSchema = z.object({
   split: splitSchema.nullable(),
 }) satisfies z.ZodType<CategoryDraft>
 
-const sharedExpenseDraftSchema = z.object({
+const splitPresetDraftSchema = z.object({
   id: id.nullable(),
-  spentOn: text,
-  description: text,
-  amountCents: amount,
-  categoryId: id.nullable(),
-  paidBy: id,
-  splitMode: z.enum([...SPLIT_MODES, KEEP_ITEMS]),
-  customCents: amount,
-  percentSplit: splitSchema.nullable(),
-  note,
-}) satisfies z.ZodType<SharedExpenseDraft>
+  ...splitSchema.shape,
+}) satisfies z.ZodType<SplitPresetDraft>
 
 const receiptSplitDraftSchema = z.object({
   spentOn: text,
@@ -217,9 +215,6 @@ const potMoveSchema = z.object({
   addedOn: text,
   note,
 }) satisfies z.ZodType<PotMoveInput>
-
-/** The form makes these ids, and the tables only take uuids. */
-const newRowId = z.uuid()
 
 const friendBillDraftSchema = z.object({
   id: newRowId,
@@ -284,8 +279,24 @@ export const saveCategoryAction = async (draft: CategoryDraft) =>
 export const deleteCategoryAction = async (categoryId: string) =>
   parsed(id, categoryId, (app, value) => app.deleteCategory(value))
 
-export const saveSharedExpenseAction = async (draft: SharedExpenseDraft) =>
-  parsed(sharedExpenseDraftSchema, draft, (app, value) => app.saveSharedExpense(value))
+const sentExpenseSchema = z.object({
+  draft: sharedExpenseDraftSchema.extend({ id: newRowId }),
+  sentBy: id.optional(),
+  seen: z.array(billVersionSchema).max(MAX_BILL_VERSIONS).optional(),
+})
+
+/**
+ * `sentBy` is who typed the bill, which may not be who is signed in on that phone by now. `seen`
+ * tells what the other person changed since.
+ */
+export const saveSharedExpenseAction = async (
+  draft: SharedExpenseDraft,
+  sentBy?: string,
+  seen?: readonly BillVersion[],
+) =>
+  parsed(sentExpenseSchema, { draft, sentBy, seen }, (app, value) =>
+    app.saveSharedExpense(value.draft, value.sentBy, value.seen),
+  )
 
 export const saveReceiptSplitAction = async (draft: ReceiptSplitDraft) =>
   parsed(receiptSplitDraftSchema, draft, (app, value) => app.saveReceiptSplit(value))
@@ -319,3 +330,9 @@ export const recordFriendPaymentAction = async (input: FriendPaymentInput) =>
 
 export const deleteFriendBillAction = async (billId: string) =>
   parsed(id, billId, (app, value) => app.deleteFriendBill(value))
+
+export const saveSplitPresetAction = async (draft: SplitPresetDraft) =>
+  parsed(splitPresetDraftSchema, draft, (app, value) => app.saveSplitPreset(value))
+
+export const deleteSplitPresetAction = async (presetId: string) =>
+  parsed(id, presetId, (app, value) => app.deleteSplitPreset(value))

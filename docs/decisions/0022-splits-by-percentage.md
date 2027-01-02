@@ -16,3 +16,5 @@ Decision: B.
 - "All for you" and "All for Ash" in the form name a person as well, so they keep their meaning when the payer changes.
 
 Consequences: the live app ignores the new columns, so the migration can run before the deploy. If the code were ever rolled back, editing the amount of a bill split by percentage would be refused rather than saved wrong. A third person in the household would need option C.
+
+Amended 2 January 2027: the stops 100/0 and 0/100 replace "All for you" and "All for Ash". The form picks the percentage on a slider that stops at splits saved for the household (`money.split_presets`, each a percentage that belongs to a person, as here). A bill keeps its own percentage, so changing or removing a stop changes no bill.

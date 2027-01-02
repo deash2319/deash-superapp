@@ -77,7 +77,8 @@ describe('who owes whom', () => {
         expect((await look()).balanceCents).toBe(before.balanceCents)
       } else {
         const saved = await app.saveSharedExpense({
-          id: action === 3 && bill ? bill.id : null,
+          id: action === 3 && bill ? bill.id : `bill-${step}`,
+          isNew: !(action === 3 && bill),
           spentOn: '2026-12-10',
           description: `Bill ${step}`,
           amountCents: 1 + next(500_000),

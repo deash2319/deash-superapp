@@ -3,14 +3,16 @@ import type { MoneyCategory } from '../domain/money-category.entity'
 import { DEFAULT_MINE_CATEGORIES, DEFAULT_US_CATEGORIES } from '../domain/money.constants'
 import { addStarterCategories } from './money-add-starter-categories.use-case'
 import { createMemoryCategoryRepository } from './money-category.memory-repository'
+import { createMemorySplitPresetRepository } from './money-split-preset.memory-repository'
 
 const people = { me: { id: 'me', name: 'Deon' }, partner: { id: 'partner', name: 'Ash' } }
 
 const setup = (seed: MoneyCategory[] = []) => {
   const categories = createMemoryCategoryRepository('me', seed)
+  const presets = createMemorySplitPresetRepository()
   let next = 0
-  const run = addStarterCategories({ people, categories, newId: () => `id-${next++}` })
-  return { categories, run }
+  const run = addStarterCategories({ people, categories, presets, newId: () => `id-${next++}` })
+  return { categories, presets, run }
 }
 
 const category = (id: string, ownerId: string | null): MoneyCategory => ({
@@ -52,5 +54,20 @@ describe('addStarterCategories', () => {
     await categories.softDelete('food')
     await categories.softDelete('home')
     expect(await run()).toEqual({ ok: true, value: { added: 0 } })
+  })
+  it('gives a new household five stops, and does not count them', async () => {
+    const { presets, run } = setup([category('food', 'me'), category('home', null)])
+    expect(await run()).toEqual({ ok: true, value: { added: 0 } })
+    const stops = await presets.list()
+    expect(stops.map(({ percent }) => percent)).toEqual([0, 35, 50, 65, 100])
+    expect(stops.every(({ personId }) => personId === 'me')).toBe(true)
+  })
+
+  it('removing stops never brings the starters back', async () => {
+    const { presets, run } = setup()
+    await run()
+    for (const { id } of await presets.list()) await presets.softDelete(id)
+    await run()
+    expect(await presets.list()).toEqual([])
   })
 })

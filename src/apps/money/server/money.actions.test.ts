@@ -10,7 +10,9 @@ import {
   deleteFriendBillAction,
   readReceiptAction,
   recordFriendPaymentAction,
+  deleteSplitPresetAction,
   saveFriendBillAction,
+  saveSplitPresetAction,
   saveCategoryAction,
   saveSharedExpenseAction,
   saveTransactionAction,
@@ -182,7 +184,8 @@ describe('Money data actions', () => {
       expect.objectContaining({ owner_id: null, split_person_id: ME, split_percent: 65 }),
     ])
     const bill = {
-      id: null,
+      id: '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0b01',
+      isNew: true,
       spentOn: '2026-12-14',
       description: 'Mortgage',
       amountCents: 200_000,
@@ -197,6 +200,10 @@ describe('Money data actions', () => {
     expect(fake.rows('money.shared_expenses')).toEqual([
       expect.objectContaining({ other_owes_cents: 70_000, other_owes_percent: 35 }),
     ])
+    expect(await saveSharedExpenseAction(bill, 'someone-else')).toEqual({
+      ok: false,
+      error: 'signed-out',
+    })
     const tooMuch = { ...bill, percentSplit: { personId: ME, percent: 165 } }
     expect(await saveSharedExpenseAction(tooMuch)).toEqual({ ok: false, error: 'invalid-input' })
   })
@@ -249,6 +256,22 @@ describe('Money data actions', () => {
     })
     expect(overview.mineCategories.length).toBeGreaterThan(0)
     expect(overview.usCategories.length).toBeGreaterThan(0)
+  })
+
+  it('adds and removes a stop on the split slider', async () => {
+    const fake = signInWithData()
+    await addStarterCategoriesAction()
+    expect(fake.rows('money.split_presets')).toHaveLength(5)
+    const added = await saveSplitPresetAction({ id: null, personId: ME, percent: 80 })
+    expect(added).toMatchObject({ ok: true, value: { percent: 80 } })
+    expect(await deleteSplitPresetAction(added.ok ? added.value.id : '')).toMatchObject({
+      ok: true,
+    })
+    expect(fake.rows('money.split_presets').at(-1)).toMatchObject({ is_deleted: true })
+    expect(await saveSplitPresetAction({ id: null, personId: ME, percent: 180 })).toEqual({
+      ok: false,
+      error: 'invalid-input',
+    })
   })
 
   it('refuses input of the wrong shape before touching the database', async () => {

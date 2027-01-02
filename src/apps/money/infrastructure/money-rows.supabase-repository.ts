@@ -22,6 +22,7 @@ export type MoneyTable =
   | 'pot_contributions'
   | 'friend_bills'
   | 'friend_shares'
+  | 'split_presets'
 
 /** A table in the `money` schema. */
 export const moneyTable = (db: MoneyDb, table: MoneyTable) => db.client.schema('money').from(table)

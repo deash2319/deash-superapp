@@ -3,10 +3,11 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
 import { fromLocalDateTime } from '../../domain/money-month.entity'
+import type { SharedExpenseDraft } from '../../domain/money-shared-expense-draft.entity'
 import { MONEY_ERRORS } from '../../domain/money.constants'
 import { createMockMoneyContainer, type MoneyServerActions } from '../../server/money.container'
 import { useMoneyStore } from '../hooks/use-money-store.hook'
-import { ERROR_COPY, MoneyStore } from './money-store.component'
+import { ERROR_COPY, MoneyStore, refusedLine } from './money-store.component'
 
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
@@ -335,5 +336,21 @@ describe('MoneyStore on the database', () => {
       )
     })
     expect(result).toMatchObject({ ok: false })
+  })
+})
+
+describe('refusedLine', () => {
+  const draft = { description: 'Taxi', spentOn: '2026-11-30' } as SharedExpenseDraft
+
+  it('says where to find the bill, and why it was not saved', () => {
+    expect(refusedLine(draft, 'save-failed', today)).toBe(
+      '“Taxi” is not saved. Open it in Us, November, to try again.',
+    )
+    expect(refusedLine(draft, 'changed-meanwhile', today)).toBe(
+      'You both changed “Taxi”. Open it in Us, November, to choose.',
+    )
+    expect(refusedLine(draft, 'not-found', today)).toBe(
+      '“Taxi” was deleted, so your change to it was not saved.',
+    )
   })
 })

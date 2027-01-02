@@ -32,10 +32,16 @@ const SIDE_ROOM = '6.5rem'
 const edgeAt = (mine: number) =>
   mine === 0 || mine === 100 ? placeAt(mine, '1rem') : placeAt(mine, SIDE_ROOM)
 
+/** Long amounts are written smaller, since the narrow side of a phone has room for about 80 px. */
+const sizeFor = (text: string) => {
+  if (text.length > 9) return 'text-xs'
+  return text.length > 8 ? 'text-sm' : ''
+}
+
 const Side = ({ name, text, className }: SplitSide & { className: string }) => (
   <div className={cn('flex min-w-0 flex-col justify-center px-3', className)}>
     <span className="truncate text-xs">{name}</span>
-    <span className={cn('font-bold whitespace-nowrap', text.length > 8 && 'text-sm')}>{text}</span>
+    <span className={cn('font-bold whitespace-nowrap', sizeFor(text))}>{text}</span>
   </div>
 )
 

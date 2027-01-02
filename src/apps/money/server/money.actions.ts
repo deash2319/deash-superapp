@@ -13,6 +13,7 @@ import type { FriendBillDraft } from '../application/money-save-friend-bill.use-
 import type { PotDraft } from '../application/money-save-pot.use-case'
 import type { ReceiptSplitDraft } from '../application/money-save-receipt-split.use-case'
 import type { SharedExpenseDraft } from '../application/money-save-shared-expense.use-case'
+import type { SplitPresetDraft } from '../application/money-save-split-preset.use-case'
 import type { TransactionDraft } from '../application/money-save-transaction.use-case'
 import type { SettleUpInput } from '../application/money-settle-up.use-case'
 import {
@@ -173,6 +174,11 @@ const categoryDraftSchema = z.object({
   split: splitSchema.nullable(),
 }) satisfies z.ZodType<CategoryDraft>
 
+const splitPresetDraftSchema = z.object({
+  id: id.nullable(),
+  ...splitSchema.shape,
+}) satisfies z.ZodType<SplitPresetDraft>
+
 const sharedExpenseDraftSchema = z.object({
   id: id.nullable(),
   spentOn: text,
@@ -319,3 +325,9 @@ export const recordFriendPaymentAction = async (input: FriendPaymentInput) =>
 
 export const deleteFriendBillAction = async (billId: string) =>
   parsed(id, billId, (app, value) => app.deleteFriendBill(value))
+
+export const saveSplitPresetAction = async (draft: SplitPresetDraft) =>
+  parsed(splitPresetDraftSchema, draft, (app, value) => app.saveSplitPreset(value))
+
+export const deleteSplitPresetAction = async (presetId: string) =>
+  parsed(id, presetId, (app, value) => app.deleteSplitPreset(value))

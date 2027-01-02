@@ -9,6 +9,7 @@ import {
   type PotProgress,
 } from '../domain/money-pot.entity'
 import { balanceFor, type Settlement } from '../domain/money-shared-expense.entity'
+import type { SplitPreset } from '../domain/money-split-preset.entity'
 import { mineMonth, usMonth } from '../domain/money-summary.entity'
 import type { CategoryRepository } from './money-category.repository'
 import type { FriendBillRepository } from './money-friend-bill.repository'
@@ -16,6 +17,7 @@ import type { MerchantRuleRepository } from './money-merchant-rule.repository'
 import type { PotRepository } from './money-pot.repository'
 import type { SettlementRepository } from './money-settlement.repository'
 import type { SharedExpenseRepository } from './money-shared-expense.repository'
+import type { SplitPresetRepository } from './money-split-preset.repository'
 import type { TransactionRepository } from './money-transaction.repository'
 import type { MoneyPeople } from './money.ports'
 
@@ -37,6 +39,8 @@ export type MoneyOverview = {
   /** What friends owe either of you, every month. Never part of `balanceCents`. */
   friends: FriendsOverview
   rules: MerchantRule[]
+  /** Where the split slider stops, for both of you. */
+  splitPresets: SplitPreset[]
 }
 
 type GetOverviewDeps = {
@@ -48,6 +52,7 @@ type GetOverviewDeps = {
   settlements: SettlementRepository
   pots: PotRepository
   friends: FriendBillRepository
+  presets: SplitPresetRepository
 }
 
 /** Reads Mine, Us and the pots for a month, as the signed-in person sees them. */
@@ -63,6 +68,7 @@ export const getOverview =
       pots,
       contributions,
       friendBills,
+      splitPresets,
     ] = await Promise.all([
       deps.categories.listVisible(),
       deps.transactions.listOwn(),
@@ -72,6 +78,7 @@ export const getOverview =
       deps.pots.listPots(),
       deps.pots.listContributions(),
       deps.friends.list(),
+      deps.presets.list(),
     ])
     const me = deps.people.me.id
     const us = usMonth({ me, month, expenses, categories })
@@ -102,5 +109,6 @@ export const getOverview =
         })),
       friends: friendsOverview(friendBills),
       rules,
+      splitPresets,
     }
   }

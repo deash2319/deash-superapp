@@ -9,6 +9,7 @@ import type { FriendBill, FriendShare } from '../domain/money-friend.entity'
 import type { MerchantRule } from '../domain/money-merchant-rule.entity'
 import type { Pot, PotContribution } from '../domain/money-pot.entity'
 import type { Settlement, SharedExpense, SplitItem } from '../domain/money-shared-expense.entity'
+import type { SplitPreset } from '../domain/money-split-preset.entity'
 import type { MoneyTransaction } from '../domain/money-transaction.entity'
 import { SPLIT_FOR, TRANSACTION_KINDS } from '../domain/money.constants'
 
@@ -238,6 +239,28 @@ export const splitItemRow = (item: SplitItem, expenseId: string, owner: RowOwner
   expense_id: expenseId,
   created_by: owner.userId,
   ...splitItemChanges(item),
+})
+
+// Us: the split slider's stops ---------------------------------------------------------------
+
+export const splitPresetRowSchema = z.object({ id, person_id: id, percent })
+
+export const toSplitPreset = (row: z.output<typeof splitPresetRowSchema>): SplitPreset => ({
+  id: row.id,
+  personId: row.person_id,
+  percent: row.percent,
+})
+
+export const splitPresetChanges = (preset: SplitPreset) => ({
+  person_id: preset.personId,
+  percent: preset.percent,
+})
+
+export const splitPresetRow = (preset: SplitPreset, owner: RowOwner) => ({
+  id: preset.id,
+  household_id: owner.householdId,
+  created_by: owner.userId,
+  ...splitPresetChanges(preset),
 })
 
 // Us: settling up ----------------------------------------------------------------------------

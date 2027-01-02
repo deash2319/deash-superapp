@@ -16,6 +16,12 @@ export const SPLIT_MODES = ['percent', 'half', 'all-theirs', 'all-mine', 'custom
  */
 export const SPLIT_CHOICES = ['percent', 'half', 'all-me', 'all-partner', 'custom'] as const
 
+/** Where the split slider stops to begin with, as what one person covers; Settings changes them. */
+export const DEFAULT_SPLIT_PERCENTS = [0, 35, 50, 65, 100] as const
+/** With fewer there is nothing to slide to; with more the labels no longer fit on a phone. */
+export const MIN_SPLIT_PRESETS = 2
+export const MAX_SPLIT_PRESETS = 7
+
 /** Sent in place of a split mode to edit an itemised bill and leave its items as they are. */
 export const KEEP_ITEMS = 'items'
 

@@ -7,10 +7,6 @@ test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in serv
 test('money: fits every width in every look', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'sets its own sizes')
   test.slow()
-  // Made-up rates, so that no test asks the real service for them.
-  await page.route('**/api/money/rates', (route) =>
-    route.fulfill({ json: { date: '2027-01-02', perSgd: { JPY: 125 } } }),
-  )
   await signIn(page, 'looks@test.local', '/money/record')
   await expect(page.getByRole('button', { name: 'Add a bill' })).toBeVisible()
 

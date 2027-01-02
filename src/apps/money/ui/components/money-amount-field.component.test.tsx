@@ -1,14 +1,19 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   amountDraftOf,
   readAmount,
   withRate,
   type AmountDraft,
 } from '../../domain/money-amount-draft.entity'
-import { LAST_CURRENCY_KEY, RATES_KEY, useMoneyRates } from '../hooks/use-money-rates.hook'
+import {
+  LAST_CURRENCY_KEY,
+  RATES_KEY,
+  useLoadMoneyRates,
+  useMoneyRates,
+} from '../hooks/use-money-rates.hook'
 import { MoneyAmountField } from './money-amount-field.component'
 
 const keep = (date = '2027-01-01') =>
@@ -22,7 +27,7 @@ const Field = ({ start }: { start: AmountDraft }) => {
   const draft = withRate(typed, useMoneyRates().rates)
   return (
     <>
-      <MoneyAmountField value={draft} onChange={setDraft} today="2027-01-02" />
+      <MoneyAmountField value={typed} saved={start} onChange={setDraft} today="2027-01-02" />
       <output>{JSON.stringify(readAmount(draft))}</output>
     </>
   )
@@ -51,8 +56,10 @@ describe('MoneyAmountField', () => {
     expect(screen.getByText('About S$25.60 (estimate)')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Use card amount' }))
     const card = screen.getByLabelText('What the card charged (SGD)')
-    expect(card).toHaveValue('25.60')
-    await user.clear(card)
+    // Nothing is taken for the card's amount until someone types it.
+    expect(reading().amountCents).toBeNull()
+    expect(card).toHaveFocus()
+    expect(card).toHaveAttribute('placeholder', '25.60')
     await user.type(card, '26.12')
     expect(reading()).toEqual({
       amountCents: 2612,
@@ -81,6 +88,31 @@ describe('MoneyAmountField', () => {
     expect(reading()).toMatchObject({ amountCents: 2500, overseas })
     await user.click(screen.getByRole('button', { name: 'Use the estimate' }))
     expect(reading()).toMatchObject({ amountCents: 2560, overseas: { rate: 125 } })
+  })
+
+  it('goes back to the saved card amount when a currency was picked by mistake', async () => {
+    keep()
+    const overseas = { currency: 'JPY', amount: 3200, rate: 120, isEstimate: false } as const
+    const user = setup(amountDraftOf({ amountCents: 2612, overseas }))
+    const before = reading()
+    await user.selectOptions(screen.getByLabelText('Currency'), 'MYR RM')
+    await user.selectOptions(screen.getByLabelText('Currency'), 'JPY ¥')
+    expect(reading()).toEqual(before)
+  })
+
+  it('goes by newer rates that arrive while it is open', async () => {
+    keep('2026-12-20')
+    const user = setup()
+    await user.selectOptions(screen.getByLabelText('Currency'), 'JPY ¥')
+    await user.type(screen.getByLabelText('Amount (JPY)'), '3200')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ date: '2027-01-02', perSgd: { JPY: 128 } })),
+    )
+    localStorage.removeItem(RATES_KEY)
+    renderHook(() => useLoadMoneyRates('2027-01-02', true))
+    expect(await screen.findByText('About S$25.00 (estimate)')).toBeInTheDocument()
+    vi.unstubAllGlobals()
   })
 
   it('says which day an old rate is of', async () => {

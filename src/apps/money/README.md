@@ -59,6 +59,8 @@ Rules live in `domain/`, all with tests next to them:
 | `money-amount.entity.ts`         | reading typed amounts into cents, formatting `$2,318` and `$14.20` |
 | `money-month.entity.ts`          | `YYYY-MM` and `YYYY-MM-DD` keys, month labels                      |
 | `money-transaction.entity.ts`    | a Mine charge, refund or income; what it adds to spending          |
+| `money-currency.entity.ts` | the currencies, their decimals, the day's rates, amounts at a rate |
+| `money-amount-draft.entity.ts` | the amount field as typed: SGD, an estimate, or what the card charged |
 | `money-category.entity.ts`       | Mine and Us categories, the two levels of Us, name clashes         |
 | `money-month-view.entity.ts`     | a month of shared bills by day, by category, and what each got     |
 | `money-bubbles.entity.ts`        | bubbles sized by amount, packed without touching                   |

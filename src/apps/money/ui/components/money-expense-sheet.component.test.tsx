@@ -145,10 +145,23 @@ describe('MoneyExpenseSheet', () => {
       expect(sheet.getByLabelText('Ash owes you')).toHaveValue('6.40')
       await user.click(sheet.getByRole('button', { name: 'Use card amount' }))
       const card = sheet.getByLabelText('What the card charged (SGD)')
-      await user.clear(card)
       await user.type(card, '28')
       expect(sheet.getByLabelText('Ash owes you')).toHaveValue('7.00')
       expect(sheet.getByLabelText('Your share')).toHaveValue('21.00')
+    })
+
+    it('keeps them in proportion too when a bill was logged in the wrong currency', async () => {
+      keepRates()
+      const user = userEvent.setup()
+      renderSheet(
+        testBill('Ramen', { amountCents: 10_000, otherOwesCents: 3000, paidBy: 'mock-me' }),
+      )
+      const sheet = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
+      await user.selectOptions(sheet.getByLabelText('Currency'), 'JPY ¥')
+      expect(sheet.getByText('About S$0.80 (estimate)')).toBeInTheDocument()
+      expect(sheet.getByLabelText('Ash owes you')).toHaveValue('0.24')
+      await user.selectOptions(sheet.getByLabelText('Currency'), 'SGD S$')
+      expect(sheet.getByLabelText('Ash owes you')).toHaveValue('30.00')
     })
   })
 

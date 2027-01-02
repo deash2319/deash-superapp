@@ -98,13 +98,8 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   const [ownSplit, setOwnSplit] = useState<SplitDraft | null>(
     editing ? savedSplit(editing, me.id) : null,
   )
-  /** Exact amounts of an overseas bill keep their proportion when its SGD amount changes. */
   const typeSplit = (next: SplitDraft) =>
-    setOwnSplit(
-      next.kind === 'exact' && overseas && sgdCents !== null
-        ? { ...next, ofCents: sgdCents }
-        : next,
-    )
+    setOwnSplit(next.kind === 'exact' && sgdCents !== null ? { ...next, ofCents: sgdCents } : next)
   const category = data.usCategories.find(({ id }) => id === categoryId) ?? null
   // Without one, a new bill is sorted by itself; one that a person cleared is not.
   const isLeftToSort = editing === null || (editing.categoryId === null && editing.isToSort)
@@ -113,7 +108,10 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
   const sortedAs = editing?.sortedBy === 'auto' && editing.categoryId === categoryId && category
   // The usual split is its big one's, whichever of them the bill is in.
   const bigCategory = bigOf(data.usCategories, categoryId)
-  const split = inProportion(ownSplit ?? startingSplit(bigCategory, me.id), sgdCents)
+  const pickedSplit = ownSplit ?? startingSplit(bigCategory, me.id)
+  // Exact amounts are in SGD, so they follow the rate, the card, or a currency corrected later.
+  const isOverseas = amount.currency !== CURRENCY || Boolean(editing?.overseas)
+  const split = isOverseas ? inProportion(pickedSplit, sgdCents) : pickedSplit
   const [error, setError] = useState('')
   // Made once, so a second tap on Save sends the same bill and not another one.
   const [id] = useState(() => editing?.id ?? crypto.randomUUID())
@@ -229,7 +227,12 @@ const ExpenseForm = ({ editing, onDone }: ExpenseFormProps) => {
             />
           </MoneyField>
           {!itemised && (
-            <MoneyAmountField value={amount} onChange={setAmount} today={toDayKey(today)} />
+            <MoneyAmountField
+              value={typedAmount}
+              saved={editing && amountDraftOf(editing)}
+              onChange={setAmount}
+              today={toDayKey(today)}
+            />
           )}
           <MoneyWhoPaid
             people={[{ id: me.id, name: 'You' }, ...(partner ? [partner] : [])]}

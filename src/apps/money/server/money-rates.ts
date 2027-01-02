@@ -7,7 +7,9 @@ import { CURRENCY } from '../domain/money.constants'
 
 const readRates: RatesReader = async (day) => {
   const { date, rates } = await readExchangeRates(CURRENCY, OVERSEAS_CODES, day)
-  return dailyRatesSchema.parse({ date, perSgd: rates })
+  // No more decimals than the database keeps, so that an estimate comes out the same there.
+  const perSgd = Object.entries(rates).map(([code, rate]) => [code, Number(rate.toFixed(8))])
+  return dailyRatesSchema.parse({ date, perSgd: Object.fromEntries(perSgd) })
 }
 
 /**
@@ -18,8 +20,8 @@ export const loadMoneyRates = async (now = new Date()): Promise<DailyRates | nul
   if (!(await getViewer()).ok) return null
   try {
     return await readRates(now.toISOString().slice(0, 10))
-  } catch (error) {
-    console.error('money rates not read', error instanceof Error ? error.message : error)
+  } catch {
+    console.error('money rates not read')
     return null
   }
 }

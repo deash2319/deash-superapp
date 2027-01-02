@@ -201,6 +201,13 @@ describe('the queue on the phone', () => {
     expect(BILL_QUEUE_KEY('me')).toBe('money-bill-queue:me')
   })
 
+  it('reads a bill that has waited since before there were other currencies', () => {
+    const queue = queueBill([], draft(), now)
+    const before = JSON.parse(JSON.stringify(queue))
+    delete before[0].draft.overseas
+    expect(readBillQueue(JSON.stringify(before))).toEqual(queue)
+  })
+
   it('reads back what was kept, and drops what it cannot read', () => {
     const text = JSON.stringify([queued({}, 'refused'), { draft: { id: 'broken' } }, 7])
     expect(readBillQueue(text)).toEqual([queued({}, 'refused')])

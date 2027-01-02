@@ -46,13 +46,18 @@ export const amountDraftOf = (
   }
 }
 
-/** The same amount in another currency; its rate comes with `withRate`. */
-export const inCurrency = (draft: AmountDraft, currency: CurrencyCode): AmountDraft => ({
-  currency,
-  typed: draft.typed,
-  card: null,
-  rate: null,
-})
+/**
+ * The same amount in another currency; its rate comes with `withRate`. Back in the currency that
+ * the bill was `saved` in, it has the rate and the card amount it had.
+ */
+export const inCurrency = (
+  draft: AmountDraft,
+  currency: CurrencyCode,
+  saved: AmountDraft | null = null,
+): AmountDraft => {
+  const before = saved?.currency === currency ? saved : { card: null, rate: null }
+  return { currency, typed: draft.typed, card: before.card, rate: before.rate }
+}
 
 /**
  * The field with the newest rate, when it goes by one and has none yet. The rates can arrive

@@ -88,11 +88,17 @@ describe('savedSplit', () => {
 
   it('opens anything else as exact amounts, typed on the side that owes', () => {
     const set = { otherOwesCents: 1234 }
-    expect(savedSplit(bill(set), 'me')).toEqual({ kind: 'exact', typed: 'theirs', value: '12.34' })
+    expect(savedSplit(bill(set), 'me')).toEqual({
+      kind: 'exact',
+      typed: 'theirs',
+      value: '12.34',
+      ofCents: 10_000,
+    })
     expect(savedSplit(bill({ ...set, paidBy: 'partner' }), 'me')).toEqual({
       kind: 'exact',
       typed: 'mine',
       value: '12.34',
+      ofCents: 10_000,
     })
   })
 })

@@ -54,6 +54,13 @@ describe('inCurrency and withRate', () => {
     expect(withRate(ringgit, null).rate).toBeNull()
   })
 
+  it('have the card amount and rate of a saved bill again, back in its currency', () => {
+    const saved = { ...yen, card: '26.12', rate: 120 }
+    const mistake = inCurrency(saved, 'MYR', saved)
+    expect(mistake).toMatchObject({ card: null, rate: null })
+    expect(inCurrency(mistake, 'JPY', saved)).toEqual(saved)
+  })
+
   it('never change the rate a bill has, or give one to a typed SGD amount', () => {
     expect(withRate({ ...yen, rate: 120 }, rates).rate).toBe(120)
     expect(withRate({ ...yen, rate: null, card: '25' }, rates).rate).toBeNull()

@@ -36,8 +36,10 @@ export const toSmallestUnits = (input: string, currency: CurrencyCode): number |
   const { decimals } = CURRENCIES[currency]
   const match = /^(\d*)(?:\.(\d*))?$/.exec(input.replace(/[\s,]/g, ''))
   if (!match) return null
-  const [, whole = '', fraction = ''] = match
-  if (whole + fraction === '' || fraction.length > decimals) return null
+  const [, whole = '', typedFraction = ''] = match
+  // `3200.00` is a whole amount of yen too, as it was typed in dollars first.
+  const fraction = typedFraction.replace(/0+$/, '')
+  if (whole + typedFraction === '' || fraction.length > decimals) return null
   const units = Number(whole || '0') * 10 ** decimals + Number(fraction.padEnd(decimals, '0'))
   return Number.isSafeInteger(units) ? units : null
 }

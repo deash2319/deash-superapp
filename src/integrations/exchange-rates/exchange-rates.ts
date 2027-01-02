@@ -20,25 +20,12 @@ const rowSchema = z.object({
 /** How much of each currency one of `base` is, and the newest day those rates are of. */
 export type ExchangeRates = { date: string; rates: Record<string, number> }
 
-/**
- * The newest rates, as currency codes. Only the codes are sent. Kept on the server for the day it
- * is asked for, so the service is read about once a day. Throws when it is down, too slow, or
- * answers with something else; that is not kept.
- *
- * @param day Today, `YYYY-MM-DD`, so that another day asks again.
- */
-export const readExchangeRates = async (
-  base: string,
-  quotes: readonly string[],
-  day: string,
-): Promise<ExchangeRates> => {
-  'use cache'
-  cacheLife('days')
+const readOnce = async (base: string, quotes: readonly string[]): Promise<ExchangeRates> => {
   const url = `${ENDPOINT}?${new URLSearchParams({ base, quotes: quotes.join(',') })}`
   const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (!response.ok) {
     await response.body?.cancel()
-    throw new Error(`exchange rates for ${day}: status ${response.status}`)
+    throw new Error(`status ${response.status}`)
   }
   const rows = z
     .array(rowSchema)
@@ -50,5 +37,28 @@ export const readExchangeRates = async (
       .map(({ date }) => date)
       .reduce((newest, date) => (date > newest ? date : newest), ''),
     rates: Object.fromEntries(rows.map(({ quote, rate }) => [quote, rate])),
+  }
+}
+
+/**
+ * The newest rates, as currency codes. Only the codes are sent. Kept for the day it is asked for,
+ * for every server there is, so the service is read once a day. Throws when it is down, too slow,
+ * or answers with something else; that is not kept.
+ *
+ * @param day Today, `YYYY-MM-DD`, so that another day asks again.
+ */
+export const readExchangeRates = async (
+  base: string,
+  quotes: readonly string[],
+  day: string,
+): Promise<ExchangeRates> => {
+  'use cache: remote'
+  cacheLife('days')
+  try {
+    return await readOnce(base, quotes)
+  } catch (error) {
+    // Logged here, as Next hides the message of what a cached function throws.
+    console.error(`exchange rates of ${day}:`, error instanceof Error ? error.message : error)
+    throw error
   }
 }

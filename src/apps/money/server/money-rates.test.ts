@@ -17,7 +17,7 @@ beforeEach(() => {
 
 describe('loadMoneyRates', () => {
   it("gives the day's rates for one Singapore dollar", async () => {
-    deps.readExchangeRates.mockResolvedValue({ date: '2027-01-01', rates: { JPY: 124.91 } })
+    deps.readExchangeRates.mockResolvedValue({ date: '2027-01-01', rates: { JPY: 124.910000001 } })
     expect(await loadMoneyRates(now)).toEqual({ date: '2027-01-01', perSgd: { JPY: 124.91 } })
     expect(deps.readExchangeRates).toHaveBeenCalledExactlyOnceWith(
       'SGD',

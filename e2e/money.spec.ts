@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { signIn } from './looks'
 
 /** The mobile and desktop runs share the fake database, so each adds entries of its own. */
@@ -6,12 +6,6 @@ const newTag = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) =>
     String.fromCharCode(97 + (n % 26)),
   ).join('')
-
-/** Made-up rates, so that no test asks the real service for them. */
-const keepRates = (page: Page) =>
-  page.route('**/api/money/rates', (route) =>
-    route.fulfill({ json: { date: '2027-01-02', perSgd: { JPY: 125, MYR: 3.2 } } }),
-  )
 
 test('money: split a bill by percentage', async ({ page }) => {
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
@@ -243,7 +237,6 @@ test('money: a bill without a category is sorted while you watch', async ({ page
 test('money: a bill in yen is an estimate until the card amount is typed', async ({ page }) => {
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'needs the fake sign-in server')
   const tag = newTag()
-  await keepRates(page)
   await signIn(page, 'one@test.local', '/money/record')
   await page.getByRole('button', { name: 'Add a bill' }).click()
   const form = page.getByRole('dialog', { name: 'Add a bill' })

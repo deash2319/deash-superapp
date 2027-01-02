@@ -21,7 +21,7 @@ export type ExactSplit = {
   kind: 'exact'
   typed: 'mine' | 'theirs'
   value: string
-  /** What the bill came to when it was typed, when a new total is to keep the proportion. */
+  /** What the bill came to when it was typed, for a new total that is to keep the proportion. */
   ofCents?: number
 }
 
@@ -65,19 +65,14 @@ export const savedSplit = (expense: SharedExpense, meId: string): SplitDraft => 
   if (mode === 'custom') {
     const typed = owingSide({ paidBy: expense.paidBy, meId })
     const value = centsToInput(expense.otherOwesCents)
-    return {
-      kind: 'exact',
-      typed,
-      value,
-      ...(expense.overseas && { ofCents: expense.amountCents }),
-    }
+    return { kind: 'exact', typed, value, ofCents: expense.amountCents }
   }
   return { kind: 'percent', mine: shareOf(expense, meId) === 0 ? 0 : 100 }
 }
 
 /**
- * An exact split of an overseas bill once its SGD amount is another one: each side keeps its part
- * of the whole. Any other split stays as it is.
+ * An exact split once the bill's SGD amount is another one: each side keeps its part of the whole.
+ * For a bill that is, or was, in another currency. Any other split stays as it is.
  */
 export const inProportion = (split: SplitDraft, amountCents: number | null): SplitDraft => {
   if (split.kind !== 'exact' || !split.ofCents || amountCents === null) return split

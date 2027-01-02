@@ -46,8 +46,11 @@ describe('readExchangeRates', () => {
     ['it says something else', answer({ rates: { JPY: 1 } })],
     ['a rate makes no sense', answer([{ date: '2027-01-02', base: 'SGD', quote: 'JPY', rate: 0 }])],
     ['there are none', answer([])],
-  ])('throws when %s', async (_, response) => {
+  ])('logs and throws when %s', async (_, response) => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     fetched.mockResolvedValue(response)
     await expect(readExchangeRates('SGD', ['JPY'], '2027-01-02')).rejects.toThrow()
+    expect(logged).toHaveBeenCalledOnce()
+    logged.mockRestore()
   })
 })

@@ -1,5 +1,13 @@
 # Progress
 
+## 2027-01-02 — Nook, PR 2: every screen
+
+- The book app itself: Library as covers or a shelf of spines, adding a book with three to five covers to pick from, a page for each book in its cover's colours, finishing with half stars, stats with a pile of finished books, lists, quotes, and the other person's library to look at.
+- Adding never waits: a cover still on its way is filled in after the book is saved.
+- Our Hub Ask reads both libraries, without the other person's private ratings and notes.
+- Checked in light, dark and Glass at phone and laptop size with made-up books; not on real phones, and not with a live search.
+- Second of two PRs, on top of `nook/foundation`. No migration.
+
 ## 2027-01-02 — Nook, PR 1: the book app's rules, database and book lookup
 
 - Nook is a book app for both of us (Deon and Ashleigh's designs of 2 Jan): a library each, which the other can read but not change, and ratings and notes with a private switch the database itself keeps (ADR-0032).

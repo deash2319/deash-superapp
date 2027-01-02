@@ -33,6 +33,7 @@ export type { Removable } from '../application/nook-remove.use-case'
 export type { CoverInput, SaveBookInput } from '../application/nook-save-book.use-case'
 export type { SaveListInput } from '../application/nook-save-list.use-case'
 export type { SaveNoteInput } from '../application/nook-save-note.use-case'
+export { createMockLookup } from '../infrastructure/nook-cover.mocks'
 export { MOCK_OTHER_ID, MOCK_OTHER_NAME, MOCK_PERSON_ID } from '../infrastructure/nook.mocks'
 
 /** The private bucket covers are kept in (01-architecture, Storage). */

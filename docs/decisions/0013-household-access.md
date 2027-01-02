@@ -32,3 +32,5 @@ Consequences: Aligner is the first app on the pattern (this PR). Fitness and Mac
 Update (21 Dec): Hub Ask now has reads for every app on this table, each in `server/<slug>.assistant.ts`: Aligner, Fitness and Macros return both people's data labelled `asker` and `otherPerson`; Calendar every event with a legend of whose badge is whose; Wedding everything; Money only the asker's Mine plus Us (shared bills, who owes whom, settle-ups, pots), with a test that feeds it the other person's Mine to prove it never appears. Fitness and Macros still have no person switch in the app itself. Status stays proposed until Deon accepts it.
 
 Update (27 Dec): Money's Cards tab is seen by both of you and changed only by each card's holder; either of you ticks a check off (ADR-0023). Hub Ask does not read cards yet.
+
+Amendment (proposed, 2 Jan 2027): in Nook both of us read both libraries, and only the owner writes. A rating or note marked private stays with its owner, in the app and in Ask (ADR-0032).

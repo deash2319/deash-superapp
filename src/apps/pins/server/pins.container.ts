@@ -92,25 +92,28 @@ export const createMockPinsContainer = (start: PinsMockStart, now: Date) => {
   })
 }
 
+/** The signed-in person's rows on Supabase. */
+export const createSupabasePinsRepositories = (context: PinsSupabaseContext): PinsRepositories => ({
+  places: createSupabasePlaceRepository(context),
+  links: createSupabaseRowRepository(context, LINK_ROWS),
+  stills: createSupabaseRowRepository(context, STILL_ROWS),
+  plans: createSupabaseRowRepository(context, PLAN_ROWS),
+  visits: createSupabaseRowRepository(context, VISIT_ROWS),
+  visitPhotos: createSupabaseRowRepository(context, VISIT_PHOTO_ROWS),
+  ratings: createSupabaseRowRepository(context, RATING_ROWS),
+  wants: createSupabaseRowRepository(context, WANT_ROWS),
+  settings: createSupabaseRowRepository(context, SETTINGS_ROWS),
+  media: createSupabasePhotoBucket({
+    client: context.client,
+    bucket: PINS_MEDIA_BUCKET,
+    householdId: context.householdId,
+    owner: 'pins',
+  }),
+})
+
 /** The use cases on Supabase, for the signed-in person. Built per request, on the server. */
 export const createSupabasePinsContainer = (context: PinsSupabaseContext, services: PinsServices) =>
-  createPinsContainer(
-    {
-      places: createSupabasePlaceRepository(context),
-      links: createSupabaseRowRepository(context, LINK_ROWS),
-      stills: createSupabaseRowRepository(context, STILL_ROWS),
-      plans: createSupabaseRowRepository(context, PLAN_ROWS),
-      visits: createSupabaseRowRepository(context, VISIT_ROWS),
-      visitPhotos: createSupabaseRowRepository(context, VISIT_PHOTO_ROWS),
-      ratings: createSupabaseRowRepository(context, RATING_ROWS),
-      wants: createSupabaseRowRepository(context, WANT_ROWS),
-      settings: createSupabaseRowRepository(context, SETTINGS_ROWS),
-      media: createSupabasePhotoBucket({
-        client: context.client,
-        bucket: PINS_MEDIA_BUCKET,
-        householdId: context.householdId,
-        owner: 'pins',
-      }),
-    },
-    { personId: context.userId, services },
-  )
+  createPinsContainer(createSupabasePinsRepositories(context), {
+    personId: context.userId,
+    services,
+  })

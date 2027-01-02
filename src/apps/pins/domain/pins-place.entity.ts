@@ -73,22 +73,34 @@ const priceSchema = z
   .refine(({ low, high }) => high >= low, { error: 'high must not be below low', path: ['high'] })
 
 const fields = {
-  name: text(120),
+  name: text(120).describe('As on its map listing'),
   section: z.enum(SECTIONS),
   kind: z.enum(ALL_KINDS as [Kind, ...Kind[]]),
-  summary: text(200),
-  country: z.string().regex(/^[A-Z]{2}$/),
+  summary: text(200).describe('One plain sentence on why to go, in your own words'),
+  country: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .describe('Two capital letters, such as SG or KR'),
   city: text(80),
-  area: text(80).nullable(),
-  address: text(300).nullable(),
-  postalCode: text(12).nullable(),
-  cuisines: words(6, 40),
-  price: priceSchema.nullable(),
-  hours: hoursSchema.nullable(),
-  vibes: words(8, 40),
-  warnings: words(8, 200),
-  keyPoints: words(12, 200),
-  unsure: z.array(z.enum(UNSURE_FIELDS)).max(UNSURE_FIELDS.length),
+  area: text(80)
+    .nullable()
+    .describe('Neighbourhood abroad. Null in Singapore, where it is worked out from the address'),
+  address: text(300).nullable().describe('Street address with the unit number'),
+  postalCode: text(12).nullable().describe('Singapore: always look it up, it places the pin'),
+  cuisines: words(6, 40).describe('Such as Coffee, Brunch, Japanese. Empty for sights'),
+  price: priceSchema
+    .nullable()
+    .describe('A usual order for one person, in the place’s own currency. Free is 0 to 0'),
+  hours: hoursSchema
+    .nullable()
+    .describe('24-hour times by day. An empty day is closed; leave out a day you do not know'),
+  vibes: words(8, 40).describe('Such as date night, quiet, good for groups, pet-friendly'),
+  warnings: words(8, 200).describe('Such as long queues, cash only, closes early'),
+  keyPoints: words(12, 200).describe('What the post says is worth knowing, in your own words'),
+  unsure: z
+    .array(z.enum(UNSURE_FIELDS))
+    .max(UNSURE_FIELDS.length)
+    .describe('Every field you guessed'),
 }
 
 const kindFits = ({ section, kind }: { section: Section; kind: Kind }) =>
@@ -102,7 +114,7 @@ const KIND_ERROR = { error: 'this kind is not one of that section', path: ['kind
 export const placeDraftSchema = z
   .strictObject({
     ...fields,
-    googlePlaceId: text(300).nullable(),
+    googlePlaceId: text(300).nullable().describe('From the map lookup, copied exactly'),
     link: z.strictObject({
       url: z.string().max(500),
       postedBy: text(100).nullable(),

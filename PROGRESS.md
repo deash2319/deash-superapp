@@ -1,5 +1,11 @@
 # Progress
 
+## 2027-01-02 — Places, PR 3: saving from a Claude chat
+
+- Claude can find, save and correct a place and add its stills (`find_place`, `save_place`, `add_still`, `update_place`), as the person whose Claude it is. Nothing it does approves or deletes.
+- The same reel twice is one place, a reel with two outlets is two, and a wrong field is refused by name.
+- The skill's master copy is `docs/skills/save-place/SKILL.md`. Whether stills can leave a chat is untested until the connector is live; there are two ways, and the app as a third.
+
 ## 2027-01-02 — Claude's connector
 
 - Claude can connect to the superapp at `/api/mcp`, signed in as whoever allowed it, with a short list of tools and none that deletes (ADR-0035, proposed). One tool so far, `who_am_i`.

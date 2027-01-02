@@ -40,13 +40,17 @@ import {
   deleteMccRuleAction,
   getCardsAction,
   saveCardAction,
+  saveMoneyAccentsAction,
   saveMoneyTimeZoneAction,
   tickCardCheckAction,
   untickCardCheckAction,
 } from '../../server/money-cards.actions'
 import type { MoneyCardsServerActions } from '../../server/money-cards.container'
 import type { MoneyServerActions, MoneyStart } from '../../server/money.container'
+import type { AccentPart } from '../../domain/money-accent.entity'
+import type { SaveAccents } from '../hooks/use-money-colours.hook'
 import { MoneyCardsStore } from './money-cards-store.component'
+import { MoneyColours } from './money-colours.component'
 import { MoneyStore } from './money-store.component'
 
 /** Each use case as a server action: the browser asks, the server reads and writes Supabase. */
@@ -94,12 +98,36 @@ export const MONEY_TABS = [
   { href: '/money/settings', label: 'Settings', Icon: SettingsIcon },
 ] as const
 
-/** Which colours the screen takes: teal for Mine, plum for Us, blue for Split. */
-export const moneyViewOf = (pathname: string) => {
-  if (pathname.startsWith('/money/us')) return 'us'
-  if (pathname.startsWith('/money/split')) return 'split'
+/** Which part of Money a page belongs to, and so which colours it takes. Settings goes with Mine. */
+export const moneyPartOf = (pathname: string): AccentPart => {
+  if (pathname.startsWith('/money/us')) return 'record'
+  if (pathname.startsWith('/money/split')) return 'scan'
+  if (pathname.startsWith('/money/cards')) return 'cards'
   return 'mine'
 }
+
+/** On sample data the colours last as long as the page. */
+const keepNowhere: SaveAccents = async () => ({ ok: true, value: null })
+
+type MoneyShellProps = { children: ReactNode; initial?: MoneyStart | null }
+
+const Money = ({ children, initial }: MoneyShellProps) => (
+  <MoneyStore
+    start="sample"
+    reader={readReceiptAction}
+    actions={supabaseEnv() ? MONEY_SERVER_ACTIONS : undefined}
+    initial={initial}
+  >
+    <MoneyCardsStore
+      actions={supabaseEnv() ? MONEY_CARDS_SERVER_ACTIONS : undefined}
+      saveTimeZone={supabaseEnv() ? saveMoneyTimeZoneAction : undefined}
+    >
+      <FeedbackScreenTracker appSlug="money" />
+      <AppPage isPanel>{children}</AppPage>
+      <AppTabBar label="Money" tabs={MONEY_TABS} />
+    </MoneyCardsStore>
+  </MoneyStore>
+)
 
 /**
  * Holds Money's data for every screen and shows the tab bar. With Supabase set up (the live
@@ -108,33 +136,15 @@ export const moneyViewOf = (pathname: string) => {
  * either way. Dates depend on the phone's time zone, so nothing below renders on the server, but
  * the overview the layout read there (`initial`, ADR-0015) is shown at once, with no load.
  */
-export const MoneyShell = ({
-  children,
-  initial,
-}: {
-  children: ReactNode
-  initial?: MoneyStart | null
-}) => {
+export const MoneyShell = ({ children, initial }: MoneyShellProps) => {
   const pathname = usePathname()
   const isInBrowser = useIsInBrowser()
-  if (!isInBrowser) return <LoadingState />
   return (
-    <MoneyStore
-      start="sample"
-      reader={readReceiptAction}
-      actions={supabaseEnv() ? MONEY_SERVER_ACTIONS : undefined}
-      initial={initial}
+    <MoneyColours
+      part={moneyPartOf(pathname)}
+      save={supabaseEnv() ? saveMoneyAccentsAction : keepNowhere}
     >
-      <MoneyCardsStore
-        actions={supabaseEnv() ? MONEY_CARDS_SERVER_ACTIONS : undefined}
-        saveTimeZone={supabaseEnv() ? saveMoneyTimeZoneAction : undefined}
-      >
-        <FeedbackScreenTracker appSlug="money" />
-        <AppPage isPanel data-money-view={moneyViewOf(pathname)}>
-          {children}
-        </AppPage>
-        <AppTabBar label="Money" tabs={MONEY_TABS} />
-      </MoneyCardsStore>
-    </MoneyStore>
+      {isInBrowser ? <Money initial={initial}>{children}</Money> : <LoadingState />}
+    </MoneyColours>
   )
 }

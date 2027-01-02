@@ -1,7 +1,8 @@
 /*
  * Money from Deon's design: teal for Mine, plum for Us, blue for Split.
- * The shell sets `data-money-view`; `:has()` lets the whole app, sheets included, take that
- * view's colours. Mine's colours are the default.
+ * The shell sets `data-money-part`; `:has()` lets the whole app, sheets included, take that
+ * part's colours. Mine's colours are the default. Who picked a colour of their own for the part
+ * gets `data-money-colour` too, and the formulas further down.
  * Each colour is a light-dark(light, dark) pair (ADR-0012). `--money-*` tokens are this app's own.
  */
 [data-app='money'] {
@@ -45,7 +46,7 @@
   --theme-pill-ring: light-dark(#9cc3bf, transparent);
 }
 
-[data-app='money']:has([data-money-view='us']) {
+[data-app='money']:has([data-money-part='record']) {
   --overlay: light-dark(rgb(43 24 48 / 45%), rgb(0 0 0 / 55%));
   --background: light-dark(#f6f0f5, #1d1320);
   --foreground: light-dark(#2b1830, #f5e9f3);
@@ -76,7 +77,7 @@
   --theme-pill-ring: light-dark(#c9a6c5, transparent);
 }
 
-[data-app='money']:has([data-money-view='split']) {
+[data-app='money']:has([data-money-part='scan']) {
   --overlay: light-dark(rgb(21 33 82 / 45%), rgb(0 0 0 / 55%));
   --background: light-dark(#e9edfb, #11162b);
   --foreground: light-dark(#152152, #e6eafc);
@@ -105,6 +106,169 @@
   /* The pill in this view's colours. */
   --theme-pill-track: light-dark(#bfc9ef, #3f4a7a);
   --theme-pill-ring: light-dark(#a4b3ea, transparent);
+}
+
+/*
+ * Your own colours: one of twelve for each part, picked in Settings (design of 2 Jan 2027). Each is
+ * only a hue and a chroma, the same as in `domain/money-accent.entity.ts`; every token is worked
+ * out from the two at a fixed lightness, so text stays readable in all of them, light and dark.
+ * `data-money-sample` shows a colour on a part of a page, without giving it to the app.
+ * Red stays red: `--destructive` and `--money-over` are not here.
+ */
+[data-app='money']:has([data-money-colour='teal']),
+[data-app='money'] [data-money-sample='teal'] {
+  --money-hue: 190;
+  --money-chroma: 0.08;
+}
+[data-app='money']:has([data-money-colour='green']),
+[data-app='money'] [data-money-sample='green'] {
+  --money-hue: 150;
+  --money-chroma: 0.11;
+}
+[data-app='money']:has([data-money-colour='olive']),
+[data-app='money'] [data-money-sample='olive'] {
+  --money-hue: 115;
+  --money-chroma: 0.1;
+}
+[data-app='money']:has([data-money-colour='bronze']),
+[data-app='money'] [data-money-sample='bronze'] {
+  --money-hue: 70;
+  --money-chroma: 0.12;
+}
+[data-app='money']:has([data-money-colour='rust']),
+[data-app='money'] [data-money-sample='rust'] {
+  --money-hue: 35;
+  --money-chroma: 0.15;
+}
+[data-app='money']:has([data-money-colour='berry']),
+[data-app='money'] [data-money-sample='berry'] {
+  --money-hue: 8;
+  --money-chroma: 0.15;
+}
+[data-app='money']:has([data-money-colour='plum']),
+[data-app='money'] [data-money-sample='plum'] {
+  --money-hue: 328;
+  --money-chroma: 0.12;
+}
+[data-app='money']:has([data-money-colour='violet']),
+[data-app='money'] [data-money-sample='violet'] {
+  --money-hue: 295;
+  --money-chroma: 0.15;
+}
+[data-app='money']:has([data-money-colour='blue']),
+[data-app='money'] [data-money-sample='blue'] {
+  --money-hue: 262;
+  --money-chroma: 0.16;
+}
+[data-app='money']:has([data-money-colour='sky']),
+[data-app='money'] [data-money-sample='sky'] {
+  --money-hue: 235;
+  --money-chroma: 0.12;
+}
+[data-app='money']:has([data-money-colour='cocoa']),
+[data-app='money'] [data-money-sample='cocoa'] {
+  --money-hue: 50;
+  --money-chroma: 0.06;
+}
+[data-app='money']:has([data-money-colour='graphite']),
+[data-app='money'] [data-money-sample='graphite'] {
+  --money-hue: 260;
+  --money-chroma: 0.012;
+}
+
+[data-app='money']:has([data-money-colour]),
+[data-app='money'] [data-money-sample] {
+  --overlay: light-dark(
+    oklch(0.24 calc(var(--money-chroma) * 0.35) var(--money-hue) / 45%),
+    rgb(0 0 0 / 55%)
+  );
+  --background: light-dark(
+    oklch(0.968 calc(var(--money-chroma) * 0.1) var(--money-hue)),
+    oklch(0.19 calc(var(--money-chroma) * 0.2) var(--money-hue))
+  );
+  --foreground: light-dark(
+    oklch(0.24 calc(var(--money-chroma) * 0.35) var(--money-hue)),
+    oklch(0.95 calc(var(--money-chroma) * 0.1) var(--money-hue))
+  );
+  --card: light-dark(white, oklch(0.245 calc(var(--money-chroma) * 0.25) var(--money-hue)));
+  --card-foreground: light-dark(
+    oklch(0.24 calc(var(--money-chroma) * 0.35) var(--money-hue)),
+    oklch(0.95 calc(var(--money-chroma) * 0.1) var(--money-hue))
+  );
+  --popover: light-dark(white, oklch(0.245 calc(var(--money-chroma) * 0.25) var(--money-hue)));
+  --popover-foreground: light-dark(
+    oklch(0.24 calc(var(--money-chroma) * 0.35) var(--money-hue)),
+    oklch(0.95 calc(var(--money-chroma) * 0.1) var(--money-hue))
+  );
+  --primary: light-dark(
+    oklch(0.45 var(--money-chroma) var(--money-hue)),
+    oklch(0.78 calc(var(--money-chroma) * 0.75) var(--money-hue))
+  );
+  --primary-foreground: light-dark(
+    white,
+    oklch(0.22 calc(var(--money-chroma) * 0.5) var(--money-hue))
+  );
+  --secondary: light-dark(
+    oklch(0.92 calc(var(--money-chroma) * 0.24) var(--money-hue)),
+    oklch(0.31 calc(var(--money-chroma) * 0.35) var(--money-hue))
+  );
+  --secondary-foreground: light-dark(
+    oklch(0.45 var(--money-chroma) var(--money-hue)),
+    oklch(0.95 calc(var(--money-chroma) * 0.1) var(--money-hue))
+  );
+  --muted: light-dark(
+    oklch(0.92 calc(var(--money-chroma) * 0.24) var(--money-hue)),
+    oklch(0.31 calc(var(--money-chroma) * 0.35) var(--money-hue))
+  );
+  --muted-foreground: light-dark(
+    oklch(0.47 calc(var(--money-chroma) * 0.35) var(--money-hue)),
+    oklch(0.76 calc(var(--money-chroma) * 0.3) var(--money-hue))
+  );
+  --accent: light-dark(
+    oklch(0.92 calc(var(--money-chroma) * 0.24) var(--money-hue)),
+    oklch(0.31 calc(var(--money-chroma) * 0.35) var(--money-hue))
+  );
+  --accent-foreground: light-dark(
+    oklch(0.24 calc(var(--money-chroma) * 0.35) var(--money-hue)),
+    oklch(0.95 calc(var(--money-chroma) * 0.1) var(--money-hue))
+  );
+  --border: light-dark(
+    oklch(0.895 calc(var(--money-chroma) * 0.24) var(--money-hue)),
+    oklch(0.32 calc(var(--money-chroma) * 0.35) var(--money-hue))
+  );
+  --input: light-dark(
+    oklch(0.85 calc(var(--money-chroma) * 0.3) var(--money-hue)),
+    oklch(0.38 calc(var(--money-chroma) * 0.4) var(--money-hue))
+  );
+  --ring: light-dark(
+    oklch(0.45 var(--money-chroma) var(--money-hue)),
+    oklch(0.78 calc(var(--money-chroma) * 0.75) var(--money-hue))
+  );
+  --app-link: var(--primary);
+  --money-bar: var(--primary);
+  --money-track: var(--secondary);
+  --money-feature: light-dark(
+    oklch(0.24 calc(var(--money-chroma) * 0.35) var(--money-hue)),
+    oklch(0.27 calc(var(--money-chroma) * 0.3) var(--money-hue))
+  );
+  --money-feature-foreground: light-dark(
+    white,
+    oklch(0.95 calc(var(--money-chroma) * 0.1) var(--money-hue))
+  );
+  --money-feature-muted: light-dark(
+    oklch(0.8 calc(var(--money-chroma) * 0.3) var(--money-hue)),
+    oklch(0.76 calc(var(--money-chroma) * 0.3) var(--money-hue))
+  );
+  --money-feature-bar: oklch(0.8 calc(var(--money-chroma) * 0.75) var(--money-hue));
+  --money-feature-track: oklch(0.38 calc(var(--money-chroma) * 0.4) var(--money-hue));
+  --theme-pill-track: light-dark(
+    oklch(0.83 calc(var(--money-chroma) * 0.35) var(--money-hue)),
+    oklch(0.44 calc(var(--money-chroma) * 0.35) var(--money-hue))
+  );
+  --theme-pill-ring: light-dark(
+    oklch(0.76 calc(var(--money-chroma) * 0.45) var(--money-hue)),
+    transparent
+  );
 }
 
 /* In Glass (ADR-0026) the dark cards are tints of the glass, and the bars keep each view's colour. */

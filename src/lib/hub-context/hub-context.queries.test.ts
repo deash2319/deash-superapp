@@ -10,7 +10,7 @@ vi.mock('@/lib/auth/signed-in-user', () => signedIn)
 const supabase = vi.hoisted(() => ({ createClient: vi.fn() }))
 vi.mock('@/lib/supabase/server', () => supabase)
 
-const repo = vi.hoisted(() => ({ findHubMembers: vi.fn(), findThemeChoices: vi.fn() }))
+const repo = vi.hoisted(() => ({ findHubMembers: vi.fn(), findLooks: vi.fn() }))
 vi.mock('./hub-context.supabase-repository', () => repo)
 
 vi.mock('next/server', () => ({ connection: async () => {} }))
@@ -27,21 +27,25 @@ beforeEach(() => {
     value: { userId: 'me', householdId: 'h1', client },
   })
   repo.findHubMembers.mockResolvedValue(members)
-  repo.findThemeChoices.mockResolvedValue({ aligner: 'dark' })
+  repo.findLooks.mockResolvedValue({
+    themes: { aligner: 'dark' },
+    accents: { money: { mine: 'green' } },
+  })
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 afterEach(() => vi.restoreAllMocks())
 
 describe('getHubContext', () => {
-  it('returns both members and each app’s saved theme', async () => {
+  it('returns both members and each app’s saved theme and colours', async () => {
     expect(await getHubContext()).toEqual({
       userId: 'me',
       householdId: 'h1',
       members,
       themes: { aligner: 'dark' },
+      accents: { money: { mine: 'green' } },
     })
     expect(repo.findHubMembers).toHaveBeenCalledWith(client, 'me')
-    expect(repo.findThemeChoices).toHaveBeenCalledWith(client, 'me')
+    expect(repo.findLooks).toHaveBeenCalledWith(client, 'me')
   })
 
   it('is null when signed out', async () => {
@@ -59,7 +63,7 @@ describe('getHubContext', () => {
     const pending: Array<() => void> = []
     const later = <T>(value: T) => new Promise<T>((resolve) => pending.push(() => resolve(value)))
     repo.findHubMembers.mockReturnValue(later(members))
-    repo.findThemeChoices.mockReturnValue(later({}))
+    repo.findLooks.mockReturnValue(later({ themes: {}, accents: {} }))
     const context = getHubContext()
     await vi.waitFor(() => expect(pending).toHaveLength(2))
     pending.forEach((resolve) => resolve())
@@ -72,9 +76,15 @@ describe('getHubContext', () => {
     expect(console.error).toHaveBeenCalled()
   })
 
-  it('keeps the members when only the theme read fails', async () => {
-    repo.findThemeChoices.mockRejectedValue(new Error('hub context: read themes failed: down'))
-    expect(await getHubContext()).toEqual({ userId: 'me', householdId: 'h1', members, themes: {} })
+  it('keeps the members when only the read of the looks fails', async () => {
+    repo.findLooks.mockRejectedValue(new Error('hub context: read looks failed: down'))
+    expect(await getHubContext()).toEqual({
+      userId: 'me',
+      householdId: 'h1',
+      members,
+      themes: {},
+      accents: {},
+    })
     expect(console.error).toHaveBeenCalled()
   })
 

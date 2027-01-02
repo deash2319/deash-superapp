@@ -1,5 +1,11 @@
 # Progress
 
+## 2027-01-02 — Money: your own colours
+
+- Settings → Colours: one of twelve colours for each part of Money, or a ready-made set. Each of you has your own; light and dark both follow one pick.
+- Nobody's colours change until they pick. Over budget stays red, and every colour is tested for readable text.
+- Second of seven steps. Migration (additive): `20270102110000_core_add_app_accents` (7 pgTAP tests).
+
 ## 2027-01-02 — Money: instant save and the split slider
 
 - A shared bill shows in Us the moment you press Save and is sent behind the scenes. With no signal it waits on the phone and goes once, later; one that is refused stays in the list with all you typed (Deon's design of 2 Jan).

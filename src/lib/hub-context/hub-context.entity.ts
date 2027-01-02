@@ -5,11 +5,16 @@ export type HubMember = { id: string; name: string; colour: string | null; isYou
 
 /**
  * What the hub and every app share for one request (ADR-0015): who is asking, the household's
- * members, and the asker's light/dark choice per app (`shell` for Our Hub).
+ * members, and how the asker sees each app: light or dark (`shell` for Our Hub), and the colours
+ * they picked in an app that lets them.
  */
 export type HubContext = {
   userId: string
   householdId: string
   members: HubMember[]
   themes: Partial<Record<string, ThemeChoice>>
+  /** As saved, by app: only the app itself knows which parts and colours it has. */
+  accents: Partial<Record<string, unknown>>
 }
+
+export type HubLooks = Pick<HubContext, 'themes' | 'accents'>

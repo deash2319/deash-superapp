@@ -89,7 +89,7 @@ No `BACKLOG.md`: the backlog is the Parking lot in `02-roadmap.md`.
 ### Where the backend lives
 There is no separate backend. The API is the Next.js server code in this repo, run by Vercel as serverless functions: server actions (`src/apps/<slug>/server/<slug>.actions.ts`) and route handlers (`src/app/api/*`). Queries are TypeScript in each app's `infrastructure/` repositories. Supabase holds data, auth and file storage; the schema, RLS policies and indexes are SQL migrations in git.
 
-Each app's first screen is read on the server in its layout (`AppFrame`, ADR-0015); server actions are for changes only. Who is asking and their household come from `getViewer()` (token claim `household_id`); names, colours and theme choices from `getHubContext()`, read once per request.
+Each app's first screen is read on the server in its layout (`AppFrame`, ADR-0015); server actions are for changes only. Who is asking and their household come from `getViewer()` (token claim `household_id`); names, colours and how the asker sees each app from `getHubContext()`, read once per request.
 
 Export / lock-in: Supabase is plain Postgres (`pg_dump` gets everything) and Supabase calls exist only in `infrastructure/`, so swapping the database means rewriting repositories. The real lock-in points are Supabase Auth (`auth.users`, OTP), Storage, and RLS policies that use `auth.uid()`. Keep business logic in TypeScript, not in database functions or triggers.
 

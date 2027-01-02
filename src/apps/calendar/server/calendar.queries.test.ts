@@ -22,7 +22,7 @@ const HUB = {
     { id: 'u1', name: 'Deon', colour: null, isYou: true },
     { id: 'u2', name: 'Ash', colour: null, isYou: false },
   ],
-  themes: {},
+  themes: {}, accents: {},
 }
 
 const signedInWith = (badges: unknown[]) => {

@@ -64,6 +64,14 @@ describe('MoneySettingsScreen', () => {
     })
   })
 
+  it('leads to the colours', async () => {
+    await renderSettings()
+    expect(screen.getByRole('link', { name: /^Colours/ })).toHaveAttribute(
+      'href',
+      '/money/settings/colours',
+    )
+  })
+
   it('has no splits to set while you are the only one', async () => {
     const app = createMockMoneyContainer('sample', today)
     render(

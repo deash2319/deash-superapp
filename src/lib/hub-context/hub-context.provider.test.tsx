@@ -19,6 +19,7 @@ describe('HubContextProvider', () => {
             { id: 'them', name: 'Ash', colour: null, isYou: false },
           ],
           themes: {},
+          accents: {},
         }}
       >
         <Names />

@@ -21,6 +21,7 @@ const HUB = {
     { id: ME, name: 'Deon', colour: null, isYou: true },
   ],
   themes: {},
+  accents: {},
 }
 
 const row = (fields: Record<string, unknown>) => ({

@@ -10,6 +10,7 @@ export const moneyWidgets: readonly HubWidget[] = [moneyCardCheckWidget]
 export { loadMoneyStart } from './server/money.queries'
 export { MoneyShell } from './ui/components/money-shell.component'
 export { MoneyCardsScreen } from './ui/screens/money-cards.screen'
+export { MoneyColoursScreen } from './ui/screens/money-colours.screen'
 export { MoneyFriendsScreen } from './ui/screens/money-friends.screen'
 export { MoneyMineScreen } from './ui/screens/money-mine.screen'
 export { MoneySettingsScreen } from './ui/screens/money-settings.screen'

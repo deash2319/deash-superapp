@@ -1,7 +1,7 @@
 # Hub context
 
 What Our Hub and every mini-app share for one request (ADR-0015): who is asking, the household's
-members (names and colours), and the asker's light/dark choice per app.
+members (names and colours), and how the asker sees each app: light or dark, and the colours they picked.
 
 ## Reading it
 - Server: `getHubContext()` in `hub-context.queries.ts`. Cached per request with React `cache`,

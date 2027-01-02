@@ -27,6 +27,7 @@ export const MONEY_FEEDBACK_SCREENS: readonly FeedbackScreen[] = [
   { path: '/money/split', label: 'Split' },
   { path: '/money/cards', label: 'Cards' },
   { path: '/money/settings/splits', label: 'Splits' },
+  { path: '/money/settings/colours', label: 'Colours' },
 ]
 
 type CategoryGroupProps = {
@@ -76,6 +77,20 @@ const CategoryGroup = ({ title, caption, categories, onOpen, scope }: CategoryGr
   )
 }
 
+type SettingsLinkProps = { href: string; title: string; subtitle: string }
+
+/** A row that opens a settings page of its own. */
+const SettingsLink = ({ href, title, subtitle }: SettingsLinkProps) => (
+  <ListRow
+    asChild
+    title={title}
+    subtitle={subtitle}
+    trailing={<ChevronRightIcon aria-hidden className="size-4 text-muted-foreground" />}
+  >
+    <Link href={href} />
+  </ListRow>
+)
+
 /**
  * Categories and budgets for Mine and Us, the merchants you have taught it, and, on sample data
  * only, a way to reload or clear it.
@@ -111,17 +126,20 @@ export const MoneySettingsScreen = () => {
         scope="us"
       />
 
-      {partner && (
-        <ListRow
-          asChild
-          title="Splits"
-          subtitle="The stops on the slider"
-          trailing={<ChevronRightIcon aria-hidden className="size-4 text-muted-foreground" />}
-          className="-mx-4 w-auto"
-        >
-          <Link href="/money/settings/splits" />
-        </ListRow>
-      )}
+      <div className="-mx-4 flex flex-col">
+        {partner && (
+          <SettingsLink
+            href="/money/settings/splits"
+            title="Splits"
+            subtitle="The stops on the slider"
+          />
+        )}
+        <SettingsLink
+          href="/money/settings/colours"
+          title="Colours"
+          subtitle="Your own, for each part of Money"
+        />
+      </div>
 
       <section aria-label="Merchants you sorted" className="flex flex-col gap-1">
         <h2 className="type-heading">Merchants you sorted</h2>

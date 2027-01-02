@@ -1,6 +1,12 @@
 'use client'
 
-import { CalendarRangeIcon, DumbbellIcon, HistoryIcon, UserRoundIcon } from 'lucide-react'
+import {
+  CalendarRangeIcon,
+  DumbbellIcon,
+  HistoryIcon,
+  UserRoundIcon,
+  UsersRoundIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
 import { AppPage } from '@/lib/ui/app-page'
@@ -15,6 +21,7 @@ const TABS = [
   { href: '/fitness', label: 'Today', Icon: DumbbellIcon },
   { href: '/fitness/history', label: 'History', Icon: HistoryIcon },
   { href: '/fitness/plan', label: 'Plan', Icon: CalendarRangeIcon },
+  { href: '/fitness/friends', label: 'Friends', Icon: UsersRoundIcon },
   { href: '/fitness/me', label: 'Me', Icon: UserRoundIcon },
 ] as const
 

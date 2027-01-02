@@ -34,7 +34,7 @@ Tests build the same container on memory repositories (`createMockFitnessContain
 
 ## Screens
 
-Bottom tab bar like Aligner's: Today, History, Plan, Me.
+Bottom tab bar like Aligner's: Today, History, Plan, Friends, Me.
 - Today: routine week, this week's workouts, sets and kcal, then either the workout in progress or the next routine day to start. Log cardio is always there.
   - Log cardio opens on the activity logged last and asks only what it needs: km and minutes for a run, walk, ride or row, metres for a swim, minutes for the rest. Every session has an intensity (Easy, Moderate, Hard, by how easily you could talk). Dance also asks what kind (cypher, class, choreography, other), which sets a starting share of time spent dancing (30, 60, 80 or 60%) to change. Basketball and Other ask for the time spent moving (starting at 60% and 100%); the rest counts as standing. Date and Finished at start at now; an earlier day uses the body weight nearest it. After saving, the sheet shows the active calories and offers the coach.
   - Ask the coach for today (when no workout is in progress): what to train (or let the coach pick), minutes, and an optional note. The coach sees the last two weeks of training, cardio included, and the preview says what it chose and why; Start this workout begins it with its plan on the cards. It is one-off: the weekly plan stays active and does not move on a day.
@@ -59,6 +59,7 @@ Bottom tab bar like Aligner's: Today, History, Plan, Me.
 - Me: body weight, 3-rep maxes and injuries (add, edit, delete). The maxes fill in from logged sets: the heaviest weight done for three or more, and about what three reps would be now; a tested max can still be typed in. Also Rest alerts (turn on push for this phone, with a test), the not-medical-advice note, and Feedback (notes about any tab, shown on Our Hub).
 - Form tips on each exercise card: the coach's cues, common mistakes and how to work the lift around your injuries.
 - Workout sheet: Estimate with the coach replaces the calorie figure with one from the sets or cardio actually done, marked as the coach's.
+- Friends: how friends' days are going, from fitness apps of their own (ADR-0029). See "Friends" below.
 
 The design's "Fuel today, from Macros" card is left out: apps never import each other, and a combined today view is a shell feature (catalog, Parking lot). The other way round, each finished workout's calories go to Macros through `core.activity_burns` (ADR-0017).
 
@@ -69,6 +70,18 @@ The design's "Fuel today, from Macros" card is left out: apps never import each 
 - `FitnessHillsScreen`, Health's Fitness history: a row a week, named by its Monday and Sunday ("14–20 Dec"), a hill for each exercise in the order done, a peak for each set, its height against the best ever. Bodyweight lifts are measured in reps and holds in seconds until weight is added. Threads follow a lift to the next time (thick heavier, thin same, dashed lighter); cardio has none. One lift can be picked and shown alone.
 - `FitnessPlanDesktopScreen`, Health's Plan: the bank of lifts (usual ones first, the rest folded), next week, and a thread from each lift to its place in the same thread kinds. Drag a thread's bank end to swap the lift; a click does the same, adds or removes. Every weight comes from the app's rule (`fitness-loom.entity.ts`), never from the coach, and is worked out again on each swap. Lifts an injury rules out are dimmed and asked about first. Nothing is saved until Start this on Monday; the plan now stays until that day (`routinesOn`), and Undo brings it back.
 - `FitnessBodyDesktopScreen`, Health's Body: the same check-in as the phone, on a front and back body, beside what the last seven days trained and a guess at how sore that leaves you. What stands out is plain rules (`fitness-body-findings.entity.ts`), most serious first; no AI. Below, each injury's bar over 12 weeks, with a dot for each workout that loaded it, cardio too.
+
+## Friends
+
+A friend has an app of their own, and the two apps swap one small card for today. Nothing else passes between them, and neither side needs an account on the other.
+
+- **What friends see of me**: a switch each for workouts, calories, protein, carbs, fat and how close I am to my targets, and one to pause everything. Off until switched on, each person for themselves. "See what friends see" is the very card a friend gets, made from today's data.
+- **Never on a card**, whatever is switched on: weight, body measurements, injuries, how the body feels, notes, photos, single foods, places, or any day but today. `cleanCard` keeps only what the apps agreed on, both on the way out and on the way in, and a workout's name that hints at an injury is swapped for a plain one (`shareableTitle`).
+- **Invite a friend** makes a link that works once, for 7 days. **Paste an invite** takes the friend's link, with the message around it.
+- Each friend shows their training with the muscles on a small body, their numbers and how close they are in quarters, the time where they are, and how old it is. An app that is down shows its last card with its age; one that paused shows nothing. The last card is kept on this phone for two days, never on the server.
+- **Remove** works from both ends: their app is told, and the keys are wiped here (soft delete).
+
+How it flows: the page calls server actions, which use the person's own session. A friend's app calls `/api/friends`, the one address outside the sign-in, and says who it is with its key. `src/apps/friend-card.ts` adds Macros' totals to the card, as apps never import each other. Keys and friends' addresses never reach the browser.
 
 ## Domain
 
@@ -124,7 +137,7 @@ Ask on Our Hub reads Fitness through `server/fitness.assistant.ts` (ADR-0013: bo
 | `fitness.recent` | workouts in the last 14 days (up to 12 each): date, name, minutes, calories, sets per exercise (kg × reps), cardio (minutes, km, intensity); counts for 7 and 14 days |
 | `fitness.progress` | active routine and its days, heaviest set per exercise, tested maxes with an estimated one-rep max, body weight (latest and first logged), current injuries (area, side, level; never the note) |
 
-No ids or notes are sent, and asking writes nothing.
+No ids or notes are sent, and asking writes nothing. Friends and their cards are never read for Ask or the coach: friends agreed to show their day to a person, not to Google.
 
 ## Decisions
 

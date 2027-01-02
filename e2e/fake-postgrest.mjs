@@ -1,7 +1,7 @@
 // A small in-memory stand-in for Supabase's REST API (PostgREST), so apps that read and write
 // their tables can be tested end to end. It understands only what the apps send: `eq.`, `gte.`, `in.`
-// and `is.null` filters, `order`, `limit` and `offset` on reads, upserts on `id`, and updates. Tables are named
-// by schema (the Accept-Profile or Content-Profile header) and table, and start empty, except that
+// and `is.null` filters, `order`, `limit` and `offset` on reads, upserts on `id`, updates, and the few
+// functions in FUNCTIONS. Tables are named by schema (the Accept-Profile or Content-Profile header) and table, and start empty, except that
 // each fake person is in one household.
 
 const rows = new Map()
@@ -31,6 +31,41 @@ const unquote = (value) => value.replace(/^"(.*)"$/, '$1')
 /** Columns that the database fills in and an app reads back, by table. */
 const COLUMN_DEFAULTS = {
   'core.user_app_prefs': { theme: 'system', laptop_layout: 'wide', shows_free_evenings: false },
+  'fitness.friend_sharing': {
+    is_paused: false,
+    time_zone: 'Asia/Singapore',
+    shows_workouts: false,
+    shows_calories: false,
+    shows_protein: false,
+    shows_carbs: false,
+    shows_fat: false,
+    shows_progress: false,
+  },
+}
+
+/** Database functions the tests reach, by schema and name. */
+const FUNCTIONS = {
+  /** Uses an invite once and keeps the friend, as the migration's function does (ADR-0029). */
+  'fitness.accept_friend_invite': ({ p_code_hash, p_name, p_url, p_their_key, p_my_key_hash }) => {
+    const invite = tableOf('fitness.friend_invites').find(
+      (row) => row.code_hash === p_code_hash && !row.is_deleted,
+    )
+    if (!invite) return []
+    invite.is_deleted = true
+    const { owner_id, household_id } = invite
+    tableOf('fitness.friend_links').push({
+      id: crypto.randomUUID(),
+      owner_id,
+      household_id,
+      name: p_name,
+      url: p_url,
+      their_key: p_their_key,
+      my_key_hash: p_my_key_hash,
+      is_deleted: false,
+      created_at: new Date().toISOString(),
+    })
+    return [{ owner_id, household_id }]
+  },
 }
 
 /** Query parameters that are not filters. */
@@ -78,7 +113,13 @@ const answer = (request, url, body, send) => {
   const params = url.searchParams
   const { headers } = request
   const schema = headers['accept-profile'] ?? headers['content-profile'] ?? 'public'
-  const name = `${schema}.${url.pathname.slice('/rest/v1/'.length)}`
+  const path = url.pathname.slice('/rest/v1/'.length)
+  if (path.startsWith('rpc/')) {
+    const call = FUNCTIONS[`${schema}.${path.slice('rpc/'.length)}`]
+    if (!call) return send(404, { message: `fake PostgREST has no function ${schema}.${path}` })
+    return send(200, call(JSON.parse(body || '{}')))
+  }
+  const name = `${schema}.${path}`
   const table = tableOf(name)
 
   if (request.method === 'GET') {
@@ -113,6 +154,7 @@ const answer = (request, url, body, send) => {
           id: crypto.randomUUID(),
           ...defaults,
           user_id: currentUserId,
+          owner_id: currentUserId,
           created_by: currentUserId,
           ...row,
         })

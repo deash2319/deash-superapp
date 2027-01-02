@@ -35,6 +35,8 @@ export default defineConfig({
           env: {
             NEXT_PUBLIC_SUPABASE_URL: 'http://localhost:54999',
             NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-key',
+            // The fake server takes any key. Friends' apps are answered with it (ADR-0029).
+            SUPABASE_SECRET_KEY: 'test-secret',
           },
         },
       ],

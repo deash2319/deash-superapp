@@ -1,5 +1,13 @@
 # Progress
 
+## 2027-01-02 — Fitness: Friend Card, PR 3: the Friends page
+
+- Friends is a fifth tab: invite a friend or paste their invite, see their training and how close they are to their targets, and choose what they see of you, with a preview of the real card.
+- A friend's last card is kept on the phone for two days, so the page opens on it and an app that is down still shows something, with its age.
+- Removing a friend asks once and has no Undo, because the keys are wiped.
+- Ask and the coach never read friends.
+- Third of three PRs. No migration.
+
 ## 2027-01-02 — Fitness: Friend Card, PR 2: the route friends' apps talk to
 
 - `/api/friends` answers a friend's key with today's card, and takes invites and goodbyes. Only that path skips the sign-in check.

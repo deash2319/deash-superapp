@@ -30,7 +30,7 @@ createServer((request, response) => {
     }
     const now = Math.floor(Date.now() / 1000)
     const userOf = (id) => ({ id, aud: 'authenticated' })
-    const path = new URL(request.url, 'http://localhost').pathname
+    const { pathname: path, searchParams } = new URL(request.url, 'http://localhost')
 
     if (path === '/auth/v1/otp') return send(200, {})
     if (path === '/auth/v1/verify') {
@@ -52,10 +52,13 @@ createServer((request, response) => {
     }
     if (path === '/auth/v1/user') return send(200, userOf(personOf(request)))
     if (path === '/rest/v1/profiles') {
-      return send(200, [
+      const profiles = [
         { id: PEOPLE['one@test.local'].userId, display_name: 'Deon', colour: '#5B5FEF' },
         { id: '22222222-2222-2222-2222-222222222222', display_name: 'Ash', colour: '#ffd3ea' },
-      ])
+      ]
+      const only = searchParams.get('id')
+      const isAsked = ({ id }) => !only?.startsWith('eq.') || only === `eq.${id}`
+      return send(200, profiles.filter(isAsked))
     }
     if (handlePostgrest(request, body, send)) return
     send(404, {})

@@ -25,11 +25,12 @@ import { RepMaxSheet, type RepMaxTarget } from '../components/fitness-rep-max-sh
 import { useNow } from '../hooks/use-fitness-now.hook'
 import { useFitnessStore } from '../hooks/use-fitness-store.hook'
 
-/** The four tabs a feedback note can be about. */
+/** The five tabs a feedback note can be about. */
 const FEEDBACK_SCREENS: FeedbackScreen[] = [
   { path: '/fitness', label: 'Today' },
   { path: '/fitness/history', label: 'History' },
   { path: '/fitness/plan', label: 'Plan' },
+  { path: '/fitness/friends', label: 'Friends' },
   { path: '/fitness/me', label: 'Me' },
 ]
 

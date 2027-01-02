@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createMemoryCategoryRepository } from '../application/money-category.memory-repository'
 import { getOverview } from '../application/money-get-overview.use-case'
-import { createMemoryFriendBillRepository } from '../application/money-friend-bill.memory-repository'
+import { createMemoryFriendRepositories } from '../application/money-friend.memory-repository'
 import { createMemoryMerchantRuleRepository } from '../application/money-merchant-rule.memory-repository'
 import { createMemoryPotRepository } from '../application/money-pot.memory-repository'
 import { createMemorySettlementRepository } from '../application/money-settlement.memory-repository'
@@ -27,7 +27,7 @@ const overviewOf = (seed: MoneySeed, today: Date) =>
     expenses: createMemorySharedExpenseRepository(seed.expenses),
     settlements: createMemorySettlementRepository(seed.settlements),
     pots: createMemoryPotRepository({ pots: seed.pots, contributions: seed.contributions }),
-    friends: createMemoryFriendBillRepository(seed.friendBills),
+    ...createMemoryFriendRepositories(seed.friends),
     presets: createMemorySplitPresetRepository(seed.splitPresets),
   })({ month: monthOf(today), today })
 
@@ -57,6 +57,17 @@ describe('createMoneyMocks', () => {
       false,
     )
     expect(overview.mineCategories.some(({ name }) => name === 'Gifts')).toBe(false)
+  })
+
+  it('has friends who owe you, one you owe, and one who owes Ash', async () => {
+    const { friends } = await overviewOf(createMoneyMocks(today), today)
+    expect(friends).toMatchObject({ toComeCents: 9000, toPayCents: 1500, partnerNetCents: 1400 })
+    expect(friends.accounts.map(({ friend, netCents }) => [friend.name, netCents])).toEqual([
+      ['Kit', -1500],
+      ['Robin', 7000],
+      ['Sam', 2000],
+      ['Alex', 0],
+    ])
   })
 
   it('never dates a charge after today, even on the 1st', async () => {

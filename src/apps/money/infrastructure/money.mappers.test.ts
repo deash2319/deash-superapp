@@ -242,37 +242,46 @@ describe('shared expenses', () => {
   })
 })
 
-describe('money to collect from friends', () => {
-  it('round-trips a bill and its people, in order', () => {
-    const people = [
-      { id: 'fs1', name: 'Robin', owesCents: 3000, paidCents: 1000, position: 0 },
-      { id: 'fs2', name: 'Sam', owesCents: 3001, paidCents: 0, position: 1 },
-    ]
+describe('friends’ bills', () => {
+  const share = {
+    id: 'fs1',
+    friendId: 'robin',
+    memberId: PARTNER,
+    direction: 'to-member' as const,
+    owesCents: 3000,
+    settledBy: null,
+    position: 0,
+  }
+
+  it('round-trips a bill and its shares, in order', () => {
+    const shares = [share, { ...share, id: 'fs2', friendId: 'sam', owesCents: 3001, position: 1 }]
     const bill = {
       id: 'f1',
-      owedTo: PARTNER,
+      payer: { kind: 'member' as const, id: PARTNER },
       spentOn: '2026-12-08',
       description: 'Hotpot',
       note: null,
-      people,
+      amountCents: 9001,
+      present: [PARTNER, 'robin', 'sam'],
+      shares,
       createdBy: ME,
       createdAt: at,
     }
     const row = friendBillRow(bill, owner)
-    expect(row).toMatchObject({ household_id: HOUSEHOLD, created_by: ME, owed_to: PARTNER })
-    const shareRows = people.map((share) => friendShareRow(share, 'f1', owner))
-    expect(shareRows[0]).toEqual({
-      id: 'fs1',
-      household_id: HOUSEHOLD,
+    expect(row).toMatchObject({ household_id: HOUSEHOLD, owed_to: PARTNER, paid_by_friend: null })
+    const rows = shares.map((each) => ({
+      ...friendShareRow(each),
       bill_id: 'f1',
-      created_by: ME,
-      name: 'Robin',
-      owes_cents: 3000,
-      paid_cents: 1000,
-      position: 0,
-    })
-    const read = mapRows(friendShareRowSchema, [...shareRows].reverse(), toFriendShare)
-    expect(toFriendBill(friendBillRowSchema.parse(row), read)).toEqual(bill)
+      settled_by: null,
+    }))
+    const read = mapRows(friendShareRowSchema, [...rows].reverse(), toFriendShare)
+    expect(toFriendBill(friendBillRowSchema.parse({ ...row, created_by: ME }), read)).toEqual(bill)
+  })
+
+  it('never writes what settled a share, or the old app’s running total', () => {
+    const written = Object.keys(friendShareRow(share))
+    expect(written).not.toContain('settled_by')
+    expect(written).not.toContain('paid_cents')
   })
 })
 

@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils'
 type ListRowProps = {
   title: string
   subtitle?: string
+  /** Shows all of a long subtitle on more lines, for one that holds an amount of money. */
+  isSubtitleWhole?: boolean
   leading?: ReactNode
   trailing?: ReactNode
   /** Wraps the row in the given link or button, which makes the whole row tappable. */
@@ -16,6 +18,7 @@ type ListRowProps = {
 export const ListRow = ({
   title,
   subtitle,
+  isSubtitleWhole = false,
   leading,
   trailing,
   asChild,
@@ -35,7 +38,9 @@ export const ListRow = ({
       {leading}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate">{title}</span>
-        {subtitle && <span className="truncate type-caption">{subtitle}</span>}
+        {subtitle && (
+          <span className={cn('type-caption', !isSubtitleWhole && 'truncate')}>{subtitle}</span>
+        )}
       </span>
       {trailing}
     </Component>

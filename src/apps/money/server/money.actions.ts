@@ -10,6 +10,8 @@ import type { MoneyOverview } from '../application/money-get-overview.use-case'
 import type { FriendPaymentInput } from '../application/money-record-friend-payment.use-case'
 import type { CategoryDraft } from '../application/money-save-category.use-case'
 import type { FriendBillDraft } from '../application/money-save-friend-bill.use-case'
+import type { FriendDraft } from '../application/money-save-friend.use-case'
+import type { FriendGroupDraft } from '../application/money-save-friend-group.use-case'
 import type { PotDraft } from '../application/money-save-pot.use-case'
 import type { ReceiptSplitDraft } from '../application/money-save-receipt-split.use-case'
 import type { SplitPresetDraft } from '../application/money-save-split-preset.use-case'
@@ -28,6 +30,7 @@ import {
   sharedExpenseDraftSchema,
   type SharedExpenseDraft,
 } from '../domain/money-shared-expense-draft.entity'
+import type { FriendBill } from '../domain/money-friend.entity'
 import {
   MAX_BILL_VERSIONS,
   MAX_FRIENDS_ON_BILL,
@@ -216,23 +219,77 @@ const potMoveSchema = z.object({
   note,
 }) satisfies z.ZodType<PotMoveInput>
 
-const friendBillDraftSchema = z.object({
+const typedFriendsSchema = z.array(z.object({ id: newRowId, name: text })).max(MAX_FRIENDS_ON_BILL)
+
+const friendDraftSchema = z.object({
   id: newRowId,
   isNew: z.boolean(),
-  owedTo: id,
+  name: text,
+  paynowName: text.nullable(),
+}) satisfies z.ZodType<FriendDraft>
+
+const removeFriendSchema = z.object({ friendId: id, isRemoved: z.boolean() })
+
+const friendGroupDraftSchema = z.object({
+  id: newRowId,
+  isNew: z.boolean(),
+  name: text,
+  icon: text,
+  friendIds: z.array(id).max(MAX_FRIENDS_ON_BILL),
+  newFriends: typedFriendsSchema,
+}) satisfies z.ZodType<FriendGroupDraft>
+
+const friendDirection = z.enum(['to-member', 'to-friend'])
+const friendPayer = z.object({ kind: z.enum(['member', 'friend']), id })
+
+/** The bill as the form was opened on, only to compare with what is saved. */
+const friendBillSchema = z.object({
+  id,
+  payer: friendPayer,
   spentOn: text,
   description: text,
   note,
-  people: z
-    .array(z.object({ id: newRowId, name: text, owesCents: amount, paidCents: amount }))
+  amountCents: amount.nullable(),
+  present: z.array(id).max(MAX_FRIENDS_ON_BILL).nullable(),
+  shares: z
+    .array(
+      z.object({
+        id,
+        friendId: id,
+        memberId: id,
+        direction: friendDirection,
+        owesCents: amount,
+        settledBy: id.nullable(),
+        position: amount,
+      }),
+    )
     .max(MAX_FRIENDS_ON_BILL),
+  createdBy: id,
+  createdAt: z.date(),
+}) satisfies z.ZodType<FriendBill>
+
+const friendBillDraftSchema = z.object({
+  id: newRowId,
+  isNew: z.boolean(),
+  spentOn: text,
+  description: text,
+  note,
+  amountCents: amount,
+  present: z.array(id).max(MAX_FRIENDS_ON_BILL),
+  payer: friendPayer,
+  exact: z.record(z.string(), amount).nullable(),
+  newFriends: typedFriendsSchema,
+  seen: friendBillSchema.nullable(),
 }) satisfies z.ZodType<FriendBillDraft>
 
 const friendPaymentSchema = z.object({
-  billId: id,
-  shareId: id,
-  paidCents: amount,
-  wasPaidCents: amount,
+  id: newRowId,
+  friendId: id,
+  memberId: id,
+  amountCents: amount,
+  paidOn: text,
+  balanceCents: amount,
+  settles: z.array(id).max(1000),
 }) satisfies z.ZodType<FriendPaymentInput>
 
 /** A statement is read in the browser's upload; server actions take about 1 MB. */
@@ -327,6 +384,23 @@ export const saveFriendBillAction = async (draft: FriendBillDraft) =>
 
 export const recordFriendPaymentAction = async (input: FriendPaymentInput) =>
   parsed(friendPaymentSchema, input, (app, value) => app.recordFriendPayment(value))
+
+export const undoFriendPaymentAction = async (paymentId: string) =>
+  parsed(id, paymentId, (app, value) => app.undoFriendPayment(value))
+
+export const saveFriendAction = async (draft: FriendDraft) =>
+  parsed(friendDraftSchema, draft, (app, value) => app.saveFriend(value))
+
+export const setFriendRemovedAction = async (friendId: string, isRemoved: boolean) =>
+  parsed(removeFriendSchema, { friendId, isRemoved }, (app, value) =>
+    app.setFriendRemoved(value.friendId, value.isRemoved),
+  )
+
+export const saveFriendGroupAction = async (draft: FriendGroupDraft) =>
+  parsed(friendGroupDraftSchema, draft, (app, value) => app.saveFriendGroup(value))
+
+export const deleteFriendGroupAction = async (groupId: string) =>
+  parsed(id, groupId, (app, value) => app.deleteFriendGroup(value))
 
 export const deleteFriendBillAction = async (billId: string) =>
   parsed(id, billId, (app, value) => app.deleteFriendBill(value))

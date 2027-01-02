@@ -3,15 +3,22 @@ import { generateObject } from '@/integrations/ai/ai'
 import { getViewer } from '@/lib/auth/viewer'
 import { getHubContext } from '@/lib/hub-context/hub-context.queries'
 import { createFakeSupabase } from '../infrastructure/money-supabase.fake'
+import { withFriendBillFunction } from '../infrastructure/money-test-rows.fixture'
+import type { FriendBill } from '../domain/money-friend.entity'
 import {
   addStarterCategoriesAction,
   deleteTransactionAction,
   getMoneyOverviewAction,
   deleteFriendBillAction,
+  deleteFriendGroupAction,
   readReceiptAction,
   recordFriendPaymentAction,
   deleteSplitPresetAction,
+  saveFriendAction,
   saveFriendBillAction,
+  saveFriendGroupAction,
+  setFriendRemovedAction,
+  undoFriendPaymentAction,
   saveSplitPresetAction,
   saveCategoryAction,
   saveSharedExpenseAction,
@@ -209,36 +216,58 @@ describe('Money data actions', () => {
     expect(await saveSharedExpenseAction(tooMuch)).toEqual({ ok: false, error: 'invalid-input' })
   })
 
-  it('collects from friends: adds once however often it is sent, takes payments, deletes', async () => {
-    const fake = signInWithData()
+  it('keeps bills with friends: adds once however often it is sent, takes payments, deletes', async () => {
+    const fake = withFriendBillFunction(signInWithData())
+    const robin = '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0a02'
     const bill = {
       id: '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0a01',
       isNew: true,
-      owedTo: ME,
       spentOn: '2026-12-14',
       description: 'Hotpot',
       note: null,
-      people: [
-        {
-          id: '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0a02',
-          name: 'Robin',
-          owesCents: 3000,
-          paidCents: 0,
-        },
-      ],
+      amountCents: 6000,
+      present: [ME, robin],
+      payer: { kind: 'member' as const, id: ME },
+      exact: null,
+      newFriends: [{ id: robin, name: 'Robin' }],
+      seen: null,
     }
     expect(await saveFriendBillAction(bill)).toMatchObject({ ok: true })
     expect(await saveFriendBillAction(bill)).toMatchObject({ ok: true })
-    expect(fake.rows('money.friend_bills')).toEqual([
-      expect.objectContaining({ household_id: HOUSEHOLD, created_by: ME, owed_to: ME }),
+    expect(fake.rows('money.friends')).toEqual([
+      expect.objectContaining({ household_id: HOUSEHOLD, created_by: ME, name: 'Robin' }),
     ])
-    expect(fake.rows('money.friend_shares')).toHaveLength(1)
+    expect(fake.rows('money.friend_bills')).toHaveLength(1)
+    expect(fake.rows('money.friend_shares')).toEqual([
+      expect.objectContaining({ friend_id: robin, member_id: ME, owes_cents: 3000 }),
+    ])
 
-    const payment = { billId: bill.id, shareId: bill.people[0]?.id ?? '', paidCents: 1000 }
-    expect(await recordFriendPaymentAction({ ...payment, wasPaidCents: 0 })).toMatchObject({
-      ok: true,
+    const { value: seen } = (await saveFriendBillAction(bill)) as { value: FriendBill }
+    await saveFriendBillAction({ ...bill, isNew: false, amountCents: 8000, seen })
+    expect(await saveFriendBillAction({ ...bill, isNew: false, note: 'mine', seen })).toEqual({
+      ok: false,
+      error: 'changed-meanwhile',
     })
-    expect(fake.rows('money.friend_shares')[0]).toMatchObject({ paid_cents: 1000 })
+
+    const payment = {
+      id: '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0a03',
+      friendId: robin,
+      memberId: ME,
+      amountCents: 1000,
+      paidOn: '2026-12-15',
+      balanceCents: 3000,
+      settles: [],
+    }
+    fake.onCall('money.record_friend_payment', ({ p_balance }) =>
+      p_balance === 3000 ? 'saved' : 'changed-meanwhile',
+    )
+    fake.onCall('money.undo_friend_payment', () => 'saved')
+    expect(await recordFriendPaymentAction(payment)).toMatchObject({ ok: true })
+    expect(await recordFriendPaymentAction({ ...payment, balanceCents: 4000 })).toEqual({
+      ok: false,
+      error: 'changed-meanwhile',
+    })
+    expect(await undoFriendPaymentAction(payment.id)).toEqual({ ok: true, value: null })
 
     expect(await deleteFriendBillAction(bill.id)).toEqual({ ok: true, value: null })
     expect(fake.rows('money.friend_shares')[0]).toMatchObject({ is_deleted: true })
@@ -246,6 +275,33 @@ describe('Money data actions', () => {
       ok: false,
       error: 'invalid-input',
     })
+  })
+
+  it('saves, renames, groups and removes friends', async () => {
+    const fake = signInWithData()
+    const robin = {
+      id: '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0a02',
+      isNew: true,
+      name: 'Robin',
+      paynowName: null,
+    }
+    await saveFriendAction(robin)
+    await saveFriendAction({ ...robin, isNew: false, name: 'Robyn' })
+    expect(fake.rows('money.friends')).toEqual([expect.objectContaining({ name: 'Robyn' })])
+
+    const group = {
+      id: '7b0f6f0e-6f0a-4c56-9a39-0d6a4c1f0a04',
+      isNew: true,
+      name: 'Crew',
+      icon: '💃',
+      friendIds: [robin.id],
+      newFriends: [],
+    }
+    expect(await saveFriendGroupAction(group)).toMatchObject({ ok: true })
+    expect(await deleteFriendGroupAction(group.id)).toEqual({ ok: true, value: null })
+
+    expect(await setFriendRemovedAction(robin.id, true)).toEqual({ ok: true, value: null })
+    expect(fake.rows('money.friends')[0]).toMatchObject({ is_deleted: true })
   })
 
   it('adds starter categories, then shows them in the overview for the phone’s date', async () => {

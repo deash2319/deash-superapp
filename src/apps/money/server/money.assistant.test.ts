@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { getOverview, type MoneyOverview } from '../application/money-get-overview.use-case'
 import type { MoneyPeople } from '../application/money.ports'
 import type { MoneyCategory } from '../domain/money-category.entity'
-import type { FriendBill } from '../domain/money-friend.entity'
+import type { Friend, FriendBill, FriendGroup } from '../domain/money-friend.entity'
 import type { Pot, PotContribution } from '../domain/money-pot.entity'
 import type { Settlement, SharedExpense } from '../domain/money-shared-expense.entity'
 import type { MoneyTransaction } from '../domain/money-transaction.entity'
@@ -119,14 +119,45 @@ const pots: Pot[] = [
     createdAt: new Date('2026-01-01'),
   },
 ]
+const friends: Friend[] = [
+  {
+    id: 'robin',
+    name: 'ROBIN FRIEND',
+    colour: 0,
+    paynowName: 'PAYNOW ROBIN',
+    isRemoved: false,
+    createdAt: new Date('2026-12-01'),
+  },
+]
+const friendGroups: FriendGroup[] = [
+  {
+    id: 'crew',
+    name: 'SECRET CREW',
+    icon: '💃',
+    friendIds: ['robin'],
+    createdAt: new Date('2026-12-01'),
+  },
+]
 const friendBills: FriendBill[] = [
   {
     id: 'f1',
-    owedTo: 'deon',
+    payer: { kind: 'member', id: 'deon' },
     spentOn: '2026-12-08',
     description: 'FRIENDS HOTPOT',
     note: null,
-    people: [{ id: 'fs1', name: 'ROBIN FRIEND', owesCents: 777_00, paidCents: 0, position: 0 }],
+    amountCents: 1554_00,
+    present: ['deon', 'robin'],
+    shares: [
+      {
+        id: 'fs1',
+        friendId: 'robin',
+        memberId: 'deon',
+        direction: 'to-member',
+        owesCents: 777_00,
+        settledBy: null,
+        position: 0,
+      },
+    ],
     createdBy: 'deon',
     createdAt: new Date('2026-12-08'),
   },
@@ -165,7 +196,12 @@ const leakyOverview = (month: string) =>
     expenses: { list: async () => expenses } as never,
     settlements: { list: async () => settlements } as never,
     pots: { listPots: async () => pots, listContributions: async () => contributions } as never,
-    friends: { list: async () => friendBills } as never,
+    friends: {
+      listFriends: async () => friends,
+      listGroups: async () => friendGroups,
+      listPayments: async () => [],
+    } as never,
+    friendBills: { list: async () => friendBills } as never,
     presets: { list: async () => [] } as never,
   })({ month, today: new Date(2026, 11, 21, 10) })
 
@@ -181,11 +217,12 @@ describe('askerToday', () => {
 })
 
 describe('friends who owe you', () => {
-  it('never reach the assistant: their names are other people’s details (ADR-0024)', async () => {
+  it('never reach the assistant: their names are other people’s details (ADR-0031)', async () => {
     const overview = await leakyOverview('2026-12')
-    expect(overview.friends.open).toHaveLength(1)
+    expect(overview.friends.toComeCents).toBe(777_00)
     const text = JSON.stringify([summariseUs(overview), summariseMine(overview)])
     expect(text).not.toContain('ROBIN')
+    expect(text).not.toContain('CREW')
     expect(text).not.toContain('HOTPOT')
     expect(text).not.toContain('777')
   })

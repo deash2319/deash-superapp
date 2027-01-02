@@ -188,7 +188,7 @@ export const MoneyStore = ({
       if (!result.ok) {
         toast.error(ERROR_COPY[result.error])
         // This screen is behind the database, so show what is there now.
-        if (result.error === 'changed-meanwhile') await refresh()
+        if (result.error === 'changed-meanwhile' || result.error === 'not-found') await refresh()
         return result
       }
       await refresh()

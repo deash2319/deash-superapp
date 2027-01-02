@@ -12,7 +12,7 @@ import { balanceFor, type Settlement } from '../domain/money-shared-expense.enti
 import type { SplitPreset } from '../domain/money-split-preset.entity'
 import { mineMonth, usMonth } from '../domain/money-summary.entity'
 import type { CategoryRepository } from './money-category.repository'
-import type { FriendBillRepository } from './money-friend-bill.repository'
+import type { FriendBillRepository, FriendRepository } from './money-friend.repository'
 import type { MerchantRuleRepository } from './money-merchant-rule.repository'
 import type { PotRepository } from './money-pot.repository'
 import type { SettlementRepository } from './money-settlement.repository'
@@ -36,7 +36,7 @@ export type MoneyOverview = {
   settlements: Settlement[]
   /** Each pot with what was put in and taken out, newest first. */
   pots: { pot: Pot; progress: PotProgress; contributions: PotContribution[] }[]
-  /** What friends owe either of you, every month. Never part of `balanceCents`. */
+  /** What friends and the two of you owe each other, every month. Never part of `balanceCents`. */
   friends: FriendsOverview
   rules: MerchantRule[]
   /** Where the split slider stops, for both of you. */
@@ -51,7 +51,8 @@ type GetOverviewDeps = {
   expenses: SharedExpenseRepository
   settlements: SettlementRepository
   pots: PotRepository
-  friends: FriendBillRepository
+  friends: FriendRepository
+  friendBills: FriendBillRepository
   presets: SplitPresetRepository
 }
 
@@ -67,8 +68,11 @@ export const getOverview =
       settlements,
       pots,
       contributions,
-      friendBills,
       splitPresets,
+      friends,
+      groups,
+      bills,
+      payments,
     ] = await Promise.all([
       deps.categories.listVisible(),
       deps.transactions.listOwn(),
@@ -77,8 +81,11 @@ export const getOverview =
       deps.settlements.list(),
       deps.pots.listPots(),
       deps.pots.listContributions(),
-      deps.friends.list(),
       deps.presets.list(),
+      deps.friends.listFriends(),
+      deps.friends.listGroups(),
+      deps.friendBills.list(),
+      deps.friends.listPayments(),
     ])
     const me = deps.people.me.id
     const us = usMonth({ me, month, expenses, categories })
@@ -107,7 +114,10 @@ export const getOverview =
                 b.addedOn.localeCompare(a.addedOn) || b.createdAt.getTime() - a.createdAt.getTime(),
             ),
         })),
-      friends: friendsOverview(friendBills),
+      friends: friendsOverview(
+        { friends, groups, bills, payments },
+        { meId: me, partnerId: deps.people.partner?.id ?? null },
+      ),
       rules,
       splitPresets,
     }

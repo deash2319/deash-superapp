@@ -14,6 +14,33 @@ export const fakeDb = (seed: Parameters<typeof createFakeSupabase>[0] = {}) => {
   return { ...fake, db }
 }
 
+/**
+ * Gives a fake database `money.save_friend_bill`, as the migration has it: the bill and its shares
+ * in one go. pgTAP tests the real one; this only lets what comes after a save be tested.
+ */
+export const withFriendBillFunction = (fake: ReturnType<typeof createFakeSupabase>) => {
+  fake.onCall('money.save_friend_bill', ({ p_bill, p_shares }) => {
+    const bill = p_bill as Record<string, unknown>
+    const shares = p_shares as Record<string, unknown>[]
+    const bills = fake.rows('money.friend_bills')
+    const before = bills.find(({ id }) => id === bill.id)
+    if (before?.is_deleted) return 'not-found'
+    if (before) Object.assign(before, { ...bill, created_at: before.created_at })
+    else bills.push({ ...bill, created_by: ME, is_deleted: false })
+    const rows = fake.rows('money.friend_shares')
+    for (const row of rows.filter(({ bill_id }) => bill_id === bill.id)) {
+      if (!shares.some(({ id }) => id === row.id)) row.is_deleted = true
+    }
+    for (const share of shares) {
+      const row = rows.find(({ id }) => id === share.id)
+      if (row) Object.assign(row, share)
+      else rows.push({ ...share, bill_id: bill.id, settled_by: null, is_deleted: false })
+    }
+    return 'saved'
+  })
+  return fake
+}
+
 export const live = { is_deleted: false, household_id: HOUSEHOLD }
 
 export const transactionDbRow = (id: string, extra: Record<string, unknown> = {}) => ({

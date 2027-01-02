@@ -4,109 +4,99 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/lib/ui/button'
 import { Input } from '@/lib/ui/input'
 import { Sheet } from '@/lib/ui/sheet'
-import { useOneAtATime } from '@/lib/ui/use-one-at-a-time.hook'
 import { centsToInput, formatMoney, toCents } from '../../domain/money-amount.entity'
-import type { FriendBill, FriendShare } from '../../domain/money-friend.entity'
+import type { FriendAccount } from '../../domain/money-friend.entity'
+import { toDayKey } from '../../domain/money-month.entity'
+import { useFriendPayment } from '../hooks/use-money-friend-payment.hook'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
 import { MoneyField, MoneyFormError } from './money-form.component'
 
-/** The friend whose payment is being recorded, or null when the sheet is closed. */
-export type FriendPaymentTarget = { billId: string; shareId: string } | null
+type PaymentFormProps = { account: FriendAccount; onDone: () => void }
 
-type MoneyFriendPaymentSheetProps = { target: FriendPaymentTarget; onClose: () => void }
+/** What saving an amount does to what is open. */
+const whatItDoes = (cents: number, whole: number) => {
+  const exact = formatMoney(whole, { exact: true })
+  if (cents === whole) return `This settles everything between you, ${exact}.`
+  if (cents < whole) return `Part of ${exact}. It comes off what is left and settles no bill yet.`
+  return `${formatMoney(cents - whole, { exact: true })} more than the ${exact} that is left. It settles no bill, and the rest is owed the other way.`
+}
 
-type PaymentFormProps = { bill: FriendBill; share: FriendShare; onDone: () => void }
-
-const PaymentForm = ({ bill, share, onDone }: PaymentFormProps) => {
-  const { run } = useMoneyStore()
-  const { isBusy, once } = useOneAtATime()
+const PaymentForm = ({ account, onDone }: PaymentFormProps) => {
+  const { today } = useMoneyStore()
+  const { isBusy, record } = useFriendPayment(account)
+  // Made once per open form, so sending it again never counts twice.
+  const [id] = useState(() => crypto.randomUUID())
   const [error, setError] = useState('')
+  const whole = Math.abs(account.netCents)
+  const [typed, setTyped] = useState(() => centsToInput(whole))
+  const typedCents = toCents(typed)
 
-  const record = async (paidCents: number) => {
-    setError('')
-    const result = await once(() =>
-      run(
-        (app) =>
-          app.recordFriendPayment({
-            billId: bill.id,
-            shareId: share.id,
-            paidCents,
-            wasPaidCents: share.paidCents,
-          }),
-        paidCents >= share.owesCents ? `${share.name} has paid it all` : 'Payment saved',
-      ),
-    )
-    if (result?.ok) onDone()
-  }
-
-  const save = (event: FormEvent<HTMLFormElement>) => {
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const paidCents = toCents(String(new FormData(event.currentTarget).get('paid') ?? ''))
-    if (paidCents === null || paidCents < 0) {
-      return setError('Enter everything they have paid so far, or 0.')
-    }
-    return record(paidCents)
+    if (typedCents === null || typedCents <= 0) return setError('Enter how much was paid.')
+    const paidOn = String(new FormData(event.currentTarget).get('paidOn') ?? '')
+    if (paidOn === '') return setError('Pick the day it was paid.')
+    setError('')
+    if (await record({ id, amountCents: typedCents, paidOn })) onDone()
   }
 
   return (
     <form onSubmit={save} className="flex flex-col gap-3">
-      {share.paidCents < share.owesCents && (
-        <Button
-          type="button"
-          size="block"
-          disabled={isBusy}
-          onClick={() => record(share.owesCents)}
-        >
-          Paid all {formatMoney(share.owesCents, { exact: true })}
-        </Button>
-      )}
-      <MoneyField label="Paid so far, in total">
-        <Input
-          name="paid"
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder="0.00"
-          defaultValue={share.paidCents === 0 ? '' : centsToInput(share.paidCents)}
-        />
-      </MoneyField>
-      <p className="type-caption">
-        Add up all their payments. Put 0 if they have not paid after all.
+      <div className="flex gap-3">
+        <MoneyField label="Amount">
+          <Input
+            inputMode="decimal"
+            autoComplete="off"
+            value={typed}
+            onChange={({ target }) => setTyped(target.value)}
+          />
+        </MoneyField>
+        <MoneyField label="Date">
+          <Input name="paidOn" type="date" defaultValue={toDayKey(today)} />
+        </MoneyField>
+      </div>
+      <p role="status" className="min-h-8 type-caption">
+        {typedCents !== null && typedCents > 0 && whatItDoes(typedCents, whole)}
       </p>
       <MoneyFormError message={error} />
-      <Button type="submit" variant="secondary" size="block" disabled={isBusy}>
-        Save amount
+      <Button type="submit" size="block" disabled={isBusy}>
+        Save payment
       </Button>
     </form>
   )
 }
 
-/** Records what one friend has paid back so far. It moves no money. */
-export const MoneyFriendPaymentSheet = ({ target, onClose }: MoneyFriendPaymentSheetProps) => {
-  const { data } = useMoneyStore()
+type MoneyFriendPaymentSheetProps = {
+  account: FriendAccount
+  isOpen: boolean
+  onClose: () => void
+}
+
+/** Records what a friend paid one of you, or the other way round. It moves no money. */
+export const MoneyFriendPaymentSheet = ({
+  account,
+  isOpen,
+  onClose,
+}: MoneyFriendPaymentSheetProps) => {
   const { me, nameOf } = useMoneyNames()
-  // Read from the newest data, so a payment recorded meanwhile shows here.
-  const bill = [...data.friends.open, ...data.friends.collected].find(
-    ({ id }) => id === target?.billId,
-  )
-  const share = bill?.people.find(({ id }) => id === target?.shareId)
-  const isOpen = bill !== undefined && share !== undefined
-  const to = bill?.owedTo === me.id ? 'you' : nameOf(bill?.owedTo ?? '')
+  const { friend, memberId, netCents, open } = account
+  const member = memberId === me.id ? 'you' : nameOf(memberId)
+  const title =
+    netCents > 0
+      ? `${friend.name} paid ${member}`
+      : `${memberId === me.id ? 'You' : member} paid ${friend.name}`
   return (
     <Sheet
       open={isOpen}
       onOpenChange={(next) => !next && onClose()}
-      title={share?.name ?? ''}
-      description={
-        isOpen
-          ? `Owes ${to} ${formatMoney(share.owesCents, { exact: true })} for ${bill.description}.`
-          : undefined
-      }
+      title={title}
+      description="Money only keeps track of it. Nothing is sent."
     >
       {isOpen && (
+        // What is owed changed while it was open: the form starts again from the new amount.
         <PaymentForm
-          key={`${share.id}-${share.paidCents}`}
-          bill={bill}
-          share={share}
+          key={`${netCents} ${open.map(({ share }) => share.id).join()}`}
+          account={account}
           onDone={onClose}
         />
       )}

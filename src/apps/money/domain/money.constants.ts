@@ -52,6 +52,7 @@ export const US_SHARE_LABEL = 'Your share of Us'
 export const MAX_DESCRIPTION_LENGTH = 200
 export const MAX_NAME_LENGTH = 40
 export const MAX_ITEM_NAME_LENGTH = 80
+export const MAX_PAYNOW_NAME_LENGTH = 100
 export const NOTE_MAX_LENGTH = 200
 export const MAX_PERCENT = 30
 /** How many versions of an unsent bill a phone keeps: its first and the latest ones. */

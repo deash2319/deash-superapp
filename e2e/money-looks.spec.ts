@@ -35,6 +35,47 @@ test('money: fits every width in every look', async ({ page }, testInfo) => {
   })
 })
 
+test('money: friends fit every width in every look', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'sets its own sizes')
+  test.slow()
+  await signIn(page, 'looks@test.local', '/money/us/friends')
+  // Another name each time it is tried, as a second friend of the same name asks first.
+  const name = `Anastasia Wilhelmina the ${['Third', 'Fourth', 'Fifth'][testInfo.retry]}`
+  await page.getByRole('button', { name: 'Add a friends’ bill' }).click()
+  const form = page.getByRole('dialog', { name: 'Add a friends’ bill' })
+  await form.getByLabel('What was it').fill('Supper with a rather long name')
+  await form.getByLabel('Amount (SGD)').fill('123456.78')
+  await form.getByRole('button', { name: 'New', exact: true }).click()
+  await form.getByLabel('Friend’s name').fill(name)
+  await form.getByRole('button', { name: 'Add', exact: true }).click()
+  await form.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(form).toBeHidden()
+
+  await inEveryLook(page, async (snap) => {
+    await page.goto('/money/us/friends')
+    const friend = page.getByRole('link', { name })
+    await expect(friend).toBeVisible()
+    await snap('friends')
+    await page.getByRole('button', { name: 'Add a friends’ bill' }).click()
+    await form.getByLabel('Amount (SGD)').fill('98765.43')
+    await form.getByRole('group', { name: 'Who’s in' }).getByRole('button', { name }).click()
+    await form.getByRole('button', { name: 'Enter exact amounts' }).click()
+    await snap('friends-add')
+    await page.keyboard.press('Escape')
+
+    await friend.click()
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+    await snap('friend')
+    await page.getByRole('button', { name: 'Reminder' }).click()
+    await snap('friend-reminder')
+
+    await page.goto('/money/us/friends/groups')
+    await page.getByRole('button', { name: 'New group' }).click()
+    await page.getByRole('button', { name: /^Icon/ }).click()
+    await snap('friends-group')
+  })
+})
+
 test('money: your own colours are there from the first paint', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'sets its own sizes')
   test.slow()

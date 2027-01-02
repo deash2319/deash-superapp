@@ -24,6 +24,7 @@ export const MONEY_FEEDBACK_SCREENS: readonly FeedbackScreen[] = [
   { path: '/money', label: 'Mine' },
   { path: '/money/us', label: 'Us' },
   { path: '/money/us/friends', label: 'Us: friends' },
+  { path: '/money/us/friends/groups', label: 'Us: friend groups' },
   { path: '/money/split', label: 'Split' },
   { path: '/money/cards', label: 'Cards' },
   { path: '/money/settings/splits', label: 'Splits' },

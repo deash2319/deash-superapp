@@ -41,6 +41,14 @@
   --money-feature-muted: light-dark(#a9c4c2, #9db8b6);
   --money-feature-bar: #7fd3c9;
   --money-feature-track: #2b4448;
+  /* Friends' avatars, one of six each, the same in every part; their letter is on top. */
+  --money-friend-0: light-dark(#f2c14e, #e0b040);
+  --money-friend-1: light-dark(#a5d6c2, #7fbfa6);
+  --money-friend-2: light-dark(#b8c5f5, #93a5ec);
+  --money-friend-3: light-dark(#f2b8a6, #e0967f);
+  --money-friend-4: light-dark(#d9b8ec, #bd93d8);
+  --money-friend-5: light-dark(#b9d7f0, #8cb8dc);
+  --money-friend-letter: #1b1d28;
   /* The sun and moon pill: darker than the page in light, lighter in dark. */
   --theme-pill-track: light-dark(#bcd3d0, #3f5f60);
   --theme-pill-ring: light-dark(#9cc3bf, transparent);

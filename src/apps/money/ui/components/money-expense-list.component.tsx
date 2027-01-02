@@ -68,8 +68,9 @@ export const MoneyExpenseList = ({ expenses, onOpen }: MoneyExpenseListProps) =>
           <ListRow
             asChild
             title={expense.description}
+            isSubtitleWhole
             subtitle={[
-              // First, as the end of a long line is cut off on a phone.
+              // First, as it matters most until the bill is saved.
               ...[savingLine(state, blockedBy)].filter((line) => line !== null),
               dayLabel(expense.spentOn),
               nameOf(expense.categoryId),

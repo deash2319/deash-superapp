@@ -1,114 +1,118 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
-import { toast } from '@/lib/ui/toast'
-import { createMockMoneyContainer, createMoneyMocks } from '../../server/money.container'
-import {
-  friendFormOf,
-  MoneyFriendBillSheet,
-  type FriendBillSheetTarget,
-} from './money-friend-bill-sheet.component'
-import { MoneyStore } from './money-store.component'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMockMoneyContainer } from '../../server/money.container'
+import { MoneyFriendBillSheet } from './money-friend-bill-sheet.component'
+import { friendsToday, readFriends, renderWithFriends } from './money-friends.fixture'
 
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
-const today = new Date(2026, 11, 20, 12)
-const hotpot = createMoneyMocks(today).friendBills[0]
-
-const openSheet = async (target: FriendBillSheetTarget) => {
-  const app = createMockMoneyContainer('sample', today)
-  const save = vi.spyOn(app, 'saveFriendBill')
-  const remove = vi.spyOn(app, 'deleteFriendBill')
-  const onClose = vi.fn()
-  const actions = {
-    ...app,
-    getOverview: ({ month }: { month: string }) => app.getOverview({ month, today }),
-  }
-  render(
-    <MoneyStore start="sample" today={today} actions={actions}>
-      <MoneyFriendBillSheet target={target} onClose={onClose} />
-    </MoneyStore>,
-  )
-  return { save, remove, onClose, sheet: within(await screen.findByRole('dialog')) }
+const onClose = vi.fn()
+const openNew = () => renderWithFriends(<MoneyFriendBillSheet target="new" onClose={onClose} />)
+const openBill = async (description: string) => {
+  const app = createMockMoneyContainer('sample', friendsToday)
+  const { accounts, partnerAccounts } = await readFriends(app)
+  const bill = [...accounts, ...partnerAccounts]
+    .flatMap(({ open }) => open)
+    .find((entry) => entry.bill.description === description)?.bill
+  if (!bill) throw new Error(`no ${description}`)
+  return renderWithFriends(<MoneyFriendBillSheet target={bill} onClose={onClose} />, { app })
 }
+const group = (name: string) => within(screen.getByRole('group', { name }))
+const save = () => screen.getByRole('button', { name: 'Save' })
+
+beforeEach(() => vi.clearAllMocks())
 
 describe('MoneyFriendBillSheet', () => {
-  it('logs an amount to collect from two people, one of whom paid part', async () => {
+  it('saves a bill a friend paid, with a friend typed on it', async () => {
     const user = userEvent.setup()
-    const { save, onClose, sheet } = await openSheet('new')
-    expect(sheet.getByText('You and Ash both see this. Your friends do not.')).toBeInTheDocument()
-    await user.type(sheet.getByLabelText('What was it'), 'Steamboat')
-    await user.type(sheet.getByLabelText('Amount to collect'), '60.01')
-    await user.type(sheet.getByLabelText('Name'), 'Robin')
-    await user.type(sheet.getByLabelText('Paid already'), '10')
-    await user.click(sheet.getByRole('button', { name: 'Add person' }))
-    const second = within(sheet.getByRole('group', { name: 'Person 2' }))
-    await user.type(second.getByLabelText('Name'), 'Sam')
-    await user.selectOptions(sheet.getByLabelText('Who gets the money'), 'Ash')
-    await user.click(sheet.getByRole('button', { name: 'Save' }))
-    expect(save).toHaveBeenCalledExactlyOnceWith(
+    const { read } = await openNew()
+    await user.type(screen.getByLabelText('What was it'), 'Supper')
+    await user.type(screen.getByLabelText('Amount (SGD)'), '60')
+    await user.click(group('Who’s in').getByRole('button', { name: 'Sam' }))
+    await user.click(screen.getByRole('button', { name: 'New' }))
+    await user.type(screen.getByLabelText('Friend’s name'), 'Jun{Enter}')
+    await user.click(group('Who paid').getByRole('button', { name: 'Jun' }))
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'You owe Jun−$20.00Sam pays Jun directly, so that isn’t tracked.',
+    )
+    await user.click(save())
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    const jun = (await read()).accounts.find(({ friend }) => friend.name === 'Jun')
+    expect(jun).toMatchObject({ netCents: -2000 })
+  })
+
+  it('says what is missing, one thing at a time', async () => {
+    const user = userEvent.setup()
+    await openNew()
+    await user.click(save())
+    expect(screen.getByRole('alert')).toHaveTextContent('Say what it was.')
+    await user.type(screen.getByLabelText('What was it'), 'Supper')
+    await user.click(save())
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter the amount.')
+    await user.type(screen.getByLabelText('Amount (SGD)'), '60')
+    await user.click(save())
+    expect(screen.getByRole('alert')).toHaveTextContent('Pick a friend who was in on it.')
+    await user.click(screen.getByRole('button', { name: 'New' }))
+    await user.type(screen.getByLabelText('Friend’s name'), 'Jun')
+    await user.click(save())
+    expect(screen.getByRole('alert')).toHaveTextContent('Tap Add to put Jun on the bill first.')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('opens a bill as it was saved, and changes it', async () => {
+    const user = userEvent.setup()
+    const { read } = await openBill('Concert tickets')
+    expect(screen.getByLabelText('Amount (SGD)')).toHaveValue('120.00')
+    expect(group('Who’s in').getByRole('button', { name: 'Robin', pressed: true })).toBeVisible()
+    await user.click(group('Who’s in').getByRole('button', { name: 'Sam' }))
+    await user.click(save())
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    const nets = (await read()).accounts.map(({ friend, netCents }) => [friend.name, netCents])
+    expect(nets).toContainEqual(['Robin', 5000])
+    expect(nets).toContainEqual(['Sam', 6000])
+  })
+
+  it('shows what the other of you changed meanwhile, and asks which to keep', async () => {
+    const user = userEvent.setup()
+    const { app, read } = await openBill('Concert tickets')
+    const [ticketsNow] = (await read()).bills.filter(({ id }) => id === 'mock-friends-tickets')
+    if (!ticketsNow?.present) throw new Error('no tickets')
+    const { payer, spentOn, description, present, id } = ticketsNow
+    const theirs = { id, isNew: false, payer, spentOn, description, present, exact: null }
+    await app.saveFriendBill({
+      ...theirs,
+      amountCents: 14_000,
+      note: null,
+      newFriends: [],
+      seen: null,
+    })
+    await user.type(screen.getByLabelText('Note (optional)'), 'Row 5')
+    await user.click(save())
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This bill was changed meanwhile: Concert tickets, $140.00, 3 Dec, you paid.',
+    )
+    expect(save()).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Keep what I typed' }))
+    await user.click(save())
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect((await read()).bills).toContainEqual(
+      expect.objectContaining({ id, amountCents: 12_000, note: 'Row 5' }),
+    )
+  })
+
+  it('deletes a bill after asking', async () => {
+    const user = userEvent.setup()
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(true)
+    const { read } = await openBill('Concert tickets')
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Payments stay as they are.'))
+    expect((await read()).accounts).toContainEqual(
       expect.objectContaining({
-        isNew: true,
-        owedTo: 'mock-partner',
-        spentOn: '2026-12-20',
-        description: 'Steamboat',
-        people: [
-          expect.objectContaining({ name: 'Robin', owesCents: 3001, paidCents: 1000 }),
-          expect.objectContaining({ name: 'Sam', owesCents: 3000, paidCents: 0 }),
-        ],
+        friend: expect.objectContaining({ name: 'Robin' }),
+        netCents: 1000,
       }),
     )
-    expect(toast).toHaveBeenCalledWith('Saved')
-    expect(onClose).toHaveBeenCalled()
-  })
-
-  it('says what is missing and saves nothing', async () => {
-    const user = userEvent.setup()
-    const { save, sheet } = await openSheet('new')
-    await user.click(sheet.getByRole('button', { name: 'Save' }))
-    expect(sheet.getByRole('alert')).toHaveTextContent('Say what it was.')
-    await user.type(sheet.getByLabelText('What was it'), 'Steamboat')
-    await user.type(sheet.getByLabelText('Amount to collect'), '60')
-    await user.click(sheet.getByRole('button', { name: 'Save' }))
-    expect(sheet.getByRole('alert')).toHaveTextContent('Give everyone a name')
-    expect(save).not.toHaveBeenCalled()
-  })
-
-  it('sends the same ids again after a save that failed, so it is added once', async () => {
-    const user = userEvent.setup()
-    const { save, onClose, sheet } = await openSheet('new')
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    save.mockRejectedValueOnce(new Error('offline'))
-    await user.type(sheet.getByLabelText('What was it'), 'Steamboat')
-    await user.type(sheet.getByLabelText('Amount to collect'), '60')
-    await user.type(sheet.getByLabelText('Name'), 'Robin')
-    await user.click(sheet.getByRole('button', { name: 'Save' }))
-    expect(onClose).not.toHaveBeenCalled()
-    await user.click(sheet.getByRole('button', { name: 'Save' }))
-    expect(onClose).toHaveBeenCalled()
-    expect(save).toHaveBeenCalledTimes(2)
-    expect(save.mock.calls[1]).toEqual(save.mock.calls[0])
-  })
-
-  it('opens a bill filled in, and deletes it once confirmed', async () => {
-    const user = userEvent.setup()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const { remove, onClose, sheet } = await openSheet(hotpot ?? null)
-    expect(sheet.getByLabelText('Amount to collect')).toHaveValue('90.00')
-    expect(sheet.getByText('Paid $10.00 so far')).toBeInTheDocument()
-    await user.click(sheet.getByRole('button', { name: 'Delete' }))
-    expect(remove).toHaveBeenCalledWith('mock-friends-hotpot')
-    expect(onClose).toHaveBeenCalled()
-  })
-})
-
-describe('friendFormOf', () => {
-  it('starts with one empty line, or lets a bill with nobody on it be filled in', () => {
-    expect(friendFormOf(null)).toMatchObject({ total: '', isEven: true, rows: [{ name: '' }] })
-    expect(friendFormOf(hotpot ? { ...hotpot, people: [] } : null)).toEqual({
-      total: '',
-      isEven: true,
-      rows: [],
-    })
   })
 })

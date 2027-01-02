@@ -43,3 +43,9 @@ export const sumCents = (amounts: readonly number[]) =>
 /** Share of a total as a whole percent, 0–100; 0 when there is no total. */
 export const percentOf = (part: number, total: number) =>
   total <= 0 ? 0 : Math.min(100, Math.max(0, Math.round((part / total) * 100)))
+
+/** `6338` → `+$63.38`, `-1500` → `−$15.00`, always with the cents, for what goes either way. */
+export const formatSigned = (cents: number) => {
+  const sign = cents > 0 ? '+' : '−'
+  return `${cents === 0 ? '' : sign}${formatMoney(Math.abs(cents), { exact: true })}`
+}

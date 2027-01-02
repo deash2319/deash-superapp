@@ -33,13 +33,92 @@ export const expectFits = async (page: Page) => {
   const problems = await page.evaluate(() => {
     const { scrollWidth, clientWidth } = document.documentElement
     const wide = scrollWidth > clientWidth ? [`page is ${scrollWidth} in ${clientWidth}`] : []
-    const cut = [...document.querySelectorAll<HTMLElement>('main *, [role=dialog] *')]
+    const cut = [
+      ...document.querySelectorAll<HTMLElement>('main *, [data-app-page] *, [role=dialog] *'),
+    ]
       .filter(({ children, textContent }) => children.length === 0 && /\$\d/.test(textContent))
       .filter((element) => element.scrollWidth > element.clientWidth + 1 && element.clientWidth > 0)
       .map(({ textContent }) => `cut off: ${textContent}`)
     return [...wide, ...cut]
   })
   expect(problems).toEqual([])
+}
+
+/** Nothing written is on top of something else, in the sheet that is open or on the page. */
+export const expectNoOverlap = async (page: Page) => {
+  const overlaps = await page.evaluate(() => {
+    type Box = { left: number; top: number; right: number; bottom: number }
+    const cross = (one: Box, other: Box): Box => ({
+      left: Math.max(one.left, other.left),
+      top: Math.max(one.top, other.top),
+      right: Math.min(one.right, other.right),
+      bottom: Math.min(one.bottom, other.bottom),
+    })
+    const root =
+      [...document.querySelectorAll('[role=dialog]')].at(-1) ??
+      document.querySelector('main, [data-app-page]')
+    if (!root) return ['nothing to look at']
+    /** What is left of a box once everything that cuts it off has. */
+    const seen = (box: Box, from: Element | null) => {
+      let left = box
+      for (let each = from; each; each = each.parentElement) {
+        if (getComputedStyle(each).overflow !== 'visible') {
+          left = cross(left, each.getBoundingClientRect())
+        }
+      }
+      return left
+    }
+    const lines: { text: string; box: Box; node: Node }[] = []
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) {
+      const { currentNode: node } = walker
+      const parent = node.parentElement
+      const text = node.textContent?.trim()
+      if (!text || !parent || !parent.checkVisibility({ opacityProperty: true })) continue
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      for (const rect of range.getClientRects()) lines.push({ text, node, box: seen(rect, parent) })
+    }
+    // Letters are less tall than their line, so lines may touch a little.
+    const SLACK = 4
+    return lines.flatMap(({ text, box, node }, index) =>
+      lines
+        .slice(index + 1)
+        // Words shortened with dots count twice, whole and as shown.
+        .filter((other) => other.node !== node)
+        .filter((other) => {
+          const shared = cross(box, other.box)
+          return shared.right - shared.left > SLACK && shared.bottom - shared.top > SLACK
+        })
+        .map((other) => `“${text}” and “${other.text}”`),
+    )
+  })
+  expect(overlaps).toEqual([])
+}
+
+/** Every button and field in the sheet that is open, or on the page, is big enough for a thumb. */
+export const expectTappable = async (page: Page) => {
+  const small = await page.evaluate(() => {
+    const root =
+      [...document.querySelectorAll('[role=dialog]')].at(-1) ??
+      document.querySelector('main, [data-app-page]')
+    const controls = root?.querySelectorAll<HTMLElement>('button, input, select, textarea, summary')
+    return [...(controls ?? [])]
+      .filter((each) => each.checkVisibility())
+      .map((each) => {
+        // A tap on its label counts too, which is how a tick box gets its size.
+        const isTick = each.matches('[type=checkbox], [type=radio]')
+        const target = (isTick && each.closest('label')) || each
+        const { width, height } = target.getBoundingClientRect()
+        const name = each.getAttribute('aria-label') ?? (target.textContent?.trim() || each.tagName)
+        // Five stops beside a slider that does the same: all at 44 they would cover each other.
+        const isShortcut = each.closest('[data-shortcuts]') !== null
+        return { name, width: Math.round(width), height: Math.round(height), isShortcut }
+      })
+      .filter(({ width, height, isShortcut }) => width < (isShortcut ? 40 : 44) || height < 44)
+      .map(({ name, width, height }) => `${name} is ${width} × ${height}`)
+  })
+  expect(small).toEqual([])
 }
 
 /** Big enough for a thumb. */
@@ -51,7 +130,7 @@ export const expectThumbSized = async (target: Locator) => {
 
 /**
  * Runs `visit` at every width, in light and dark, Classic and Glass. `snap` checks that what is on
- * the screen fits, and keeps a picture of it.
+ * the screen fits, that no words overlap and that everything can be tapped, and keeps a picture.
  */
 export const inEveryLook = async (
   page: Page,
@@ -68,6 +147,8 @@ export const inEveryLook = async (
           const look = style.toLowerCase()
           await expect(page.locator('html')).toHaveAttribute('data-hub-style', look)
           await expectFits(page)
+          await expectNoOverlap(page)
+          await expectTappable(page)
           const file = `${name}-${size.width}-${look}-${colorScheme}.png`
           await page.screenshot({ path: `${PICTURES}/${file}`, animations: 'disabled' })
         })

@@ -398,6 +398,7 @@ const answer = (request, url, body, send) => {
   if (request.method === 'POST') {
     const currentUserId = personOf(request)
     const incoming = JSON.parse(body || '[]')
+    const kept = []
     for (const row of Array.isArray(incoming) ? incoming : [incoming]) {
       // A row sent without an id is a new one, and gets its id here as the database would give it.
       const index = row.id ? table.findIndex((existing) => existing.id === row.id) : -1
@@ -419,9 +420,16 @@ const answer = (request, url, body, send) => {
           ...row,
         })
         if (name === 'money.shared_expenses') noteCategory(table.at(-1), null)
-      } else table[index] = { ...table[index], ...row }
+        kept.push(table.at(-1))
+      } else {
+        table[index] = { ...table[index], ...row, updated_at: now }
+        kept.push(table[index])
+      }
     }
-    return send(201, null)
+    // `.select()` after a write asks for the rows as they are kept; `.single()` for the one row.
+    if (!headers.prefer?.includes('return=representation')) return send(201, null)
+    const wantsOne = headers.accept?.includes('vnd.pgrst.object')
+    return send(201, wantsOne ? kept[0] : kept)
   }
 
   if (request.method === 'PATCH') {

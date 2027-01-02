@@ -1,5 +1,11 @@
 # Progress
 
+## 2027-01-02 — Places, PR 4: approving what Claude saved
+
+- Places opens on New: each waiting place with its cover, area and price, what Claude was unsure of in orange, Approve on each and Approve all, with Undo. Tapping one opens its photos and every field.
+- Hours are typed as people say them ("8am–2:30pm, 6pm–10pm", "Closed"). Anything that cannot be read is pointed at, never saved as something else.
+- Our Hub Ask reads approved places. Checked in light and dark at phone size with made-up places, and in a browser test; not on real phones.
+
 ## 2027-01-02 — Places, PR 3: saving from a Claude chat
 
 - Claude can find, save and correct a place and add its stills (`find_place`, `save_place`, `add_still`, `update_place`), as the person whose Claude it is. Nothing it does approves or deletes.

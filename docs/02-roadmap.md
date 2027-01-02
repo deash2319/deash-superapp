@@ -38,7 +38,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 - 🟨 Calendar: ported; reads and writes Supabase through server actions (schema live in Supabase, list/week/month screens, quick add, bottom bar, Settings with Feedback, unit tests for every file, smart add with Gemini). Old events imported (14 Dec). Guardrails built (30 Dec). Desktop List, Week and Month, clash hint, badge filter, free evenings, public holidays (ADR-0027)
 - 🟨 Nook (new, from Deon and Ash's designs of 2 Jan, ahead of this order at his request): two PRs, in review. Left: add `nook` to the exposed schemas and try it with real books
 - ⬜ sleepyloops
-- ⬜ Pins, including visits/dishes (food diary) and links to trips
+- 🟨 Places (`pins`, new, from Deon's design of 2 Jan): ten PRs, `claude/plans/2027-01-02-places-build.md` in the Project. Left: merge, set up the connector, try it with real reels
 - ⬜ **Telegram backfill:** dry run → review counts → import into inbox / travel / pins / calendar
 
 ## Phase 3 — Integrations

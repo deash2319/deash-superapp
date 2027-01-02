@@ -10,13 +10,6 @@ export type ReceiptSplit = {
   payerShareCents: number
 }
 
-/** Tapping an item's tag moves it on: Both → theirs → mine → Both. */
-export const nextForWhom = (forWhom: SplitFor): SplitFor => {
-  if (forWhom === 'both') return 'other'
-  if (forWhom === 'other') return 'payer'
-  return 'both'
-}
-
 /** Who had an item once the other person turns out to have paid: what they had stays theirs. */
 export const forWhomIfOtherPaid = (forWhom: SplitFor): SplitFor => {
   if (forWhom === 'both') return 'both'

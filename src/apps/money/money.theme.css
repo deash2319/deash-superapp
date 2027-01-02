@@ -49,6 +49,9 @@
   --money-friend-4: light-dark(#d9b8ec, #bd93d8);
   --money-friend-5: light-dark(#b9d7f0, #8cb8dc);
   --money-friend-letter: #1b1d28;
+  /* The camera on Scan is dark in every look, like a phone's own; its marks and button are white. */
+  --money-camera: #20232c;
+  --money-camera-mark: #ffffff;
   /* The sun and moon pill: darker than the page in light, lighter in dark. */
   --theme-pill-track: light-dark(#bcd3d0, #3f5f60);
   --theme-pill-ring: light-dark(#9cc3bf, transparent);

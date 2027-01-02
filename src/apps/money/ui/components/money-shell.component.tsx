@@ -1,6 +1,6 @@
 'use client'
 
-import { CreditCardIcon, ReceiptIcon, SettingsIcon, UserIcon, UsersIcon } from 'lucide-react'
+import { CreditCardIcon, NotebookPenIcon, ScanLineIcon, SettingsIcon, UserIcon } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 import { FeedbackScreenTracker } from '@/lib/feedback/feedback-screen-tracker'
@@ -18,6 +18,7 @@ import {
   deleteFriendGroupAction,
   deletePotAction,
   deletePotContributionAction,
+  deleteScanAction,
   deleteSharedExpenseAction,
   deleteSplitPresetAction,
   deleteTransactionAction,
@@ -55,6 +56,7 @@ import type { MoneyCardsServerActions } from '../../server/money-cards.container
 import type { MoneyServerActions, MoneyStart } from '../../server/money.container'
 import { withAccents, type AccentPart, type Accents } from '../../domain/money-accent.entity'
 import type { SaveAccents } from '../hooks/use-money-colours.hook'
+import { MONEY_PATHS } from '../money-paths.constants'
 import { MoneyCardsStore } from './money-cards-store.component'
 import { MoneyColours } from './money-colours.component'
 import { MoneyStore } from './money-store.component'
@@ -71,6 +73,7 @@ export const MONEY_SERVER_ACTIONS: MoneyServerActions = {
   deleteCategory: deleteCategoryAction,
   saveSharedExpense: saveSharedExpenseAction,
   getScan: getScanAction,
+  deleteScan: deleteScanAction,
   saveScan: saveScanAction,
   deleteSharedExpense: deleteSharedExpenseAction,
   settleUp: settleUpAction,
@@ -104,16 +107,16 @@ export const MONEY_CARDS_SERVER_ACTIONS: MoneyCardsServerActions = {
 
 export const MONEY_TABS = [
   { href: '/money', label: 'Mine', Icon: UserIcon },
-  { href: '/money/us', label: 'Us', Icon: UsersIcon },
-  { href: '/money/split', label: 'Split', Icon: ReceiptIcon },
+  { href: MONEY_PATHS.record, label: 'Record', Icon: NotebookPenIcon },
+  { href: MONEY_PATHS.scan, label: 'Scan', Icon: ScanLineIcon },
   { href: '/money/cards', label: 'Cards', Icon: CreditCardIcon },
   { href: '/money/settings', label: 'Settings', Icon: SettingsIcon },
 ] as const
 
 /** Which part of Money a page belongs to, and so which colours it takes. Settings goes with Mine. */
 export const moneyPartOf = (pathname: string): AccentPart => {
-  if (pathname.startsWith('/money/us')) return 'record'
-  if (pathname.startsWith('/money/split')) return 'scan'
+  if (pathname.startsWith(MONEY_PATHS.record)) return 'record'
+  if (pathname.startsWith(MONEY_PATHS.scan)) return 'scan'
   if (pathname.startsWith('/money/cards')) return 'cards'
   return 'mine'
 }

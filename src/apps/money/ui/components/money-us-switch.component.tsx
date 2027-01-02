@@ -5,15 +5,18 @@ import { usePathname } from 'next/navigation'
 import { MONEY_PATHS } from '../money-paths.constants'
 
 const VIEWS = [
-  { href: MONEY_PATHS.us, label: 'The two of us' },
+  { href: MONEY_PATHS.record, label: 'Us' },
   { href: MONEY_PATHS.friends, label: 'Friends' },
 ] as const
 
-/** Moves between what the two of you owe each other and what friends owe you, both inside Us. */
+/**
+ * Moves between what the two of you owe each other and what friends owe you, both inside
+ * Record.
+ */
 export const MoneyUsSwitch = () => {
   const pathname = usePathname()
   return (
-    <nav aria-label="Us" className="flex rounded-full border p-1">
+    <nav aria-label="Record" className="flex rounded-full border p-1">
       {VIEWS.map(({ href, label }) => (
         <Link
           key={href}

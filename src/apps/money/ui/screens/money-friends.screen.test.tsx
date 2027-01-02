@@ -7,7 +7,7 @@ import { MoneyFriendsScreen } from './money-friends.screen'
 
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
-  usePathname: () => '/money/us/friends',
+  usePathname: () => '/money/record/friends',
 }))
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
@@ -35,11 +35,11 @@ describe('MoneyFriendsScreen', () => {
     await renderWithFriends(<MoneyFriendsScreen />)
     expect(screen.getByRole('link', { name: /Robin/ })).toHaveAttribute(
       'href',
-      '/money/us/friends/mock-friend-robin',
+      '/money/record/friends/mock-friend-robin',
     )
     expect(screen.getByRole('link', { name: 'Groups' })).toHaveAttribute(
       'href',
-      '/money/us/friends/groups',
+      '/money/record/friends/groups',
     )
   })
 

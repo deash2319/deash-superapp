@@ -36,6 +36,7 @@ const COLUMN_DEFAULTS = {
     shows_free_evenings: false,
     accents: {},
   },
+  'money.shared_expenses': { settled_by: null, scan_id: null },
   'fitness.friend_sharing': {
     is_paused: false,
     time_zone: 'Asia/Singapore',
@@ -70,6 +71,32 @@ const friendBalance = (friendId, memberId) => {
   return sum('money.friend_shares', 'owes_cents') - sum('money.friend_payments', 'amount_cents')
 }
 
+/** What the other person owes `memberId`, as `money.us_balance` adds it up. */
+const usBalance = (householdId, memberId) => {
+  const live = (table) =>
+    tableOf(table).filter((row) => row.household_id === householdId && !row.is_deleted)
+  const bills = live('money.shared_expenses').map((row) =>
+    row.paid_by === memberId ? row.other_owes_cents : -row.other_owes_cents,
+  )
+  const paid = live('money.settlements').map((row) =>
+    row.from_id === memberId ? row.amount_cents : -row.amount_cents,
+  )
+  return [...bills, ...paid].reduce((total, cents) => total + cents, 0)
+}
+
+/** Takes away the live rows of a table that a test picks. */
+const dropWhere = (table, isPicked) => {
+  for (const row of tableOf(table)) if (!row.is_deleted && isPicked(row)) row.is_deleted = true
+}
+
+const dropScanPart = (table, scanId) => {
+  const gone = tableOf(table).filter((row) => row.scan_id === scanId && !row.is_deleted)
+  for (const row of gone) {
+    row.is_deleted = true
+    dropWhere('money.friend_shares', (share) => share.bill_id === row.id)
+  }
+}
+
 /** Database functions the tests reach, by schema and name. They get the values and who calls. */
 const FUNCTIONS = {
   /** Saves a bill with friends and what is owed for it, as the migration's function does. */
@@ -78,7 +105,7 @@ const FUNCTIONS = {
     const before = bills.find((row) => row.id === p_bill.id)
     if (before?.is_deleted) return 'not-found'
     if (before) Object.assign(before, { ...p_bill, created_at: before.created_at })
-    else bills.push({ ...p_bill, created_by: userId, is_deleted: false })
+    else bills.push({ ...p_bill, scan_id: null, created_by: userId, is_deleted: false })
     for (const row of sharesOf(p_bill.id)) {
       if (!p_shares.some(({ id }) => id === row.id)) row.is_deleted = true
     }
@@ -136,6 +163,90 @@ const FUNCTIONS = {
     for (const share of tableOf('money.friend_shares')) {
       if (share.settled_by === p_id) share.settled_by = null
     }
+    return 'saved'
+  },
+  /** Settles the bills on the screen unless something changed, as the migration's function does. */
+  'money.settle_up': (values, userId) => {
+    const before = tableOf('money.settlements').find((row) => row.id === values.p_id)
+    if (before) {
+      const isSame = !before.is_deleted && before.amount_cents === values.p_amount_cents
+      return isSame ? 'saved' : 'changed-meanwhile'
+    }
+    const open = tableOf('money.shared_expenses').filter(
+      (row) => row.household_id === values.p_household && !row.is_deleted && !row.settled_by,
+    )
+    const isAsSeen =
+      values.p_settles.length === 0 ||
+      open
+        .map(({ id }) => id)
+        .sort()
+        .join() === [...values.p_settles].sort().join()
+    if (!isAsSeen || usBalance(values.p_household, values.p_to) !== values.p_balance) {
+      return 'changed-meanwhile'
+    }
+    tableOf('money.settlements').push({
+      id: values.p_id,
+      household_id: values.p_household,
+      from_id: values.p_from,
+      to_id: values.p_to,
+      amount_cents: values.p_amount_cents,
+      settled_on: values.p_settled_on,
+      note: values.p_note,
+      created_by: userId,
+      created_at: new Date().toISOString(),
+      is_deleted: false,
+    })
+    for (const row of open) if (values.p_settles.includes(row.id)) row.settled_by = values.p_id
+    return 'saved'
+  },
+  'money.undo_settlement': ({ p_id }) => {
+    dropWhere('money.settlements', (row) => row.id === p_id)
+    for (const row of tableOf('money.shared_expenses')) {
+      if (row.settled_by === p_id) row.settled_by = null
+    }
+    return 'saved'
+  },
+  /** Saves a receipt with both its parts, as the migration's function does. */
+  'money.save_scan': ({ p_scan, p_items, p_expense, p_bill, p_shares }, userId) => {
+    const scans = tableOf('money.scans')
+    const before = scans.find((row) => row.id === p_scan.id)
+    if (before?.is_deleted) return 'not-found'
+    if (before) Object.assign(before, { ...p_scan, created_at: before.created_at })
+    else scans.push({ ...p_scan, created_by: userId, is_deleted: false })
+    dropWhere('money.scan_items', (row) => row.scan_id === p_scan.id)
+    for (const item of p_items) {
+      const row = tableOf('money.scan_items').find(({ id }) => id === item.id)
+      const live = { ...item, scan_id: p_scan.id, is_deleted: false }
+      if (row) Object.assign(row, live)
+      else tableOf('money.scan_items').push(live)
+    }
+    if (p_expense) {
+      const expenses = tableOf('money.shared_expenses')
+      const row = expenses.find(({ id, is_deleted }) => id === p_expense.id && !is_deleted)
+      const { household_id } = p_scan
+      if (row) Object.assign(row, { ...p_expense, created_at: row.created_at })
+      else {
+        expenses.push({
+          ...p_expense,
+          household_id,
+          scan_id: p_scan.id,
+          settled_by: null,
+          created_by: userId,
+          is_deleted: false,
+        })
+      }
+    } else dropScanPart('money.shared_expenses', p_scan.id)
+    if (p_bill) {
+      FUNCTIONS['money.save_friend_bill']({ p_bill, p_shares }, userId)
+      tableOf('money.friend_bills').find(({ id }) => id === p_bill.id).scan_id = p_scan.id
+    } else dropScanPart('money.friend_bills', p_scan.id)
+    return 'saved'
+  },
+  'money.delete_scan': ({ p_id }) => {
+    dropWhere('money.scans', (row) => row.id === p_id)
+    dropWhere('money.scan_items', (row) => row.scan_id === p_id)
+    dropScanPart('money.shared_expenses', p_id)
+    dropScanPart('money.friend_bills', p_id)
     return 'saved'
   },
   /** Uses an invite once and keeps the friend, as the migration's function does (ADR-0029). */

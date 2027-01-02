@@ -1,15 +1,15 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/lib/ui/toast'
 import { BILL_QUEUE_KEY } from '../../domain/money-bill-queue.entity'
 import { MoneyStore } from '../components/money-store.component'
 import { createMockMoneyContainer, type MoneyServerActions } from '../../server/money.container'
-import { balanceHeadline, MoneyUsScreen } from './money-us.screen'
+import { balanceWords, MoneyRecordScreen } from './money-record.screen'
 
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
-  usePathname: () => '/money/us',
+  usePathname: () => '/money/record',
 }))
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
@@ -18,12 +18,15 @@ const today = new Date(2026, 11, 20, 12)
 const renderUs = (start: 'sample' | 'empty' = 'sample') =>
   render(
     <MoneyStore start={start} today={today}>
-      <MoneyUsScreen />
+      <MoneyRecordScreen />
     </MoneyStore>,
   )
 
 beforeEach(() => localStorage.clear())
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.clearAllMocks()
+})
 
 /** Us on the database, with the save under the test's control. */
 const renderUsOn = (saveSharedExpense?: MoneyServerActions['saveSharedExpense']) => {
@@ -36,67 +39,84 @@ const renderUsOn = (saveSharedExpense?: MoneyServerActions['saveSharedExpense'])
   }
   render(
     <MoneyStore start="sample" today={today} actions={actions}>
-      <MoneyUsScreen />
+      <MoneyRecordScreen />
     </MoneyStore>,
   )
   return { app, actions }
 }
 
 const addPowerBill = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole('button', { name: 'Add shared expense' }))
-  const sheet = within(await screen.findByRole('dialog', { name: 'Add shared expense' }))
+  await user.click(await screen.findByRole('button', { name: 'Add a bill' }))
+  const sheet = within(await screen.findByRole('dialog', { name: 'Add a bill' }))
   await user.type(sheet.getByLabelText('What was it'), 'Power bill')
-  await user.type(sheet.getByLabelText('Amount'), '100')
-  await user.type(sheet.getByLabelText('Note (optional)'), 'January')
+  await user.type(sheet.getByLabelText('Amount (SGD)'), '100')
+  await user.click(sheet.getByRole('button', { name: /^Note/ }))
+  await user.type(sheet.getByLabelText('Note'), 'January')
   return sheet
 }
 
 const row = () => screen.getByText('Power bill').closest('li')
 
-describe('MoneyUsScreen', () => {
+describe('MoneyRecordScreen', () => {
   it('shows who owes whom and who paid what', async () => {
     renderUs()
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Ash owes you $410' }),
+      await screen.findByRole('heading', { level: 1, name: 'Ash owes you $410.00' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('You and Ash see this')).toBeInTheDocument()
     expect(screen.getByText('You paid').nextSibling).toHaveTextContent('$1,480')
     expect(screen.getByText('Ash paid').nextSibling).toHaveTextContent('$660')
     expect(screen.getByText('Total, split 50/50').nextSibling).toHaveTextContent('$2,140')
     expect(screen.getByRole('list', { name: 'Shared spending by category' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Wedding pot' })).toBeInTheDocument()
-    expect(screen.getByText('28 Nov: Ash paid you $300.00')).toBeInTheDocument()
+    expect(screen.getByText('28 Nov · 1 bill')).toBeInTheDocument()
   })
 
   it('leads to what friends owe', async () => {
     renderUs()
-    const nav = within(await screen.findByRole('navigation', { name: 'Us' }))
-    expect(nav.getByRole('link', { name: 'Friends' })).toHaveAttribute('href', '/money/us/friends')
-    expect(nav.getByRole('link', { name: 'The two of us' })).toHaveAttribute('aria-current', 'page')
+    const nav = within(await screen.findByRole('navigation', { name: 'Record' }))
+    expect(nav.getByRole('link', { name: 'Friends' })).toHaveAttribute(
+      'href',
+      '/money/record/friends',
+    )
+    expect(nav.getByRole('link', { name: 'Us' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('settles up, and the two of you are even', async () => {
+  it('has the way to settle up, until there is nothing left to', async () => {
+    renderUs()
+    expect(await screen.findByRole('link', { name: 'Settle' })).toHaveAttribute(
+      'href',
+      '/money/record/settle',
+    )
+    cleanup()
+    renderUs('empty')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'You and Ash are Even' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Settle' })).not.toBeInTheDocument()
+  })
+
+  it('opens a bill that is settled already, from its payment', async () => {
     const user = userEvent.setup()
     renderUs()
-    await user.click(await screen.findByRole('button', { name: 'Settle up' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Settle up' })
-    await user.click(within(sheet).getByRole('button', { name: 'Record payment' }))
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'You and Ash are even' }),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Settle up' })).not.toBeInTheDocument()
+    await user.click(await screen.findByText('Ash paid you'))
+    await user.click(screen.getByRole('button', { name: /^SP utilities/ }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
+    expect(sheet.getByLabelText('What was it')).toHaveValue('SP utilities')
+    await user.click(sheet.getByRole('button', { name: 'Save' }))
+    // It stays in its own month, so there is nothing to say about that.
+    expect(toast).not.toHaveBeenCalled()
   })
 
   it('adds a shared expense, and the balance moves', async () => {
     const user = userEvent.setup()
     renderUs()
-    await user.click(await screen.findByRole('button', { name: 'Add shared expense' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Add shared expense' })
+    await user.click(await screen.findByRole('button', { name: 'Add a bill' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Add a bill' })
     await user.type(within(sheet).getByLabelText('What was it'), 'IKEA')
-    await user.type(within(sheet).getByLabelText('Amount'), '100')
-    await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
+    await user.type(within(sheet).getByLabelText('Amount (SGD)'), '100')
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Ash owes you $460' }),
+      await screen.findByRole('heading', { level: 1, name: 'Ash owes you $460.00' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^IKEA/ })).toBeInTheDocument()
   })
@@ -109,7 +129,7 @@ describe('MoneyUsScreen', () => {
       const user = userEvent.setup()
       renderUsOn(never)
       await addPowerBill(user)
-      await user.click(screen.getByRole('button', { name: 'Save to Us' }))
+      await user.click(screen.getByRole('button', { name: 'Save' }))
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       expect(row()).toHaveTextContent('Saving')
     })
@@ -124,11 +144,11 @@ describe('MoneyUsScreen', () => {
       })
       actions.getOverview = ({ month }) => app.getOverview({ month, today })
       await addPowerBill(user)
-      await user.click(screen.getByRole('button', { name: 'Save to Us' }))
-      expect(screen.getByRole('heading', { level: 1, name: 'Ash owes you $410' })).toBeVisible()
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      expect(screen.getByRole('heading', { level: 1, name: 'Ash owes you $410.00' })).toBeVisible()
       answer()
       expect(
-        await screen.findByRole('heading', { level: 1, name: 'Ash owes you $460' }),
+        await screen.findByRole('heading', { level: 1, name: 'Ash owes you $460.00' }),
       ).toBeVisible()
       expect(row()).toHaveTextContent('You paid, Ash owes $50.00')
     })
@@ -137,12 +157,13 @@ describe('MoneyUsScreen', () => {
       const user = userEvent.setup()
       renderUsOn(never)
       const sheet = await addPowerBill(user)
-      await user.clear(sheet.getByLabelText('Amount'))
-      await user.click(sheet.getByRole('button', { name: 'Save to Us' }))
+      await user.clear(sheet.getByLabelText('Amount (SGD)'))
+      await user.click(sheet.getByRole('button', { name: 'Save' }))
       expect(sheet.getByRole('alert')).toHaveTextContent('Enter an amount above $0.')
-      await user.type(sheet.getByLabelText('Amount'), '5')
+      await user.type(sheet.getByLabelText('Amount (SGD)'), '5')
+      await user.click(sheet.getByRole('button', { name: /^Date/ }))
       await user.clear(sheet.getByLabelText('Date'))
-      await user.click(sheet.getByRole('button', { name: 'Save to Us' }))
+      await user.click(sheet.getByRole('button', { name: 'Save' }))
       expect(sheet.getByRole('alert')).toHaveTextContent('Pick a date.')
       expect(localStorage.getItem(BILL_QUEUE_KEY('mock-me'))).toBeNull()
     })
@@ -151,7 +172,7 @@ describe('MoneyUsScreen', () => {
       const user = userEvent.setup()
       renderUsOn(noSignal)
       await addPowerBill(user)
-      await user.click(screen.getByRole('button', { name: 'Save to Us' }))
+      await user.click(screen.getByRole('button', { name: 'Save' }))
       await waitFor(() => expect(row()).toHaveTextContent('Waiting for signal'))
     })
 
@@ -159,7 +180,7 @@ describe('MoneyUsScreen', () => {
       const user = userEvent.setup()
       renderUsOn(async () => ({ ok: false, error: 'signed-out' }))
       await addPowerBill(user)
-      await user.click(screen.getByRole('button', { name: 'Save to Us' }))
+      await user.click(screen.getByRole('button', { name: 'Save' }))
       await waitFor(() => expect(row()).toHaveTextContent('Sign in again to save'))
     })
 
@@ -171,16 +192,16 @@ describe('MoneyUsScreen', () => {
       }))
       renderUsOn(save)
       await addPowerBill(user)
-      await user.click(screen.getByRole('button', { name: 'Save to Us' }))
+      await user.click(screen.getByRole('button', { name: 'Save' }))
       await waitFor(() => expect(row()).toHaveTextContent('Not saved. Try again'))
       expect(toast.error).toHaveBeenCalledWith(
-        '“Power bill” is not saved. Open it in Us, December, to try again.',
+        '“Power bill” is not saved. Open it in Record, December, to try again.',
       )
       await user.click(screen.getByRole('button', { name: /^Power bill/ }))
-      const sheet = within(await screen.findByRole('dialog', { name: 'Edit shared expense' }))
+      const sheet = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
       expect(sheet.getByLabelText('What was it')).toHaveValue('Power bill')
-      expect(sheet.getByLabelText('Amount')).toHaveValue('100.00')
-      expect(sheet.getByLabelText('Note (optional)')).toHaveValue('January')
+      expect(sheet.getByLabelText('Amount (SGD)')).toHaveValue('100.00')
+      expect(sheet.getByLabelText('Note')).toHaveValue('January')
       expect(sheet.getByText(/^This is not saved yet/)).toBeInTheDocument()
       await user.click(sheet.getByRole('button', { name: 'Try again' }))
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -193,9 +214,9 @@ describe('MoneyUsScreen', () => {
       vi.spyOn(window, 'confirm').mockReturnValue(true)
       const { actions } = renderUsOn(noSignal)
       await addPowerBill(user)
-      await user.click(screen.getByRole('button', { name: 'Save to Us' }))
+      await user.click(screen.getByRole('button', { name: 'Save' }))
       await user.click(await screen.findByRole('button', { name: /^Power bill.*Waiting/ }))
-      await user.click(await screen.findByRole('button', { name: 'Delete shared expense' }))
+      await user.click(await screen.findByRole('button', { name: 'Delete bill' }))
       expect(screen.queryByText('Power bill')).not.toBeInTheDocument()
       await waitFor(() => expect(actions.deleteSharedExpense).toHaveBeenCalledOnce())
       await waitFor(() => expect(localStorage.getItem(BILL_QUEUE_KEY('mock-me'))).toBeNull())
@@ -210,11 +231,11 @@ describe('MoneyUsScreen', () => {
       renderUsOn(save)
       const rename = async () => {
         await user.click(await screen.findByRole('button', { name: /^Burnt Ends/ }))
-        return within(await screen.findByRole('dialog', { name: 'Edit shared expense' }))
+        return within(await screen.findByRole('dialog', { name: 'Edit bill' }))
       }
       const first = await rename()
       await user.type(first.getByLabelText('What was it'), ' again')
-      await user.click(first.getByRole('button', { name: 'Save to Us' }))
+      await user.click(first.getByRole('button', { name: 'Save' }))
       await screen.findByRole('button', { name: /^Burnt Ends again.*Not saved/ })
       const sheet = await rename()
       expect(sheet.getByText(/^Ash changed this bill too/)).toHaveTextContent(
@@ -232,11 +253,11 @@ describe('MoneyUsScreen', () => {
       vi.spyOn(window, 'confirm').mockReturnValue(true)
       const { actions } = renderUsOn(noSignal)
       await user.click(await screen.findByRole('button', { name: /^Burnt Ends/ }))
-      const edit = within(await screen.findByRole('dialog', { name: 'Edit shared expense' }))
+      const edit = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
       await user.type(edit.getByLabelText('What was it'), ' again')
-      await user.click(edit.getByRole('button', { name: 'Save to Us' }))
+      await user.click(edit.getByRole('button', { name: 'Save' }))
       await user.click(await screen.findByRole('button', { name: /^Burnt Ends again.*Waiting/ }))
-      await user.click(await screen.findByRole('button', { name: 'Delete shared expense' }))
+      await user.click(await screen.findByRole('button', { name: 'Delete bill' }))
       await waitFor(() => expect(screen.queryByText(/^Burnt Ends/)).not.toBeInTheDocument())
       expect(actions.deleteSharedExpense).toHaveBeenCalledOnce()
       expect(localStorage.getItem(BILL_QUEUE_KEY('mock-me'))).toBeNull()
@@ -247,7 +268,7 @@ describe('MoneyUsScreen', () => {
       renderUsOn(never)
       const sheet = await addPowerBill(user)
       fireEvent.change(sheet.getByLabelText('Date'), { target: { value: '2026-11-28' } })
-      await user.click(sheet.getByRole('button', { name: 'Save to Us' }))
+      await user.click(sheet.getByRole('button', { name: 'Save' }))
       expect(screen.queryByText('Power bill')).not.toBeInTheDocument()
       expect(toast).toHaveBeenCalledWith('Saving it in November')
     })
@@ -257,7 +278,7 @@ describe('MoneyUsScreen', () => {
     const user = userEvent.setup()
     renderUs()
     await user.click(await screen.findByRole('button', { name: /^Burnt Ends/ }))
-    expect(await screen.findByRole('dialog', { name: 'Edit shared expense' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Edit bill' })).toBeInTheDocument()
     await user.keyboard('{Escape}')
     const pot = screen.getByRole('region', { name: 'Wedding pot' })
     await user.click(within(pot).getByRole('button', { name: 'Edit' }))
@@ -279,10 +300,10 @@ describe('MoneyUsScreen', () => {
   })
 })
 
-describe('balanceHeadline', () => {
+describe('balanceWords', () => {
   it('says who owes whom from your side', () => {
-    expect(balanceHeadline(41_000, 'Ash')).toBe('Ash owes you $410')
-    expect(balanceHeadline(-1_050, 'Ash')).toBe('You owe Ash $10.50')
-    expect(balanceHeadline(0, 'Ash')).toBe('You and Ash are even')
+    expect(balanceWords(41_000, 'Ash')).toEqual({ who: 'Ash owes you', amount: '$410.00' })
+    expect(balanceWords(-1_050, 'Ash')).toEqual({ who: 'You owe Ash', amount: '$10.50' })
+    expect(balanceWords(0, 'Ash')).toEqual({ who: 'You and Ash are', amount: 'Even' })
   })
 })

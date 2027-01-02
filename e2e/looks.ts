@@ -33,7 +33,9 @@ export const expectFits = async (page: Page) => {
   const problems = await page.evaluate(() => {
     const { scrollWidth, clientWidth } = document.documentElement
     const wide = scrollWidth > clientWidth ? [`page is ${scrollWidth} in ${clientWidth}`] : []
-    const cut = [...document.querySelectorAll<HTMLElement>('main *, [data-app-page] *, [role=dialog] *')]
+    const cut = [
+      ...document.querySelectorAll<HTMLElement>('main *, [data-app-page] *, [role=dialog] *'),
+    ]
       .filter(({ children, textContent }) => children.length === 0 && /\$\d/.test(textContent))
       .filter((element) => element.scrollWidth > element.clientWidth + 1 && element.clientWidth > 0)
       .map(({ textContent }) => `cut off: ${textContent}`)
@@ -73,6 +75,8 @@ export const expectNoOverlap = async (page: Page) => {
       const parent = node.parentElement
       const text = node.textContent?.trim()
       if (!text || !parent || !parent.checkVisibility({ opacityProperty: true })) continue
+      // A main button that stays in reach covers what scrolls under it, on purpose.
+      if (parent.closest('[data-over-page]')) continue
       const range = document.createRange()
       range.selectNodeContents(node)
       for (const rect of range.getClientRects()) lines.push({ text, box: seen(rect, parent) })

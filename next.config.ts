@@ -35,6 +35,11 @@ const readSigningKeys = async () => {
 }
 
 const nextConfig = async (): Promise<NextConfig> => ({
+  // Money's Us and Split are now Record and Scan; links and phones remember the old addresses.
+  redirects: async () => [
+    { source: '/money/us/:path*', destination: '/money/record/:path*', permanent: false },
+    { source: '/money/split', destination: '/money/scan', permanent: false },
+  ],
   env: { SUPABASE_SIGNING_KEYS: await readSigningKeys() },
   cacheComponents: true,
   partialPrefetching: true,

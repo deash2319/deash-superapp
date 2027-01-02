@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   dayLabel,
+  dayOrToday,
   fromDayKey,
   fromLocalDateTime,
   isDayKey,
@@ -78,5 +79,14 @@ describe('local date and time', () => {
     expect(fromLocalDateTime('2026-12-31T24:00:00')).toBeNull()
     expect(fromLocalDateTime('2026-12-31T10:00:00Z')).toBeNull()
     expect(fromLocalDateTime('yesterday')).toBeNull()
+  })
+})
+
+describe('dayOrToday', () => {
+  it('says today, another day, or that none is picked', () => {
+    const today = new Date(2026, 11, 20, 12)
+    expect(dayOrToday('2026-12-20', today)).toBe('Today')
+    expect(dayOrToday('2026-12-02', today)).toBe('2 Dec')
+    expect(dayOrToday('', today)).toBe('Pick a day')
   })
 })

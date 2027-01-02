@@ -4,6 +4,7 @@ import { PencilIcon } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
+import type { FriendBill } from '../../domain/money-friend.entity'
 import { MoneyFriendAccount } from '../components/money-friend-account.component'
 import {
   MoneyFriendBillSheet,
@@ -23,6 +24,9 @@ export const MoneyFriendScreen = ({ friendId }: { friendId: string }) => {
   const router = useRouter()
   const [bill, setBill] = useState<FriendBillSheetTarget>(null)
   const [isEditing, setIsEditing] = useState(false)
+  /** Part of a receipt changes on the receipt, with everything else on it. */
+  const openBill = (chosen: FriendBill) =>
+    chosen.scanId ? router.push(MONEY_PATHS.savedScan(chosen.scanId)) : setBill(chosen)
   const isThis = ({ friend }: { friend: { id: string } }) => friend.id === friendId
   const mine = data.friends.accounts.find(isThis)
   const theirs = data.friends.partnerAccounts.find(isThis)
@@ -61,7 +65,7 @@ export const MoneyFriendScreen = ({ friendId }: { friendId: string }) => {
       </div>
       {groups.length > 0 && <p className="-mt-5 type-caption">{groups.join(', ')}</p>}
 
-      <MoneyFriendAccount account={mine} onOpenBill={setBill} />
+      <MoneyFriendAccount account={mine} onOpenBill={openBill} />
 
       {partner && theirs && hasHistory(theirs) && (
         <section
@@ -71,7 +75,7 @@ export const MoneyFriendScreen = ({ friendId }: { friendId: string }) => {
           <h2 id="money-friend-partner" className="type-heading">
             {friend.name} and {partner.name}
           </h2>
-          <MoneyFriendAccount account={theirs} onOpenBill={setBill} />
+          <MoneyFriendAccount account={theirs} onOpenBill={openBill} />
         </section>
       )}
 

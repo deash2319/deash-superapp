@@ -82,9 +82,9 @@ export const refusedLine = (
   if (error === 'not-found') return `${name} was deleted, so your change to it was not saved.`
   const when = monthLabel(monthOfDay(spentOn), today)
   if (error === 'changed-meanwhile') {
-    return `You both changed ${name}. Open it in Us, ${when}, to choose.`
+    return `You both changed ${name}. Open it in Record, ${when}, to choose.`
   }
-  return `${name} is not saved. Open it in Us, ${when}, to try again.`
+  return `${name} is not saved. Open it in Record, ${when}, to try again.`
 }
 
 /** Holds Money's data for every screen and runs the use cases that change it. */

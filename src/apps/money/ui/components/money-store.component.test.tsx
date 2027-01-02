@@ -352,10 +352,10 @@ describe('refusedLine', () => {
 
   it('says where to find the bill, and why it was not saved', () => {
     expect(refusedLine(draft, 'save-failed', today)).toBe(
-      '“Taxi” is not saved. Open it in Us, November, to try again.',
+      '“Taxi” is not saved. Open it in Record, November, to try again.',
     )
     expect(refusedLine(draft, 'changed-meanwhile', today)).toBe(
-      'You both changed “Taxi”. Open it in Us, November, to choose.',
+      'You both changed “Taxi”. Open it in Record, November, to choose.',
     )
     expect(refusedLine(draft, 'not-found', today)).toBe(
       '“Taxi” was deleted, so your change to it was not saved.',

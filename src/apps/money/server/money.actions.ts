@@ -381,6 +381,9 @@ export const saveSharedExpenseAction = async (
 export const getScanAction = async (scanId: string) =>
   parsed(id, scanId, (app, value) => app.getScan(value))
 
+export const deleteScanAction = async (scanId: string) =>
+  parsed(id, scanId, (app, value) => app.deleteScan(value))
+
 export const saveScanAction = async (draft: ScanDraft) =>
   parsed(scanDraftSchema, draft, (app, value) => app.saveScan(value))
 

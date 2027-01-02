@@ -18,14 +18,16 @@ import {
   type CategorySheetTarget,
 } from '../components/money-category-sheet.component'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
+import { MONEY_PATHS } from '../money-paths.constants'
 
 /** Money's screens, so a feedback note can say which one it is about. */
 export const MONEY_FEEDBACK_SCREENS: readonly FeedbackScreen[] = [
   { path: '/money', label: 'Mine' },
-  { path: '/money/us', label: 'Us' },
-  { path: '/money/us/friends', label: 'Us: friends' },
-  { path: '/money/us/friends/groups', label: 'Us: friend groups' },
-  { path: '/money/split', label: 'Split' },
+  { path: MONEY_PATHS.record, label: 'Record' },
+  { path: MONEY_PATHS.settle, label: 'Record: settle up' },
+  { path: MONEY_PATHS.friends, label: 'Record: friends' },
+  { path: MONEY_PATHS.groups, label: 'Record: friend groups' },
+  { path: MONEY_PATHS.scan, label: 'Scan' },
   { path: '/money/cards', label: 'Cards' },
   { path: '/money/settings/splits', label: 'Splits' },
   { path: '/money/settings/colours', label: 'Colours' },

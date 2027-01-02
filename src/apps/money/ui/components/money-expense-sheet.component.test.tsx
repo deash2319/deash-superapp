@@ -30,11 +30,11 @@ describe('MoneyExpenseSheet', () => {
   it('adds a shared bill split in half', async () => {
     const user = userEvent.setup()
     const onClose = renderSheet('new')
-    const sheet = await screen.findByRole('dialog', { name: 'Add shared expense' })
+    const sheet = await screen.findByRole('dialog', { name: 'Add a bill' })
     expect(within(sheet).getByText('You and Ash both see this.')).toBeInTheDocument()
     await user.type(within(sheet).getByLabelText('What was it'), 'IKEA')
-    await user.type(within(sheet).getByLabelText('Amount'), '240')
-    await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
+    await user.type(within(sheet).getByLabelText('Amount (SGD)'), '240')
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
     expect(onClose).toHaveBeenCalled()
   })
 
@@ -59,15 +59,15 @@ describe('MoneyExpenseSheet', () => {
       const user = userEvent.setup()
       const { save, sheet } = await openNew()
       await user.type(sheet.getByLabelText('What was it'), 'Mortgage')
-      await user.type(sheet.getByLabelText('Amount'), '2000')
+      await user.type(sheet.getByLabelText('Amount (SGD)'), '2000')
       expect(sheet.getByRole('slider')).toHaveAttribute('aria-valuenow', '50')
       expect(sheet.getByText('Ash owes you').parentElement).toHaveTextContent('$1,000.00')
       await user.selectOptions(sheet.getByLabelText('Category'), 'Home and mortgage')
       expect(sheet.getByRole('slider')).toHaveAttribute('aria-valuenow', '65')
       expect(sheet.getByText('Ash owes you').parentElement).toHaveTextContent('$700.00')
-      await user.selectOptions(sheet.getByLabelText('Paid by'), 'Ash')
+      await user.click(sheet.getByRole('button', { name: 'Ash' }))
       expect(sheet.getByText('You owe Ash').parentElement).toHaveTextContent('$1,300.00')
-      await user.click(sheet.getByRole('button', { name: 'Save to Us' }))
+      await user.click(sheet.getByRole('button', { name: 'Save' }))
       expect(save).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
           paidBy: 'mock-partner',
@@ -94,11 +94,11 @@ describe('MoneyExpenseSheet', () => {
       const user = userEvent.setup()
       const { save, sheet } = await openNew()
       await user.type(sheet.getByLabelText('What was it'), 'Wallet')
-      await user.type(sheet.getByLabelText('Amount'), '70')
-      await user.selectOptions(sheet.getByLabelText('Paid by'), 'Ash')
+      await user.type(sheet.getByLabelText('Amount (SGD)'), '70')
+      await user.click(sheet.getByRole('button', { name: 'Ash' }))
       await user.click(sheet.getByRole('button', { name: '100/0' }))
       expect(sheet.getByText('You owe Ash').parentElement).toHaveTextContent('$70.00')
-      await user.click(sheet.getByRole('button', { name: 'Save to Us' }))
+      await user.click(sheet.getByRole('button', { name: 'Save' }))
       expect(await save.mock.results[0]?.value).toMatchObject({
         value: { paidBy: 'mock-partner', otherOwesCents: 7000 },
       })
@@ -114,7 +114,7 @@ describe('MoneyExpenseSheet', () => {
       }
       const { save, sheet } = await openNew(logged)
       expect(sheet.getByRole('slider')).toHaveAttribute('aria-valuenow', '70')
-      await user.click(sheet.getByRole('button', { name: 'Save to Us' }))
+      await user.click(sheet.getByRole('button', { name: 'Save' }))
       expect(save).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
           amountCents: 20_001,
@@ -143,20 +143,20 @@ describe('MoneyExpenseSheet', () => {
   it('takes exact amounts, and refuses a share above the total', async () => {
     const user = userEvent.setup()
     const onClose = renderSheet('new')
-    const sheet = await screen.findByRole('dialog', { name: 'Add shared expense' })
+    const sheet = await screen.findByRole('dialog', { name: 'Add a bill' })
     await user.type(within(sheet).getByLabelText('What was it'), 'Concert tickets')
-    await user.type(within(sheet).getByLabelText('Amount'), '300')
+    await user.type(within(sheet).getByLabelText('Amount (SGD)'), '300')
     await user.click(within(sheet).getByRole('button', { name: 'Enter exact amounts' }))
     const owes = within(sheet).getByLabelText('Ash owes you')
     await user.clear(owes)
     await user.type(owes, '400')
-    await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
     expect(within(sheet).getByRole('alert')).toHaveTextContent(
       'Each share has to be between $0 and the total.',
     )
     await user.clear(owes)
     await user.type(owes, '120')
-    await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
     expect(onClose).toHaveBeenCalled()
   })
 
@@ -186,16 +186,16 @@ describe('MoneyExpenseSheet', () => {
           <MoneyExpenseSheet target={itemised as SharedExpense} onClose={vi.fn()} />
         </MoneyStore>,
       )
-      return { save, sheet: await screen.findByRole('dialog', { name: 'Edit shared expense' }) }
+      return { save, sheet: await screen.findByRole('dialog', { name: 'Edit bill' }) }
     }
 
     it('keeps the items when only the name changes', async () => {
       const user = userEvent.setup()
       const { save, sheet } = await openItemised()
       expect(within(sheet).getByText(/Split by 2 items: \$310.00 in all/)).toBeInTheDocument()
-      expect(within(sheet).queryByLabelText('Amount')).not.toBeInTheDocument()
+      expect(within(sheet).queryByLabelText('Amount (SGD)')).not.toBeInTheDocument()
       await user.type(within(sheet).getByLabelText('What was it'), ' again')
-      await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
+      await user.click(within(sheet).getByRole('button', { name: 'Save' }))
       expect(save).toHaveBeenCalledWith(
         expect.objectContaining({ description: 'Burnt Ends again', splitMode: 'items' }),
         'mock-me',
@@ -210,13 +210,13 @@ describe('MoneyExpenseSheet', () => {
       const change = within(sheet).getByRole('button', { name: 'Change the amount or split' })
       await user.click(change)
       expect(confirm).toHaveBeenCalledWith(expect.stringContaining('removes its 2 items'))
-      expect(within(sheet).queryByLabelText('Amount')).not.toBeInTheDocument()
+      expect(within(sheet).queryByLabelText('Amount (SGD)')).not.toBeInTheDocument()
 
       confirm.mockReturnValue(true)
       await user.click(change)
-      await user.clear(within(sheet).getByLabelText('Amount'))
-      await user.type(within(sheet).getByLabelText('Amount'), '200')
-      await user.click(within(sheet).getByRole('button', { name: 'Save to Us' }))
+      await user.clear(within(sheet).getByLabelText('Amount (SGD)'))
+      await user.type(within(sheet).getByLabelText('Amount (SGD)'), '200')
+      await user.click(within(sheet).getByRole('button', { name: 'Save' }))
       expect(save).toHaveBeenCalledWith(
         expect.objectContaining({ amountCents: 20_000, splitMode: 'percent' }),
         'mock-me',
@@ -225,15 +225,55 @@ describe('MoneyExpenseSheet', () => {
     })
   })
 
+  it('only takes the category and note of your part of a receipt with friends', async () => {
+    const user = userEvent.setup()
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const app = createMockMoneyContainer('sample', today)
+    const save = vi.spyOn(app, 'saveSharedExpense').mockReturnValue(new Promise(() => {}))
+    const scanned = { ...(burntEnds as SharedExpense), scanId: 'scan', items: [] }
+    const actions = {
+      ...app,
+      getOverview: ({ month }: { month: string }) => app.getOverview({ month, today }),
+    }
+    render(
+      <MoneyStore start="sample" today={today} actions={actions}>
+        <MoneyExpenseSheet target={scanned} onClose={vi.fn()} />
+      </MoneyStore>,
+    )
+    const sheet = within(await screen.findByRole('dialog', { name: 'Edit bill' }))
+    expect(sheet.getByRole('link', { name: /Change the receipt/ })).toHaveAttribute(
+      'href',
+      '/money/scan/scan',
+    )
+    expect(sheet.queryByLabelText('What was it')).not.toBeInTheDocument()
+    expect(sheet.queryByRole('slider')).not.toBeInTheDocument()
+    expect(sheet.queryByLabelText('Date')).not.toBeInTheDocument()
+    await user.click(sheet.getByRole('button', { name: 'Delete bill' }))
+    expect(confirm).toHaveBeenCalledWith(
+      'Delete Burnt Ends for both of you, with what friends owe for it?',
+    )
+    await user.click(sheet.getByRole('button', { name: /^Note/ }))
+    await user.type(sheet.getByLabelText('Note'), 'Birthday')
+    await user.click(sheet.getByRole('button', { name: 'Save' }))
+    expect(save.mock.calls[0]?.[0]).toMatchObject({
+      description: 'Burnt Ends',
+      splitMode: 'items',
+      note: 'Birthday',
+    })
+  })
+
   it('opens a bill filled in and deletes it once confirmed', async () => {
     const user = userEvent.setup()
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const onClose = renderSheet(burntEnds ?? null)
-    const sheet = await screen.findByRole('dialog', { name: 'Edit shared expense' })
+    const sheet = await screen.findByRole('dialog', { name: 'Edit bill' })
     expect(within(sheet).getByLabelText('What was it')).toHaveValue('Burnt Ends')
-    expect(within(sheet).getByLabelText(/^Paid by/)).toHaveValue('mock-partner')
+    expect(within(sheet).getByRole('button', { name: 'Ash' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
     expect(within(sheet).getByRole('slider')).toHaveAttribute('aria-valuenow', '50')
-    await user.click(within(sheet).getByRole('button', { name: 'Delete shared expense' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Delete bill' }))
     expect(toast).toHaveBeenCalledWith('Deleted')
     expect(onClose).toHaveBeenCalled()
   })

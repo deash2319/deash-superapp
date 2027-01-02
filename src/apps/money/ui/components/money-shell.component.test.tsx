@@ -14,7 +14,7 @@ import {
 
 const env = vi.fn((): { url: string; key: string } | null => null)
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/money/us' }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/money/record' }))
 vi.mock('@/lib/supabase/env', () => ({ supabaseEnv: () => env() }))
 vi.mock('../../server/money.actions', () => {
   const names = [
@@ -26,11 +26,12 @@ vi.mock('../../server/money.actions', () => {
     'deleteFriendGroupAction',
     'deletePotAction',
     'deletePotContributionAction',
-    'deleteSettlementAction',
+    'deleteScanAction',
     'deleteSharedExpenseAction',
     'deleteSplitPresetAction',
     'deleteTransactionAction',
     'getMoneyOverviewAction',
+    'getScanAction',
     'importStatementAction',
     'readReceiptAction',
     'recordFriendPaymentAction',
@@ -39,13 +40,14 @@ vi.mock('../../server/money.actions', () => {
     'saveFriendBillAction',
     'saveFriendGroupAction',
     'savePotAction',
-    'saveReceiptSplitAction',
+    'saveScanAction',
     'saveSharedExpenseAction',
     'saveSplitPresetAction',
     'saveTransactionAction',
     'setFriendRemovedAction',
     'settleUpAction',
     'undoFriendPaymentAction',
+    'undoSettlementAction',
   ]
   return Object.fromEntries(names.map((name) => [name, vi.fn()]))
 })
@@ -74,7 +76,7 @@ afterEach(() => {
 })
 
 describe('MoneyShell', () => {
-  it('has a bottom bar with Mine, Us, Split, Cards and Settings, and marks the one open', async () => {
+  it('has a bottom bar with Mine, Record, Scan, Cards and Settings, and marks the one open', async () => {
     render(
       <MoneyShell>
         <p>Screen</p>
@@ -84,8 +86,8 @@ describe('MoneyShell', () => {
     const links = within(screen.getByRole('navigation', { name: 'Money' })).getAllByRole('link')
     expect(links.map((link) => link.textContent)).toEqual([
       'Mine',
-      'Us',
-      'Split',
+      'Record',
+      'Scan',
       'Cards',
       'Settings',
     ])
@@ -114,7 +116,7 @@ describe('MoneyShell', () => {
     )
     await screen.findByText('Screen')
     // The tracker writes in an effect, which can run just after the screen first shows.
-    await waitFor(() => expect(lastScreen('money')).toBe('/money/us'))
+    await waitFor(() => expect(lastScreen('money')).toBe('/money/record'))
   })
 })
 
@@ -195,9 +197,9 @@ describe('MoneyShell data source', () => {
 describe('moneyPartOf', () => {
   it('reads the part from the address', () => {
     expect(moneyPartOf('/money')).toBe('mine')
-    expect(moneyPartOf('/money/us')).toBe('record')
-    expect(moneyPartOf('/money/us/friends')).toBe('record')
-    expect(moneyPartOf('/money/split')).toBe('scan')
+    expect(moneyPartOf('/money/record')).toBe('record')
+    expect(moneyPartOf('/money/record/friends')).toBe('record')
+    expect(moneyPartOf('/money/scan')).toBe('scan')
     expect(moneyPartOf('/money/settings')).toBe('mine')
     expect(moneyPartOf('/money/cards')).toBe('cards')
   })

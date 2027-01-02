@@ -1,12 +1,12 @@
 'use client'
 
 import { PlusIcon, UsersIcon } from 'lucide-react'
+import Link from 'next/link'
 import { useState } from 'react'
 import { Button } from '@/lib/ui/button'
 import { StatTile } from '@/lib/ui/stat-tile'
 import { EmptyState } from '@/lib/ui/states'
 import { formatMoney } from '../../domain/money-amount.entity'
-import { monthLabel } from '../../domain/money-month.entity'
 import type { Pot } from '../../domain/money-pot.entity'
 import type { SharedExpense } from '../../domain/money-shared-expense.entity'
 import { MoneyCategoryBars } from '../components/money-category-bars.component'
@@ -18,26 +18,27 @@ import {
 import { MoneyMonthSwitcher } from '../components/money-month-switcher.component'
 import { MoneyPotCard } from '../components/money-pot-card.component'
 import { MoneyPotSheet, type PotSheetTarget } from '../components/money-pot-sheet.component'
-import { MoneySettleSheet } from '../components/money-settle-sheet.component'
-import { MoneySettlementList } from '../components/money-settlement-list.component'
+import { MoneyPaidBack } from '../components/money-paid-back.component'
+import { MoneyStickyAction } from '../components/money-sticky-action.component'
 import { MoneyUsSwitch } from '../components/money-us-switch.component'
 import { useMoneyNames, useMoneyStore } from '../hooks/use-money-store.hook'
+import { MONEY_PATHS } from '../money-paths.constants'
 
 /** The headline: who owes whom, across every month. */
-export const balanceHeadline = (balanceCents: number, other: string) => {
-  if (balanceCents > 0) return `${other} owes you ${formatMoney(balanceCents)}`
-  if (balanceCents < 0) return `You owe ${other} ${formatMoney(-balanceCents)}`
-  return `You and ${other} are even`
+export const balanceWords = (balanceCents: number, other: string) => {
+  const amount = formatMoney(Math.abs(balanceCents), { exact: true })
+  if (balanceCents > 0) return { who: `${other} owes you`, amount }
+  if (balanceCents < 0) return { who: `You owe ${other}`, amount }
+  return { who: `You and ${other} are`, amount: 'Even' }
 }
 
-/** Us: what the two of you shared this month, who owes whom, and what you're saving for. */
-export const MoneyUsScreen = () => {
-  const { data, month, today } = useMoneyStore()
+/** Record: what the two of you shared, who owes whom, and what you're saving for. */
+export const MoneyRecordScreen = () => {
+  const { data } = useMoneyStore()
   const { partner } = useMoneyNames()
   const [expense, setExpense] = useState<ExpenseSheetTarget>(null)
   const [pot, setPot] = useState<PotSheetTarget>(null)
-  const [isSettling, setIsSettling] = useState(false)
-  const { us } = data
+  const { us, review, paidBack } = data
 
   if (!partner) {
     return (
@@ -52,6 +53,7 @@ export const MoneyUsScreen = () => {
     )
   }
 
+  const { who, amount } = balanceWords(data.balanceCents, partner.name)
   const paid = [
     { label: 'You paid', cents: us.mePaidCents },
     { label: `${partner.name} paid`, cents: us.partnerPaidCents },
@@ -61,36 +63,43 @@ export const MoneyUsScreen = () => {
   return (
     <div className="flex flex-col gap-6">
       <MoneyUsSwitch />
-      <header className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-1.5 type-caption">
-          <UsersIcon aria-hidden className="size-3.5" />
-          You and {partner.name} see this
-        </p>
-        <MoneyMonthSwitcher />
-      </header>
-
-      <section aria-labelledby="money-us-balance" className="flex flex-col gap-3">
-        <h1 id="money-us-balance" className="text-3xl font-semibold tracking-tight">
-          {balanceHeadline(data.balanceCents, partner.name)}
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="min-w-0">
+          <span className="block type-caption">{who}</span>{' '}
+          <span className="block text-3xl font-semibold tracking-tight">{amount}</span>
         </h1>
+        {(data.balanceCents !== 0 || review.openIds.length > 0) && (
+          <Button asChild variant="secondary" className="px-5">
+            <Link href={MONEY_PATHS.settle}>Settle</Link>
+          </Button>
+        )}
+      </div>
+
+      <section aria-labelledby="money-record-bills" className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="money-record-bills" className="type-heading">
+            Shared bills
+          </h2>
+          <MoneyMonthSwitcher />
+        </div>
+        <MoneyExpenseList
+          expenses={us.expenses}
+          onOpen={(chosen: SharedExpense) => setExpense(chosen)}
+        />
+      </section>
+
+      {us.totalCents > 0 && (
         <dl className="grid grid-cols-3 gap-2">
           {paid.map(({ label, cents }) => (
             <StatTile key={label} label={label} value={formatMoney(cents)} />
           ))}
         </dl>
-        <p className="type-caption">{monthLabel(month, today)}. The balance counts every month.</p>
-        {data.balanceCents !== 0 && (
-          <Button variant="secondary" size="block" onClick={() => setIsSettling(true)}>
-            Settle up
-          </Button>
-        )}
-      </section>
-
+      )}
       <MoneyCategoryBars bars={us.bars} label="Shared spending by category" />
 
-      <section aria-labelledby="money-us-pots" className="flex flex-col gap-3">
+      <section aria-labelledby="money-record-pots" className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h2 id="money-us-pots" className="type-heading">
+          <h2 id="money-record-pots" className="type-heading">
             Saving for
           </h2>
           <Button variant="ghost" onClick={() => setPot('new')}>
@@ -111,33 +120,24 @@ export const MoneyUsScreen = () => {
         ))}
       </section>
 
-      <section aria-labelledby="money-us-expenses" className="flex flex-col gap-2">
-        <h2 id="money-us-expenses" className="type-heading">
-          Shared this month
-        </h2>
-        <MoneyExpenseList
-          expenses={us.expenses}
-          onOpen={(chosen: SharedExpense) => setExpense(chosen)}
-        />
-      </section>
-
-      <Button size="block" onClick={() => setExpense('new')}>
-        <PlusIcon aria-hidden />
-        Add shared expense
-      </Button>
-
-      {data.settlements.length > 0 && (
-        <section aria-labelledby="money-us-settled" className="flex flex-col gap-1">
-          <h2 id="money-us-settled" className="type-heading">
+      {paidBack.length > 0 && (
+        <section aria-labelledby="money-record-paid" className="flex flex-col gap-1">
+          <h2 id="money-record-paid" className="type-heading">
             Paid back
           </h2>
-          <MoneySettlementList settlements={data.settlements.slice(0, 5)} />
+          <MoneyPaidBack payments={paidBack} onOpenBill={setExpense} />
         </section>
       )}
 
+      <MoneyStickyAction>
+        <Button size="block" onClick={() => setExpense('new')}>
+          <PlusIcon aria-hidden />
+          Add a bill
+        </Button>
+      </MoneyStickyAction>
+
       <MoneyExpenseSheet target={expense} onClose={() => setExpense(null)} />
       <MoneyPotSheet target={pot} onClose={() => setPot(null)} />
-      <MoneySettleSheet open={isSettling} onClose={() => setIsSettling(false)} />
     </div>
   )
 }

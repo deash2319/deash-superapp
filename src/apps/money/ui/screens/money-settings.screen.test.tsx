@@ -127,16 +127,16 @@ describe('MoneySettingsScreen', () => {
 
   it('files a feedback note against the Money screen seen last', async () => {
     const user = userEvent.setup()
-    rememberScreen('money', '/money/split')
+    rememberScreen('money', '/money/scan')
     await renderSettings()
     const feedback = screen.getByRole('region', { name: 'Feedback' })
     await user.click(within(feedback).getByRole('button', { name: 'Write a note' }))
-    expect(screen.getByRole('combobox', { name: 'About' })).toHaveValue('/money/split')
+    expect(screen.getByRole('combobox', { name: 'About' })).toHaveValue('/money/scan')
     await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Let me split by percent')
     await user.click(screen.getByRole('button', { name: 'Save note' }))
     await waitFor(() =>
       expect(getFeedbackStore('money').getSnapshot().notes).toMatchObject([
-        { appSlug: 'money', screen: '/money/split', body: 'Let me split by percent' },
+        { appSlug: 'money', screen: '/money/scan', body: 'Let me split by percent' },
       ]),
     )
   })

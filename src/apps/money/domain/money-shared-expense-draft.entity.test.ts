@@ -111,4 +111,18 @@ describe('expenseFromDraft', () => {
     const keep = draft({ splitMode: 'items' })
     expect(expenseFromDraft(keep, { meId: 'me', now, existing: null })).toBeNull()
   })
+
+  it('keeps the name, day and payer of your part of a receipt with friends', () => {
+    const part = { ...dinner, items: [], scanId: 'scan', settledBy: 'paid' }
+    const edit = draft({ splitMode: 'items', description: 'Another name', paidBy: 'partner' })
+    expect(expenseFromDraft(edit, { meId: 'me', now, existing: part })).toMatchObject({
+      description: dinner.description,
+      spentOn: dinner.spentOn,
+      paidBy: dinner.paidBy,
+      otherOwesCents: dinner.otherOwesCents,
+      scanId: 'scan',
+      settledBy: 'paid',
+    })
+    expect(expenseFromDraft(draft(), { meId: 'me', now, existing: part })).toBeNull()
+  })
 })

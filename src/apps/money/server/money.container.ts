@@ -8,6 +8,7 @@ import { deleteFriendBill } from '../application/money-delete-friend-bill.use-ca
 import { deleteFriendGroup } from '../application/money-delete-friend-group.use-case'
 import { deletePotContribution } from '../application/money-delete-pot-contribution.use-case'
 import { deletePot } from '../application/money-delete-pot.use-case'
+import { deleteScan } from '../application/money-delete-scan.use-case'
 import { deleteSharedExpense } from '../application/money-delete-shared-expense.use-case'
 import { deleteSplitPreset } from '../application/money-delete-split-preset.use-case'
 import { deleteTransaction } from '../application/money-delete-transaction.use-case'
@@ -149,6 +150,7 @@ export const createMoneyContainer = (
     settleUp: settleUp({ people, settlements, now }),
     undoSettlement: undoSettlement({ settlements }),
     getScan: getScan({ scans }),
+    deleteScan: deleteScan({ scans }),
     saveScan: saveScan({ people, friends, friendBills, expenses, scans, newId, now }),
     savePot: savePot({ pots, newId, now }),
     deletePot: deletePot({ pots }),

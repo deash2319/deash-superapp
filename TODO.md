@@ -15,6 +15,7 @@
 
 ## Deon (in this order)
 - [ ] Places, right after its first migration is live: add `pins` to the exposed schemas in Supabase Data API settings (it cannot load before). Optional: a free OneMap account as `ONEMAP_EMAIL` and `ONEMAP_PASSWORD` in Vercel, for exact Singapore addresses. Accept or change ADR-0034
+- [ ] Claude's connector, after the deploy: follow the five steps in `src/lib/connector/README.md`, then ask Claude "who am I in the superapp?". Open two or three other apps on the phone too, as the new check runs for them all. Accept or change ADR-0035
 - [ ] Nook, right after its migration is live: add `nook` to the exposed schemas in Supabase Data API settings (it cannot load before). Optional: a Google Books API key as `GOOGLE_BOOKS_API_KEY` in Vercel, for more covers
 - [ ] Nook: on both phones, add five or six real books and check the covers found, the spines and the colours; hide a note and look for it on the other phone; finish a book; open it on the laptop; install it from /nook. Accept or change ADR-0032
 - [ ] Feedback, after the next deploy: on the hub, look through Open and Closed on both phones and the laptop; edit a note's remark, save, close it, and see the new remark under Closed; in Health on the laptop, open Feedback beside the sun and moon and write a note; press Add on the hub and check which app it starts on

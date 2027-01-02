@@ -1,5 +1,12 @@
 # Progress
 
+## 2027-01-02 — Claude's connector
+
+- Claude can connect to the superapp at `/api/mcp`, signed in as whoever allowed it, with a short list of tools and none that deletes (ADR-0035, proposed). One tool so far, `who_am_i`.
+- The database holds it to Places: `gate.limit_connectors` runs before every Data API request of every app, and a storage policy says the same for photos.
+- Signing in from a link now keeps what follows the `?`.
+- Not tried with the real Claude or Supabase's OAuth server. Migration: `20270102190000_core_add_connector_gate`.
+
 ## 2027-01-02 — Places, PR 1: tables, rules and address lookup
 
 - Places (`pins`) is where we want to eat and go, saved from reels through Claude and approved in the app (Deon's design of 2 Jan; ten PRs, ahead of the roadmap's order at his request).

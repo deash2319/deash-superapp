@@ -44,7 +44,7 @@ Status keys: ⬜ not started · 🟨 in progress · ✅ done
 ## Phase 3 — Integrations
 - ⬜ More AI uses on the existing helper (note → tags, social link → place)
 - ⬜ Telegram bot as quick-capture into inbox
-- ⬜ MCP server (`/api/mcp`), so Claude can connect to the app. Start with Macros and Fitness: read a day, log food, edit food, log a workout, edit a workout; then save a routine. It goes through the app's own actions, so checks and shared calories stay right, and replaces direct database edits from Claude chats. Afterwards decide whether to keep, shrink or remove the Gemini coach in Fitness
+- 🟨 MCP server (`/api/mcp`), so Claude can connect to the app. Started early by Places (ADR-0035): `pins`: add and edit a place waiting for approval, log a visit; Macros and Fitness join the same route. Start with Macros and Fitness: read a day, log food, edit food, log a workout, edit a workout; then save a routine. It goes through the app's own actions, so checks and shared calories stay right, and replaces direct database edits from Claude chats. Afterwards decide whether to keep, shrink or remove the Gemini coach in Fitness
 - ⬜ ComfyUI job queue + local worker
 
 ## Phase 4 — Agents & second brain

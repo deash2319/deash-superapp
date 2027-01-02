@@ -37,7 +37,8 @@ export const expectFits = async (page: Page) => {
       ...document.querySelectorAll<HTMLElement>('main *, [data-app-page] *, [role=dialog] *'),
     ]
       .filter(({ children, textContent }) => children.length === 0 && /\$\d/.test(textContent))
-      .filter((element) => element.scrollWidth > element.clientWidth + 1 && element.clientWidth > 0)
+      // One pixel wide is what is only there to be read out, such as the amount of a small bubble.
+      .filter((element) => element.scrollWidth > element.clientWidth + 1 && element.clientWidth > 1)
       .map(({ textContent }) => `cut off: ${textContent}`)
     return [...wide, ...cut]
   })

@@ -22,6 +22,7 @@
       "macros",
       "money",
       "wedding",
+      "nook",
     ],
     // Extra schemas to add to the search_path of every request.
     "extra_search_path": ["public", "extensions"],

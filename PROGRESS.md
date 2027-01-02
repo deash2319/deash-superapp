@@ -1,5 +1,12 @@
 # Progress
 
+## 2027-01-02 — Nook, PR 1: the book app's rules, database and book lookup
+
+- Nook is a book app for both of us (Deon and Ashleigh's designs of 2 Jan): a library each, which the other can read but not change, and ratings and notes with a private switch the database itself keeps (ADR-0032).
+- Books and covers are looked up in Open Library, and in Google Books when `GOOGLE_BOOKS_API_KEY` is set. The workspace cannot reach either, so the live search is untested.
+- Nothing shows yet: the screens are the second PR.
+- Migration `nook_init`, and `nook` must be added to the exposed schemas in Supabase.
+
 ## 2027-01-02 — Money: bills in other currencies
 
 - A bill of Us can be paid in yen, ringgit and eleven more. Money shows about what it is in SGD at the day's rate, marked "estimate" until someone types what the card charged; the split keeps its proportion and Settle counts the estimates left (Deon's design of 2 Jan).

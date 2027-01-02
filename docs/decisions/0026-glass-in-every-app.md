@@ -15,6 +15,7 @@ Decision: B.
 - One light or dark choice, the hub's, covers every app while in Glass. Classic keeps one per app (ADR-0012), still there after switching back.
 - Pages, tab bars, cards and form fields the apps each had a copy of are now shared (`src/lib/ui`), because Glass has to reach all of them.
 - Phones get thicker, plainer glass.
+- Bars are solid (Deon, 2 Jan 2027). On a phone they fill the bottom edge; they float only on a laptop.
 
 There is no per-app switch: all apps moved together, and an app needs no line of its own to be in Glass.
 

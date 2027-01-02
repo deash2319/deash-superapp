@@ -1,7 +1,6 @@
 import { ChevronLeftIcon } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/lib/ui/button'
-import { cn } from '@/lib/utils'
 
 /** The small caps label over a form field, as in the design. */
 export const FIELD_LABEL =
@@ -14,7 +13,7 @@ type BackHeaderProps = { kicker: string; title: string; backHref: string }
 
 /** The top of a form: a back arrow, then a small label over a serif title. */
 export const WeddingBackHeader = ({ kicker, title, backHref }: BackHeaderProps) => (
-  <header className="flex items-center gap-1 px-3 pt-[calc(1.25rem+env(safe-area-inset-top)+var(--theme-pill-room,0px))] pb-1">
+  <header className="flex items-center gap-1 px-3 pt-[calc(1.25rem+var(--theme-pill-room,0px))] pb-1">
     <Link
       href={backHref}
       aria-label="Back"
@@ -35,15 +34,15 @@ type FormFooterProps = {
   error: string | null
   isSaving: boolean
   /**
-   * `page` (the default) keeps Save and Cancel above the tab bar while the form scrolls. In a
-   * desktop side panel (ADR-0021) they sit at the end of the form and Cancel closes the panel.
+   * `page` (the default) ends the form with Cancel and Save side by side. In a desktop side panel
+   * (ADR-0021) Save has its own row and Cancel, under it, closes the panel.
    */
   placement?: 'page' | 'panel'
   /** In a panel, what Cancel does. */
   onCancel?: () => void
 }
 
-/** Save and Cancel, kept above the tab bar while the form scrolls, or at the end of a panel. */
+/** Save and Cancel, after the last field of a form. */
 export const WeddingFormFooter = ({
   saveLabel,
   cancelHref,
@@ -51,40 +50,41 @@ export const WeddingFormFooter = ({
   isSaving,
   placement = 'page',
   onCancel,
-}: FormFooterProps) => (
-  <div
-    data-above-bar={placement === 'page' || undefined}
-    className={cn(
-      'mt-auto border-t bg-card px-6 pt-3 pb-4',
-      placement === 'page' ? 'sticky bottom-above-bar' : 'mt-6 bg-transparent px-0',
-    )}
-  >
-    {error && (
-      <p role="alert" className="mb-2 text-sm text-destructive">
-        {error}
-      </p>
-    )}
-    <Button type="submit" size="block" disabled={isSaving} className="h-13 rounded-full">
-      {saveLabel}
-    </Button>
-    {placement === 'panel' ? (
-      <button
-        type="button"
-        onClick={onCancel}
-        className="mt-1 flex h-11 w-full items-center justify-center text-sm font-medium text-muted-foreground"
-      >
-        Cancel
-      </button>
-    ) : (
-      <Link
-        href={cancelHref}
-        className="mt-1 flex h-11 items-center justify-center text-sm font-medium text-muted-foreground"
-      >
-        Cancel
-      </Link>
-    )}
-  </div>
-)
+}: FormFooterProps) => {
+  const isPanel = placement === 'panel'
+  return (
+    <div className={isPanel ? 'mt-6 border-t pt-3 pb-4' : 'px-6 pt-6'}>
+      {error && (
+        <p role="alert" className="mb-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {isPanel ? (
+        <>
+          <Button type="submit" size="block" disabled={isSaving} className="h-13 rounded-full">
+            {saveLabel}
+          </Button>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="mt-1 flex h-11 w-full items-center justify-center text-sm font-medium text-muted-foreground"
+          >
+            Cancel
+          </button>
+        </>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          <Button asChild variant="ghost" className="h-13 rounded-full border border-input">
+            <Link href={cancelHref}>Cancel</Link>
+          </Button>
+          <Button type="submit" disabled={isSaving} className="h-13 rounded-full">
+            {saveLabel}
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 type RemoveConfirmProps = {
   label: string

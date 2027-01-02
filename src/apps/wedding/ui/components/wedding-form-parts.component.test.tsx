@@ -14,7 +14,7 @@ it('heads a form with a way back', () => {
 })
 
 it('ends a form with Save, Cancel and any problem', () => {
-  render(
+  const { container } = render(
     <form>
       <WeddingFormFooter saveLabel="Save table" cancelHref="/x" error="Name it." isSaving />
     </form>,
@@ -22,6 +22,8 @@ it('ends a form with Save, Cancel and any problem', () => {
   expect(screen.getByRole('button', { name: 'Save table' })).toBeDisabled()
   expect(screen.getByRole('alert')).toHaveTextContent('Name it.')
   expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/x')
+  // After the last field, not over the form while it scrolls (Deon, 2 Jan).
+  expect(container.querySelector('.sticky, [data-above-bar]')).toBeNull()
 })
 
 it('in a desktop panel, keeps Save in place and makes Cancel close the panel', () => {

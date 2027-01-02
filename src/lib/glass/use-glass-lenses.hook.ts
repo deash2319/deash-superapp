@@ -4,11 +4,11 @@ import { useEffect, type RefObject } from 'react'
 import { canBendGlass, createLensFilter } from './glass-lens'
 
 /**
- * What gets a bent rim: cards, the slim sidebar and a floating bottom bar. Not a table or a long
+ * What gets a bent rim: cards and the slim sidebar. Not a table or a long
  * list (`dense`), which would cost too much to bend, nor anything inside another card or a sheet.
  */
 const LENSES =
-  ':is(.hub-surface, [data-surface="card"], .app-rail, [data-bottom-bar]):not(.hub-surface *, [data-surface] *, [role="dialog"] *)'
+  ':is(.hub-surface, [data-surface="card"], .app-rail):not(.hub-surface *, [data-surface] *, [role="dialog"] *)'
 
 type Lens = { key: string; filter: Element }
 

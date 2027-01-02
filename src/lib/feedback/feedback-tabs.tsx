@@ -29,7 +29,7 @@ export const FeedbackTabs = ({ value, counts, onChange, children }: FeedbackTabs
         <Tabs.Trigger
           key={view}
           value={view}
-          className="-mb-px flex min-h-11 items-center gap-1.5 border-b-2 border-transparent font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=active]:border-primary data-[state=active]:text-foreground"
+          className="-mb-px flex min-h-11 min-w-11 items-center gap-1.5 border-b-2 border-transparent font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=active]:border-primary data-[state=active]:text-foreground"
         >
           {VIEW_LABEL[view]}
           {counts[view] > 0 && (

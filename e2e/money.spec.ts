@@ -24,7 +24,7 @@ test('money: split a bill by percentage', async ({ page }) => {
   await expense.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(expense).toBeHidden()
   const mortgage = page.getByRole('button', { name: new RegExp(`^Mortgage ${tag}`) })
-  await expect(mortgage).toContainText('You paid · Needs sorting $2,000.00 Ash owes $700.00')
+  await expect(mortgage).toContainText('$2,000.00 You paid · Needs sorting Ash owes $700.00')
 
   // The split shows once it is saved, behind the scenes. A fresh load finds it once, as it was.
   await page.reload()

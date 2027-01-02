@@ -53,12 +53,12 @@ test('nook: add a book by hand, read on, and finish it', async ({ page }) => {
   ]) {
     await page.setViewportSize(phone)
     await expectInReach(page.getByRole('button', { name: 'Save' }))
-    await expectInReach(page.getByRole('switch'))
+    await expectInReach(page.getByRole('switch', { name: 'can see this' }))
   }
   // Too short for all of it: Save waits at the end, and does not lie over the switch.
   await page.setViewportSize({ width: 375, height: 667 })
-  await page.getByRole('switch').scrollIntoViewIfNeeded()
-  await expectInReach(page.getByRole('switch'))
+  await page.getByRole('switch', { name: 'can see this' }).scrollIntoViewIfNeeded()
+  await expectInReach(page.getByRole('switch', { name: 'can see this' }))
   if (size) await page.setViewportSize(size)
   await page.getByLabel('Stars').fill('8')
   await page.getByRole('button', { name: 'Save' }).click()

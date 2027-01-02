@@ -16,9 +16,10 @@ Everything belongs to the household, except private rows like Money's Mine (ADR-
 | inbox | Notes / quick capture | new | daily | Telegram supergroup | One tagged notes feed replaces the too-specific Telegram topics. |
 | aligner | Aligner Tracker | live | several times a day | HTML/JS + Supabase | Wear time against a daily goal, trays, weekly left/front/right photos. One treatment per wearer. Real data imported (14 Dec); reminders, AI photo compare, album photos. |
 | money | Money (Mine, Record, Scan, Cards) | live | daily | new | Your own spending (private to you, ADR-0008), shared spending and who owes whom, bills in other currencies, receipts split item by item with each other and with friends, what friends owe and are owed, pots, CSV statement import, both people's cards with bill, fee and expiry checks and MCC lists. |
+| nook | Nook (books) | beta | daily | new | A library each, which the other can look into but not change. Progress by page and chapter, half stars, notes and quotes with a private switch, lists, a yearly goal and a streak. Covers or a shelf of spines; each book's page takes its cover's colours. Books and covers from Open Library and Google Books (ADR-0032). |
 | wedding | Wedding Planner | live | weekly until the wedding | new | Guests in groups, each person with church, dinner, RSVP (yes, no, maybe), side and categories; dinner seating, budget and payments due, vendors, to-do. Built from Deon's design. A public guest page at `/rsvp` opens with each guest's own code (ADR-0018). |
 
-Our Hub Ask can read all six live apps (ADR-0013; Money only the asker's own Mine plus Us); what each read holds is in `src/lib/assistant/README.md`.
+Our Hub Ask can read all seven live apps with data of their own (ADR-0013; Money only the asker's own Mine plus Us); what each read holds is in `src/lib/assistant/README.md`.
 
 Display names for Fitness/Macros are placeholders — keep the LOCKD brand family (shared logo mark, different accent colour per app). Slugs, schema names and file prefixes are fixed by ADR-0001; file names by ADR-0004.
 

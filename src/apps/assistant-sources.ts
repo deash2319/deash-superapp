@@ -5,6 +5,7 @@ import { calendarAssistantSource } from './calendar'
 import { fitnessAssistantSource } from './fitness'
 import { macrosAssistantSource } from './macros'
 import { moneyAssistantSource } from './money'
+import { nookAssistantSource } from './nook'
 import { weddingAssistantSource } from './wedding'
 
 /**
@@ -18,6 +19,7 @@ export const assistantSources: readonly AssistantSource[] = [
   fitnessAssistantSource,
   macrosAssistantSource,
   moneyAssistantSource,
+  nookAssistantSource,
   weddingAssistantSource,
 ]
 

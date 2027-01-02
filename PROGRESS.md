@@ -1,5 +1,11 @@
 # Progress
 
+## 2027-01-02 — Money: saved friends, groups and payments
+
+- Friends are saved once and used on every bill, can be the one who paid, and can be in groups. Each bill is its own entry and they net off to one figure per friend (Deon's design of 2 Jan, ADR-0031, proposed).
+- Payments are kept one by one, either way, with Undo. The whole amount settles everything; a part shows as Adjustments. A reminder can be changed and copied; the app sends nothing.
+- Third of seven steps. Migration (additive): `20270102120000_money_add_friends` (52 pgTAP tests). It turns typed names and running totals into friends and payments, and keeps doing so for the app that is live until the deploy.
+
 ## 2027-01-02 — Money: your own colours
 
 - Settings → Colours: one of twelve colours for each part of Money, or a ready-made set. Each of you has your own; light and dark both follow one pick.

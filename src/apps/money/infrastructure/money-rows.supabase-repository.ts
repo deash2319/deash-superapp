@@ -20,12 +20,23 @@ export type MoneyTable =
   | 'settlements'
   | 'pots'
   | 'pot_contributions'
+  | 'friends'
+  | 'friend_groups'
+  | 'friend_group_members'
+  | 'friend_payments'
   | 'friend_bills'
   | 'friend_shares'
   | 'split_presets'
 
 /** A table in the `money` schema. */
 export const moneyTable = (db: MoneyDb, table: MoneyTable) => db.client.schema('money').from(table)
+
+/** Calls one of the `money` schema's functions, for what has to be saved all at once. */
+export const callMoney = (
+  db: MoneyDb,
+  name: 'record_friend_payment' | 'undo_friend_payment',
+  values: Record<string, unknown>,
+) => db.client.schema('money').rpc(name, values)
 
 type DbResponse = { data: unknown; error: { message: string; code?: string } | null }
 

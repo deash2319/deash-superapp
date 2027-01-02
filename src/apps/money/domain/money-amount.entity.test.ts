@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { centsToInput, formatMoney, percentOf, sumCents, toCents } from './money-amount.entity'
+import {
+  centsToInput,
+  formatMoney,
+  formatSigned,
+  percentOf,
+  sumCents,
+  toCents,
+} from './money-amount.entity'
 
 describe('toCents', () => {
   it('reads plain, dollar-signed and comma amounts', () => {
@@ -50,5 +57,11 @@ describe('helpers', () => {
     expect(percentOf(620000, 2000000)).toBe(31)
     expect(percentOf(5, 0)).toBe(0)
     expect(percentOf(300, 200)).toBe(100)
+  })
+})
+
+describe('formatSigned', () => {
+  it('shows which way money goes, with a real minus sign', () => {
+    expect([6338, -1500, 0].map(formatSigned)).toEqual(['+$63.38', '−$15.00', '$0.00'])
   })
 })

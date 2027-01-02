@@ -1,12 +1,12 @@
 import type { Result } from '@/lib/result'
 import type { MoneyError } from '../domain/money.constants'
-import type { FriendBillRepository } from './money-friend-bill.repository'
+import type { FriendBillRepository } from './money-friend.repository'
 
-/** Removes money to collect, with everyone on it. */
+/** Removes a bill with friends, and everything owed for it. Payments stay. */
 export const deleteFriendBill =
-  ({ friends }: { friends: FriendBillRepository }) =>
+  ({ friendBills }: { friendBills: FriendBillRepository }) =>
   async (id: string): Promise<Result<null, MoneyError>> => {
-    if (!(await friends.findById(id))) return { ok: false, error: 'not-found' }
-    await friends.softDelete(id)
+    if (!(await friendBills.findById(id))) return { ok: false, error: 'not-found' }
+    await friendBills.softDelete(id)
     return { ok: true, value: null }
   }

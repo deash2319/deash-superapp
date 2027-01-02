@@ -19,6 +19,7 @@ export const createFakeSupabase = (seed: Record<string, Row[]> = {}) => {
     Object.entries(seed).map(([name, rows]) => [name, rows.map((row) => ({ ...row }))]),
   )
   const failures = new Map<string, FakeError>()
+  const functions = new Map<string, (values: Row) => unknown>()
   const tableOf = (name: string) => {
     if (!tables.has(name)) tables.set(name, [])
     return tables.get(name) as Row[]
@@ -41,8 +42,9 @@ export const createFakeSupabase = (seed: Record<string, Row[]> = {}) => {
       }
       const rows = tableOf(name)
       if (op === 'insert') {
-        // Like the real tables, `is_deleted` defaults to false when an insert leaves it out.
+        // Like the real tables, which fill in an id and `is_deleted` when an insert leaves them out.
         const added = (Array.isArray(values) ? values : [values]).map((row): Row => ({
+          id: crypto.randomUUID(),
           is_deleted: false,
           ...row,
         }))
@@ -122,13 +124,25 @@ export const createFakeSupabase = (seed: Record<string, Row[]> = {}) => {
   }
 
   const client = {
-    schema: (schema: string) => ({ from: (table: string) => query(`${schema}.${table}`) }),
+    schema: (schema: string) => ({
+      from: (table: string) => query(`${schema}.${table}`),
+      rpc: async (name: string, values: Row) => {
+        const answer = functions.get(`${schema}.${name}`)
+        return answer
+          ? { data: answer(values), error: null }
+          : { data: null, error: { message: `no function ${schema}.${name}`, code: 'PGRST202' } }
+      },
+    }),
   }
 
   return {
     client: client as unknown as SupabaseClient,
     /** The rows of `schema.table`, deleted ones included. */
     rows: (name: string) => tableOf(name),
+    /** Answers calls to the database function `schema.name`; without this they fail. */
+    onCall: (name: string, answer: (values: Row) => unknown) => {
+      functions.set(name, answer)
+    },
     /** Makes the next `op` on `schema.table` answer with a database error. */
     failNext: (op: Op, name: string, error: FakeError = { message: 'boom', code: 'XX000' }) => {
       failures.set(`${op} ${name}`, error)

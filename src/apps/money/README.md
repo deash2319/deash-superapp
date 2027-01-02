@@ -21,7 +21,7 @@ Money is a new app, not a port: it is built from Deon's design (Mine, Us and Spl
 - Splitting with a slider (ADR-0022): one bar, your part on the left, with a handle that stops only at the saved splits (0/100, 35/65, 50/50, 65/35 and 100/0 to start with). Each side says in dollars what it comes to and who will owe whom. "Enter exact amounts" takes two amounts that add up to the bill. The stops are shared and changed in Settings → Splits, two to seven of them; changing one never changes a saved bill.
 - Each Us category has a usual split (Settings, tap the category), such as you 65%, Ash 35%. It belongs to the person, whoever pays. A new bill starts from it and can be changed; logged bills never follow a later change.
 - Shared bills save behind the scenes: the form closes at once and the bill shows in the list as "Saving". With no signal it waits on the phone, "Waiting for signal", and goes by itself later, once. After a sign-out or a new version of the app it goes when Money is opened again. One that is refused stays in the list as "Not saved. Try again", with everything typed kept. If you both changed the same thing of a bill, the form shows both and asks which to keep; changes to different things are both kept.
-- Friends (inside Us): money to collect from friends. Log what it was, the amount and which of you gets it, then type each friend's name. The amount is shared evenly until you change what someone owes. Tap a name to record what they have paid so far, in part or in full. It is kept apart from who owes whom between the two of you, and from both of your spending (ADR-0024).
+- Friends (inside Us): bills with friends, each its own entry, that net off to one figure per friend: plus comes to you, minus is yours to pay. Add a bill, tap who was in (a group adds everyone), and say who paid, also when it was a friend. A new name is saved for next time. A friend's page lists what is open and what was paid. "Mark as paid" opens with the whole amount, which settles everything; a part comes off what is left and shows as Adjustments. Each payment can be undone. "Reminder" writes what they owe you with dates and a total, to change, copy and send yourself: the app sends nothing. What friends owe your partner is kept apart. None of it counts in who owes whom between the two of you, or in your spending (ADR-0031).
 - Pots: shared savings goals (the wedding) with progress and how much a month gets you there on time.
 - Mistakes can be taken back: a recorded payment (Paid back, on Us), money put into or taken out of a pot, and a pot (Edit on the pot). All are soft deletes.
 - Editing an itemised bill keeps its items, service and GST. If the other person turns out to have paid, each of you still had what you had. Changing the amount or split asks first, because it replaces the items.
@@ -44,7 +44,7 @@ Ask on Our Hub reads Money through `server/money.assistant.ts` (ADR-0013): the a
 | `money.mine` | the asker's Mine this month (total, income, spending by category against budgets, tips, the newest 20 charges) and last month's totals by category |
 | `money.us` | this month's shared bills (who paid, the asker's share, by category, the newest 20), who owes whom overall, the last 5 settle-ups, and the pots with who saved what |
 
-`summariseMine` lists only rows the asker owns even if a repository returned more, and the tests feed it the other person's charges and private categories on purpose to prove they never appear. Notes and ids are not sent, and neither is anything from Friends: those are other people's names (ADR-0024, with a test).
+`summariseMine` lists only rows the asker owns even if a repository returned more, and the tests feed it the other person's charges and private categories on purpose to prove they never appear. Notes and ids are not sent, and neither is anything from Friends: those are other people's names (ADR-0031, with a test).
 
 ## Domain and data
 
@@ -66,8 +66,12 @@ Rules live in `domain/`, all with tests next to them:
 | `money-shared-expense-draft.entity.ts` | checking a shared bill before it is saved                    |
 | `money-shared-expense.entity.ts` | Us expenses, split modes, each person's share, the running balance |
 | `money-receipt.entity.ts`        | item-by-item bill split with service and GST                       |
-| `money-friend.entity.ts`         | what friends still owe, part payments, sharing an amount evenly    |
-| `money-friend-draft.entity.ts`   | checking the friends form: names, amounts, adding up to the total  |
+| `money-friend.entity.ts`         | friends, groups, bills, payments; what is open and what is left    |
+| `money-friend-split.entity.ts`   | who owes whom for a bill with friends, evenly or by exact amounts  |
+| `money-friend-form.entity.ts`    | the friends form while it is typed                                 |
+| `money-typed-friend.entity.ts`   | a friend typed on a bill, and the colour they get                  |
+| `money-friend-reminder.entity.ts`| the reminder's words                                               |
+| `money-emoji.entity.ts`          | whether something typed is one emoji                               |
 | `money-pot.entity.ts`            | pot progress and what is needed each month                         |
 | `money-statement.entity.ts`      | reading bank and card CSV statements                               |
 | `money-summary.entity.ts`        | a month in Mine and in Us                                          |
@@ -86,8 +90,10 @@ Amounts are whole cents in SGD. Tables in schema `money` (all with soft delete, 
 | `settlements`       | money paid back from one of you to the other                                           | both                                              |
 | `pots`              | a savings goal and its date                                                            | both                                              |
 | `pot_contributions` | money put in or taken out of a pot                                                     | both                                              |
-| `friend_bills`      | something friends are paying back: what, when, which of you gets the money | both |
-| `friend_shares`     | a friend on a bill: typed name, what they owe, all they have paid so far | both |
+| `friends`, `friend_groups`, `friend_group_members` | a friend (name, colour, PayNow name), and groups to pick them by | both |
+| `friend_bills`      | a bill with friends: what, when, how much, who was in, and who paid (one of you or a friend) | both |
+| `friend_shares`     | what one friend and one of you owe each other for a bill, which way, and the payment that settled it | both |
+| `friend_payments`   | money that went between a friend and one of you, either way | both |
 
 The database also stops a shared row pointing at a private category and the other way round, a private category turning shared, and payers or settlements naming someone outside the household.
 
@@ -101,7 +107,9 @@ A bottom tab bar like Aligner's: Mine, Us, Split, Cards, Settings. Screens read 
 | ----------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/money`          | Mine     | the month's total with your share of Us, spending by category against budgets, "Worth a look" tips, your charges (tap one with no category to sort it), add a charge, upload a CSV statement |
 | `/money/us`       | Us       | who owes whom across all months, who paid what this month, shared spending by category, pots, shared bills, settle up, what was paid back                                                    |
-| `/money/us/friends` | Us: Friends | what friends owe each of you, open bills with who has paid, add or edit one, record a payment, and the bills that are all paid |
+| `/money/us/friends` | Us: Friends | what comes to you and what you owe, one net figure for each friend, what friends owe your partner, add a bill, and bring back a removed friend |
+| `/money/us/friends/[friendId]` | a friend | what is open, what was paid, mark as paid, the reminder, rename or remove them; what they and your partner owe each other, apart |
+| `/money/us/friends/groups` | Groups | shortcuts for picking friends: an emoji, a name, and who is in it |
 | `/money/split`    | Split    | who paid, scan a receipt (read by Gemini), items tagged Both or for one of you, service and GST, what the other person owes, add to Us                                                       |
 | `/money/cards`    | Cards    | what to check now and in the next 30 days on both people's cards (Done and Undo), "Does a card earn here?" for a four-digit MCC, your cards and the other person's; a card's sheet shows its checks, terms and MCC lists, and its holder can edit or remove it |
 | `/money/settings` | Settings | categories and budgets for Mine and Us, the stops on the slider, merchants you sorted, feedback notes for Our Hub, and on sample data only, reload or clear it                                                                             |
@@ -133,7 +141,8 @@ Details worth knowing:
 - Deleting a category clears it from transactions and bills that used it and stops its merchant rules, because the access rules only accept rows that point at a live category.
 - A new household gets starter categories once, on first open; deleted ones count, so they don't come back.
 - `today` is sent as the phone's wall-clock time, because the server runs in UTC. It comes from `useToday`, so an app left open moves on after midnight, and to the new month unless you were looking at a past one.
-- Friends: the form makes the ids, so a save sent again after a dropped connection adds nothing twice. A payment is stored as everything paid so far, with what the screen showed before; if the other of you changed it meanwhile, nothing is written over and the newest shows.
+- Friends: the form makes the ids, so a save sent again after a dropped connection adds nothing twice. A payment goes through `money.record_friend_payment`, with the balance and the open entries the screen showed; if either is not what is there now, nothing is saved and the newest shows.
+- `friend_shares.name` and `paid_cents`, and the triggers `adopt_typed_friend`, `adopt_paid_total` and `move_friend_debts`, are only for the app from before ADR-0031. The new app writes the name once, when a share is added, and never `paid_cents`.
 - Shared bills are the exception to step 1: `saveBill` puts the bill in a queue in this browser's storage (`ui/hooks/use-money-bill-queue.hook.ts`), draws it from there and sends it to `saveSharedExpenseAction`, so the form never waits. The form makes the id once, so a bill sent again is the same bill. Queued bills carry who typed them: another person who signs in on that phone never sees or sends them, and the server refuses a bill sent in someone else's name. A bill leaves the queue only when the version that was sent is still the newest.
 - A queued bill is sent with what the form was opened on and every version sent before, as an answer can get lost. From those the server tells what was changed here and what the other person changed since (`domain/money-bill-version.entity.ts`): sending a bill again never writes over their edit. An unsent bill that is deleted after it was ever sent is deleted in the database too, as it may have arrived.
 - Server actions run one at a time in a browser, so while a bill is on a very slow connection other reads and saves in that tab wait behind it.
@@ -180,7 +189,7 @@ Not built yet: ranking cards for a payment by caps, minimum spend or mile value 
 - ADR-0008 (accepted): private rows with `owner_id`, for Mine.
 - ADR-0023 (proposed): cards seen by both, changed only by their holder; either ticks a check.
 - Service charge is added before GST, and both are shared in proportion to what each person had. Rounding happens once, at the end.
-- ADR-0024 (proposed): friends' debts are their own thing, seen by both of you and never sent to the assistant.
+- ADR-0031 (proposed): friends are saved people, can be the payer, and pay back one payment at a time; friends' debts stay their own thing, seen by both of you and never sent to the assistant (from ADR-0024).
 - ADR-0022 (proposed): a percentage belongs to a person, not to whoever paid.
 - A half split gives the odd cent to the payer, and a percentage split any part of a cent.
 - Split (item by item) still shares "Both" items half and half; percentages are for bills logged in one go.

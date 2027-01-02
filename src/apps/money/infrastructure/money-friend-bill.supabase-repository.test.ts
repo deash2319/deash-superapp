@@ -1,84 +1,106 @@
 import { describe, expect, it } from 'vitest'
-import type { FriendBill } from '../domain/money-friend.entity'
+import type { FriendBill, FriendShare } from '../domain/money-friend.entity'
 import { createSupabaseFriendBillRepository } from './money-friend-bill.supabase-repository'
-import { fakeDb, HOUSEHOLD, ME, NOW, PARTNER } from './money-test-rows.fixture'
+import { fakeDb, HOUSEHOLD, live, ME, NOW, PARTNER } from './money-test-rows.fixture'
 
 const BILLS = 'money.friend_bills'
 const SHARES = 'money.friend_shares'
 
+const share = (id: string, friendId: string, position: number): FriendShare => ({
+  id,
+  friendId,
+  memberId: PARTNER,
+  direction: 'to-member',
+  owesCents: 3000,
+  settledBy: null,
+  position,
+})
+
 const bill: FriendBill = {
   id: 'f1',
-  owedTo: PARTNER,
+  payer: { kind: 'member', id: PARTNER },
   spentOn: '2026-12-02',
   description: 'Hotpot',
   note: null,
-  people: [
-    { id: 'p1', name: 'Robin', owesCents: 3000, paidCents: 1000, position: 0 },
-    { id: 'p2', name: 'Sam', owesCents: 3000, paidCents: 0, position: 1 },
-  ],
+  amountCents: 9000,
+  present: [PARTNER, 'robin', 'sam'],
+  shares: [share('s1', 'robin', 0), share('s2', 'sam', 1)],
   createdBy: ME,
   createdAt: NOW,
 }
 
 const setup = () => {
-  const fake = fakeDb()
-  return { ...fake, friends: createSupabaseFriendBillRepository(fake.db) }
+  const fake = fakeDb({
+    'money.friends': ['robin', 'sam', 'kit'].map((id) => ({ ...live, id, name: `Name of ${id}` })),
+  })
+  return { ...fake, bills: createSupabaseFriendBillRepository(fake.db) }
 }
 
 describe('Supabase friend bills', () => {
-  it('saves a bill with its people, then reads it back the same', async () => {
-    const { friends, rows } = setup()
-    await friends.save(bill)
-    expect(await friends.list()).toEqual([bill])
-    expect(await friends.findById('f1')).toEqual(bill)
-    expect(rows(SHARES)[0]).toMatchObject({ household_id: HOUSEHOLD, created_by: ME })
+  it('saves a bill with its shares, then reads it back the same', async () => {
+    const { bills, rows } = setup()
+    await bills.save(bill)
+    expect(await bills.list()).toEqual([bill])
+    expect(await bills.findById('f1')).toEqual(bill)
+    expect(rows(SHARES)[0]).toMatchObject({
+      household_id: HOUSEHOLD,
+      created_by: ME,
+      name: 'Name of robin',
+    })
   })
 
-  it('on edit, removes dropped people, changes kept ones and adds new ones', async () => {
-    const { friends, rows } = setup()
-    await friends.save(bill)
-    await friends.save({
+  it('keeps a bill a friend paid, which neither of you did', async () => {
+    const { bills, rows } = setup()
+    const theirs: FriendBill = {
       ...bill,
-      description: 'Steamboat',
-      people: [
-        { id: 'p2', name: 'Samuel', owesCents: 2000, paidCents: 0, position: 0 },
-        { id: 'p3', name: 'Kit', owesCents: 4000, paidCents: 0, position: 1 },
-      ],
+      payer: { kind: 'friend', id: 'robin' },
+      shares: [{ ...share('s1', 'robin', 0), memberId: ME, direction: 'to-friend' }],
+    }
+    await bills.save(theirs)
+    expect(rows(BILLS)[0]).toMatchObject({ owed_to: null, paid_by_friend: 'robin' })
+    expect(await bills.findById('f1')).toEqual(theirs)
+  })
+
+  it('on edit, removes dropped friends, changes kept ones and adds new ones', async () => {
+    const { bills, rows } = setup()
+    await bills.save(bill)
+    Object.assign(rows(SHARES)[1] ?? {}, { settled_by: 'pay' })
+    await bills.save({
+      ...bill,
+      shares: [{ ...share('s2', 'sam', 0), owesCents: 2000 }, share('s3', 'kit', 1)],
     })
     const byId = Object.fromEntries(rows(SHARES).map((row) => [row.id, row]))
-    expect(byId.p1).toMatchObject({ is_deleted: true, deleted_by: ME, paid_cents: 1000 })
-    expect(byId.p2).toMatchObject({ name: 'Samuel', owes_cents: 2000, position: 0 })
-    expect(byId.p3).toMatchObject({ name: 'Kit', bill_id: 'f1' })
-    expect((await friends.findById('f1'))?.people.map(({ id }) => id)).toEqual(['p2', 'p3'])
+    expect(byId.s1).toMatchObject({ is_deleted: true, deleted_by: ME })
+    // Only a payment settles, so an edit never writes over one that came meanwhile.
+    expect(byId.s2).toMatchObject({ owes_cents: 2000, position: 0, settled_by: 'pay' })
+    expect(byId.s3).toMatchObject({ friend_id: 'kit', bill_id: 'f1' })
+    expect((await bills.findById('f1'))?.shares.map(({ id }) => id)).toEqual(['s2', 's3'])
+  })
+
+  it('reads a bill from before friends were saved, which has no amount', async () => {
+    const { bills, rows } = setup()
+    await bills.save(bill)
+    Object.assign(rows(BILLS)[0] ?? {}, { amount_cents: null, present: null })
+    expect(await bills.list()).toEqual([{ ...bill, amountCents: null, present: null }])
   })
 
   it('finishes a save that stopped half way when it is sent again', async () => {
-    const { failNext, friends, rows } = setup()
+    const { bills, failNext, rows } = setup()
     failNext('insert', SHARES)
-    await expect(friends.save(bill)).rejects.toThrow('add friends to a bill failed')
-    expect((await friends.findById('f1'))?.people).toEqual([])
-    await friends.save(bill)
-    expect(await friends.list()).toEqual([bill])
+    await expect(bills.save(bill)).rejects.toThrow('add what is owed for a bill failed')
+    expect((await bills.findById('f1'))?.shares).toEqual([])
+    await bills.save(bill)
+    expect(await bills.list()).toEqual([bill])
     expect(rows(BILLS)).toHaveLength(1)
   })
 
-  it('sets what one friend has paid, and only that', async () => {
-    const { friends } = setup()
-    await friends.save(bill)
-    await friends.setPaid('f1', 'p2', 1550)
-    await friends.setPaid('another bill', 'p1', 9999)
-    expect((await friends.findById('f1'))?.people.map(({ paidCents }) => paidCents)).toEqual([
-      1000, 1550,
-    ])
-  })
-
-  it('soft-deletes a bill and its people', async () => {
-    const { friends, rows } = setup()
-    await friends.save(bill)
-    await friends.softDelete('f1')
+  it('soft-deletes a bill and what is owed for it', async () => {
+    const { bills, rows } = setup()
+    await bills.save(bill)
+    await bills.softDelete('f1')
     expect(rows(BILLS)[0]).toMatchObject({ is_deleted: true, deleted_by: ME })
     expect(rows(SHARES).every((row) => row.is_deleted === true)).toBe(true)
-    expect(await friends.list()).toEqual([])
-    expect(await friends.findById('f1')).toBeNull()
+    expect(await bills.list()).toEqual([])
+    expect(await bills.findById('f1')).toBeNull()
   })
 })

@@ -145,16 +145,24 @@ describe('MoneyStore on the database', () => {
     const actions = actionsOn(app)
     const hook = renderOn(actions)
     await waitFor(() => expect(hook.result.current).toBeTruthy())
-    const robin = { billId: 'mock-friends-hotpot', shareId: 'mock-friend-1' }
-    // Ash records $25 on another phone; this screen still says $10.
-    await app.recordFriendPayment({ ...robin, paidCents: 2500, wasPaidCents: 1000 })
+    const robin = {
+      friendId: 'mock-friend-robin',
+      memberId: 'mock-me',
+      paidOn: '2026-12-20',
+      balanceCents: 7000,
+      settles: [],
+    }
+    // Ash records $15 on another phone; this screen still says $70 is left.
+    await app.recordFriendPayment({ ...robin, id: 'theirs', amountCents: 1500 })
     const result = await act(() =>
       hook.result.current.run((run) =>
-        run.recordFriendPayment({ ...robin, paidCents: 1500, wasPaidCents: 1000 }),
+        run.recordFriendPayment({ ...robin, id: 'mine', amountCents: 2000 }),
       ),
     )
     expect(result).toEqual({ ok: false, error: 'changed-meanwhile' })
-    expect(hook.result.current.data.friends.open[0]?.people[0]?.paidCents).toBe(2500)
+    expect(hook.result.current.data.friends.accounts).toContainEqual(
+      expect.objectContaining({ netCents: 5500 }),
+    )
   })
 
   it('adds starter categories first, then loads, and is not sample data', async () => {

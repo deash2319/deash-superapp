@@ -48,8 +48,56 @@ const COLUMN_DEFAULTS = {
   },
 }
 
-/** Database functions the tests reach, by schema and name. */
+/** What a friend and one of the two people owe each other, as `money.friend_balance` adds it up. */
+const friendBalance = (friendId, memberId) => {
+  const isTheirs = (row) =>
+    row.friend_id === friendId && row.member_id === memberId && !row.is_deleted
+  const sum = (table, column) =>
+    tableOf(table)
+      .filter(isTheirs)
+      .reduce(
+        (total, row) => total + (row.direction === 'to-member' ? row[column] : -row[column]),
+        0,
+      )
+  return sum('money.friend_shares', 'owes_cents') - sum('money.friend_payments', 'amount_cents')
+}
+
+/** Database functions the tests reach, by schema and name. They get the values and who calls. */
 const FUNCTIONS = {
+  /** Records a payment unless something changed meanwhile, as the migration's function does. */
+  'money.record_friend_payment': (values, userId) => {
+    const payments = tableOf('money.friend_payments')
+    if (payments.some((row) => row.id === values.p_id)) return 'saved'
+    if (friendBalance(values.p_friend, values.p_member) !== values.p_balance) {
+      return 'changed-meanwhile'
+    }
+    payments.push({
+      id: values.p_id,
+      friend_id: values.p_friend,
+      member_id: values.p_member,
+      direction: values.p_direction,
+      amount_cents: values.p_amount_cents,
+      paid_on: values.p_paid_on,
+      created_by: userId,
+      created_at: new Date().toISOString(),
+      is_deleted: false,
+    })
+    for (const share of tableOf('money.friend_shares')) {
+      if (values.p_settles.includes(share.id)) share.settled_by = values.p_id
+    }
+    return 'saved'
+  },
+  'money.undo_friend_payment': ({ p_id }) => {
+    const payment = tableOf('money.friend_payments').find(
+      (row) => row.id === p_id && !row.is_deleted,
+    )
+    if (!payment) return 'not-found'
+    payment.is_deleted = true
+    for (const share of tableOf('money.friend_shares')) {
+      if (share.settled_by === p_id) share.settled_by = null
+    }
+    return 'saved'
+  },
   /** Uses an invite once and keeps the friend, as the migration's function does (ADR-0029). */
   'fitness.accept_friend_invite': ({ p_code_hash, p_name, p_url, p_their_key, p_my_key_hash }) => {
     const invite = tableOf('fitness.friend_invites').find(
@@ -122,7 +170,7 @@ const answer = (request, url, body, send) => {
   if (path.startsWith('rpc/')) {
     const call = FUNCTIONS[`${schema}.${path.slice('rpc/'.length)}`]
     if (!call) return send(404, { message: `fake PostgREST has no function ${schema}.${path}` })
-    return send(200, call(JSON.parse(body || '{}')))
+    return send(200, call(JSON.parse(body || '{}'), personOf(request)))
   }
   const name = `${schema}.${path}`
   const table = tableOf(name)

@@ -5,7 +5,7 @@
  */
 import type { MoneyPeople, ReceiptDraft, ReceiptReader } from '../application/money.ports'
 import type { MoneyCategory } from '../domain/money-category.entity'
-import type { FriendBill } from '../domain/money-friend.entity'
+import type { Friend, FriendBill, FriendShare, FriendsInput } from '../domain/money-friend.entity'
 import type { MerchantRule } from '../domain/money-merchant-rule.entity'
 import { monthOf, shiftMonth } from '../domain/money-month.entity'
 import type { Pot, PotContribution } from '../domain/money-pot.entity'
@@ -33,7 +33,7 @@ export type MoneySeed = {
   settlements: Settlement[]
   pots: Pot[]
   contributions: PotContribution[]
-  friendBills: FriendBill[]
+  friends: FriendsInput
   splitPresets: SplitPreset[]
 }
 
@@ -76,7 +76,7 @@ export const createEmptyMoneySeed = (): MoneySeed => ({
   settlements: [],
   pots: [],
   contributions: [],
-  friendBills: [],
+  friends: { friends: [], groups: [], bills: [], payments: [] },
   splitPresets: defaultPresets(),
 })
 
@@ -125,6 +125,127 @@ const LAST_MONTH: ChargeRow[] = [
 ]
 
 const toCents = (dollars: number) => Math.round(dollars * 100)
+
+/** Made-up friends: two owe you, you owe one, one is settled, and one owes only the other of you. */
+const sampleFriends = (now: Date): FriendsInput => {
+  const month = monthOf(now)
+  const createdAt = new Date(now.getFullYear(), now.getMonth(), 1)
+  const friend = (name: string, colour: number): Friend => ({
+    id: `mock-friend-${slug(name)}`,
+    name,
+    colour,
+    paynowName: null,
+    isRemoved: false,
+    createdAt,
+  })
+  const [robin, sam, kit, alex] = ['Robin', 'Sam', 'Kit', 'Alex'].map(friend) as [
+    Friend,
+    Friend,
+    Friend,
+    Friend,
+  ]
+  const share = (
+    id: string,
+    { id: friendId }: Friend,
+    owesCents: number,
+    extra: Partial<FriendShare> = {},
+  ): FriendShare => ({
+    id: `mock-share-${id}`,
+    friendId,
+    memberId: ME,
+    direction: 'to-member',
+    owesCents,
+    settledBy: null,
+    position: 0,
+    ...extra,
+  })
+  const bill = (
+    id: string,
+    day: number,
+    description: string,
+    rest: Pick<FriendBill, 'amountCents' | 'present' | 'shares'> & Partial<FriendBill>,
+  ): FriendBill => ({
+    id: `mock-friends-${id}`,
+    payer: { kind: 'member', id: ME },
+    spentOn: dayIn(month, day, now),
+    description,
+    note: null,
+    createdBy: ME,
+    createdAt,
+    ...rest,
+  })
+  return {
+    friends: [robin, sam, kit, alex],
+    groups: [
+      {
+        id: 'mock-group-dance',
+        name: 'Dance crew',
+        icon: '💃',
+        friendIds: [robin.id, sam.id, kit.id],
+        createdAt,
+      },
+    ],
+    bills: [
+      bill('tickets', 3, 'Concert tickets', {
+        amountCents: 12_000,
+        present: [ME, robin.id],
+        shares: [share('tickets', robin, 6000)],
+      }),
+      bill('brunch', 5, 'Brunch', {
+        payer: { kind: 'friend', id: robin.id },
+        amountCents: 6000,
+        present: [ME, robin.id, sam.id],
+        shares: [share('brunch', robin, 2000, { direction: 'to-friend' })],
+      }),
+      bill('hotpot', 8, 'Hotpot dinner', {
+        amountCents: 9000,
+        present: [ME, robin.id, sam.id],
+        shares: [
+          share('hotpot-robin', robin, 3000),
+          share('hotpot-sam', sam, 3000, { position: 1 }),
+        ],
+      }),
+      bill('drinks', 9, 'Drinks', {
+        payer: { kind: 'friend', id: kit.id },
+        amountCents: 3000,
+        present: [ME, kit.id],
+        shares: [share('drinks', kit, 1500, { direction: 'to-friend' })],
+      }),
+      bill('gift', 1, 'Birthday present', {
+        amountCents: 5000,
+        present: [ME, robin.id],
+        shares: [share('gift', robin, 2500, { settledBy: 'mock-payment-robin' })],
+      }),
+      bill('taxi', 4, 'Taxi', {
+        payer: { kind: 'member', id: PARTNER },
+        amountCents: 2800,
+        present: [PARTNER, alex.id],
+        shares: [share('taxi', alex, 1400, { memberId: PARTNER })],
+        createdBy: PARTNER,
+      }),
+    ],
+    payments: [
+      {
+        id: 'mock-payment-robin',
+        friendId: robin.id,
+        memberId: ME,
+        direction: 'to-member',
+        amountCents: 2500,
+        paidOn: dayIn(month, 2, now),
+        createdAt,
+      },
+      {
+        id: 'mock-payment-sam',
+        friendId: sam.id,
+        memberId: ME,
+        direction: 'to-member',
+        amountCents: 1000,
+        paidOn: dayIn(month, 10, now),
+        createdAt,
+      },
+    ],
+  }
+}
 
 /** The sample month: Mine, Us, a pot and the two of you, as in the design. */
 export const createMoneyMocks = (now: Date): MoneySeed => {
@@ -263,47 +384,7 @@ export const createMoneyMocks = (now: Date): MoneySeed => {
       },
     ],
     splitPresets: defaultPresets(),
-    // Made-up friends: one has paid part, one nothing, and the older bill is all collected.
-    friendBills: [
-      {
-        id: 'mock-friends-hotpot',
-        owedTo: ME,
-        spentOn: dayIn(month, 8, now),
-        description: 'Hotpot dinner',
-        note: null,
-        people: [
-          { id: 'mock-friend-1', name: 'Robin', owesCents: 3000, paidCents: 1000, position: 0 },
-          { id: 'mock-friend-2', name: 'Sam', owesCents: 3000, paidCents: 0, position: 1 },
-          { id: 'mock-friend-3', name: 'Kit', owesCents: 3000, paidCents: 3000, position: 2 },
-        ],
-        createdBy: ME,
-        createdAt: created,
-      },
-      {
-        id: 'mock-friends-tickets',
-        owedTo: PARTNER,
-        spentOn: dayIn(month, 5, now),
-        description: 'Concert tickets',
-        note: null,
-        people: [
-          { id: 'mock-friend-4', name: 'Alex', owesCents: 12_800, paidCents: 0, position: 0 },
-        ],
-        createdBy: PARTNER,
-        createdAt: created,
-      },
-      {
-        id: 'mock-friends-gift',
-        owedTo: ME,
-        spentOn: dayIn(lastMonth, 20, now),
-        description: 'Birthday present',
-        note: null,
-        people: [
-          { id: 'mock-friend-5', name: 'Robin', owesCents: 2500, paidCents: 2500, position: 0 },
-        ],
-        createdBy: ME,
-        createdAt: created,
-      },
-    ],
+    friends: sampleFriends(now),
   }
 }
 

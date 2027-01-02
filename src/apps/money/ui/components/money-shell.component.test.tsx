@@ -23,6 +23,7 @@ vi.mock('../../server/money.actions', () => {
     'categoriseTransactionAction',
     'deleteCategoryAction',
     'deleteFriendBillAction',
+    'deleteFriendGroupAction',
     'deletePotAction',
     'deletePotContributionAction',
     'deleteSettlementAction',
@@ -34,13 +35,17 @@ vi.mock('../../server/money.actions', () => {
     'readReceiptAction',
     'recordFriendPaymentAction',
     'saveCategoryAction',
+    'saveFriendAction',
     'saveFriendBillAction',
+    'saveFriendGroupAction',
     'savePotAction',
     'saveReceiptSplitAction',
     'saveSharedExpenseAction',
     'saveSplitPresetAction',
     'saveTransactionAction',
+    'setFriendRemovedAction',
     'settleUpAction',
+    'undoFriendPaymentAction',
   ]
   return Object.fromEntries(names.map((name) => [name, vi.fn()]))
 })

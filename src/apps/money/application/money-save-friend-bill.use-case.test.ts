@@ -1,120 +1,116 @@
 import { describe, expect, it } from 'vitest'
-import { createMemoryFriendBillRepository } from './money-friend-bill.memory-repository'
+import { testFriendRepositories, testNow, testPeople } from './money-friend.fixture'
 import { saveFriendBill, type FriendBillDraft } from './money-save-friend-bill.use-case'
 
-const people = { me: { id: 'me', name: 'Deon' }, partner: { id: 'partner', name: 'Ash' } }
-const now = new Date(2026, 11, 12)
-
 const setup = () => {
-  const friends = createMemoryFriendBillRepository()
-  return { friends, run: saveFriendBill({ people, friends, now: () => now }) }
+  const repositories = testFriendRepositories()
+  let next = 0
+  const run = saveFriendBill({
+    people: testPeople,
+    ...repositories,
+    newId: () => `new-${(next += 1)}`,
+    now: () => testNow,
+  })
+  const find = (id: string) => repositories.friendBills.findById(id)
+  return { ...repositories, run, find }
 }
 
 const draft = (overrides: Partial<FriendBillDraft> = {}): FriendBillDraft => ({
-  id: 'f1',
+  id: 'hotpot',
   isNew: true,
-  owedTo: 'me',
   spentOn: '2026-12-10',
   description: '  Hotpot   dinner ',
   note: null,
-  people: [
-    { id: 'p1', name: ' Robin ', owesCents: 3000, paidCents: 1000 },
-    { id: 'p2', name: 'Sam', owesCents: 3001, paidCents: 0 },
-  ],
+  amountCents: 9000,
+  present: ['me', 'mei', 'jun'],
+  payer: { kind: 'member', id: 'me' },
+  exact: null,
+  newFriends: [],
   ...overrides,
 })
-
-const refused = { ok: false, error: 'invalid-input' }
+const invalid = { ok: false, error: 'invalid-input' }
 
 describe('saveFriendBill', () => {
-  it('adds what friends owe, with what each has paid already', async () => {
-    const { friends, run } = setup()
+  it('works out what each friend owes, whatever the form showed', async () => {
+    const { run, find } = setup()
     expect((await run(draft())).ok).toBe(true)
-    expect(await friends.list()).toEqual([
-      {
-        id: 'f1',
-        owedTo: 'me',
-        spentOn: '2026-12-10',
-        description: 'Hotpot dinner',
-        note: null,
-        people: [
-          { id: 'p1', name: 'Robin', owesCents: 3000, paidCents: 1000, position: 0 },
-          { id: 'p2', name: 'Sam', owesCents: 3001, paidCents: 0, position: 1 },
-        ],
-        createdBy: 'me',
-        createdAt: now,
-      },
+    expect(await find('hotpot')).toMatchObject({
+      description: 'Hotpot dinner',
+      amountCents: 9000,
+      present: ['me', 'mei', 'jun'],
+      createdBy: 'me',
+      shares: [
+        { friendId: 'mei', memberId: 'me', direction: 'to-member', owesCents: 3000 },
+        { friendId: 'jun', owesCents: 3000 },
+      ],
+    })
+  })
+
+  it('keeps only your own share of a bill a friend paid', async () => {
+    const { run, find } = setup()
+    await run(draft({ payer: { kind: 'friend', id: 'mei' } }))
+    expect((await find('hotpot'))?.shares).toMatchObject([
+      { friendId: 'mei', memberId: 'me', direction: 'to-friend', owesCents: 3000 },
     ])
   })
 
-  it('can be owed to Ash though you log it', async () => {
-    const { run } = setup()
-    expect(await run(draft({ owedTo: 'partner' }))).toMatchObject({
-      value: { owedTo: 'partner', createdBy: 'me' },
+  it('saves new friends typed on the bill, once, each with a colour of their own', async () => {
+    const { run, friends } = setup()
+    const typed = draft({
+      present: ['me', 'mei', 'kai'],
+      newFriends: [{ id: 'kai', name: ' Kai ' }],
     })
+    expect((await run(typed)).ok).toBe(true)
+    expect((await run(typed)).ok).toBe(true)
+    const kai = (await friends.listFriends()).filter(({ name }) => name === 'Kai')
+    expect(kai).toMatchObject([{ id: 'kai', colour: 2, isRemoved: false }])
   })
 
-  it('sent twice, adds it once', async () => {
-    const { friends, run } = setup()
+  it('sending it again adds nothing twice', async () => {
+    const { run, friendBills, find } = setup()
     await run(draft())
+    const first = await find('hotpot')
     await run(draft())
-    expect(await friends.list()).toHaveLength(1)
+    expect(await friendBills.list()).toHaveLength(3)
+    expect(await find('hotpot')).toEqual(first)
   })
 
-  it('on edit, keeps a payment recorded while the form was open', async () => {
-    const { friends, run } = setup()
-    await run(draft())
-    await friends.setPaid('f1', 'p1', 2500)
-    const edit = draft({
-      isNew: false,
-      people: [
-        { id: 'p1', name: 'Robin', owesCents: 2000, paidCents: 1000 },
-        { id: 'p3', name: 'Kit', owesCents: 4000, paidCents: 500 },
-      ],
-    })
-    expect(await run(edit)).toMatchObject({
-      value: {
-        people: [
-          { id: 'p1', owesCents: 2000, paidCents: 2500, position: 0 },
-          { id: 'p3', owesCents: 4000, paidCents: 500, position: 1 },
-        ],
+  it('an edit keeps what is settled settled, and the share it was', async () => {
+    const { run, friends, find } = setup()
+    await friends.recordPayment(
+      {
+        id: 'pay',
+        friendId: 'mei',
+        memberId: 'me',
+        direction: 'to-member',
+        amountCents: 4000,
+        paidOn: '2026-12-11',
+        createdAt: testNow,
       },
+      { balanceCents: 4000, settles: ['s-brunch', 's-tickets'] },
+    )
+    const edit = draft({ id: 'tickets', isNew: false, present: ['me', 'mei'], amountCents: 14_000 })
+    expect((await run(edit)).ok).toBe(true)
+    expect((await find('tickets'))?.shares).toMatchObject([
+      { id: 's-tickets', owesCents: 7000, settledBy: 'pay' },
+    ])
+  })
+
+  it('refuses what cannot be right', async () => {
+    const { run } = setup()
+    expect(await run(draft({ description: ' ' }))).toEqual(invalid)
+    expect(await run(draft({ spentOn: 'soon' }))).toEqual(invalid)
+    expect(await run(draft({ amountCents: 0 }))).toEqual(invalid)
+    expect(await run(draft({ amountCents: 10.5 }))).toEqual(invalid)
+    expect(await run(draft({ present: ['me', 'nobody'] }))).toEqual(invalid)
+    expect(await run(draft({ present: ['me', 'mei', 'mei'] }))).toEqual(invalid)
+    expect(await run(draft({ payer: { kind: 'member', id: 'mei' } }))).toEqual(invalid)
+    expect(await run(draft({ payer: { kind: 'friend', id: 'stranger' } }))).toEqual(invalid)
+    expect(await run(draft({ exact: { mei: 9000, jun: 9000 } }))).toEqual(invalid)
+    expect(await run(draft({ newFriends: [{ id: 'x', name: ' ' }] }))).toEqual(invalid)
+    expect(await run(draft({ id: 'gone', isNew: false }))).toEqual({
+      ok: false,
+      error: 'not-found',
     })
-  })
-
-  it('does not bring back a bill the other person deleted', async () => {
-    const { friends, run } = setup()
-    await run(draft())
-    await friends.softDelete('f1')
-    expect(await run(draft({ isNew: false }))).toEqual({ ok: false, error: 'not-found' })
-    expect(await friends.list()).toEqual([])
-  })
-
-  it.each([
-    ['no name for it', { description: ' ' }],
-    ['a bad day', { spentOn: '2026-02-30' }],
-    ['someone outside the household', { owedTo: 'stranger' }],
-    ['nobody owing', { people: [] }],
-    ['a note that is too long', { note: 'x'.repeat(201) }],
-  ])('refuses %s', async (_, overrides) => {
-    expect(await setup().run(draft(overrides))).toEqual(refused)
-  })
-
-  it.each([
-    ['no name', { name: '' }],
-    ['a name that is too long', { name: 'x'.repeat(41) }],
-    ['nothing owed', { owesCents: 0 }],
-    ['part of a cent', { owesCents: 10.5 }],
-    ['a negative payment', { paidCents: -1 }],
-  ])('refuses a person with %s', async (_, overrides) => {
-    const person = { id: 'p1', name: 'Robin', owesCents: 100, paidCents: 0, ...overrides }
-    expect(await setup().run(draft({ people: [person] }))).toEqual(refused)
-  })
-
-  it('refuses the same person line twice, or too many people', async () => {
-    const person = { id: 'p1', name: 'Robin', owesCents: 100, paidCents: 0 }
-    expect(await setup().run(draft({ people: [person, person] }))).toEqual(refused)
-    const crowd = Array.from({ length: 51 }, (_, index) => ({ ...person, id: `p${index}` }))
-    expect(await setup().run(draft({ people: crowd }))).toEqual(refused)
   })
 })

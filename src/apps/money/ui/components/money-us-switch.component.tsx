@@ -2,10 +2,11 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { MONEY_PATHS } from '../money-paths.constants'
 
 const VIEWS = [
-  { href: '/money/us', label: 'The two of us' },
-  { href: '/money/us/friends', label: 'Friends' },
+  { href: MONEY_PATHS.us, label: 'The two of us' },
+  { href: MONEY_PATHS.friends, label: 'Friends' },
 ] as const
 
 /** Moves between what the two of you owe each other and what friends owe you, both inside Us. */

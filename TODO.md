@@ -8,6 +8,7 @@
 - [ ] Our Hub assistant: record the model and token counts on each run once `src/integrations/ai` reports them (ADR-0014)
 - [ ] Integrations screen (after wireframe approval; Settings now holds the hub's home style)
 - [ ] Money: read PDF statements with the AI helper
+- [ ] Money: once the saved friends have been live for a while, drop `friend_shares.name` and `paid_cents` and the triggers `adopt_typed_friend`, `adopt_paid_total` and `move_friend_debts` (ADR-0031)
 - [ ] Calendar: add Singapore's 2028 public holidays to `calendar-holiday.entity.ts` once MOM announces them (around June 2027)
 
 ## Deon (in this order)
@@ -22,7 +23,7 @@
 - [ ] Money, after the next deploy: in Us, add a bill with the slider, one with exact amounts, and one in flight mode, then turn the signal back on and see it saved once; change a stop in Settings → Splits and see it on both phones
 - [ ] Money, after the next deploy: pick a colour for Us in Settings → Colours, look at it in light, dark and Glass, and check that Ash's Money has not changed
 - [ ] Money, after the next deploy: Settings → Us, set the usual split of each category (all start at 50/50); then log one bill you paid and one Ash paid. Accept or change ADR-0022
-- [ ] Money, after the next deploy: Us → Friends, add one thing friends owe you and record a part payment; check it shows on both phones. Accept or change ADR-0024
+- [ ] Money, after the next deploy: Us → Friends, add a bill you paid and one a friend paid, look at the friend's page, copy the reminder, record a part payment and then the rest, and undo one; make a group and use it on a bill. Accept or change ADR-0031
 - [ ] Wedding: set the wedding date, reply-by date and dinner limit; put the waitlist in order
 - [ ] Set `WEDDING_GUEST_HASH_SECRET` in Vercel (any long random string; not set as of 21 Dec), and add `wedding_public` to the exposed schemas in Supabase Data API settings
 - [ ] Then: `select wedding.seed_test_guests();` in the SQL editor, open /rsvp with TestFamily1, TestClose1 and TestFriend1 on both phones, and `select wedding.turn_off_test_guests();` when done

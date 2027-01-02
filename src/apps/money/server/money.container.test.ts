@@ -70,9 +70,19 @@ describe('who owes whom', () => {
         // What friends owe never touches the balance between the two of you.
         const id = `friends-${step}`
         const owesCents = 1 + next(9999)
-        const friend = { id: `${id}-1`, name: 'Robin', owesCents, paidCents: 0 }
-        const draft = { id, isNew: true, spentOn: '2026-12-10', description: 'Hotpot', note: null }
-        await app.saveFriendBill({ ...draft, owedTo: pick(people), people: [friend] })
+        const saved = await app.saveFriendBill({
+          id,
+          isNew: true,
+          spentOn: '2026-12-10',
+          description: 'Hotpot',
+          note: null,
+          amountCents: owesCents,
+          present: ['robin'],
+          payer: { kind: 'member', id: pick(people) },
+          exact: null,
+          newFriends: [{ id: 'robin', name: 'Robin' }],
+        })
+        expect(saved.ok).toBe(true)
         friendsOwe += owesCents
         expect((await look()).balanceCents).toBe(before.balanceCents)
       } else {
@@ -105,7 +115,7 @@ describe('who owes whom', () => {
       )
       expect(balanceCents).toBe(listed + paidBack)
       expect(us.totalCents).toBe(us.mePaidCents + us.partnerPaidCents)
-      expect([...friends.owedCents.values()].reduce((a, b) => a + b, 0)).toBe(friendsOwe)
+      expect(friends.toComeCents + friends.partnerNetCents).toBe(friendsOwe)
     }
   })
 })

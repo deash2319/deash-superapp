@@ -5,7 +5,7 @@ import type { MoneyTransaction } from '../domain/money-transaction.entity'
 import { createMemoryCategoryRepository } from './money-category.memory-repository'
 import { getOverview } from './money-get-overview.use-case'
 import type { FriendBill } from '../domain/money-friend.entity'
-import { createMemoryFriendBillRepository } from './money-friend-bill.memory-repository'
+import { createMemoryFriendRepositories } from './money-friend.memory-repository'
 import { createMemoryMerchantRuleRepository } from './money-merchant-rule.memory-repository'
 import { createMemoryPotRepository } from './money-pot.memory-repository'
 import { createMemorySettlementRepository } from './money-settlement.memory-repository'
@@ -60,11 +60,23 @@ const bill = (paidBy: string, amountCents: number): SharedExpense => ({
 
 const hotpot: FriendBill = {
   id: 'hotpot',
-  owedTo: 'partner',
+  payer: { kind: 'member', id: 'partner' },
   spentOn: '2026-10-01',
   description: 'Hotpot',
   note: null,
-  people: [{ id: 'p1', name: 'Robin', owesCents: 9000, paidCents: 2000, position: 0 }],
+  amountCents: 18_000,
+  present: ['partner', 'robin'],
+  shares: [
+    {
+      id: 's1',
+      friendId: 'robin',
+      memberId: 'partner',
+      direction: 'to-member',
+      owesCents: 9000,
+      settledBy: null,
+      position: 0,
+    },
+  ],
   createdBy: 'me',
   createdAt: today,
 }
@@ -115,7 +127,31 @@ const overviewFor = (viewer: 'me' | 'partner') =>
         },
       ],
     }),
-    friends: createMemoryFriendBillRepository([hotpot]),
+    ...createMemoryFriendRepositories({
+      friends: [
+        {
+          id: 'robin',
+          name: 'Robin',
+          colour: 0,
+          paynowName: null,
+          isRemoved: false,
+          createdAt: today,
+        },
+      ],
+      groups: [],
+      bills: [hotpot],
+      payments: [
+        {
+          id: 'pay',
+          friendId: 'robin',
+          memberId: 'partner',
+          direction: 'to-member',
+          amountCents: 2000,
+          paidOn: '2026-10-05',
+          createdAt: today,
+        },
+      ],
+    }),
     presets: createMemorySplitPresetRepository([stop]),
   })({ month: '2026-12', today })
 
@@ -132,10 +168,9 @@ describe('getOverview', () => {
   it('shows both of you what friends owe, from any month, outside your own balance', async () => {
     const mine = await overviewFor('me')
     const theirs = await overviewFor('partner')
-    expect(mine.friends).toEqual(theirs.friends)
-    expect(mine.friends.open).toEqual([hotpot])
-    expect(mine.friends.owedCents.get('partner')).toBe(7000)
-    expect(mine.friends.owedCents.get('me')).toBeUndefined()
+    expect(mine.friends).toMatchObject({ toComeCents: 0, toPayCents: 0, partnerNetCents: 7000 })
+    expect(theirs.friends).toMatchObject({ toComeCents: 7000, partnerNetCents: 0 })
+    expect(theirs.friends.accounts).toEqual(mine.friends.partnerAccounts)
     // $70 owed to Ash by a friend changes neither the balance nor anyone's spending.
     expect(mine.balanceCents).toBe(41000)
     expect(theirs.mine.totalCents).toBe(99000 + 107000)

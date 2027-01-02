@@ -1,83 +1,73 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
-import { toast } from '@/lib/ui/toast'
-import { createMockMoneyContainer } from '../../server/money.container'
-import {
-  MoneyFriendPaymentSheet,
-  type FriendPaymentTarget,
-} from './money-friend-payment-sheet.component'
-import { MoneyStore } from './money-store.component'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AccountOf, renderWithFriends } from './money-friends.fixture'
+import { MoneyFriendPaymentSheet } from './money-friend-payment-sheet.component'
 
 vi.mock('@/lib/ui/toast', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
-const today = new Date(2026, 11, 20, 12)
-const robin = { billId: 'mock-friends-hotpot', shareId: 'mock-friend-1' }
-
-const openSheet = async (target: FriendPaymentTarget = robin) => {
-  const app = createMockMoneyContainer('sample', today)
-  const record = vi.spyOn(app, 'recordFriendPayment')
-  const onClose = vi.fn()
-  const actions = {
-    ...app,
-    getOverview: ({ month }: { month: string }) => app.getOverview({ month, today }),
-  }
-  render(
-    <MoneyStore start="sample" today={today} actions={actions}>
-      <MoneyFriendPaymentSheet target={target} onClose={onClose} />
-    </MoneyStore>,
+const onClose = vi.fn()
+const open = (name: string, isPartners = false) =>
+  renderWithFriends(
+    <AccountOf name={name} isPartners={isPartners}>
+      {(account) => <MoneyFriendPaymentSheet account={account} isOpen onClose={onClose} />}
+    </AccountOf>,
   )
-  return { app, record, onClose, sheet: within(await screen.findByRole('dialog')) }
-}
+const net = (
+  friends: { accounts: { friend: { name: string }; netCents: number }[] },
+  name: string,
+) => friends.accounts.find(({ friend }) => friend.name === name)?.netCents
+
+beforeEach(() => vi.clearAllMocks())
 
 describe('MoneyFriendPaymentSheet', () => {
-  it('marks a friend as paid in one tap', async () => {
+  it('opens with everything they owe, and saving it settles everything', async () => {
     const user = userEvent.setup()
-    const { record, onClose, sheet } = await openSheet()
-    expect(sheet.getByRole('heading', { name: 'Robin' })).toBeInTheDocument()
-    expect(sheet.getByText('Owes you $30.00 for Hotpot dinner.')).toBeInTheDocument()
-    await user.click(sheet.getByRole('button', { name: 'Paid all $30.00' }))
-    expect(record).toHaveBeenCalledExactlyOnceWith({
-      ...robin,
-      paidCents: 3000,
-      wasPaidCents: 1000,
+    const { read } = await open('Robin')
+    expect(screen.getByRole('dialog', { name: 'Robin paid you' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Amount')).toHaveValue('70.00')
+    expect(screen.getByRole('status')).toHaveTextContent('settles everything between you, $70.00')
+    await user.click(screen.getByRole('button', { name: 'Save payment' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    const friends = await read()
+    expect(net(friends, 'Robin')).toBe(0)
+    expect(friends.accounts.find(({ friend }) => friend.name === 'Robin')?.open).toEqual([])
+  })
+
+  it('takes a part, which settles no bill', async () => {
+    const user = userEvent.setup()
+    const { read } = await open('Robin')
+    await user.clear(screen.getByLabelText('Amount'))
+    await user.type(screen.getByLabelText('Amount'), '20')
+    expect(screen.getByRole('status')).toHaveTextContent('A part of it')
+    await user.click(screen.getByRole('button', { name: 'Save payment' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect((await read()).accounts.find(({ friend }) => friend.name === 'Robin')).toMatchObject({
+      netCents: 5000,
+      adjustmentCents: -2000,
     })
-    expect(toast).toHaveBeenCalledWith('Robin has paid it all')
-    expect(onClose).toHaveBeenCalled()
   })
 
-  it('takes a part payment as the total so far, and checks it is an amount', async () => {
-    const user = userEvent.setup()
-    const { record, sheet } = await openSheet()
-    const paid = sheet.getByLabelText('Paid so far, in total')
-    expect(paid).toHaveValue('10.00')
-    await user.clear(paid)
-    await user.click(sheet.getByRole('button', { name: 'Save amount' }))
-    expect(sheet.getByRole('alert')).toHaveTextContent('or 0')
-    expect(record).not.toHaveBeenCalled()
-    await user.type(paid, '15.50')
-    await user.click(sheet.getByRole('button', { name: 'Save amount' }))
-    expect(record).toHaveBeenCalledWith({ ...robin, paidCents: 1550, wasPaidCents: 1000 })
+  it('goes the other way when you owe, and names the other of you on theirs', async () => {
+    await open('Kit')
+    expect(screen.getByRole('dialog', { name: 'You paid Kit' })).toBeInTheDocument()
   })
 
-  it('shows a payment the other person recorded meanwhile instead of writing over it', async () => {
+  it('names the other of you when it is theirs', async () => {
+    await open('Alex', true)
+    expect(screen.getByRole('dialog', { name: 'Alex paid Ash' })).toBeInTheDocument()
+  })
+
+  it('asks for an amount above nothing, and a day', async () => {
     const user = userEvent.setup()
-    const { app, onClose, sheet } = await openSheet()
-    await app.recordFriendPayment({ ...robin, paidCents: 2000, wasPaidCents: 1000 })
-    await user.clear(sheet.getByLabelText('Paid so far, in total'))
-    await user.type(sheet.getByLabelText('Paid so far, in total'), '15')
-    await user.click(sheet.getByRole('button', { name: 'Save amount' }))
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('changed since you opened'))
-    expect(await sheet.findByDisplayValue('20.00')).toBeInTheDocument()
+    await open('Robin')
+    await user.clear(screen.getByLabelText('Amount'))
+    await user.click(screen.getByRole('button', { name: 'Save payment' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter how much was paid.')
+    await user.type(screen.getByLabelText('Amount'), '5')
+    await user.clear(screen.getByLabelText('Date'))
+    await user.click(screen.getByRole('button', { name: 'Save payment' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Pick the day')
     expect(onClose).not.toHaveBeenCalled()
-  })
-
-  it('names Ash when the money goes to Ash', async () => {
-    const { sheet } = await openSheet({
-      billId: 'mock-friends-tickets',
-      shareId: 'mock-friend-4',
-    })
-    expect(sheet.getByText('Owes Ash $128.00 for Concert tickets.')).toBeInTheDocument()
-    expect(sheet.getByLabelText('Paid so far, in total')).toHaveValue('')
   })
 })
